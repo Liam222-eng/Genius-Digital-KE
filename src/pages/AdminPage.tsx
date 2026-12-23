@@ -58,8 +58,26 @@ interface AdminPageProps {
   onCatalogUpdated: () => Promise<void>;
 }
 
+type ServerAuthMode =
+  | 'loading'
+  | 'env'
+  | 'claimed'
+  | 'setup-required'
+  | 'env-missing'
+  | 'unreachable';
+
+async function parseJsonSafe(res: Response): Promise<Record<string, unknown> | null> {
+  const contentType = res.headers.get('content-type') || '';
+  if (!contentType.toLowerCase().includes('application/json')) return null;
+  try {
+    return (await res.json()) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
+
 export function AdminPage({ onCatalogUpdated }: AdminPageProps) {
-  const [serverMode, setServerMode] = useState<'loading' | 'env' | 'claimed' | 'setup-required'>('loading');
+  const [serverMode, setServerMode] = useState<ServerAuthMode>('loading');
   const [adminToken, setAdminToken] = useState<string | null>(null);
   const [adminUsername, setAdminUsername] = useState<string | null>(null);
   const [loginUsername, setLoginUsername] = useState('');
@@ -103,32 +121,41 @@ export function AdminPage({ onCatalogUpdated }: AdminPageProps) {
     setTimeout(() => setToast((prev) => (prev === msg ? '' : prev)), 4000);
   };
 
-  useEffect(() => {
-    let active = true;
-    const checkStatus = async () => {
-      try {
-        const res = await fetch('/api/admin/status', {
-          headers: adminToken ? { Authorization: `Bearer ${adminToken}` } : {},
-        });
-        if (!res.ok) throw new Error('Status check failed');
-        const data = await res.json();
-        if (!active) return;
-        setServerMode(data.mode || 'setup-required');
-        if (data.authenticated && data.username) {
-          setAdminUsername(data.username);
-        } else if (adminToken) {
-          setAdminToken(null);
-          setAdminUsername(null);
-        }
-      } catch {
-        if (active) setServerMode('setup-required');
+  const checkStatus = useCallback(async () => {
+    try {
+      const res = await fetch('/api/admin/status', {
+        headers: adminToken ? { Authorization: `Bearer ${adminToken}` } : {},
+      });
+      const data = await parseJsonSafe(res);
+      if (!res.ok || !data) {
+        setServerMode('unreachable');
+        return;
       }
-    };
-    void checkStatus();
-    return () => {
-      active = false;
-    };
+      const mode = data.mode;
+      if (
+        mode === 'env' ||
+        mode === 'claimed' ||
+        mode === 'setup-required' ||
+        mode === 'env-missing'
+      ) {
+        setServerMode(mode);
+      } else {
+        setServerMode('unreachable');
+      }
+      if (data.authenticated && typeof data.username === 'string') {
+        setAdminUsername(data.username);
+      } else if (adminToken) {
+        setAdminToken(null);
+        setAdminUsername(null);
+      }
+    } catch {
+      setServerMode('unreachable');
+    }
   }, [adminToken]);
+
+  useEffect(() => {
+    void checkStatus();
+  }, [checkStatus]);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -188,14 +215,22 @@ export function AdminPage({ onCatalogUpdated }: AdminPageProps) {
           password: loginPassword,
         }),
       });
-      const data = await res.json();
-      if (!res.ok) {
-        setLoginError(data?.error || 'Invalid username or password.');
+      const data = await parseJsonSafe(res);
+      if (!data) {
+        setLoginError(
+          'Authentication backend did not return a valid response. Ensure the latest API files are deployed and try again.',
+        );
         return;
       }
-      setAdminToken(data.token);
-      setAdminUsername(data.username);
-      setServerMode(data.mode || 'env');
+      if (!res.ok) {
+        setLoginError(
+          typeof data.error === 'string' ? data.error : 'Invalid username or password.',
+        );
+        return;
+      }
+      setAdminToken(String(data.token || ''));
+      setAdminUsername(typeof data.username === 'string' ? data.username : null);
+      setServerMode((data.mode as ServerAuthMode) || 'env');
       setLoginPassword('');
     } catch {
       setLoginError('Unable to reach authentication server. Please try again.');
@@ -230,14 +265,22 @@ export function AdminPage({ onCatalogUpdated }: AdminPageProps) {
           password: loginPassword,
         }),
       });
-      const data = await res.json();
-      if (!res.ok) {
-        setLoginError(data?.error || 'Could not save admin login.');
+      const data = await parseJsonSafe(res);
+      if (!data) {
+        setLoginError(
+          'Authentication backend did not return a valid response. Ensure the latest API files are deployed and try again.',
+        );
         return;
       }
-      setAdminToken(data.token);
-      setAdminUsername(data.username);
-      setServerMode(data.mode || 'claimed');
+      if (!res.ok) {
+        setLoginError(
+          typeof data.error === 'string' ? data.error : 'Could not save admin login.',
+        );
+        return;
+      }
+      setAdminToken(String(data.token || ''));
+      setAdminUsername(typeof data.username === 'string' ? data.username : null);
+      setServerMode((data.mode as ServerAuthMode) || 'claimed');
       setLoginPassword('');
       setLoginConfirmPassword('');
     } catch {
@@ -302,6 +345,55 @@ export function AdminPage({ onCatalogUpdated }: AdminPageProps) {
 
   // Step 1: Username & Password gate (verified strictly on server)
   if (!adminToken) {
+    if (serverMode === 'env-missing' || serverMode === 'unreachable') {
+      const isEnvMissing = serverMode === 'env-missing';
+      return (
+        <div className="max-w-lg mx-auto px-5 py-20">
+          <div className="bg-white border border-[#DADADA] rounded-2xl p-8 space-y-5 text-center">
+            <div className="space-y-2">
+              <p className="text-sm font-medium text-[#2FA084]">Genius Digital</p>
+              <h1 className="text-2xl font-semibold text-[#1F6F5F]">
+                {isEnvMissing
+                  ? 'Admin Environment Variables Needed'
+                  : 'Authentication Server Unreachable'}
+              </h1>
+              <p className="text-sm text-[#475C57] leading-relaxed">
+                {isEnvMissing
+                  ? 'The admin login backend is live, but ADMIN_USERNAME and ADMIN_PASSWORD are not configured yet. Add them in Vercel Project Settings → Environment Variables (or your host secrets), then redeploy.'
+                  : 'Could not reach the /api authentication backend. If you deployed on Vercel via GitHub, push the latest serverless API files (api/index.js, server/api.mjs, vercel.json) so Vercel can build and serve /api routes.'}
+              </p>
+            </div>
+            <div className="bg-[#F5F5F5] border border-[#DADADA] rounded-lg p-4 text-left text-xs text-[#475C57] space-y-1.5">
+              <p className="font-semibold text-[#1F6F5F]">Quick deployment checklist:</p>
+              {isEnvMissing ? (
+                <>
+                  <p>1. Open Vercel → Project Settings → Environment Variables.</p>
+                  <p>2. Add ADMIN_USERNAME, ADMIN_PASSWORD, and GEMINI_API_KEY.</p>
+                  <p>3. Redeploy your project, then click Retry below.</p>
+                </>
+              ) : (
+                <>
+                  <p>1. Push the latest repository updates to GitHub to trigger a Vercel redeploy.</p>
+                  <p>2. Confirm ADMIN_USERNAME and ADMIN_PASSWORD are set in Vercel Environment Variables.</p>
+                  <p>3. Add your live domain to Firebase Console → Authentication → Authorized domains.</p>
+                </>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setServerMode('loading');
+                void checkStatus();
+              }}
+              className="w-full py-3 px-4 text-sm font-medium text-white bg-[#1F6F5F] hover:bg-[#165548] rounded-lg transition-colors cursor-pointer"
+            >
+              Retry Connection
+            </button>
+          </div>
+        </div>
+      );
+    }
+
     const isSetup = serverMode === 'setup-required';
     return (
       <div className="max-w-md mx-auto px-5 py-20">
@@ -313,7 +405,7 @@ export function AdminPage({ onCatalogUpdated }: AdminPageProps) {
             </h1>
             <p className="text-sm text-[#475C57] leading-relaxed">
               {isSetup
-                ? 'Choose your admin username and password for this preview session. For permanent production login, set ADMIN_USERNAME and ADMIN_PASSWORD in Settings > Secrets.'
+                ? 'Choose your admin username and password for this preview session. For permanent production login, set ADMIN_USERNAME and ADMIN_PASSWORD in your environment variables.'
                 : 'Enter your administrator username and password to access the Genius Digital workspace.'}
             </p>
           </div>
