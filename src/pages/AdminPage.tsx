@@ -1,0 +1,1087 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
+import { Download, LogOut, Search } from 'lucide-react';
+import {
+  ENQUIRY_STATUSES,
+  QUOTE_STATUSES,
+  type AdminMemberRecord,
+  type AuditLogRecord,
+  type ChatHandoffRecord,
+  type EnquiryRecord,
+  type EnquiryStatus,
+  type FaqItem,
+  type PortfolioItem,
+  type QuoteRecord,
+  type QuoteStatus,
+  type SelectedServiceLine,
+  type ServiceItem,
+  type SiteSettings,
+} from '../types/models';
+import { auth, googleProvider, OWNER_EMAIL } from '../lib/firebase';
+import {
+  checkIsCurrentUserAdmin,
+  fetchAdminDashboardData,
+  publishStarterContentToFirestore,
+  updateEnquiryRecord,
+  updateQuoteRecord,
+} from '../lib/repository';
+import {
+  buildMailtoUrl,
+  buildWhatsAppUrl,
+  computeQuoteTotals,
+  formatDate,
+  formatKes,
+} from '../lib/format';
+import { downloadQuotationPdf } from '../lib/pdf';
+import {
+  AuditAndAdminsPanel,
+  ChatbotAdminPanel,
+  PortfolioAdminPanel,
+  ServicesAdminPanel,
+  SettingsAdminPanel,
+} from '../components/admin/AdminCatalogPanels';
+import { AdminPortalPanel } from '../components/admin/AdminPortalPanel';
+import { convertQuoteToPortalProject } from '../lib/portalRepository';
+
+type AdminTab =
+  | 'overview'
+  | 'portal'
+  | 'quotes'
+  | 'enquiries'
+  | 'services'
+  | 'portfolio'
+  | 'chatbot'
+  | 'settings'
+  | 'audit';
+
+interface AdminPageProps {
+  onCatalogUpdated: () => Promise<void>;
+}
+
+export function AdminPage({ onCatalogUpdated }: AdminPageProps) {
+  const [serverMode, setServerMode] = useState<'loading' | 'env' | 'claimed' | 'setup-required'>('loading');
+  const [adminToken, setAdminToken] = useState<string | null>(null);
+  const [adminUsername, setAdminUsername] = useState<string | null>(null);
+  const [loginUsername, setLoginUsername] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [loginConfirmPassword, setLoginConfirmPassword] = useState('');
+  const [loginSubmitting, setLoginSubmitting] = useState(false);
+  const [loginError, setLoginError] = useState('');
+
+  const [user, setUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [authError, setAuthError] = useState('');
+
+  const [tab, setTab] = useState<AdminTab>('overview');
+  const [loading, setLoading] = useState(false);
+  const [toast, setToast] = useState('');
+  const [seeding, setSeeding] = useState(false);
+
+  const [settingsExists, setSettingsExists] = useState(false);
+  const [settings, setSettings] = useState<SiteSettings | null>(null);
+  const [services, setServices] = useState<ServiceItem[]>([]);
+  const [portfolio, setPortfolio] = useState<PortfolioItem[]>([]);
+  const [faqs, setFaqs] = useState<FaqItem[]>([]);
+  const [quotes, setQuotes] = useState<QuoteRecord[]>([]);
+  const [enquiries, setEnquiries] = useState<EnquiryRecord[]>([]);
+  const [handoffs, setHandoffs] = useState<ChatHandoffRecord[]>([]);
+  const [auditLogs, setAuditLogs] = useState<AuditLogRecord[]>([]);
+  const [admins, setAdmins] = useState<AdminMemberRecord[]>([]);
+
+  // Quote filtering & editing
+  const [quoteSearch, setQuoteSearch] = useState('');
+  const [quoteStatusFilter, setQuoteStatusFilter] = useState('All');
+  const [editingQuote, setEditingQuote] = useState<QuoteRecord | null>(null);
+  const [portalInitialLink, setPortalInitialLink] = useState<{
+    projectRef: string;
+    url: string;
+  } | null>(null);
+
+  const notify = (msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast((prev) => (prev === msg ? '' : prev)), 4000);
+  };
+
+  useEffect(() => {
+    let active = true;
+    const checkStatus = async () => {
+      try {
+        const res = await fetch('/api/admin/status', {
+          headers: adminToken ? { Authorization: `Bearer ${adminToken}` } : {},
+        });
+        if (!res.ok) throw new Error('Status check failed');
+        const data = await res.json();
+        if (!active) return;
+        setServerMode(data.mode || 'setup-required');
+        if (data.authenticated && data.username) {
+          setAdminUsername(data.username);
+        } else if (adminToken) {
+          setAdminToken(null);
+          setAdminUsername(null);
+        }
+      } catch {
+        if (active) setServerMode('setup-required');
+      }
+    };
+    void checkStatus();
+    return () => {
+      active = false;
+    };
+  }, [adminToken]);
+
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    try {
+      const data = await fetchAdminDashboardData();
+      setSettingsExists(data.settingsExists);
+      setSettings(data.settings);
+      setServices(data.services);
+      setPortfolio(data.portfolio);
+      setFaqs(data.faqs);
+      setQuotes(data.quotes);
+      setEnquiries(data.enquiries);
+      setHandoffs(data.handoffs);
+      setAuditLogs(data.auditLogs);
+      setAdmins(data.admins);
+    } catch (err) {
+      console.error(err);
+      notify('Could not load dashboard data. Verify your admin permissions.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const handleReloadAll = useCallback(async () => {
+    await loadData();
+    await onCatalogUpdated();
+  }, [loadData, onCatalogUpdated]);
+
+  useEffect(() => {
+    const unsub = onAuthStateChanged(auth, async (nextUser) => {
+      setUser(nextUser);
+      setAuthError('');
+      if (nextUser) {
+        const ok = await checkIsCurrentUserAdmin();
+        setIsAdmin(ok);
+        if (ok) {
+          void loadData();
+        }
+      } else {
+        setIsAdmin(false);
+      }
+      setAuthReady(true);
+    });
+    return unsub;
+  }, [loadData]);
+
+  const handleCredentialLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoginError('');
+    setLoginSubmitting(true);
+    try {
+      const res = await fetch('/api/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: loginUsername.trim(),
+          password: loginPassword,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setLoginError(data?.error || 'Invalid username or password.');
+        return;
+      }
+      setAdminToken(data.token);
+      setAdminUsername(data.username);
+      setServerMode(data.mode || 'env');
+      setLoginPassword('');
+    } catch {
+      setLoginError('Unable to reach authentication server. Please try again.');
+    } finally {
+      setLoginSubmitting(false);
+    }
+  };
+
+  const handleFirstRunSetup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoginError('');
+    if (loginUsername.trim().length < 2) {
+      setLoginError('Choose a username of at least 2 characters.');
+      return;
+    }
+    if (loginPassword.length < 6) {
+      setLoginError('Choose a password of at least 6 characters.');
+      return;
+    }
+    if (loginPassword !== loginConfirmPassword) {
+      setLoginError('Passwords do not match.');
+      return;
+    }
+
+    setLoginSubmitting(true);
+    try {
+      const res = await fetch('/api/admin/setup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: loginUsername.trim(),
+          password: loginPassword,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setLoginError(data?.error || 'Could not save admin login.');
+        return;
+      }
+      setAdminToken(data.token);
+      setAdminUsername(data.username);
+      setServerMode(data.mode || 'claimed');
+      setLoginPassword('');
+      setLoginConfirmPassword('');
+    } catch {
+      setLoginError('Unable to reach authentication server. Please try again.');
+    } finally {
+      setLoginSubmitting(false);
+    }
+  };
+
+  const handleSignOutAll = async () => {
+    try {
+      if (adminToken) {
+        await fetch('/api/admin/logout', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${adminToken}` },
+        });
+      }
+    } catch {
+      // Clear local session regardless
+    }
+    setAdminToken(null);
+    setAdminUsername(null);
+    if (auth.currentUser) {
+      await signOut(auth);
+    }
+  };
+
+  const handleSignInGoogle = async () => {
+    setAuthError('');
+    try {
+      await signInWithPopup(auth, googleProvider);
+    } catch (err) {
+      setAuthError(
+        err instanceof Error ? err.message : 'Sign-in was cancelled or blocked.',
+      );
+    }
+  };
+
+  const filteredQuotes = useMemo(() => {
+    const q = quoteSearch.trim().toLowerCase();
+    return quotes.filter((item) => {
+      if (quoteStatusFilter !== 'All' && item.status !== quoteStatusFilter) return false;
+      if (!q) return true;
+      return (
+        item.referenceId.toLowerCase().includes(q) ||
+        item.fullName.toLowerCase().includes(q) ||
+        item.email.toLowerCase().includes(q) ||
+        (item.projectTitle || '').toLowerCase().includes(q)
+      );
+    });
+  }, [quotes, quoteSearch, quoteStatusFilter]);
+
+  const isOwner = Boolean(user?.emailVerified && user.email === OWNER_EMAIL);
+
+  if (serverMode === 'loading' || !authReady) {
+    return (
+      <div className="max-w-7xl mx-auto px-5 sm:px-8 py-20 text-center text-sm text-[#475C57]">
+        Checking admin session...
+      </div>
+    );
+  }
+
+  // Step 1: Username & Password gate (verified strictly on server)
+  if (!adminToken) {
+    const isSetup = serverMode === 'setup-required';
+    return (
+      <div className="max-w-md mx-auto px-5 py-20">
+        <div className="bg-white border border-[#DADADA] rounded-2xl p-8 space-y-6">
+          <div className="space-y-2 text-center">
+            <p className="text-sm font-medium text-[#2FA084]">Genius Digital</p>
+            <h1 className="text-2xl font-semibold text-[#1F6F5F]">
+              {isSetup ? 'Set Up Admin Login' : 'Admin Portal Sign In'}
+            </h1>
+            <p className="text-sm text-[#475C57] leading-relaxed">
+              {isSetup
+                ? 'Choose your admin username and password for this preview session. For permanent production login, set ADMIN_USERNAME and ADMIN_PASSWORD in Settings > Secrets.'
+                : 'Enter your administrator username and password to access the Genius Digital workspace.'}
+            </p>
+          </div>
+
+          {loginError && (
+            <div
+              role="alert"
+              className="bg-red-50 border border-red-200 text-red-800 text-xs rounded-lg p-3"
+            >
+              {loginError}
+            </div>
+          )}
+
+          <form
+            onSubmit={isSetup ? handleFirstRunSetup : handleCredentialLogin}
+            className="space-y-4"
+            autoComplete="off"
+          >
+            <label className="block space-y-1.5">
+              <span className="text-xs font-medium text-[#1F6F5F]">Username</span>
+              <input
+                type="text"
+                required
+                autoComplete="username"
+                value={loginUsername}
+                onChange={(e) => setLoginUsername(e.target.value)}
+                placeholder="Enter username"
+                className="w-full px-3.5 py-2.5 text-sm bg-[#F5F5F5] border border-[#DADADA] rounded-lg focus:bg-white"
+              />
+            </label>
+
+            <label className="block space-y-1.5">
+              <span className="text-xs font-medium text-[#1F6F5F]">Password</span>
+              <input
+                type="password"
+                required
+                autoComplete={isSetup ? 'new-password' : 'current-password'}
+                value={loginPassword}
+                onChange={(e) => setLoginPassword(e.target.value)}
+                placeholder="Enter password"
+                className="w-full px-3.5 py-2.5 text-sm bg-[#F5F5F5] border border-[#DADADA] rounded-lg focus:bg-white"
+              />
+            </label>
+
+            {isSetup && (
+              <label className="block space-y-1.5">
+                <span className="text-xs font-medium text-[#1F6F5F]">Confirm password</span>
+                <input
+                  type="password"
+                  required
+                  autoComplete="new-password"
+                  value={loginConfirmPassword}
+                  onChange={(e) => setLoginConfirmPassword(e.target.value)}
+                  placeholder="Re-enter password"
+                  className="w-full px-3.5 py-2.5 text-sm bg-[#F5F5F5] border border-[#DADADA] rounded-lg focus:bg-white"
+                />
+              </label>
+            )}
+
+            <button
+              type="submit"
+              disabled={loginSubmitting}
+              className="w-full py-3 px-4 text-sm font-medium text-white bg-[#1F6F5F] hover:bg-[#165548] disabled:opacity-60 rounded-lg transition-colors cursor-pointer"
+            >
+              {loginSubmitting
+                ? isSetup
+                  ? 'Saving...'
+                  : 'Signing in...'
+                : isSetup
+                  ? 'Save & Enter Admin Portal'
+                  : 'Sign in'}
+            </button>
+          </form>
+        </div>
+      </div>
+    );
+  }
+
+  // Step 2: Unlocked via username/password — connect verified Google account for live Firestore access
+  if (!user || !isAdmin) {
+    return (
+      <div className="max-w-lg mx-auto px-5 py-20">
+        <div className="bg-white border border-[#DADADA] rounded-2xl p-8 space-y-6 text-center">
+          <div className="space-y-2">
+            <p className="text-xs font-medium text-[#2FA084]">
+              Signed in as {adminUsername || 'Admin'}
+            </p>
+            <h1 className="text-2xl font-semibold text-[#1F6F5F]">
+              Connect Google Account for Database Access
+            </h1>
+            <p className="text-sm text-[#475C57] leading-relaxed">
+              Your database rules protect customer quotations, enquiries, and chatbot follow-ups behind verified Google authentication. Connect your authorised account (<strong className="text-[#1F6F5F]">{OWNER_EMAIL}</strong>) to load and manage live records.
+            </p>
+          </div>
+          {user && !isAdmin && (
+            <div className="bg-red-50 border border-red-200 text-red-800 text-xs rounded-lg p-3 text-left">
+              The account <strong>{user.email}</strong> is not authorised to read protected admin records.
+            </div>
+          )}
+          {authError && (
+            <div className="bg-red-50 border border-red-200 text-red-800 text-xs rounded-lg p-3 text-left">
+              {authError}
+            </div>
+          )}
+          <div className="flex flex-col sm:flex-row gap-3">
+            <button
+              type="button"
+              onClick={() => void handleSignInGoogle()}
+              className="flex-1 py-3 px-4 text-sm font-medium text-white bg-[#1F6F5F] hover:bg-[#165548] rounded-lg transition-colors cursor-pointer"
+            >
+              {user && !isAdmin ? 'Switch Google Account' : 'Connect Google Account'}
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleSignOutAll()}
+              className="py-3 px-4 text-sm font-medium text-[#1F6F5F] bg-[#EEEEEE] hover:bg-[#6FCF97]/60 rounded-lg transition-colors cursor-pointer"
+            >
+              Sign out
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const newQuotesCount = quotes.filter((q) => q.status === 'New').length;
+  const pendingQuotesCount = quotes.filter((q) =>
+    ['New', 'Reviewing', 'Quote Prepared'].includes(q.status),
+  ).length;
+  const newEnquiriesCount = enquiries.filter((e) => e.status === 'New').length;
+  const newHandoffsCount = handoffs.filter((h) => h.status === 'New').length;
+
+  const tabs: Array<{ id: AdminTab; label: string }> = [
+    { id: 'overview', label: 'Overview' },
+    { id: 'portal', label: 'Client Portal' },
+    { id: 'quotes', label: `Quotations (${quotes.length})` },
+    { id: 'enquiries', label: `Enquiries (${enquiries.length})` },
+    { id: 'services', label: 'Services & Pricing' },
+    { id: 'portfolio', label: 'Portfolio' },
+    { id: 'chatbot', label: 'Chatbot & FAQs' },
+    { id: 'settings', label: 'Settings' },
+    { id: 'audit', label: 'Admins & Audit' },
+  ];
+
+  const handleSeed = async () => {
+    setSeeding(true);
+    try {
+      await publishStarterContentToFirestore();
+      await handleReloadAll();
+      notify('Starter settings, 8 services, 4 sample portfolio entries, and 6 FAQs published to Firestore.');
+    } catch {
+      notify('Could not publish starter content.');
+    } finally {
+      setSeeding(false);
+    }
+  };
+
+  return (
+    <div className="max-w-7xl mx-auto px-5 sm:px-8 py-10">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-[#DADADA] mb-8">
+        <div>
+          <p className="text-xs text-[#2FA084] font-medium">Admin Dashboard</p>
+          <h1 className="text-2xl sm:text-3xl font-semibold text-[#1F6F5F]">
+            Genius Digital Workspace
+          </h1>
+          <p className="text-xs text-[#475C57] mt-1">
+            Signed in as {adminUsername ? `${adminUsername} · ` : ''}{user.email}
+          </p>
+        </div>
+
+        <div className="flex items-center gap-3 shrink-0">
+          {toast && (
+            <span className="text-xs font-medium text-[#1F6F5F] bg-[#EEEEEE] px-3 py-2 rounded-lg">
+              {toast}
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={() => void handleSignOutAll()}
+            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-[#1F6F5F] border border-[#DADADA] bg-white hover:bg-[#EEEEEE] rounded-lg cursor-pointer"
+          >
+            <LogOut className="w-4 h-4" />
+            Sign out
+          </button>
+        </div>
+      </div>
+
+      {(!settingsExists || services.length === 0) && !loading && (
+        <div className="mb-8 bg-[#EEEEEE] border border-[#6FCF97] rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <p className="text-sm font-semibold text-[#1F6F5F]">Database starter content ready</p>
+            <p className="text-xs text-[#475C57] mt-0.5">
+              Your Firestore database is live and empty. Publish the approved starter settings, 8 services, 4 sample portfolio previews, and 6 FAQs so you can edit them online.
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={seeding}
+            onClick={() => void handleSeed()}
+            className="px-4 py-2.5 text-sm font-medium text-white bg-[#1F6F5F] hover:bg-[#165548] rounded-lg whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
+          >
+            {seeding ? 'Publishing...' : 'Publish Starter Content'}
+          </button>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        {/* Sidebar Navigation */}
+        <nav className="lg:col-span-3 flex lg:flex-col gap-1 overflow-x-auto pb-2 lg:pb-0">
+          {tabs.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setTab(t.id)}
+              className={`text-left px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                tab === t.id
+                  ? 'bg-[#1F6F5F] text-white'
+                  : 'text-[#475C57] hover:bg-[#EEEEEE] hover:text-[#1F6F5F]'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </nav>
+
+        {/* Main Content */}
+        <div className="lg:col-span-9 min-w-0 space-y-6">
+          {loading ? (
+            <div className="bg-white border border-[#DADADA] rounded-xl p-10 text-center text-sm text-[#475C57]">
+              Loading workspace records...
+            </div>
+          ) : (
+            <>
+              {tab === 'overview' && (
+                <div className="space-y-8">
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    {[
+                      { label: 'New quote requests', value: newQuotesCount },
+                      { label: 'Pending quotations', value: pendingQuotesCount },
+                      { label: 'New enquiries', value: newEnquiriesCount },
+                      { label: 'Chatbot follow-ups', value: newHandoffsCount },
+                    ].map((stat) => (
+                      <div
+                        key={stat.label}
+                        className="bg-white border border-[#DADADA] rounded-xl p-5 gd-card-hover"
+                      >
+                        <p className="text-xs text-[#475C57]">{stat.label}</p>
+                        <p className="text-3xl font-semibold text-[#1F6F5F] tabular-nums mt-2">
+                          {stat.value}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="bg-white border border-[#DADADA] rounded-xl p-6 space-y-4">
+                    <h2 className="text-base font-semibold text-[#1F6F5F]">Recent Activity</h2>
+                    {auditLogs.length === 0 ? (
+                      <p className="text-sm text-[#475C57]">
+                        No administrative changes recorded yet.
+                      </p>
+                    ) : (
+                      <ul className="divide-y divide-[#EEEEEE] text-sm">
+                        {auditLogs.slice(0, 8).map((log) => (
+                          <li key={log.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                            <span className="text-[#1F6F5F]">{log.summary}</span>
+                            <span className="text-xs text-[#475C57] tabular-nums shrink-0">
+                              {formatDate(log.createdAt)}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {tab === 'portal' && settings && (
+                <AdminPortalPanel
+                  settings={settings}
+                  onNotify={notify}
+                  initialIssuedLink={portalInitialLink}
+                  onClearInitialLink={() => setPortalInitialLink(null)}
+                />
+              )}
+
+              {tab === 'quotes' && settings && (
+                <div className="space-y-5">
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
+                    <div className="relative flex-1 max-w-sm">
+                      <Search className="w-4 h-4 text-[#475C57] absolute left-3 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        value={quoteSearch}
+                        onChange={(e) => setQuoteSearch(e.target.value)}
+                        placeholder="Search ref, name, email, or project..."
+                        className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-[#DADADA] rounded-lg"
+                      />
+                    </div>
+                    <select
+                      aria-label="Filter quotations by status"
+                      value={quoteStatusFilter}
+                      onChange={(e) => setQuoteStatusFilter(e.target.value)}
+                      className="px-3 py-2 text-sm bg-white border border-[#DADADA] rounded-lg"
+                    >
+                      <option value="All">All statuses</option>
+                      {QUOTE_STATUSES.map((st) => (
+                        <option key={st} value={st}>
+                          {st}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {editingQuote && (
+                    <QuoteEditorPanel
+                      quote={editingQuote}
+                      settings={settings}
+                      onClose={() => setEditingQuote(null)}
+                      onSaved={async () => {
+                        setEditingQuote(null);
+                        await loadData();
+                        notify(`Updated quotation ${editingQuote.referenceId}.`);
+                      }}
+                      onCreatePortal={async () => {
+                        const res = await convertQuoteToPortalProject(editingQuote);
+                        setEditingQuote(null);
+                        setPortalInitialLink({
+                          projectRef: res.project.projectRef,
+                          url: res.accessUrl,
+                        });
+                        setTab('portal');
+                        notify(`Created Client Portal ${res.project.projectRef} from ${editingQuote.referenceId}.`);
+                      }}
+                    />
+                  )}
+
+                  <div className="bg-white border border-[#DADADA] rounded-xl overflow-hidden">
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-sm text-left border-collapse">
+                        <thead>
+                          <tr className="bg-[#EEEEEE]/60 border-b border-[#DADADA] text-xs font-semibold text-[#1F6F5F]">
+                            <th className="py-3 px-4">Reference</th>
+                            <th className="py-3 px-4">Customer</th>
+                            <th className="py-3 px-4">Status</th>
+                            <th className="py-3 px-4 text-right">Total (KES)</th>
+                            <th className="py-3 px-4">Date</th>
+                            <th className="py-3 px-4 text-right">Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[#EEEEEE]">
+                          {filteredQuotes.length === 0 ? (
+                            <tr>
+                              <td colSpan={6} className="py-8 px-4 text-center text-[#475C57]">
+                                No matching quotation requests found.
+                              </td>
+                            </tr>
+                          ) : (
+                            filteredQuotes.map((q) => (
+                              <tr key={q.id} className="hover:bg-[#F5F5F5]">
+                                <td className="py-3 px-4 font-mono text-xs text-[#1F6F5F] whitespace-nowrap">
+                                  {q.referenceId}
+                                </td>
+                                <td className="py-3 px-4">
+                                  <p className="font-medium text-[#1F6F5F]">{q.fullName}</p>
+                                  <p className="text-xs text-[#475C57]">{q.email}</p>
+                                </td>
+                                <td className="py-3 px-4 text-xs font-medium text-[#1F6F5F] whitespace-nowrap">
+                                  {q.status}
+                                </td>
+                                <td className="py-3 px-4 text-right font-semibold text-[#1F6F5F] tabular-nums whitespace-nowrap">
+                                  {formatKes(q.totalKes)}
+                                </td>
+                                <td className="py-3 px-4 text-xs text-[#475C57] whitespace-nowrap">
+                                  {formatDate(q.createdAt)}
+                                </td>
+                                <td className="py-3 px-4 text-right whitespace-nowrap space-x-3">
+                                  <button
+                                    type="button"
+                                    onClick={() => setEditingQuote(q)}
+                                    className="text-xs font-medium text-[#2FA084] hover:text-[#1F6F5F] cursor-pointer"
+                                  >
+                                    Review
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => downloadQuotationPdf(q, settings)}
+                                    className="text-xs font-medium text-[#1F6F5F] hover:underline cursor-pointer"
+                                  >
+                                    PDF
+                                  </button>
+                                </td>
+                              </tr>
+                            ))
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {tab === 'enquiries' && settings && (
+                <div className="bg-white border border-[#DADADA] rounded-xl divide-y divide-[#EEEEEE]">
+                  {enquiries.length === 0 ? (
+                    <p className="py-10 px-6 text-center text-sm text-[#475C57]">
+                      No general contact enquiries received yet.
+                    </p>
+                  ) : (
+                    enquiries.map((enq) => (
+                      <div key={enq.id} className="p-5 space-y-3">
+                        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                          <div>
+                            <p className="text-xs font-mono text-[#2FA084]">
+                              {enq.referenceId} · {formatDate(enq.createdAt)}
+                            </p>
+                            <h3 className="text-base font-semibold text-[#1F6F5F] mt-0.5">
+                              {enq.subject}
+                            </h3>
+                            <p className="text-xs text-[#475C57]">
+                              {enq.fullName} · {enq.email}
+                              {enq.phone ? ` · ${enq.phone}` : ''}
+                            </p>
+                          </div>
+                          <select
+                            aria-label="Enquiry status"
+                            value={enq.status}
+                            onChange={async (e) => {
+                              await updateEnquiryRecord(
+                                enq.id,
+                                enq.referenceId,
+                                e.target.value as EnquiryStatus,
+                                enq.adminNotes || '',
+                              );
+                              await loadData();
+                              notify(`Updated enquiry ${enq.referenceId}.`);
+                            }}
+                            className="px-3 py-1.5 text-xs bg-[#F5F5F5] border border-[#DADADA] rounded-lg shrink-0"
+                          >
+                            {ENQUIRY_STATUSES.map((st) => (
+                              <option key={st} value={st}>
+                                {st}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <p className="text-sm text-[#475C57] leading-relaxed">{enq.message}</p>
+                        <div className="flex flex-wrap gap-4 text-xs">
+                          <a
+                            href={buildMailtoUrl(enq.email, `Re: ${enq.subject} (${enq.referenceId})`, '')}
+                            className="font-medium text-[#2FA084] hover:text-[#1F6F5F] underline underline-offset-2"
+                          >
+                            Reply via Email
+                          </a>
+                          {enq.phone && (
+                            <a
+                              href={buildWhatsAppUrl(
+                                enq.phone,
+                                `Hello ${enq.fullName}, regarding your Genius Digital enquiry ${enq.referenceId}.`,
+                              )}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="font-medium text-[#1F6F5F] underline underline-offset-2"
+                            >
+                              Follow up on WhatsApp
+                            </a>
+                          )}
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+
+              {tab === 'services' && (
+                <ServicesAdminPanel
+                  services={services}
+                  onReload={handleReloadAll}
+                  onNotify={notify}
+                />
+              )}
+
+              {tab === 'portfolio' && (
+                <PortfolioAdminPanel
+                  portfolio={portfolio}
+                  onReload={handleReloadAll}
+                  onNotify={notify}
+                />
+              )}
+
+              {tab === 'chatbot' && (
+                <ChatbotAdminPanel
+                  faqs={faqs}
+                  handoffs={handoffs}
+                  onReload={handleReloadAll}
+                  onNotify={notify}
+                />
+              )}
+
+              {tab === 'settings' && settings && (
+                <SettingsAdminPanel
+                  settings={settings}
+                  onReload={handleReloadAll}
+                  onNotify={notify}
+                />
+              )}
+
+              {tab === 'audit' && (
+                <AuditAndAdminsPanel
+                  auditLogs={auditLogs}
+                  admins={admins}
+                  isOwner={isOwner}
+                  onReload={loadData}
+                  onNotify={notify}
+                />
+              )}
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function QuoteEditorPanel({
+  quote,
+  settings,
+  onClose,
+  onSaved,
+  onCreatePortal,
+}: {
+  quote: QuoteRecord;
+  settings: SiteSettings;
+  onClose: () => void;
+  onSaved: () => Promise<void>;
+  onCreatePortal: () => Promise<void>;
+}) {
+  const [status, setStatus] = useState<QuoteStatus>(quote.status);
+  const [adminNotes, setAdminNotes] = useState(quote.adminNotes || '');
+  const [taxRatePct, setTaxRatePct] = useState(quote.taxRatePct);
+  const [validityDays, setValidityDays] = useState(quote.validityDays);
+  const [lines, setLines] = useState<SelectedServiceLine[]>(quote.selectedServices);
+  const [saving, setSaving] = useState(false);
+  const [creatingPortal, setCreatingPortal] = useState(false);
+
+  const totals = computeQuoteTotals(lines, taxRatePct);
+
+  const updateLine = (idx: number, field: 'unitPriceKes' | 'quantity', val: number) => {
+    setLines((prev) =>
+      prev.map((l, i) => {
+        if (i !== idx) return l;
+        const unit = field === 'unitPriceKes' ? Math.max(0, Math.round(val)) : l.unitPriceKes;
+        const qty = field === 'quantity' ? Math.max(1, Math.min(50, Math.round(val))) : l.quantity;
+        return { ...l, unitPriceKes: unit, quantity: qty, lineAmountKes: unit * qty };
+      }),
+    );
+  };
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      await updateQuoteRecord(quote.id, quote.referenceId, {
+        status,
+        adminNotes,
+        selectedServices: lines,
+        subtotalKes: totals.subtotalKes,
+        taxRatePct: totals.taxRatePct,
+        taxAmountKes: totals.taxAmountKes,
+        totalKes: totals.totalKes,
+        validityDays,
+      });
+      await onSaved();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const shareMessage = `Hello ${quote.fullName}, please find your updated Genius Digital quotation ${quote.referenceId} (${status}). Estimated total: ${formatKes(totals.totalKes)}.`;
+
+  return (
+    <div className="bg-white border border-[#6FCF97] rounded-xl p-6 space-y-5">
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#EEEEEE] pb-4">
+        <div>
+          <p className="text-xs font-mono text-[#2FA084]">{quote.referenceId}</p>
+          <h3 className="text-lg font-semibold text-[#1F6F5F] mt-0.5">
+            {quote.projectTitle || 'Quotation Request'} — {quote.fullName}
+          </h3>
+          <p className="text-xs text-[#475C57]">
+            {quote.organisation ? `${quote.organisation} · ` : ''}
+            {quote.email} · {quote.phone} · Preferred: {quote.preferredContact}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() =>
+            downloadQuotationPdf(
+              {
+                ...quote,
+                status,
+                selectedServices: lines,
+                ...totals,
+                validityDays,
+              },
+              settings,
+            )
+          }
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-[#1F6F5F] rounded-lg cursor-pointer"
+        >
+          <Download className="w-3.5 h-3.5" />
+          Download A4 PDF
+        </button>
+      </div>
+
+      <div className="text-sm text-[#475C57] leading-relaxed bg-[#F5F5F5] rounded-lg p-4">
+        <p className="font-medium text-[#1F6F5F] text-xs mb-1">Client Brief</p>
+        <p>{quote.description}</p>
+        {quote.estimatedBudget && (
+          <p className="text-xs mt-2">Client budget note: {quote.estimatedBudget}</p>
+        )}
+        {quote.referenceLink && (
+          <p className="text-xs mt-1 break-all">Reference: {quote.referenceLink}</p>
+        )}
+      </div>
+
+      <div className="overflow-x-auto border border-[#DADADA] rounded-lg">
+        <table className="w-full text-xs text-left">
+          <thead>
+            <tr className="bg-[#F5F5F5] border-b border-[#DADADA] font-semibold text-[#1F6F5F]">
+              <th className="py-2.5 px-3">Service</th>
+              <th className="py-2.5 px-3 w-20 text-right">Qty</th>
+              <th className="py-2.5 px-3 w-32 text-right">Unit (KES)</th>
+              <th className="py-2.5 px-3 text-right">Amount</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[#EEEEEE]">
+            {lines.map((line, idx) => (
+              <tr key={`${line.serviceId}-${idx}`}>
+                <td className="py-2.5 px-3 font-medium text-[#1F6F5F]">{line.title}</td>
+                <td className="py-2 px-3 text-right">
+                  <input
+                    type="number"
+                    min={1}
+                    max={50}
+                    value={line.quantity}
+                    onChange={(e) => updateLine(idx, 'quantity', Number(e.target.value) || 1)}
+                    className="w-16 px-2 py-1 text-right bg-[#F5F5F5] border border-[#DADADA] rounded tabular-nums"
+                  />
+                </td>
+                <td className="py-2 px-3 text-right">
+                  <input
+                    type="number"
+                    min={0}
+                    step={100}
+                    value={line.unitPriceKes}
+                    onChange={(e) => updateLine(idx, 'unitPriceKes', Number(e.target.value) || 0)}
+                    className="w-28 px-2 py-1 text-right bg-[#F5F5F5] border border-[#DADADA] rounded tabular-nums"
+                  />
+                </td>
+                <td className="py-2.5 px-3 text-right font-semibold text-[#1F6F5F] tabular-nums">
+                  {formatKes(line.lineAmountKes)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <label className="block space-y-1">
+          <span className="text-xs font-medium text-[#1F6F5F]">Workflow Status</span>
+          <select
+            value={status}
+            onChange={(e) => setStatus(e.target.value as QuoteStatus)}
+            className="w-full px-3 py-2 text-sm bg-[#F5F5F5] border border-[#DADADA] rounded-lg"
+          >
+            {QUOTE_STATUSES.map((st) => (
+              <option key={st} value={st}>
+                {st}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="block space-y-1">
+          <span className="text-xs font-medium text-[#1F6F5F]">Tax Rate (%)</span>
+          <input
+            type="number"
+            min={0}
+            max={35}
+            step={0.5}
+            value={taxRatePct}
+            onChange={(e) => setTaxRatePct(Number(e.target.value) || 0)}
+            className="w-full px-3 py-2 text-sm bg-[#F5F5F5] border border-[#DADADA] rounded-lg tabular-nums"
+          />
+        </label>
+        <label className="block space-y-1">
+          <span className="text-xs font-medium text-[#1F6F5F]">Validity (days)</span>
+          <input
+            type="number"
+            min={1}
+            max={180}
+            value={validityDays}
+            onChange={(e) => setValidityDays(Number(e.target.value) || 30)}
+            className="w-full px-3 py-2 text-sm bg-[#F5F5F5] border border-[#DADADA] rounded-lg tabular-nums"
+          />
+        </label>
+      </div>
+
+      <label className="block space-y-1">
+        <span className="text-xs font-medium text-[#1F6F5F]">Internal admin notes</span>
+        <textarea
+          rows={2}
+          maxLength={2000}
+          value={adminNotes}
+          onChange={(e) => setAdminNotes(e.target.value)}
+          className="w-full px-3 py-2 text-sm bg-[#F5F5F5] border border-[#DADADA] rounded-lg"
+        />
+      </label>
+
+      <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-[#EEEEEE]">
+        <div className="text-sm font-semibold text-[#1F6F5F] tabular-nums">
+          Subtotal: {formatKes(totals.subtotalKes)} · Total: {formatKes(totals.totalKes)}
+        </div>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <a
+            href={buildWhatsAppUrl(quote.phone, shareMessage)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="px-3.5 py-2 text-xs font-medium text-[#1F6F5F] bg-[#EEEEEE] rounded-lg"
+          >
+            Send via WhatsApp
+          </a>
+          <a
+            href={buildMailtoUrl(quote.email, `Genius Digital Quotation ${quote.referenceId}`, shareMessage)}
+            className="px-3.5 py-2 text-xs font-medium text-[#1F6F5F] border border-[#DADADA] rounded-lg"
+          >
+            Email Client
+          </a>
+          <button
+            type="button"
+            disabled={creatingPortal}
+            onClick={async () => {
+              setCreatingPortal(true);
+              try {
+                await onCreatePortal();
+              } finally {
+                setCreatingPortal(false);
+              }
+            }}
+            className="px-3.5 py-2 text-xs font-medium text-[#1F6F5F] bg-[#6FCF97]/30 hover:bg-[#6FCF97]/50 rounded-lg cursor-pointer disabled:opacity-60"
+          >
+            {creatingPortal ? 'Creating Portal...' : 'Open Client Portal'}
+          </button>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => void handleSave()}
+            className="px-4 py-2 text-xs font-medium text-white bg-[#1F6F5F] rounded-lg cursor-pointer"
+          >
+            {saving ? 'Saving...' : 'Save Quotation'}
+          </button>
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-3 py-2 text-xs text-[#475C57] cursor-pointer"
+          >
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

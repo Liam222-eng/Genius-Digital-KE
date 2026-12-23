@@ -1,0 +1,1512 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import {
+  Check,
+  Copy,
+  Download,
+  ExternalLink,
+  KeyRound,
+  Plus,
+  RefreshCw,
+  ShieldOff,
+  Trash2,
+} from 'lucide-react';
+import {
+  INVOICE_STATUSES,
+  PAYMENT_METHODS,
+  PAYMENT_RECORD_STATUSES,
+  PORTAL_FILE_CATEGORIES,
+  PORTAL_QUOTE_STATUSES,
+  PROJECT_STATUSES,
+  type ClientRecord,
+  type InvoiceLineItem,
+  type InvoicePaymentStatus,
+  type PaymentMethod,
+  type PaymentRecordStatus,
+  type PortalDashboardBundle,
+  type PortalFileCategory,
+  type PortalInvoiceRecord,
+  type PortalProjectRecord,
+  type PortalQuotationStatus,
+  type PortalTokenHistoryRecord,
+  type ProjectStatus,
+  type SiteSettings,
+} from '../../types/models';
+import {
+  addPortalUpdate,
+  adminSendPortalMessage,
+  createClientRecord,
+  createPortalInvoice,
+  createPortalProject,
+  deletePortalFile,
+  deletePortalMilestone,
+  fetchAdminPortalOverview,
+  fetchAdminProjectDetail,
+  markClientMessageRead,
+  recordVerifiedPortalPayment,
+  regeneratePortalAccessLink,
+  revokePortalAccessLink,
+  savePortalMilestone,
+  savePortalQuotation,
+  togglePortalFileApproval,
+  updateInvoiceStatus,
+  updatePortalProjectDetails,
+  updatePortalQuotationStatus,
+  uploadPortalFile,
+} from '../../lib/portalRepository';
+import { formatDate, formatDateTime, formatKes } from '../../lib/format';
+import { formatFileSize, makePortalRef } from '../../lib/portalToken';
+import { downloadInvoicePdf } from '../../lib/pdf';
+
+interface AdminPortalPanelProps {
+  settings: SiteSettings;
+  onNotify: (msg: string) => void;
+  initialIssuedLink?: { projectRef: string; url: string } | null;
+  onClearInitialLink?: () => void;
+}
+
+type ProjectSubTab = 'details' | 'timeline' | 'quotations' | 'billing' | 'files' | 'messages';
+
+export function AdminPortalPanel({
+  settings,
+  onNotify,
+  initialIssuedLink,
+  onClearInitialLink,
+}: AdminPortalPanelProps) {
+  const [clients, setClients] = useState<ClientRecord[]>([]);
+  const [projects, setProjects] = useState<PortalProjectRecord[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedProject, setSelectedProject] = useState<PortalProjectRecord | null>(null);
+  const [detail, setDetail] = useState<{
+    bundle: PortalDashboardBundle;
+    tokenHistory: PortalTokenHistoryRecord[];
+  } | null>(null);
+  const [loadingDetail, setLoadingDetail] = useState(false);
+  const [subTab, setSubTab] = useState<ProjectSubTab>('details');
+
+  // Newly generated raw access link banner (shown only at creation/rotation)
+  const [issuedLink, setIssuedLink] = useState<{ projectRef: string; url: string } | null>(
+    initialIssuedLink || null,
+  );
+  const [copiedLink, setCopiedLink] = useState(false);
+
+  // Create form modal/panel state
+  const [showCreateForm, setShowCreateForm] = useState(false);
+  const [newClientName, setNewClientName] = useState('');
+  const [newBusinessName, setNewBusinessName] = useState('');
+  const [newClientEmail, setNewClientEmail] = useState('');
+  const [newClientPhone, setNewClientPhone] = useState('');
+  const [newProjTitle, setNewProjTitle] = useState('');
+  const [newProjCategory, setNewProjCategory] = useState('Website Development');
+  const [newProjDesc, setNewProjDesc] = useState('');
+  const [newStartDate, setNewStartDate] = useState(new Date().toISOString().slice(0, 10));
+  const [newEndDate, setNewEndDate] = useState('');
+  const [creating, setCreating] = useState(false);
+
+  useEffect(() => {
+    if (initialIssuedLink) {
+      setIssuedLink(initialIssuedLink);
+      onClearInitialLink?.();
+    }
+  }, [initialIssuedLink, onClearInitialLink]);
+
+  const loadOverview = useCallback(async () => {
+    setLoading(true);
+    try {
+      const data = await fetchAdminPortalOverview();
+      setClients(data.clients);
+      setProjects(data.projects);
+      setSelectedProject((prev) => {
+        if (!prev) return null;
+        return data.projects.find((p) => p.id === prev.id) || null;
+      });
+    } catch {
+      onNotify('Could not load client portal projects.');
+    } finally {
+      setLoading(false);
+    }
+  }, [onNotify]);
+
+  const loadDetail = useCallback(
+    async (project: PortalProjectRecord) => {
+      setLoadingDetail(true);
+      try {
+        const res = await fetchAdminProjectDetail(project);
+        setDetail(res);
+      } catch {
+        onNotify('Could not load project workspace records.');
+      } finally {
+        setLoadingDetail(false);
+      }
+    },
+    [onNotify],
+  );
+
+  useEffect(() => {
+    void loadOverview();
+  }, [loadOverview]);
+
+  useEffect(() => {
+    if (selectedProject) {
+      void loadDetail(selectedProject);
+    } else {
+      setDetail(null);
+    }
+  }, [selectedProject, loadDetail]);
+
+  const copyText = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2500);
+      onNotify('Private client access link copied.');
+    } catch {
+      onNotify('Copy failed — please select and copy the link manually.');
+    }
+  };
+
+  const handleCreateProject = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setCreating(true);
+    try {
+      const client = await createClientRecord({
+        fullName: newClientName,
+        businessName: newBusinessName || undefined,
+        email: newClientEmail,
+        phone: newClientPhone || undefined,
+      });
+      const res = await createPortalProject({
+        clientId: client.id,
+        clientName: client.fullName,
+        businessName: client.businessName,
+        clientEmail: client.email,
+        title: newProjTitle,
+        serviceCategory: newProjCategory,
+        description: newProjDesc,
+        startDate: newStartDate || undefined,
+        expectedCompletionDate: newEndDate || undefined,
+        status: 'Pending',
+        progressPct: 5,
+      });
+      setIssuedLink({ projectRef: res.project.projectRef, url: res.accessUrl });
+      setShowCreateForm(false);
+      setNewClientName('');
+      setNewBusinessName('');
+      setNewClientEmail('');
+      setNewClientPhone('');
+      setNewProjTitle('');
+      setNewProjDesc('');
+      setNewEndDate('');
+      await loadOverview();
+      setSelectedProject(res.project);
+      onNotify(`Created project ${res.project.projectRef} and issued private link.`);
+    } catch {
+      onNotify('Could not create client project. Check required fields.');
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Header row */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 className="text-xl font-semibold text-[#1F6F5F]">Client Project Portal</h2>
+          <p className="text-xs text-[#475C57] mt-0.5">
+            {clients.length} client{clients.length === 1 ? '' : 's'} · {projects.length} project
+            {projects.length === 1 ? '' : 's'} · Passwordless private link access
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setShowCreateForm((v) => !v)}
+          className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-[#1F6F5F] hover:bg-[#165548] rounded-lg cursor-pointer"
+        >
+          <Plus className="w-4 h-4" />
+          {showCreateForm ? 'Close Form' : 'New Client Project'}
+        </button>
+      </div>
+
+      {/* One-time private access link reveal banner */}
+      {issuedLink && (
+        <div className="bg-[#EEEEEE] border border-[#2FA084] rounded-xl p-5 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm font-semibold text-[#1F6F5F] inline-flex items-center gap-2">
+              <KeyRound className="w-4 h-4 text-[#2FA084]" />
+              Private Access Link Issued ({issuedLink.projectRef})
+            </p>
+            <button
+              type="button"
+              onClick={() => setIssuedLink(null)}
+              className="text-xs text-[#475C57] hover:text-[#1F6F5F] cursor-pointer"
+            >
+              Dismiss
+            </button>
+          </div>
+          <p className="text-xs text-[#475C57]">
+            Share this private link with the client. For security, the raw link is not stored in the database and cannot be viewed again after dismissal (you can always regenerate a new link).
+          </p>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <input
+              type="text"
+              readOnly
+              value={issuedLink.url}
+              className="flex-1 px-3 py-2 text-xs font-mono bg-white border border-[#DADADA] rounded-lg text-[#1F6F5F]"
+            />
+            <button
+              type="button"
+              onClick={() => void copyText(issuedLink.url)}
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-[#1F6F5F] hover:bg-[#165548] rounded-lg cursor-pointer shrink-0"
+            >
+              {copiedLink ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+              {copiedLink ? 'Copied' : 'Copy Link'}
+            </button>
+            <a
+              href={issuedLink.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-[#1F6F5F] bg-white border border-[#DADADA] hover:bg-[#F5F5F5] rounded-lg shrink-0"
+            >
+              <ExternalLink className="w-3.5 h-3.5" />
+              Open
+            </a>
+          </div>
+        </div>
+      )}
+
+      {/* New Client Project Form */}
+      {showCreateForm && (
+        <form
+          onSubmit={handleCreateProject}
+          className="bg-white border border-[#DADADA] rounded-xl p-6 space-y-4"
+        >
+          <h3 className="text-base font-semibold text-[#1F6F5F]">Create Client & Project</h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-[#1F6F5F]">Client Full Name *</span>
+              <input
+                type="text"
+                required
+                minLength={2}
+                value={newClientName}
+                onChange={(e) => setNewClientName(e.target.value)}
+                className="w-full px-3 py-2 text-sm bg-[#F5F5F5] border border-[#DADADA] rounded-lg"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-[#1F6F5F]">Business / Organisation</span>
+              <input
+                type="text"
+                value={newBusinessName}
+                onChange={(e) => setNewBusinessName(e.target.value)}
+                className="w-full px-3 py-2 text-sm bg-[#F5F5F5] border border-[#DADADA] rounded-lg"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-[#1F6F5F]">Client Email *</span>
+              <input
+                type="email"
+                required
+                value={newClientEmail}
+                onChange={(e) => setNewClientEmail(e.target.value)}
+                className="w-full px-3 py-2 text-sm bg-[#F5F5F5] border border-[#DADADA] rounded-lg"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-[#1F6F5F]">Phone / WhatsApp</span>
+              <input
+                type="text"
+                value={newClientPhone}
+                onChange={(e) => setNewClientPhone(e.target.value)}
+                className="w-full px-3 py-2 text-sm bg-[#F5F5F5] border border-[#DADADA] rounded-lg"
+              />
+            </label>
+            <label className="block space-y-1 sm:col-span-2">
+              <span className="text-xs font-medium text-[#1F6F5F]">Project Title *</span>
+              <input
+                type="text"
+                required
+                minLength={2}
+                value={newProjTitle}
+                onChange={(e) => setNewProjTitle(e.target.value)}
+                placeholder="e.g., Corporate Website Redesign & Branding"
+                className="w-full px-3 py-2 text-sm bg-[#F5F5F5] border border-[#DADADA] rounded-lg"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-[#1F6F5F]">Service Category *</span>
+              <input
+                type="text"
+                required
+                value={newProjCategory}
+                onChange={(e) => setNewProjCategory(e.target.value)}
+                className="w-full px-3 py-2 text-sm bg-[#F5F5F5] border border-[#DADADA] rounded-lg"
+              />
+            </label>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="block space-y-1">
+                <span className="text-xs font-medium text-[#1F6F5F]">Start Date</span>
+                <input
+                  type="date"
+                  value={newStartDate}
+                  onChange={(e) => setNewStartDate(e.target.value)}
+                  className="w-full px-3 py-2 text-sm bg-[#F5F5F5] border border-[#DADADA] rounded-lg"
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-xs font-medium text-[#1F6F5F]">Target Date</span>
+                <input
+                  type="date"
+                  value={newEndDate}
+                  onChange={(e) => setNewEndDate(e.target.value)}
+                  className="w-full px-3 py-2 text-sm bg-[#F5F5F5] border border-[#DADADA] rounded-lg"
+                />
+              </label>
+            </div>
+            <label className="block space-y-1 sm:col-span-2">
+              <span className="text-xs font-medium text-[#1F6F5F]">Project Description *</span>
+              <textarea
+                rows={3}
+                required
+                value={newProjDesc}
+                onChange={(e) => setNewProjDesc(e.target.value)}
+                className="w-full px-3 py-2 text-sm bg-[#F5F5F5] border border-[#DADADA] rounded-lg"
+              />
+            </label>
+          </div>
+          <div className="flex justify-end gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => setShowCreateForm(false)}
+              className="px-4 py-2 text-xs text-[#475C57] cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={creating}
+              className="px-5 py-2 text-xs font-medium text-white bg-[#1F6F5F] hover:bg-[#165548] rounded-lg cursor-pointer disabled:opacity-60"
+            >
+              {creating ? 'Creating...' : 'Create & Generate Private Link'}
+            </button>
+          </div>
+        </form>
+      )}
+
+      {/* Projects List */}
+      <div className="bg-white border border-[#DADADA] rounded-xl overflow-hidden">
+        {loading ? (
+          <p className="p-8 text-center text-sm text-[#475C57]">Loading client projects...</p>
+        ) : projects.length === 0 ? (
+          <p className="p-8 text-center text-sm text-[#475C57]">
+            No client portal projects yet. Create one above or convert a quotation from the Quotations tab.
+          </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm text-left">
+              <thead>
+                <tr className="bg-[#EEEEEE]/70 border-b border-[#DADADA] text-xs font-semibold text-[#1F6F5F]">
+                  <th className="py-3 px-4">Project</th>
+                  <th className="py-3 px-4">Client</th>
+                  <th className="py-3 px-4">Status</th>
+                  <th className="py-3 px-4">Progress</th>
+                  <th className="py-3 px-4">Link</th>
+                  <th className="py-3 px-4 text-right">Manage</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#EEEEEE]">
+                {projects.map((p) => (
+                  <tr
+                    key={p.id}
+                    className={
+                      selectedProject?.id === p.id ? 'bg-[#EEEEEE]/60' : 'hover:bg-[#F5F5F5]'
+                    }
+                  >
+                    <td className="py-3 px-4">
+                      <p className="font-mono text-[11px] text-[#2FA084]">{p.projectRef}</p>
+                      <p className="font-medium text-[#1F6F5F]">{p.title}</p>
+                    </td>
+                    <td className="py-3 px-4">
+                      <p className="text-[#1F6F5F]">{p.clientName}</p>
+                      {p.businessName && (
+                        <p className="text-xs text-[#475C57]">{p.businessName}</p>
+                      )}
+                    </td>
+                    <td className="py-3 px-4 text-xs text-[#1F6F5F] whitespace-nowrap">
+                      {p.status}
+                    </td>
+                    <td className="py-3 px-4 text-xs tabular-nums text-[#1F6F5F]">
+                      {p.progressPct}%
+                    </td>
+                    <td className="py-3 px-4 text-xs whitespace-nowrap">
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[11px] font-medium border ${
+                          p.linkStatus === 'active'
+                            ? 'bg-[#6FCF97]/25 text-[#1F6F5F] border-[#2FA084]/40'
+                            : 'bg-red-50 text-red-800 border-red-200'
+                        }`}
+                      >
+                        {p.linkStatus === 'active' ? 'Active' : 'Revoked'}
+                      </span>
+                    </td>
+                    <td className="py-3 px-4 text-right whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedProject(p);
+                          setSubTab('details');
+                        }}
+                        className="text-xs font-medium text-[#2FA084] hover:text-[#1F6F5F] cursor-pointer"
+                      >
+                        Open Workspace
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* Selected Project Workspace */}
+      {selectedProject && (
+        <div className="bg-white border border-[#2FA084]/50 rounded-2xl p-6 space-y-5">
+          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#EEEEEE] pb-4">
+            <div>
+              <p className="font-mono text-xs text-[#2FA084]">{selectedProject.projectRef}</p>
+              <h3 className="text-xl font-semibold text-[#1F6F5F]">{selectedProject.title}</h3>
+              <p className="text-xs text-[#475C57]">
+                {selectedProject.clientName}
+                {selectedProject.businessName ? ` · ${selectedProject.businessName}` : ''}
+                {' · '}Token prefix: <span className="font-mono">{selectedProject.tokenPrefix || '—'}...</span>
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    const res = await regeneratePortalAccessLink(selectedProject);
+                    setIssuedLink({ projectRef: selectedProject.projectRef, url: res.accessUrl });
+                    await loadOverview();
+                    onNotify('New private link generated. Previous link has been revoked.');
+                  } catch {
+                    onNotify('Could not regenerate access link.');
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-[#1F6F5F] hover:bg-[#165548] rounded-lg cursor-pointer"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                Regenerate Link
+              </button>
+              {selectedProject.linkStatus === 'active' && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      await revokePortalAccessLink(selectedProject);
+                      await loadOverview();
+                      onNotify('Client access link revoked.');
+                    } catch {
+                      onNotify('Could not revoke access link.');
+                    }
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-red-800 bg-red-50 border border-red-200 hover:bg-red-100 rounded-lg cursor-pointer"
+                >
+                  <ShieldOff className="w-3.5 h-3.5" />
+                  Revoke Link
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="flex gap-1.5 overflow-x-auto pb-1">
+            {(
+              [
+                { id: 'details', label: 'Details & Links' },
+                { id: 'timeline', label: 'Timeline & Updates' },
+                { id: 'quotations', label: 'Quotations' },
+                { id: 'billing', label: 'Invoices & Payments' },
+                { id: 'files', label: 'Files & Deliverables' },
+                { id: 'messages', label: 'Messages' },
+              ] as const
+            ).map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setSubTab(t.id)}
+                className={`px-3 py-1.5 text-xs font-medium rounded-lg whitespace-nowrap cursor-pointer ${
+                  subTab === t.id
+                    ? 'bg-[#1F6F5F] text-white'
+                    : 'bg-[#F5F5F5] text-[#475C57] hover:bg-[#EEEEEE]'
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+
+          {loadingDetail || !detail ? (
+            <p className="py-8 text-center text-sm text-[#475C57]">Loading workspace...</p>
+          ) : (
+            <>
+              {subTab === 'details' && (
+                <ProjectDetailsEditor
+                  project={selectedProject}
+                  tokenHistory={detail.tokenHistory}
+                  onSaved={async () => {
+                    await loadOverview();
+                    onNotify('Project details saved.');
+                  }}
+                />
+              )}
+              {subTab === 'timeline' && (
+                <ProjectTimelineEditor
+                  project={selectedProject}
+                  bundle={detail.bundle}
+                  onReload={async () => {
+                    await loadDetail(selectedProject);
+                    onNotify('Timeline updated.');
+                  }}
+                />
+              )}
+              {subTab === 'quotations' && (
+                <ProjectQuotationsEditor
+                  project={selectedProject}
+                  bundle={detail.bundle}
+                  defaultTaxRate={settings.taxRatePct}
+                  onReload={async () => {
+                    await loadDetail(selectedProject);
+                    onNotify('Quotation updated.');
+                  }}
+                />
+              )}
+              {subTab === 'billing' && (
+                <ProjectBillingEditor
+                  project={selectedProject}
+                  bundle={detail.bundle}
+                  settings={settings}
+                  onReload={async () => {
+                    await loadDetail(selectedProject);
+                    onNotify('Billing updated.');
+                  }}
+                />
+              )}
+              {subTab === 'files' && (
+                <ProjectFilesEditor
+                  project={selectedProject}
+                  bundle={detail.bundle}
+                  onNotify={onNotify}
+                  onReload={async () => {
+                    await loadDetail(selectedProject);
+                  }}
+                />
+              )}
+              {subTab === 'messages' && (
+                <ProjectMessagesEditor
+                  project={selectedProject}
+                  bundle={detail.bundle}
+                  onReload={async () => {
+                    await loadDetail(selectedProject);
+                  }}
+                />
+              )}
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// --- Sub-editors ---
+
+function ProjectDetailsEditor({
+  project,
+  tokenHistory,
+  onSaved,
+}: {
+  project: PortalProjectRecord;
+  tokenHistory: PortalTokenHistoryRecord[];
+  onSaved: () => Promise<void>;
+}) {
+  const [title, setTitle] = useState(project.title);
+  const [category, setCategory] = useState(project.serviceCategory);
+  const [desc, setDesc] = useState(project.description);
+  const [startDate, setStartDate] = useState(project.startDate || '');
+  const [endDate, setEndDate] = useState(project.expectedCompletionDate || '');
+  const [status, setStatus] = useState<ProjectStatus>(project.status);
+  const [progress, setProgress] = useState(project.progressPct);
+  const [adminNotes, setAdminNotes] = useState(project.adminNotes || '');
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    setTitle(project.title);
+    setCategory(project.serviceCategory);
+    setDesc(project.description);
+    setStartDate(project.startDate || '');
+    setEndDate(project.expectedCompletionDate || '');
+    setStatus(project.status);
+    setProgress(project.progressPct);
+    setAdminNotes(project.adminNotes || '');
+  }, [project]);
+
+  return (
+    <div className="space-y-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <label className="block space-y-1 sm:col-span-2">
+          <span className="text-xs font-medium text-[#1F6F5F]">Project Title</span>
+          <input
+            type="text"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            className="w-full px-3 py-2 text-sm bg-[#F5F5F5] border border-[#DADADA] rounded-lg"
+          />
+        </label>
+        <label className="block space-y-1">
+          <span className="text-xs font-medium text-[#1F6F5F]">Status</span>
+          <select
+            value={status}
+            onChange={(e) => setStatus(e.target.value as ProjectStatus)}
+            className="w-full px-3 py-2 text-sm bg-[#F5F5F5] border border-[#DADADA] rounded-lg"
+          >
+            {PROJECT_STATUSES.map((st) => (
+              <option key={st} value={st}>{st}</option>
+            ))}
+          </select>
+        </label>
+        <label className="block space-y-1">
+          <span className="text-xs font-medium text-[#1F6F5F]">Progress ({progress}%)</span>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            value={progress}
+            onChange={(e) => setProgress(Number(e.target.value))}
+            className="w-full accent-[#1F6F5F] mt-2"
+          />
+        </label>
+        <label className="block space-y-1">
+          <span className="text-xs font-medium text-[#1F6F5F]">Service Category</span>
+          <input
+            type="text"
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+            className="w-full px-3 py-2 text-sm bg-[#F5F5F5] border border-[#DADADA] rounded-lg"
+          />
+        </label>
+        <div className="grid grid-cols-2 gap-3">
+          <label className="block space-y-1">
+            <span className="text-xs font-medium text-[#1F6F5F]">Start Date</span>
+            <input
+              type="date"
+              value={startDate}
+              onChange={(e) => setStartDate(e.target.value)}
+              className="w-full px-3 py-2 text-sm bg-[#F5F5F5] border border-[#DADADA] rounded-lg"
+            />
+          </label>
+          <label className="block space-y-1">
+            <span className="text-xs font-medium text-[#1F6F5F]">Expected Completion</span>
+            <input
+              type="date"
+              value={endDate}
+              onChange={(e) => setEndDate(e.target.value)}
+              className="w-full px-3 py-2 text-sm bg-[#F5F5F5] border border-[#DADADA] rounded-lg"
+            />
+          </label>
+        </div>
+        <label className="block space-y-1 sm:col-span-2">
+          <span className="text-xs font-medium text-[#1F6F5F]">Client-Visible Description</span>
+          <textarea
+            rows={3}
+            value={desc}
+            onChange={(e) => setDesc(e.target.value)}
+            className="w-full px-3 py-2 text-sm bg-[#F5F5F5] border border-[#DADADA] rounded-lg"
+          />
+        </label>
+        <label className="block space-y-1 sm:col-span-2">
+          <span className="text-xs font-medium text-[#1F6F5F]">Internal Admin Notes (hidden from client)</span>
+          <textarea
+            rows={2}
+            value={adminNotes}
+            onChange={(e) => setAdminNotes(e.target.value)}
+            className="w-full px-3 py-2 text-sm bg-[#F5F5F5] border border-[#DADADA] rounded-lg"
+          />
+        </label>
+      </div>
+
+      <button
+        type="button"
+        disabled={saving}
+        onClick={async () => {
+          setSaving(true);
+          try {
+            await updatePortalProjectDetails(project, {
+              title,
+              serviceCategory: category,
+              description: desc,
+              startDate,
+              expectedCompletionDate: endDate,
+              status,
+              progressPct: progress,
+              adminNotes,
+            });
+            await onSaved();
+          } finally {
+            setSaving(false);
+          }
+        }}
+        className="px-4 py-2 text-xs font-medium text-white bg-[#1F6F5F] hover:bg-[#165548] rounded-lg cursor-pointer"
+      >
+        {saving ? 'Saving...' : 'Save Project Details'}
+      </button>
+
+      {tokenHistory.length > 0 && (
+        <div className="pt-4 border-t border-[#EEEEEE] space-y-2">
+          <h4 className="text-xs font-semibold text-[#1F6F5F]">Access Link Audit History</h4>
+          <ul className="divide-y divide-[#EEEEEE] text-xs">
+            {tokenHistory.map((h) => (
+              <li key={h.id} className="py-2 flex flex-wrap items-center justify-between gap-2">
+                <span className="font-mono text-[#475C57]">
+                  prefix: {h.tokenPrefix}... · sha256: {h.tokenHash.slice(0, 12)}...
+                </span>
+                <span className={h.status === 'active' ? 'text-[#2FA084] font-medium' : 'text-red-700'}>
+                  {h.status} · issued {formatDateTime(h.createdAt)}
+                  {h.revokedAt ? ` · revoked ${formatDateTime(h.revokedAt)}` : ''}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ProjectTimelineEditor({
+  project,
+  bundle,
+  onReload,
+}: {
+  project: PortalProjectRecord;
+  bundle: PortalDashboardBundle;
+  onReload: () => Promise<void>;
+}) {
+  const [msTitle, setMsTitle] = useState('');
+  const [msDue, setMsDue] = useState('');
+  const [msStatus, setMsStatus] = useState<ProjectStatus>('Pending');
+  const [updTitle, setUpdTitle] = useState('');
+  const [updBody, setUpdBody] = useState('');
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="space-y-4">
+        <h4 className="text-sm font-semibold text-[#1F6F5F]">Milestones</h4>
+        <div className="space-y-2">
+          {bundle.milestones.map((m) => (
+            <div key={m.id} className="p-3 bg-[#F5F5F5] border border-[#DADADA] rounded-lg flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-[#1F6F5F] truncate">{m.title}</p>
+                <p className="text-xs text-[#475C57]">{m.dueDate ? `Due ${formatDate(m.dueDate)}` : 'No target date'}</p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <select
+                  value={m.status}
+                  onChange={async (e) => {
+                    await savePortalMilestone(project.currentSpaceHash, {
+                      id: m.id,
+                      title: m.title,
+                      description: m.description,
+                      dueDate: m.dueDate,
+                      completedDate: e.target.value === 'Completed' ? new Date().toISOString().slice(0, 10) : m.completedDate,
+                      status: e.target.value as ProjectStatus,
+                      sortOrder: m.sortOrder,
+                    });
+                    await onReload();
+                  }}
+                  className="px-2 py-1 text-xs bg-white border border-[#DADADA] rounded"
+                >
+                  {PROJECT_STATUSES.map((st) => (
+                    <option key={st} value={st}>{st}</option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await deletePortalMilestone(project.currentSpaceHash, m.id);
+                    await onReload();
+                  }}
+                  className="p-1 text-red-700 hover:bg-red-50 rounded cursor-pointer"
+                  aria-label="Delete milestone"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="p-4 border border-[#DADADA] rounded-xl space-y-2.5">
+          <p className="text-xs font-semibold text-[#1F6F5F]">Add Milestone</p>
+          <input
+            type="text"
+            placeholder="Milestone title"
+            value={msTitle}
+            onChange={(e) => setMsTitle(e.target.value)}
+            className="w-full px-3 py-2 text-xs bg-[#F5F5F5] border border-[#DADADA] rounded-lg"
+          />
+          <div className="grid grid-cols-2 gap-2">
+            <input
+              type="date"
+              value={msDue}
+              onChange={(e) => setMsDue(e.target.value)}
+              className="px-3 py-2 text-xs bg-[#F5F5F5] border border-[#DADADA] rounded-lg"
+            />
+            <select
+              value={msStatus}
+              onChange={(e) => setMsStatus(e.target.value as ProjectStatus)}
+              className="px-3 py-2 text-xs bg-[#F5F5F5] border border-[#DADADA] rounded-lg"
+            >
+              {PROJECT_STATUSES.map((st) => (
+                <option key={st} value={st}>{st}</option>
+              ))}
+            </select>
+          </div>
+          <button
+            type="button"
+            disabled={!msTitle.trim()}
+            onClick={async () => {
+              await savePortalMilestone(project.currentSpaceHash, {
+                title: msTitle,
+                dueDate: msDue || undefined,
+                status: msStatus,
+                sortOrder: bundle.milestones.length + 1,
+              });
+              setMsTitle('');
+              setMsDue('');
+              await onReload();
+            }}
+            className="px-3 py-1.5 text-xs font-medium text-white bg-[#1F6F5F] rounded-lg cursor-pointer disabled:opacity-50"
+          >
+            Add Milestone
+          </button>
+        </div>
+      </div>
+
+      <div className="space-y-4">
+        <h4 className="text-sm font-semibold text-[#1F6F5F]">Post Project Update</h4>
+        <div className="p-4 border border-[#DADADA] rounded-xl space-y-2.5">
+          <input
+            type="text"
+            placeholder="Update heading"
+            value={updTitle}
+            onChange={(e) => setUpdTitle(e.target.value)}
+            className="w-full px-3 py-2 text-xs bg-[#F5F5F5] border border-[#DADADA] rounded-lg"
+          />
+          <textarea
+            rows={3}
+            placeholder="Describe progress, next steps, or what you need from the client..."
+            value={updBody}
+            onChange={(e) => setUpdBody(e.target.value)}
+            className="w-full px-3 py-2 text-xs bg-[#F5F5F5] border border-[#DADADA] rounded-lg"
+          />
+          <button
+            type="button"
+            disabled={!updTitle.trim() || !updBody.trim()}
+            onClick={async () => {
+              await addPortalUpdate(project.currentSpaceHash, {
+                title: updTitle,
+                body: updBody,
+                statusSnapshot: project.status,
+                progressPctSnapshot: project.progressPct,
+              });
+              setUpdTitle('');
+              setUpdBody('');
+              await onReload();
+            }}
+            className="px-3 py-1.5 text-xs font-medium text-white bg-[#1F6F5F] rounded-lg cursor-pointer disabled:opacity-50"
+          >
+            Publish Update
+          </button>
+        </div>
+        <ul className="divide-y divide-[#EEEEEE] text-xs">
+          {bundle.updates.map((u) => (
+            <li key={u.id} className="py-2.5 space-y-0.5">
+              <p className="font-semibold text-[#1F6F5F]">{u.title}</p>
+              <p className="text-[#475C57]">{u.body}</p>
+              <p className="text-[11px] text-[#475C57]/80">{formatDateTime(u.createdAt)}</p>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+function ProjectQuotationsEditor({
+  project,
+  bundle,
+  defaultTaxRate,
+  onReload,
+}: {
+  project: PortalProjectRecord;
+  bundle: PortalDashboardBundle;
+  defaultTaxRate: number;
+  onReload: () => Promise<void>;
+}) {
+  const [title, setTitle] = useState(`${project.title} — Quotation`);
+  const [lineTitle, setLineTitle] = useState(project.serviceCategory);
+  const [unitPrice, setUnitPrice] = useState(25000);
+  const [qty, setQty] = useState(1);
+  const [validityDays, setValidityDays] = useState(30);
+
+  return (
+    <div className="space-y-4">
+      <div className="p-4 border border-[#DADADA] rounded-xl space-y-3">
+        <p className="text-xs font-semibold text-[#1F6F5F]">Issue New Quotation to Client Portal</p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <input
+            type="text"
+            placeholder="Quotation title"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            className="px-3 py-2 text-xs bg-[#F5F5F5] border border-[#DADADA] rounded-lg sm:col-span-2"
+          />
+          <input
+            type="text"
+            placeholder="Line item description"
+            value={lineTitle}
+            onChange={(e) => setLineTitle(e.target.value)}
+            className="px-3 py-2 text-xs bg-[#F5F5F5] border border-[#DADADA] rounded-lg"
+          />
+          <div className="grid grid-cols-3 gap-2">
+            <input
+              type="number"
+              min={0}
+              value={unitPrice}
+              onChange={(e) => setUnitPrice(Number(e.target.value) || 0)}
+              placeholder="KES"
+              className="px-2 py-2 text-xs bg-[#F5F5F5] border border-[#DADADA] rounded-lg tabular-nums"
+            />
+            <input
+              type="number"
+              min={1}
+              value={qty}
+              onChange={(e) => setQty(Number(e.target.value) || 1)}
+              className="px-2 py-2 text-xs bg-[#F5F5F5] border border-[#DADADA] rounded-lg tabular-nums"
+            />
+            <input
+              type="number"
+              min={1}
+              value={validityDays}
+              onChange={(e) => setValidityDays(Number(e.target.value) || 30)}
+              className="px-2 py-2 text-xs bg-[#F5F5F5] border border-[#DADADA] rounded-lg tabular-nums"
+            />
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={async () => {
+            const issueDate = new Date().toISOString().slice(0, 10);
+            const expiryDate = new Date(Date.now() + validityDays * 86_400_000).toISOString().slice(0, 10);
+            await savePortalQuotation(project.currentSpaceHash, {
+              referenceId: makePortalRef('QT'),
+              title,
+              description: project.description,
+              clientName: project.clientName,
+              businessName: project.businessName,
+              clientEmail: project.clientEmail,
+              selectedServices: [
+                {
+                  serviceId: 'custom',
+                  title: lineTitle,
+                  unitLabel: 'Project',
+                  unitPriceKes: unitPrice,
+                  quantity: qty,
+                  lineAmountKes: unitPrice * qty,
+                },
+              ],
+              taxRatePct: defaultTaxRate,
+              issueDate,
+              expiryDate,
+              validityDays,
+              status: 'Sent to Customer',
+            });
+            await onReload();
+          }}
+          className="px-3.5 py-2 text-xs font-medium text-white bg-[#1F6F5F] rounded-lg cursor-pointer"
+        >
+          Send Quotation to Client
+        </button>
+      </div>
+
+      <div className="space-y-2">
+        {bundle.quotations.map((q) => (
+          <div key={q.id} className="p-4 bg-[#F5F5F5] border border-[#DADADA] rounded-xl flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="font-mono text-[11px] text-[#2FA084]">{q.referenceId}</p>
+              <p className="text-sm font-semibold text-[#1F6F5F]">{q.title}</p>
+              <p className="text-xs text-[#475C57]">
+                {formatKes(q.totalKes)} · Valid until {q.expiryDate ? formatDate(q.expiryDate) : `${q.validityDays}d`}
+              </p>
+              {q.clientDecisionNote && (
+                <p className="text-xs text-[#1F6F5F] mt-1">Client note: "{q.clientDecisionNote}"</p>
+              )}
+            </div>
+            <select
+              value={q.status}
+              onChange={async (e) => {
+                await updatePortalQuotationStatus(
+                  project.currentSpaceHash,
+                  q.id,
+                  e.target.value as PortalQuotationStatus,
+                );
+                await onReload();
+              }}
+              className="px-2.5 py-1.5 text-xs bg-white border border-[#DADADA] rounded-lg"
+            >
+              {PORTAL_QUOTE_STATUSES.map((st) => (
+                <option key={st} value={st}>{st}</option>
+              ))}
+            </select>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ProjectBillingEditor({
+  project,
+  bundle,
+  settings,
+  onReload,
+}: {
+  project: PortalProjectRecord;
+  bundle: PortalDashboardBundle;
+  settings: SiteSettings;
+  onReload: () => Promise<void>;
+}) {
+  const [invDesc, setInvDesc] = useState(project.title);
+  const [invAmount, setInvAmount] = useState(25000);
+  const [invDue, setInvDue] = useState(
+    new Date(Date.now() + 14 * 86_400_000).toISOString().slice(0, 10),
+  );
+  const [payInvoice, setPayInvoice] = useState<PortalInvoiceRecord | null>(null);
+  const [payAmount, setPayAmount] = useState(0);
+  const [payMethod, setPayMethod] = useState<PaymentMethod>('M-Pesa');
+  const [payRef, setPayRef] = useState('');
+  const [payStatus, setPayStatus] = useState<PaymentRecordStatus>('Verified');
+
+  return (
+    <div className="space-y-5">
+      <div className="p-4 border border-[#DADADA] rounded-xl space-y-3">
+        <p className="text-xs font-semibold text-[#1F6F5F]">Create Invoice</p>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <input
+            type="text"
+            placeholder="Invoice line description"
+            value={invDesc}
+            onChange={(e) => setInvDesc(e.target.value)}
+            className="px-3 py-2 text-xs bg-[#F5F5F5] border border-[#DADADA] rounded-lg sm:col-span-2"
+          />
+          <input
+            type="number"
+            min={1}
+            value={invAmount}
+            onChange={(e) => setInvAmount(Number(e.target.value) || 0)}
+            placeholder="Amount (KES)"
+            className="px-3 py-2 text-xs bg-[#F5F5F5] border border-[#DADADA] rounded-lg tabular-nums"
+          />
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="text-xs text-[#475C57] inline-flex items-center gap-2">
+            Due date:
+            <input
+              type="date"
+              value={invDue}
+              onChange={(e) => setInvDue(e.target.value)}
+              className="px-2.5 py-1.5 text-xs bg-[#F5F5F5] border border-[#DADADA] rounded-lg"
+            />
+          </label>
+          <button
+            type="button"
+            onClick={async () => {
+              const items: InvoiceLineItem[] = [
+                {
+                  description: invDesc,
+                  unitLabel: 'Project',
+                  unitPriceKes: invAmount,
+                  quantity: 1,
+                  lineAmountKes: invAmount,
+                },
+              ];
+              await createPortalInvoice(project.currentSpaceHash, {
+                projectName: project.title,
+                clientName: project.clientName,
+                businessName: project.businessName,
+                clientEmail: project.clientEmail,
+                lineItems: items,
+                taxRatePct: settings.taxRatePct,
+                issueDate: new Date().toISOString().slice(0, 10),
+                dueDate: invDue,
+                paymentStatus: 'Unpaid',
+              });
+              await onReload();
+            }}
+            className="px-3.5 py-2 text-xs font-medium text-white bg-[#1F6F5F] rounded-lg cursor-pointer"
+          >
+            Issue Invoice
+          </button>
+        </div>
+      </div>
+
+      {payInvoice && (
+        <div className="p-4 bg-[#EEEEEE] border border-[#2FA084] rounded-xl space-y-3">
+          <p className="text-xs font-semibold text-[#1F6F5F]">
+            Record Payment for {payInvoice.invoiceNumber} (Balance {formatKes(payInvoice.balanceKes)})
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+            <input
+              type="number"
+              min={1}
+              value={payAmount}
+              onChange={(e) => setPayAmount(Number(e.target.value) || 0)}
+              placeholder="Amount KES"
+              className="px-3 py-2 text-xs bg-white border border-[#DADADA] rounded-lg tabular-nums"
+            />
+            <select
+              value={payMethod}
+              onChange={(e) => setPayMethod(e.target.value as PaymentMethod)}
+              className="px-3 py-2 text-xs bg-white border border-[#DADADA] rounded-lg"
+            >
+              {PAYMENT_METHODS.map((m) => (
+                <option key={m} value={m}>{m}</option>
+              ))}
+            </select>
+            <input
+              type="text"
+              placeholder="M-Pesa / Bank ref"
+              value={payRef}
+              onChange={(e) => setPayRef(e.target.value)}
+              className="px-3 py-2 text-xs bg-white border border-[#DADADA] rounded-lg"
+            />
+            <select
+              value={payStatus}
+              onChange={(e) => setPayStatus(e.target.value as PaymentRecordStatus)}
+              className="px-3 py-2 text-xs bg-white border border-[#DADADA] rounded-lg"
+            >
+              {PAYMENT_RECORD_STATUSES.map((s) => (
+                <option key={s} value={s}>{s}</option>
+              ))}
+            </select>
+          </div>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              disabled={!payRef.trim() || payAmount <= 0}
+              onClick={async () => {
+                await recordVerifiedPortalPayment(project.currentSpaceHash, payInvoice, {
+                  amountKes: payAmount,
+                  method: payMethod,
+                  reference: payRef,
+                  mpesaReceiptNumber: payMethod === 'M-Pesa' ? payRef : undefined,
+                  status: payStatus,
+                  paidAt: new Date().toISOString().slice(0, 10),
+                });
+                setPayInvoice(null);
+                setPayRef('');
+                await onReload();
+              }}
+              className="px-3.5 py-1.5 text-xs font-medium text-white bg-[#1F6F5F] rounded-lg cursor-pointer disabled:opacity-50"
+            >
+              Save Payment Record
+            </button>
+            <button
+              type="button"
+              onClick={() => setPayInvoice(null)}
+              className="px-3 py-1.5 text-xs text-[#475C57] cursor-pointer"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div className="space-y-2">
+        {bundle.invoices.map((inv) => (
+          <div key={inv.id} className="p-4 bg-[#F5F5F5] border border-[#DADADA] rounded-xl flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="font-mono text-[11px] text-[#2FA084]">{inv.invoiceNumber}</p>
+              <p className="text-sm font-semibold text-[#1F6F5F]">
+                {formatKes(inv.totalKes)} · Paid {formatKes(inv.amountPaidKes)} · Bal {formatKes(inv.balanceKes)}
+              </p>
+              <p className="text-xs text-[#475C57]">Due {formatDate(inv.dueDate)}</p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                value={inv.paymentStatus}
+                onChange={async (e) => {
+                  await updateInvoiceStatus(
+                    project.currentSpaceHash,
+                    inv.id,
+                    e.target.value as InvoicePaymentStatus,
+                  );
+                  await onReload();
+                }}
+                className="px-2 py-1 text-xs bg-white border border-[#DADADA] rounded"
+              >
+                {INVOICE_STATUSES.map((st) => (
+                  <option key={st} value={st}>{st}</option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={() => {
+                  setPayInvoice(inv);
+                  setPayAmount(inv.balanceKes || inv.totalKes);
+                }}
+                className="px-2.5 py-1 text-xs font-medium text-white bg-[#1F6F5F] rounded cursor-pointer"
+              >
+                Record Payment
+              </button>
+              <button
+                type="button"
+                onClick={() => void downloadInvoicePdf(inv, bundle.payments, settings)}
+                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs text-[#1F6F5F] bg-white border border-[#DADADA] rounded cursor-pointer"
+              >
+                <Download className="w-3 h-3" />
+                PDF
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ProjectFilesEditor({
+  project,
+  bundle,
+  onNotify,
+  onReload,
+}: {
+  project: PortalProjectRecord;
+  bundle: PortalDashboardBundle;
+  onNotify: (msg: string) => void;
+  onReload: () => Promise<void>;
+}) {
+  const [title, setTitle] = useState('');
+  const [category, setCategory] = useState<PortalFileCategory>('Final Deliverables');
+  const [externalUrl, setExternalUrl] = useState('');
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [approved, setApproved] = useState(true);
+  const [uploading, setUploading] = useState(false);
+
+  return (
+    <div className="space-y-4">
+      <div className="p-4 border border-[#DADADA] rounded-xl space-y-3">
+        <p className="text-xs font-semibold text-[#1F6F5F]">
+          Upload Deliverable (Direct &le; 600 KB or Secure Cloud Link for larger videos/ZIPs)
+        </p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <input
+            type="text"
+            placeholder="Deliverable title"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            className="px-3 py-2 text-xs bg-[#F5F5F5] border border-[#DADADA] rounded-lg"
+          />
+          <select
+            value={category}
+            onChange={(e) => setCategory(e.target.value as PortalFileCategory)}
+            className="px-3 py-2 text-xs bg-[#F5F5F5] border border-[#DADADA] rounded-lg"
+          >
+            {PORTAL_FILE_CATEGORIES.map((c) => (
+              <option key={c} value={c}>{c}</option>
+            ))}
+          </select>
+          <input
+            type="file"
+            onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
+            className="px-3 py-1.5 text-xs bg-[#F5F5F5] border border-[#DADADA] rounded-lg"
+          />
+          <input
+            type="url"
+            placeholder="Or paste https:// cloud file link"
+            value={externalUrl}
+            onChange={(e) => setExternalUrl(e.target.value)}
+            className="px-3 py-2 text-xs bg-[#F5F5F5] border border-[#DADADA] rounded-lg"
+          />
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <label className="text-xs text-[#1F6F5F] inline-flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={approved}
+              onChange={(e) => setApproved(e.target.checked)}
+              className="accent-[#1F6F5F]"
+            />
+            Approved & visible to client immediately
+          </label>
+          <button
+            type="button"
+            disabled={uploading || !title.trim() || (!selectedFile && !externalUrl.trim())}
+            onClick={async () => {
+              setUploading(true);
+              try {
+                await uploadPortalFile(project.currentSpaceHash, {
+                  title,
+                  category,
+                  approvedForClient: approved,
+                  file: selectedFile || undefined,
+                  externalUrl: externalUrl || undefined,
+                });
+                setTitle('');
+                setExternalUrl('');
+                setSelectedFile(null);
+                onNotify('Deliverable added.');
+                await onReload();
+              } catch (err) {
+                onNotify(err instanceof Error ? err.message : 'Upload failed.');
+              } finally {
+                setUploading(false);
+              }
+            }}
+            className="px-3.5 py-2 text-xs font-medium text-white bg-[#1F6F5F] rounded-lg cursor-pointer disabled:opacity-50"
+          >
+            {uploading ? 'Uploading...' : 'Save Deliverable'}
+          </button>
+        </div>
+      </div>
+
+      <div className="space-y-2">
+        {bundle.files.map((f) => (
+          <div key={f.id} className="p-3.5 bg-[#F5F5F5] border border-[#DADADA] rounded-xl flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-[#1F6F5F] truncate">{f.title}</p>
+              <p className="text-xs text-[#475C57]">
+                {f.category} · {f.fileName} · {f.storageType === 'external' ? 'Cloud link' : formatFileSize(f.sizeBytes)}
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={async () => {
+                  await togglePortalFileApproval(project.currentSpaceHash, f.id, !f.approvedForClient);
+                  await onReload();
+                }}
+                className={`px-2.5 py-1 text-xs font-medium rounded border cursor-pointer ${
+                  f.approvedForClient
+                    ? 'bg-[#6FCF97]/25 text-[#1F6F5F] border-[#2FA084]/40'
+                    : 'bg-white text-[#475C57] border-[#DADADA]'
+                }`}
+              >
+                {f.approvedForClient ? 'Approved' : 'Hidden Draft'}
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  await deletePortalFile(project.currentSpaceHash, f);
+                  await onReload();
+                }}
+                className="p-1.5 text-red-700 hover:bg-red-50 rounded cursor-pointer"
+                aria-label="Delete deliverable"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ProjectMessagesEditor({
+  project,
+  bundle,
+  onReload,
+}: {
+  project: PortalProjectRecord;
+  bundle: PortalDashboardBundle;
+  onReload: () => Promise<void>;
+}) {
+  const [reply, setReply] = useState('');
+  const [sending, setSending] = useState(false);
+
+  return (
+    <div className="space-y-4">
+      <div className="space-y-2.5 max-h-[380px] overflow-y-auto pr-1">
+        {bundle.messages.length === 0 ? (
+          <p className="text-xs text-[#475C57] py-4 text-center">No messages yet.</p>
+        ) : (
+          bundle.messages.map((m) => (
+            <div
+              key={m.id}
+              className={`p-3.5 rounded-xl border text-xs space-y-1 ${
+                m.sender === 'admin'
+                  ? 'bg-[#1F6F5F] text-white border-[#1F6F5F] ml-8'
+                  : 'bg-[#F5F5F5] text-[#1F6F5F] border-[#DADADA] mr-8'
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className={m.sender === 'admin' ? 'text-[#6FCF97] font-semibold' : 'text-[#2FA084] font-semibold'}>
+                  {m.senderName} ({m.kind})
+                </span>
+                <span className={m.sender === 'admin' ? 'text-white/75' : 'text-[#475C57]'}>
+                  {formatDateTime(m.createdAt)}
+                </span>
+              </div>
+              <p className="text-sm leading-relaxed whitespace-pre-line">{m.body}</p>
+              {m.sender === 'client' && m.readByAdmin === false && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await markClientMessageRead(project.currentSpaceHash, m.id);
+                    await onReload();
+                  }}
+                  className="text-[11px] underline text-[#2FA084] cursor-pointer"
+                >
+                  Mark read
+                </button>
+              )}
+            </div>
+          ))
+        )}
+      </div>
+      <div className="flex gap-2">
+        <input
+          type="text"
+          value={reply}
+          onChange={(e) => setReply(e.target.value)}
+          placeholder="Reply to client as Genius Digital Team..."
+          className="flex-1 px-3 py-2 text-sm bg-[#F5F5F5] border border-[#DADADA] rounded-lg"
+        />
+        <button
+          type="button"
+          disabled={sending || !reply.trim()}
+          onClick={async () => {
+            setSending(true);
+            try {
+              await adminSendPortalMessage(
+                project.currentSpaceHash,
+                'Genius Digital Team',
+                'message',
+                reply,
+              );
+              setReply('');
+              await onReload();
+            } finally {
+              setSending(false);
+            }
+          }}
+          className="px-4 py-2 text-xs font-medium text-white bg-[#1F6F5F] rounded-lg cursor-pointer disabled:opacity-50"
+        >
+          Send Reply
+        </button>
+      </div>
+    </div>
+  );
+}

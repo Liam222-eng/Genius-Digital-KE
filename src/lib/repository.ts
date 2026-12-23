@@ -1,0 +1,614 @@
+import {
+  addDoc,
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  limit,
+  orderBy,
+  query,
+  serverTimestamp,
+  setDoc,
+  Timestamp,
+  updateDoc,
+  where,
+  writeBatch,
+} from 'firebase/firestore';
+import {
+  DEFAULT_FAQS,
+  DEFAULT_PORTFOLIO,
+  DEFAULT_SERVICES,
+  DEFAULT_SITE_SETTINGS,
+} from '../data/defaults';
+import type {
+  AdminMemberRecord,
+  AuditLogRecord,
+  ChatHandoffRecord,
+  EnquiryRecord,
+  EnquiryStatus,
+  FaqItem,
+  HandoffStatus,
+  PortfolioItem,
+  QuoteRecord,
+  QuoteStatus,
+  SelectedServiceLine,
+  ServiceItem,
+  SiteSettings,
+} from '../types/models';
+import { auth, db, handleFirestoreError, OperationType, OWNER_EMAIL } from './firebase';
+
+function tsToIso(val: unknown): string | undefined {
+  if (val instanceof Timestamp) {
+    return val.toDate().toISOString();
+  }
+  if (typeof val === 'string') return val;
+  return undefined;
+}
+
+function cleanOptional<T extends Record<string, unknown>>(obj: T): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(obj)) {
+    if (v !== undefined) out[k] = v;
+  }
+  return out;
+}
+
+export async function fetchPublicCatalog(): Promise<{
+  settings: SiteSettings;
+  services: ServiceItem[];
+  portfolio: PortfolioItem[];
+  faqs: FaqItem[];
+  loadedFromDb: boolean;
+}> {
+  let settings = DEFAULT_SITE_SETTINGS;
+  let services = DEFAULT_SERVICES;
+  let portfolio = DEFAULT_PORTFOLIO;
+  let faqs = DEFAULT_FAQS;
+  let loadedFromDb = false;
+
+  try {
+    const [settingsSnap, servicesSnap, portfolioSnap, faqsSnap] = await Promise.all([
+      getDoc(doc(db, 'settings', 'site')),
+      getDocs(query(collection(db, 'services'), where('active', '==', true), limit(50))),
+      getDocs(query(collection(db, 'portfolio'), where('active', '==', true), limit(50))),
+      getDocs(query(collection(db, 'faqs'), where('active', '==', true), limit(50))),
+    ]);
+
+    if (settingsSnap.exists()) {
+      const d = settingsSnap.data();
+      settings = {
+        ...DEFAULT_SITE_SETTINGS,
+        ...d,
+        updatedAt: tsToIso(d.updatedAt),
+      } as SiteSettings;
+      loadedFromDb = true;
+    }
+
+    if (!servicesSnap.empty) {
+      services = servicesSnap.docs
+        .map((snap) => ({ ...(snap.data() as ServiceItem), id: snap.id, updatedAt: tsToIso(snap.data().updatedAt) }))
+        .sort((a, b) => a.sortOrder - b.sortOrder);
+      loadedFromDb = true;
+    }
+
+    if (!portfolioSnap.empty) {
+      portfolio = portfolioSnap.docs
+        .map((snap) => ({ ...(snap.data() as PortfolioItem), id: snap.id, updatedAt: tsToIso(snap.data().updatedAt) }))
+        .sort((a, b) => a.sortOrder - b.sortOrder);
+      loadedFromDb = true;
+    }
+
+    if (!faqsSnap.empty) {
+      faqs = faqsSnap.docs
+        .map((snap) => ({ ...(snap.data() as FaqItem), id: snap.id, updatedAt: tsToIso(snap.data().updatedAt) }))
+        .sort((a, b) => a.sortOrder - b.sortOrder);
+      loadedFromDb = true;
+    }
+  } catch (err) {
+    console.warn('Using starter catalog defaults while Firestore initializes:', err);
+  }
+
+  return { settings, services, portfolio, faqs, loadedFromDb };
+}
+
+export async function checkIsCurrentUserAdmin(): Promise<boolean> {
+  const user = auth.currentUser;
+  if (!user || !user.emailVerified) return false;
+  if (user.email === OWNER_EMAIL) return true;
+  try {
+    const snap = await getDoc(doc(db, 'admins', user.uid));
+    return snap.exists();
+  } catch {
+    return false;
+  }
+}
+
+export async function logAudit(
+  action: string,
+  entityType: string,
+  entityId: string,
+  summary: string,
+): Promise<void> {
+  const user = auth.currentUser;
+  if (!user || !user.email) return;
+  try {
+    await addDoc(collection(db, 'auditLogs'), {
+      actorUid: user.uid,
+      actorEmail: user.email,
+      action: action.slice(0, 80),
+      entityType: entityType.slice(0, 60),
+      entityId: entityId.slice(0, 128),
+      summary: summary.slice(0, 400),
+      createdAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, 'auditLogs');
+  }
+}
+
+// --- Public Submissions ---
+
+export interface NewQuotePayload {
+  referenceId: string;
+  fullName: string;
+  organisation?: string;
+  email: string;
+  phone: string;
+  projectTitle?: string;
+  projectType?: string;
+  description: string;
+  estimatedBudget?: string;
+  referenceLink?: string;
+  preferredContact: 'WhatsApp' | 'Email' | 'Phone';
+  additionalNotes?: string;
+  selectedServices: SelectedServiceLine[];
+  subtotalKes: number;
+  taxRatePct: number;
+  taxAmountKes: number;
+  totalKes: number;
+  validityDays: number;
+  privacyAccepted: boolean;
+}
+
+export async function submitQuoteRequest(payload: NewQuotePayload): Promise<string> {
+  const docId = payload.referenceId;
+  try {
+    const data = cleanOptional({
+      referenceId: payload.referenceId,
+      fullName: payload.fullName.trim().slice(0, 120),
+      organisation: payload.organisation?.trim().slice(0, 140) || undefined,
+      email: payload.email.trim().slice(0, 160),
+      phone: payload.phone.trim().slice(0, 40),
+      projectTitle: payload.projectTitle?.trim().slice(0, 160) || undefined,
+      projectType: payload.projectType?.trim().slice(0, 80) || undefined,
+      description: payload.description.trim().slice(0, 3000),
+      estimatedBudget: payload.estimatedBudget?.trim().slice(0, 80) || undefined,
+      referenceLink: payload.referenceLink?.trim().slice(0, 400) || undefined,
+      preferredContact: payload.preferredContact,
+      additionalNotes: payload.additionalNotes?.trim().slice(0, 1200) || undefined,
+      selectedServices: payload.selectedServices.slice(0, 12),
+      currency: 'KES',
+      subtotalKes: Math.round(payload.subtotalKes),
+      taxRatePct: payload.taxRatePct,
+      taxAmountKes: Math.round(payload.taxAmountKes),
+      totalKes: Math.round(payload.subtotalKes) + Math.round(payload.taxAmountKes),
+      validityDays: payload.validityDays,
+      status: 'New',
+      privacyAccepted: true,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    await setDoc(doc(db, 'quotes', docId), data);
+    return docId;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, `quotes/${docId}`);
+  }
+}
+
+export async function submitContactEnquiry(payload: {
+  referenceId: string;
+  fullName: string;
+  email: string;
+  phone?: string;
+  subject: string;
+  message: string;
+  privacyAccepted: boolean;
+}): Promise<string> {
+  const docId = payload.referenceId;
+  try {
+    const data = cleanOptional({
+      referenceId: payload.referenceId,
+      fullName: payload.fullName.trim().slice(0, 120),
+      email: payload.email.trim().slice(0, 160),
+      phone: payload.phone?.trim().slice(0, 40) || undefined,
+      subject: payload.subject.trim().slice(0, 160),
+      message: payload.message.trim().slice(0, 2500),
+      status: 'New',
+      privacyAccepted: true,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    await setDoc(doc(db, 'enquiries', docId), data);
+    return docId;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, `enquiries/${docId}`);
+  }
+}
+
+export async function submitChatHandoff(payload: {
+  kind: 'handoff' | 'unresolved';
+  visitorName?: string;
+  visitorContact?: string;
+  question: string;
+  botResponse?: string;
+  consentGiven: boolean;
+}): Promise<string> {
+  try {
+    const data = cleanOptional({
+      kind: payload.kind,
+      visitorName: payload.visitorName?.trim().slice(0, 120) || undefined,
+      visitorContact: payload.visitorContact?.trim().slice(0, 160) || undefined,
+      question: payload.question.trim().slice(0, 1200),
+      botResponse: payload.botResponse?.trim().slice(0, 1500) || undefined,
+      status: 'New',
+      consentGiven: true,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    const ref = await addDoc(collection(db, 'chatHandoffs'), data);
+    return ref.id;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, 'chatHandoffs');
+  }
+}
+
+// --- Admin Queries ---
+
+export async function fetchAdminDashboardData(): Promise<{
+  settings: SiteSettings;
+  settingsExists: boolean;
+  services: ServiceItem[];
+  portfolio: PortfolioItem[];
+  faqs: FaqItem[];
+  quotes: QuoteRecord[];
+  enquiries: EnquiryRecord[];
+  handoffs: ChatHandoffRecord[];
+  auditLogs: AuditLogRecord[];
+  admins: AdminMemberRecord[];
+}> {
+  try {
+    const [
+      settingsSnap,
+      servicesSnap,
+      portfolioSnap,
+      faqsSnap,
+      quotesSnap,
+      enquiriesSnap,
+      handoffsSnap,
+      auditSnap,
+      adminsSnap,
+    ] = await Promise.all([
+      getDoc(doc(db, 'settings', 'site')),
+      getDocs(query(collection(db, 'services'), limit(100))),
+      getDocs(query(collection(db, 'portfolio'), limit(100))),
+      getDocs(query(collection(db, 'faqs'), limit(100))),
+      getDocs(query(collection(db, 'quotes'), orderBy('createdAt', 'desc'), limit(100))),
+      getDocs(query(collection(db, 'enquiries'), orderBy('createdAt', 'desc'), limit(100))),
+      getDocs(query(collection(db, 'chatHandoffs'), orderBy('createdAt', 'desc'), limit(100))),
+      getDocs(query(collection(db, 'auditLogs'), orderBy('createdAt', 'desc'), limit(100))),
+      getDocs(query(collection(db, 'admins'), limit(50))),
+    ]);
+
+    return {
+      settingsExists: settingsSnap.exists(),
+      settings: settingsSnap.exists()
+        ? ({ ...DEFAULT_SITE_SETTINGS, ...settingsSnap.data(), updatedAt: tsToIso(settingsSnap.data().updatedAt) } as SiteSettings)
+        : DEFAULT_SITE_SETTINGS,
+      services: servicesSnap.docs
+        .map((d) => ({ ...(d.data() as ServiceItem), id: d.id, updatedAt: tsToIso(d.data().updatedAt) }))
+        .sort((a, b) => a.sortOrder - b.sortOrder),
+      portfolio: portfolioSnap.docs
+        .map((d) => ({ ...(d.data() as PortfolioItem), id: d.id, updatedAt: tsToIso(d.data().updatedAt) }))
+        .sort((a, b) => a.sortOrder - b.sortOrder),
+      faqs: faqsSnap.docs
+        .map((d) => ({ ...(d.data() as FaqItem), id: d.id, updatedAt: tsToIso(d.data().updatedAt) }))
+        .sort((a, b) => a.sortOrder - b.sortOrder),
+      quotes: quotesSnap.docs.map((d) => ({
+        ...(d.data() as QuoteRecord),
+        id: d.id,
+        createdAt: tsToIso(d.data().createdAt),
+        updatedAt: tsToIso(d.data().updatedAt),
+      })),
+      enquiries: enquiriesSnap.docs.map((d) => ({
+        ...(d.data() as EnquiryRecord),
+        id: d.id,
+        createdAt: tsToIso(d.data().createdAt),
+        updatedAt: tsToIso(d.data().updatedAt),
+      })),
+      handoffs: handoffsSnap.docs.map((d) => ({
+        ...(d.data() as ChatHandoffRecord),
+        id: d.id,
+        createdAt: tsToIso(d.data().createdAt),
+        updatedAt: tsToIso(d.data().updatedAt),
+      })),
+      auditLogs: auditSnap.docs.map((d) => ({
+        ...(d.data() as AuditLogRecord),
+        id: d.id,
+        createdAt: tsToIso(d.data().createdAt),
+      })),
+      admins: adminsSnap.docs.map((d) => ({
+        ...(d.data() as AdminMemberRecord),
+        id: d.id,
+        createdAt: tsToIso(d.data().createdAt),
+      })),
+    };
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, 'admin-dashboard');
+  }
+}
+
+export async function publishStarterContentToFirestore(): Promise<void> {
+  try {
+    const batch = writeBatch(db);
+    batch.set(
+      doc(db, 'settings', 'site'),
+      cleanOptional({ ...DEFAULT_SITE_SETTINGS, updatedAt: serverTimestamp() }),
+    );
+    for (const svc of DEFAULT_SERVICES) {
+      batch.set(doc(db, 'services', svc.id), cleanOptional({ ...svc, updatedAt: serverTimestamp() }));
+    }
+    for (const item of DEFAULT_PORTFOLIO) {
+      batch.set(
+        doc(db, 'portfolio', item.id),
+        cleanOptional({ ...item, updatedAt: serverTimestamp() }),
+      );
+    }
+    for (const faq of DEFAULT_FAQS) {
+      batch.set(doc(db, 'faqs', faq.id), cleanOptional({ ...faq, updatedAt: serverTimestamp() }));
+    }
+    await batch.commit();
+    await logAudit('seed_starter_content', 'system', 'initial', 'Published starter settings, 8 services, 4 sample portfolio items, and 6 FAQs to Firestore.');
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, 'seed');
+  }
+}
+
+// --- Admin Mutations ---
+
+export async function saveSiteSettings(settings: SiteSettings): Promise<void> {
+  try {
+    const data = cleanOptional({
+      businessName: settings.businessName.trim().slice(0, 100),
+      location: settings.location.trim().slice(0, 140),
+      email: settings.email.trim().slice(0, 160),
+      whatsappDisplay: settings.whatsappDisplay.trim().slice(0, 32),
+      whatsappDigits: settings.whatsappDigits.replace(/[^0-9]/g, '').slice(0, 20),
+      tagline: settings.tagline.trim().slice(0, 220),
+      aboutOverview: settings.aboutOverview.trim().slice(0, 2000),
+      missionStatement: settings.missionStatement.trim().slice(0, 800),
+      currency: 'KES',
+      taxRatePct: Math.max(0, Math.min(35, Number(settings.taxRatePct) || 0)),
+      quoteValidityDays: Math.max(1, Math.min(180, Math.round(Number(settings.quoteValidityDays) || 30))),
+      quoteTerms: settings.quoteTerms.slice(0, 2500),
+      instagramUrl: settings.instagramUrl.trim().slice(0, 240),
+      linkedinUrl: settings.linkedinUrl.trim().slice(0, 240),
+      facebookUrl: settings.facebookUrl.trim().slice(0, 240),
+      privacyRetentionDays: Math.max(7, Math.min(3650, Math.round(Number(settings.privacyRetentionDays) || 365))),
+      updatedAt: serverTimestamp(),
+    });
+    await setDoc(doc(db, 'settings', 'site'), data);
+    await logAudit('update_settings', 'settings', 'site', `Updated site settings (tax rate ${settings.taxRatePct}%, validity ${settings.quoteValidityDays} days).`);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, 'settings/site');
+  }
+}
+
+export async function saveServiceItem(item: ServiceItem, isNew: boolean): Promise<void> {
+  try {
+    const data = cleanOptional({
+      id: item.id,
+      title: item.title.trim().slice(0, 120),
+      slug: item.slug.trim().toLowerCase().slice(0, 100),
+      category: item.category.trim().slice(0, 80),
+      shortSummary: item.shortSummary.trim().slice(0, 320),
+      description: item.description.trim().slice(0, 1600),
+      deliverables: item.deliverables.map((s) => s.trim()).filter(Boolean).slice(0, 10),
+      processNote: item.processNote?.trim().slice(0, 500) || '',
+      startingPriceKes: Math.max(0, Math.round(Number(item.startingPriceKes) || 0)),
+      unitLabel: item.unitLabel.trim().slice(0, 60),
+      scopeNote: item.scopeNote?.trim().slice(0, 320) || '',
+      sortOrder: Math.max(0, Math.round(Number(item.sortOrder) || 0)),
+      active: Boolean(item.active),
+      updatedAt: serverTimestamp(),
+    });
+    await setDoc(doc(db, 'services', item.id), data);
+    await logAudit(
+      isNew ? 'create_service' : 'update_service',
+      'service',
+      item.id,
+      `${isNew ? 'Created' : 'Updated'} service "${item.title}" (KES ${Math.round(item.startingPriceKes).toLocaleString('en-KE')}).`,
+    );
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `services/${item.id}`);
+  }
+}
+
+export async function deleteServiceItem(id: string, title: string): Promise<void> {
+  try {
+    await deleteDoc(doc(db, 'services', id));
+    await logAudit('delete_service', 'service', id, `Deleted service "${title}".`);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `services/${id}`);
+  }
+}
+
+export async function savePortfolioItem(item: PortfolioItem, isNew: boolean): Promise<void> {
+  try {
+    const data = cleanOptional({
+      id: item.id,
+      title: item.title.trim().slice(0, 140),
+      category: item.category.trim().slice(0, 80),
+      summary: item.summary.trim().slice(0, 360),
+      description: item.description.trim().slice(0, 2000),
+      coverImageUrl: item.coverImageUrl.trim().slice(0, 400),
+      galleryUrls: item.galleryUrls.map((u) => u.trim()).filter(Boolean).slice(0, 8),
+      documentUrl: item.documentUrl?.trim().slice(0, 400) || undefined,
+      documentLabel: item.documentLabel?.trim().slice(0, 120) || undefined,
+      deliverablesLabel: item.deliverablesLabel?.trim().slice(0, 200) || undefined,
+      isSample: Boolean(item.isSample),
+      sortOrder: Math.max(0, Math.round(Number(item.sortOrder) || 0)),
+      active: Boolean(item.active),
+      updatedAt: serverTimestamp(),
+    });
+    await setDoc(doc(db, 'portfolio', item.id), data);
+    await logAudit(
+      isNew ? 'create_portfolio' : 'update_portfolio',
+      'portfolio',
+      item.id,
+      `${isNew ? 'Added' : 'Updated'} portfolio item "${item.title}".`,
+    );
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `portfolio/${item.id}`);
+  }
+}
+
+export async function deletePortfolioItem(id: string, title: string): Promise<void> {
+  try {
+    await deleteDoc(doc(db, 'portfolio', id));
+    await logAudit('delete_portfolio', 'portfolio', id, `Deleted portfolio item "${title}".`);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `portfolio/${id}`);
+  }
+}
+
+export async function saveFaqItem(item: FaqItem, isNew: boolean): Promise<void> {
+  try {
+    const data = cleanOptional({
+      id: item.id,
+      question: item.question.trim().slice(0, 240),
+      answer: item.answer.trim().slice(0, 1400),
+      category: item.category.trim().slice(0, 60),
+      keywords: item.keywords.map((k) => k.trim().toLowerCase()).filter(Boolean).slice(0, 8),
+      sortOrder: Math.max(0, Math.round(Number(item.sortOrder) || 0)),
+      active: Boolean(item.active),
+      updatedAt: serverTimestamp(),
+    });
+    await setDoc(doc(db, 'faqs', item.id), data);
+    await logAudit(
+      isNew ? 'create_faq' : 'update_faq',
+      'faq',
+      item.id,
+      `${isNew ? 'Added' : 'Updated'} FAQ "${item.question.slice(0, 60)}".`,
+    );
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `faqs/${item.id}`);
+  }
+}
+
+export async function deleteFaqItem(id: string, question: string): Promise<void> {
+  try {
+    await deleteDoc(doc(db, 'faqs', id));
+    await logAudit('delete_faq', 'faq', id, `Deleted FAQ "${question.slice(0, 60)}".`);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `faqs/${id}`);
+  }
+}
+
+export async function updateQuoteRecord(
+  quoteId: string,
+  referenceId: string,
+  patch: {
+    status: QuoteStatus;
+    adminNotes: string;
+    selectedServices: SelectedServiceLine[];
+    subtotalKes: number;
+    taxRatePct: number;
+    taxAmountKes: number;
+    totalKes: number;
+    validityDays: number;
+  },
+): Promise<void> {
+  try {
+    const sub = Math.round(patch.subtotalKes);
+    const tax = Math.round(patch.taxAmountKes);
+    await updateDoc(doc(db, 'quotes', quoteId), {
+      status: patch.status,
+      adminNotes: patch.adminNotes.slice(0, 2000),
+      selectedServices: patch.selectedServices.slice(0, 12),
+      subtotalKes: sub,
+      taxRatePct: patch.taxRatePct,
+      taxAmountKes: tax,
+      totalKes: sub + tax,
+      validityDays: patch.validityDays,
+      updatedAt: serverTimestamp(),
+    });
+    await logAudit(
+      'update_quote',
+      'quote',
+      quoteId,
+      `Updated quotation ${referenceId} to status "${patch.status}" (Total KES ${(sub + tax).toLocaleString('en-KE')}).`,
+    );
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `quotes/${quoteId}`);
+  }
+}
+
+export async function updateEnquiryRecord(
+  id: string,
+  referenceId: string,
+  status: EnquiryStatus,
+  adminNotes: string,
+): Promise<void> {
+  try {
+    await updateDoc(doc(db, 'enquiries', id), {
+      status,
+      adminNotes: adminNotes.slice(0, 1200),
+      updatedAt: serverTimestamp(),
+    });
+    await logAudit('update_enquiry', 'enquiry', id, `Updated enquiry ${referenceId} to "${status}".`);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `enquiries/${id}`);
+  }
+}
+
+export async function updateHandoffStatus(id: string, status: HandoffStatus): Promise<void> {
+  try {
+    await updateDoc(doc(db, 'chatHandoffs', id), {
+      status,
+      updatedAt: serverTimestamp(),
+    });
+    await logAudit('update_handoff', 'chatHandoff', id, `Updated chatbot handoff to "${status}".`);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `chatHandoffs/${id}`);
+  }
+}
+
+export async function addAdminMember(member: {
+  uid: string;
+  email: string;
+  displayName: string;
+  role: 'owner' | 'editor';
+}): Promise<void> {
+  try {
+    await setDoc(doc(db, 'admins', member.uid.trim()), {
+      uid: member.uid.trim(),
+      email: member.email.trim().slice(0, 160),
+      displayName: member.displayName.trim().slice(0, 120),
+      role: member.role,
+      createdAt: serverTimestamp(),
+    });
+    await logAudit('add_admin', 'admin', member.uid, `Added admin member ${member.email} (${member.role}).`);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, `admins/${member.uid}`);
+  }
+}
+
+export async function removeAdminMember(uid: string, email: string): Promise<void> {
+  try {
+    await deleteDoc(doc(db, 'admins', uid));
+    await logAudit('remove_admin', 'admin', uid, `Removed admin member ${email}.`);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `admins/${uid}`);
+  }
+}

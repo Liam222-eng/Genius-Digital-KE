@@ -1,0 +1,661 @@
+{
+  "entities": {
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Approved public business details, contact channels, copy, and quotation defaults for Genius Digital.",
+      "type": "object",
+      "properties": {
+        "businessName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "location": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "email": { "type": "string", "maxLength": 160, "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$" },
+        "whatsappDisplay": { "type": "string", "minLength": 6, "maxLength": 32 },
+        "whatsappDigits": { "type": "string", "minLength": 6, "maxLength": 20, "pattern": "^[0-9]+$" },
+        "tagline": { "type": "string", "maxLength": 220 },
+        "aboutOverview": { "type": "string", "maxLength": 2000 },
+        "missionStatement": { "type": "string", "maxLength": 800 },
+        "currency": { "type": "string", "enum": ["KES"] },
+        "taxRatePct": { "type": "number" },
+        "quoteValidityDays": { "type": "number" },
+        "quoteTerms": { "type": "string", "maxLength": 2500 },
+        "instagramUrl": { "type": "string", "maxLength": 240 },
+        "linkedinUrl": { "type": "string", "maxLength": 240 },
+        "facebookUrl": { "type": "string", "maxLength": 240 },
+        "privacyRetentionDays": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "businessName",
+        "location",
+        "email",
+        "whatsappDisplay",
+        "whatsappDigits",
+        "currency",
+        "taxRatePct",
+        "quoteValidityDays",
+        "quoteTerms",
+        "updatedAt"
+      ]
+    },
+    "ServiceItem": {
+      "title": "ServiceItem",
+      "description": "Approved service offering and editable starting KES estimate.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "slug": { "type": "string", "minLength": 2, "maxLength": 100, "pattern": "^[a-z0-9\\-]+$" },
+        "category": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "shortSummary": { "type": "string", "maxLength": 320 },
+        "description": { "type": "string", "maxLength": 1600 },
+        "deliverables": { "type": "array", "description": "Up to 10 concise deliverable lines." },
+        "processNote": { "type": "string", "maxLength": 500 },
+        "startingPriceKes": { "type": "number" },
+        "unitLabel": { "type": "string", "maxLength": 60 },
+        "scopeNote": { "type": "string", "maxLength": 320 },
+        "sortOrder": { "type": "number" },
+        "active": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "title",
+        "slug",
+        "category",
+        "shortSummary",
+        "description",
+        "deliverables",
+        "startingPriceKes",
+        "unitLabel",
+        "sortOrder",
+        "active",
+        "updatedAt"
+      ]
+    },
+    "PortfolioItem": {
+      "title": "PortfolioItem",
+      "description": "Owner-approved portfolio entry or clearly marked sample showcase card.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "category": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "summary": { "type": "string", "maxLength": 360 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "coverImageUrl": { "type": "string", "maxLength": 400 },
+        "galleryUrls": { "type": "array", "description": "Up to 8 gallery image URLs." },
+        "documentUrl": { "type": "string", "maxLength": 400 },
+        "documentLabel": { "type": "string", "maxLength": 120 },
+        "deliverablesLabel": { "type": "string", "maxLength": 200 },
+        "isSample": { "type": "boolean" },
+        "sortOrder": { "type": "number" },
+        "active": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "title",
+        "category",
+        "summary",
+        "description",
+        "coverImageUrl",
+        "galleryUrls",
+        "isSample",
+        "sortOrder",
+        "active",
+        "updatedAt"
+      ]
+    },
+    "FaqItem": {
+      "title": "FaqItem",
+      "description": "Owner-approved FAQ and knowledge base entry used by the customer support chatbot.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "question": { "type": "string", "minLength": 4, "maxLength": 240 },
+        "answer": { "type": "string", "minLength": 4, "maxLength": 1400 },
+        "category": { "type": "string", "maxLength": 60 },
+        "keywords": { "type": "array", "description": "Up to 8 short search keywords." },
+        "sortOrder": { "type": "number" },
+        "active": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "question", "answer", "category", "keywords", "sortOrder", "active", "updatedAt"]
+    },
+    "QuoteRequest": {
+      "title": "QuoteRequest",
+      "description": "Customer quotation request and admin-managed quotation record (PII protected).",
+      "type": "object",
+      "properties": {
+        "referenceId": { "type": "string", "maxLength": 40, "pattern": "^GD-[0-9]{8}-[A-Z0-9]{4,6}$" },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "organisation": { "type": "string", "maxLength": 140 },
+        "email": { "type": "string", "maxLength": 160, "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$" },
+        "phone": { "type": "string", "minLength": 6, "maxLength": 40 },
+        "projectTitle": { "type": "string", "maxLength": 160 },
+        "projectType": { "type": "string", "maxLength": 80 },
+        "description": { "type": "string", "minLength": 10, "maxLength": 3000 },
+        "estimatedBudget": { "type": "string", "maxLength": 80 },
+        "referenceLink": { "type": "string", "maxLength": 400 },
+        "preferredContact": { "type": "string", "enum": ["WhatsApp", "Email", "Phone"] },
+        "additionalNotes": { "type": "string", "maxLength": 1200 },
+        "selectedServices": { "type": "array", "description": "Up to 12 selected service line item objects." },
+        "currency": { "type": "string", "enum": ["KES"] },
+        "subtotalKes": { "type": "number" },
+        "taxRatePct": { "type": "number" },
+        "taxAmountKes": { "type": "number" },
+        "totalKes": { "type": "number" },
+        "validityDays": { "type": "number" },
+        "status": {
+          "type": "string",
+          "enum": [
+            "New",
+            "Reviewing",
+            "Quote Prepared",
+            "Sent to Customer",
+            "Accepted",
+            "Declined",
+            "In Progress",
+            "Completed",
+            "Archived"
+          ]
+        },
+        "adminNotes": { "type": "string", "maxLength": 2000 },
+        "privacyAccepted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "referenceId",
+        "fullName",
+        "email",
+        "phone",
+        "description",
+        "preferredContact",
+        "selectedServices",
+        "currency",
+        "subtotalKes",
+        "taxRatePct",
+        "taxAmountKes",
+        "totalKes",
+        "validityDays",
+        "status",
+        "privacyAccepted",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ContactEnquiry": {
+      "title": "ContactEnquiry",
+      "description": "General contact enquiry submitted via Contact page (PII protected).",
+      "type": "object",
+      "properties": {
+        "referenceId": { "type": "string", "maxLength": 40, "pattern": "^ENQ-[0-9]{8}-[A-Z0-9]{4,6}$" },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 160, "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$" },
+        "phone": { "type": "string", "maxLength": 40 },
+        "subject": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "message": { "type": "string", "minLength": 10, "maxLength": 2500 },
+        "status": { "type": "string", "enum": ["New", "Reviewed", "Replied", "Archived"] },
+        "adminNotes": { "type": "string", "maxLength": 1200 },
+        "privacyAccepted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["referenceId", "fullName", "email", "subject", "message", "status", "privacyAccepted", "createdAt", "updatedAt"]
+    },
+    "ChatHandoff": {
+      "title": "ChatHandoff",
+      "description": "Optional visitor handoff lead or unresolved question captured with explicit user consent.",
+      "type": "object",
+      "properties": {
+        "kind": { "type": "string", "enum": ["handoff", "unresolved"] },
+        "visitorName": { "type": "string", "maxLength": 120 },
+        "visitorContact": { "type": "string", "maxLength": 160 },
+        "question": { "type": "string", "minLength": 2, "maxLength": 1200 },
+        "botResponse": { "type": "string", "maxLength": 1500 },
+        "status": { "type": "string", "enum": ["New", "Followed Up", "Resolved"] },
+        "consentGiven": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["kind", "question", "status", "consentGiven", "createdAt", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Append-only record of admin modifications to quotes, services, portfolio, FAQs, settings, and client portal records.",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorEmail": { "type": "string", "maxLength": 160 },
+        "action": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "entityType": { "type": "string", "maxLength": 60 },
+        "entityId": { "type": "string", "maxLength": 128 },
+        "summary": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "actorEmail", "action", "entityType", "entityId", "summary", "createdAt"]
+    },
+    "AdminMember": {
+      "title": "AdminMember",
+      "description": "Authorized admin or staff account role record.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 160, "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$" },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["owner", "editor"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role", "createdAt"]
+    },
+    "ClientRecord": {
+      "title": "ClientRecord",
+      "description": "Admin-only client directory record for the Client Project Portal (no client login/passwords).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "businessName": { "type": "string", "maxLength": 140 },
+        "email": { "type": "string", "maxLength": 160, "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$" },
+        "phone": { "type": "string", "maxLength": 40 },
+        "notes": { "type": "string", "maxLength": 1500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "fullName", "email", "createdAt", "updatedAt"]
+    },
+    "PortalProject": {
+      "title": "PortalProject",
+      "description": "Admin-only master client project record linking to a hashed capability portalSpace.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectRef": { "type": "string", "maxLength": 40, "pattern": "^PRJ-[0-9]{8}-[A-Z0-9]{4,6}$" },
+        "clientId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "clientName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "businessName": { "type": "string", "maxLength": 140 },
+        "clientEmail": { "type": "string", "maxLength": 160 },
+        "title": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "serviceCategory": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 3000 },
+        "startDate": { "type": "string", "maxLength": 32 },
+        "expectedCompletionDate": { "type": "string", "maxLength": 32 },
+        "progressPct": { "type": "number" },
+        "status": {
+          "type": "string",
+          "enum": ["Pending", "Confirmed", "In Progress", "Under Review", "Awaiting Client Feedback", "Completed", "On Hold"]
+        },
+        "currentSpaceHash": { "type": "string", "maxLength": 64, "pattern": "^[a-f0-9]{64}$" },
+        "linkStatus": { "type": "string", "enum": ["active", "revoked"] },
+        "tokenPrefix": { "type": "string", "maxLength": 16 },
+        "sourceQuoteId": { "type": "string", "maxLength": 128 },
+        "adminNotes": { "type": "string", "maxLength": 2000 },
+        "tokenCreatedAt": { "type": "string", "format": "date-time" },
+        "lastTokenRotatedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "projectRef",
+        "clientId",
+        "clientName",
+        "title",
+        "serviceCategory",
+        "description",
+        "progressPct",
+        "status",
+        "currentSpaceHash",
+        "linkStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PortalTokenHistory": {
+      "title": "PortalTokenHistory",
+      "description": "Admin-only audit record of generated, revoked, or rotated portal link digests (never stores raw tokens).",
+      "type": "object",
+      "properties": {
+        "tokenHash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "tokenPrefix": { "type": "string", "maxLength": 16 },
+        "status": { "type": "string", "enum": ["active", "revoked"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "revokedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["tokenHash", "tokenPrefix", "status", "createdAt"]
+    },
+    "PortalSpace": {
+      "title": "PortalSpace",
+      "description": "Capability-keyed client-facing project workspace projection indexed strictly by SHA-256 hash of a 256-bit random access token.",
+      "type": "object",
+      "properties": {
+        "projectId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectRef": { "type": "string", "maxLength": 40, "pattern": "^PRJ-[0-9]{8}-[A-Z0-9]{4,6}$" },
+        "clientName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "businessName": { "type": "string", "maxLength": 140 },
+        "title": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "serviceCategory": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 3000 },
+        "startDate": { "type": "string", "maxLength": 32 },
+        "expectedCompletionDate": { "type": "string", "maxLength": 32 },
+        "progressPct": { "type": "number" },
+        "status": {
+          "type": "string",
+          "enum": ["Pending", "Confirmed", "In Progress", "Under Review", "Awaiting Client Feedback", "Completed", "On Hold"]
+        },
+        "active": { "type": "boolean" },
+        "revokedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "projectId",
+        "projectRef",
+        "clientName",
+        "title",
+        "serviceCategory",
+        "description",
+        "progressPct",
+        "status",
+        "active",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PortalMilestone": {
+      "title": "PortalMilestone",
+      "description": "Project milestone shown on the client timeline.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "dueDate": { "type": "string", "maxLength": 32 },
+        "completedDate": { "type": "string", "maxLength": 32 },
+        "status": {
+          "type": "string",
+          "enum": ["Pending", "Confirmed", "In Progress", "Under Review", "Awaiting Client Feedback", "Completed", "On Hold"]
+        },
+        "sortOrder": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "status", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "PortalUpdate": {
+      "title": "PortalUpdate",
+      "description": "Admin-authored project progress update visible to the client.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "body": { "type": "string", "minLength": 2, "maxLength": 2500 },
+        "statusSnapshot": { "type": "string", "maxLength": 40 },
+        "progressPctSnapshot": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "body", "createdAt"]
+    },
+    "PortalQuotation": {
+      "title": "PortalQuotation",
+      "description": "Quotation attached to a client project space; client can only accept or decline when status is Sent to Customer.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "referenceId": { "type": "string", "maxLength": 40 },
+        "title": { "type": "string", "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 3000 },
+        "clientName": { "type": "string", "maxLength": 120 },
+        "businessName": { "type": "string", "maxLength": 140 },
+        "clientEmail": { "type": "string", "maxLength": 160 },
+        "clientPhone": { "type": "string", "maxLength": 40 },
+        "selectedServices": { "type": "array", "description": "Up to 15 service line items." },
+        "currency": { "type": "string", "enum": ["KES"] },
+        "subtotalKes": { "type": "number" },
+        "taxRatePct": { "type": "number" },
+        "taxAmountKes": { "type": "number" },
+        "totalKes": { "type": "number" },
+        "issueDate": { "type": "string", "maxLength": 32 },
+        "expiryDate": { "type": "string", "maxLength": 32 },
+        "validityDays": { "type": "number" },
+        "terms": { "type": "string", "maxLength": 2500 },
+        "status": {
+          "type": "string",
+          "enum": ["Draft", "Sent to Customer", "Accepted", "Declined", "Expired"]
+        },
+        "clientDecisionNote": { "type": "string", "maxLength": 500 },
+        "clientDecisionAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "referenceId",
+        "title",
+        "selectedServices",
+        "currency",
+        "subtotalKes",
+        "taxRatePct",
+        "taxAmountKes",
+        "totalKes",
+        "validityDays",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PortalInvoice": {
+      "title": "PortalInvoice",
+      "description": "Billing invoice belonging to a client project space.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "invoiceNumber": { "type": "string", "maxLength": 40 },
+        "projectName": { "type": "string", "maxLength": 160 },
+        "clientName": { "type": "string", "maxLength": 120 },
+        "businessName": { "type": "string", "maxLength": 140 },
+        "clientEmail": { "type": "string", "maxLength": 160 },
+        "lineItems": { "type": "array", "description": "Up to 20 invoice line items." },
+        "currency": { "type": "string", "enum": ["KES"] },
+        "subtotalKes": { "type": "number" },
+        "taxRatePct": { "type": "number" },
+        "taxAmountKes": { "type": "number" },
+        "totalKes": { "type": "number" },
+        "amountPaidKes": { "type": "number" },
+        "balanceKes": { "type": "number" },
+        "issueDate": { "type": "string", "maxLength": 32 },
+        "dueDate": { "type": "string", "maxLength": 32 },
+        "paymentStatus": { "type": "string", "enum": ["Draft", "Unpaid", "Partially Paid", "Paid", "Overdue", "Void"] },
+        "notes": { "type": "string", "maxLength": 1500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "invoiceNumber",
+        "projectName",
+        "lineItems",
+        "currency",
+        "subtotalKes",
+        "taxRatePct",
+        "taxAmountKes",
+        "totalKes",
+        "amountPaidKes",
+        "balanceKes",
+        "issueDate",
+        "dueDate",
+        "paymentStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PortalPayment": {
+      "title": "PortalPayment",
+      "description": "Admin-verified payment transaction record ready for future M-Pesa Daraja webhook verification.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "invoiceId": { "type": "string", "maxLength": 128 },
+        "invoiceNumber": { "type": "string", "maxLength": 40 },
+        "amountKes": { "type": "number" },
+        "method": { "type": "string", "enum": ["M-Pesa", "Bank Transfer", "Card", "Cash", "Other"] },
+        "reference": { "type": "string", "maxLength": 120 },
+        "mpesaCheckoutRequestId": { "type": "string", "maxLength": 120 },
+        "mpesaReceiptNumber": { "type": "string", "maxLength": 60 },
+        "status": { "type": "string", "enum": ["Pending Verification", "Verified", "Failed", "Reversed"] },
+        "verifiedBy": { "type": "string", "maxLength": 160 },
+        "paidAt": { "type": "string", "maxLength": 32 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "invoiceId", "invoiceNumber", "amountKes", "method", "reference", "status", "createdAt"]
+    },
+    "PortalFile": {
+      "title": "PortalFile",
+      "description": "Private project deliverable metadata. Only approvedForClient == true items are readable by clients.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "fileName": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "category": {
+          "type": "string",
+          "enum": ["Logos", "Brand Identity", "Images", "Videos", "Documents", "Website Files", "Final Deliverables"]
+        },
+        "storageType": { "type": "string", "enum": ["inline", "external"] },
+        "externalUrl": { "type": "string", "maxLength": 800 },
+        "mimeType": { "type": "string", "maxLength": 120 },
+        "sizeBytes": { "type": "number" },
+        "description": { "type": "string", "maxLength": 600 },
+        "approvedForClient": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "title",
+        "fileName",
+        "category",
+        "storageType",
+        "mimeType",
+        "sizeBytes",
+        "approvedForClient",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PortalFileContent": {
+      "title": "PortalFileContent",
+      "description": "On-demand base64 payload for small directly uploaded project files (<= 600 KB), gated by approvedForClient on matching metadata doc.",
+      "type": "object",
+      "properties": {
+        "fileId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mimeType": { "type": "string", "maxLength": 120 },
+        "dataBase64": { "type": "string", "maxLength": 850000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fileId", "mimeType", "dataBase64", "createdAt"]
+    },
+    "PortalMessage": {
+      "title": "PortalMessage",
+      "description": "Project communication message between client (via active token) and Genius Digital admin.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sender": { "type": "string", "enum": ["client", "admin"] },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "kind": { "type": "string", "enum": ["message", "revision", "feedback", "update"] },
+        "body": { "type": "string", "minLength": 1, "maxLength": 2500 },
+        "readByAdmin": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "sender", "senderName", "kind", "body", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/SiteSettings" },
+      "description": "Publicly readable approved site configuration (document ID 'site'); admin writable."
+    },
+    "/services/{serviceId}": {
+      "schema": { "$ref": "#/entities/ServiceItem" },
+      "description": "Approved service offerings and editable starting KES estimates."
+    },
+    "/portfolio/{projectId}": {
+      "schema": { "$ref": "#/entities/PortfolioItem" },
+      "description": "Approved portfolio entries and sample concepts."
+    },
+    "/faqs/{faqId}": {
+      "schema": { "$ref": "#/entities/FaqItem" },
+      "description": "Owner-approved chatbot FAQ knowledge entries."
+    },
+    "/quotes/{quoteId}": {
+      "schema": { "$ref": "#/entities/QuoteRequest" },
+      "description": "Customer quotation requests (public create, admin-only read/list/update/delete)."
+    },
+    "/enquiries/{enquiryId}": {
+      "schema": { "$ref": "#/entities/ContactEnquiry" },
+      "description": "General contact form enquiries (public create, admin-only read/list/update/delete)."
+    },
+    "/chatHandoffs/{handoffId}": {
+      "schema": { "$ref": "#/entities/ChatHandoff" },
+      "description": "Optional chatbot follow-ups and unresolved questions (public create with consent, admin-only read/list/update/delete)."
+    },
+    "/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Append-only admin audit trail."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminMember" },
+      "description": "Authorized admin/staff role records."
+    },
+    "/clients/{clientId}": {
+      "schema": { "$ref": "#/entities/ClientRecord" },
+      "description": "Admin-only client directory records for the Client Project Portal."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/PortalProject" },
+      "description": "Admin-only master project records linked to hashed capability portal spaces."
+    },
+    "/projects/{projectId}/tokenHistory/{tokenHash}": {
+      "schema": { "$ref": "#/entities/PortalTokenHistory" },
+      "description": "Admin-only history of generated, revoked, and rotated token hashes."
+    },
+    "/portalSpaces/{tokenHash}": {
+      "schema": { "$ref": "#/entities/PortalSpace" },
+      "description": "Capability-keyed client dashboard document; list strictly forbidden, get allowed only when active == true."
+    },
+    "/portalSpaces/{tokenHash}/milestones/{milestoneId}": {
+      "schema": { "$ref": "#/entities/PortalMilestone" },
+      "description": "Project timeline milestones readable via active token, writable by admins only."
+    },
+    "/portalSpaces/{tokenHash}/updates/{updateId}": {
+      "schema": { "$ref": "#/entities/PortalUpdate" },
+      "description": "Project progress updates readable via active token, writable by admins only."
+    },
+    "/portalSpaces/{tokenHash}/quotations/{quoteId}": {
+      "schema": { "$ref": "#/entities/PortalQuotation" },
+      "description": "Client project quotations; active token holder may only accept or decline Sent to Customer quotes."
+    },
+    "/portalSpaces/{tokenHash}/invoices/{invoiceId}": {
+      "schema": { "$ref": "#/entities/PortalInvoice" },
+      "description": "Project invoices readable via active token, writable by admins only."
+    },
+    "/portalSpaces/{tokenHash}/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/PortalPayment" },
+      "description": "Verified payment history readable via active token, writable by admins only."
+    },
+    "/portalSpaces/{tokenHash}/files/{fileId}": {
+      "schema": { "$ref": "#/entities/PortalFile" },
+      "description": "Private project file metadata; clients can only read approvedForClient == true items."
+    },
+    "/portalSpaces/{tokenHash}/fileContents/{fileId}": {
+      "schema": { "$ref": "#/entities/PortalFileContent" },
+      "description": "On-demand content payload for small direct file uploads; list denied, get requires active token + approved metadata."
+    },
+    "/portalSpaces/{tokenHash}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/PortalMessage" },
+      "description": "Client-admin project messages; clients may read and create sender='client' messages only."
+    }
+  }
+}
