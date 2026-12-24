@@ -23,9 +23,9 @@
   --color-gd-text: #F5FAFC;
   --color-gd-text-muted: #A8BBC5;
 
-  /* Typography — Space Grotesk primary system */
-  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  /* Typography — Poppins primary system */
+  --font-display: "Poppins", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Poppins", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 }
 

@@ -9,7 +9,7 @@ import { formatDate, formatKes } from './format';
 
 const OFFICIAL_LOGO_WHITE_URL = '/assets/aistudio/genius-logo-white_d48a2a48.png';
 let cachedLogo: { dataUrl: string; aspect: number } | null = null;
-let cachedSpaceGrotesk: { regular: string; bold: string } | null | 'unavailable' = null;
+let cachedPoppins: { regular: string; bold: string } | null | 'unavailable' = null;
 
 // Brand palette RGB tuples
 const DEEP_NAVY: [number, number, number] = [6, 20, 33]; // #061421
@@ -73,12 +73,12 @@ function arrayBufferToBase64(buffer: ArrayBuffer): string {
 }
 
 /**
- * Attempts to embed Space Grotesk Regular & Bold TTF fonts for crisp brand fidelity.
+ * Attempts to embed Poppins Regular & Bold TTF fonts for crisp brand fidelity.
  * Uses a fast timeout and falls back cleanly to Helvetica if offline or unavailable.
  */
-async function tryLoadSpaceGroteskFonts(): Promise<{ regular: string; bold: string } | null> {
-  if (cachedSpaceGrotesk === 'unavailable') return null;
-  if (cachedSpaceGrotesk) return cachedSpaceGrotesk;
+async function tryLoadPoppinsFonts(): Promise<{ regular: string; bold: string } | null> {
+  if (cachedPoppins === 'unavailable') return null;
+  if (cachedPoppins) return cachedPoppins;
   if (typeof window === 'undefined' || typeof fetch !== 'function') return null;
 
   try {
@@ -86,25 +86,27 @@ async function tryLoadSpaceGroteskFonts(): Promise<{ regular: string; bold: stri
     const timer = window.setTimeout(() => controller.abort(), 1800);
     const [regRes, boldRes] = await Promise.all([
       fetch(
-        'https://raw.githubusercontent.com/google/fonts/main/ofl/spacegrotesk/SpaceGrotesk%5Bwght%5D.ttf',
+        'https://raw.githubusercontent.com/google/fonts/main/ofl/poppins/Poppins-Regular.ttf',
         { signal: controller.signal },
       ),
       fetch(
-        'https://raw.githubusercontent.com/google/fonts/main/ofl/spacegrotesk/SpaceGrotesk%5Bwght%5D.ttf',
+        'https://raw.githubusercontent.com/google/fonts/main/ofl/poppins/Poppins-Bold.ttf',
         { signal: controller.signal },
       ),
     ]);
     window.clearTimeout(timer);
     if (!regRes.ok || !boldRes.ok) {
-      cachedSpaceGrotesk = 'unavailable';
+      cachedPoppins = 'unavailable';
       return null;
     }
-    const buf = await regRes.arrayBuffer();
-    const b64 = arrayBufferToBase64(buf);
-    cachedSpaceGrotesk = { regular: b64, bold: b64 };
-    return cachedSpaceGrotesk;
+    const [regBuf, boldBuf] = await Promise.all([regRes.arrayBuffer(), boldRes.arrayBuffer()]);
+    cachedPoppins = {
+      regular: arrayBufferToBase64(regBuf),
+      bold: arrayBufferToBase64(boldBuf),
+    };
+    return cachedPoppins;
   } catch {
-    cachedSpaceGrotesk = 'unavailable';
+    cachedPoppins = 'unavailable';
     return null;
   }
 }
@@ -114,16 +116,16 @@ async function createBrandedDoc(): Promise<{
   logo: { dataUrl: string; aspect: number } | null;
   fontFamily: string;
 }> {
-  const [logo, fontData] = await Promise.all([loadLogoAsset(), tryLoadSpaceGroteskFonts()]);
+  const [logo, fontData] = await Promise.all([loadLogoAsset(), tryLoadPoppinsFonts()]);
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
   let fontFamily = 'helvetica';
   if (fontData) {
     try {
-      doc.addFileToVFS('SpaceGrotesk-Regular.ttf', fontData.regular);
-      doc.addFont('SpaceGrotesk-Regular.ttf', 'SpaceGrotesk', 'normal');
-      doc.addFileToVFS('SpaceGrotesk-Bold.ttf', fontData.bold);
-      doc.addFont('SpaceGrotesk-Bold.ttf', 'SpaceGrotesk', 'bold');
-      fontFamily = 'SpaceGrotesk';
+      doc.addFileToVFS('Poppins-Regular.ttf', fontData.regular);
+      doc.addFont('Poppins-Regular.ttf', 'Poppins', 'normal');
+      doc.addFileToVFS('Poppins-Bold.ttf', fontData.bold);
+      doc.addFont('Poppins-Bold.ttf', 'Poppins', 'bold');
+      fontFamily = 'Poppins';
     } catch {
       fontFamily = 'helvetica';
     }

@@ -573,7 +573,7 @@ export function buildRealisticLaptop(
   };
   logoImg.src = OFFICIAL_LOGO_WHITE_URL;
 
-  // Also redraw once web fonts (Space Grotesk & IBM Plex Mono) finish loading
+  // Also redraw once web fonts (Poppins & IBM Plex Mono) finish loading
   if (typeof document !== 'undefined' && document.fonts?.ready) {
     void document.fonts.ready.then(() => {
       if (disposed) return;

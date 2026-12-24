@@ -201,7 +201,7 @@ export function createKeyboardLegendTexture(
     const scale = opts?.fontScale ?? 1;
     const isMulti = keyLabel.length > 1;
     const fontSize = Math.round((isMulti ? 22 : 40) * scale);
-    cCtx.font = `500 ${fontSize}px "Space Grotesk", system-ui, sans-serif`;
+    cCtx.font = `500 ${fontSize}px "Poppins", system-ui, sans-serif`;
     eCtx.font = cCtx.font;
 
     cCtx.fillStyle = '#C9DCE6';
@@ -335,7 +335,7 @@ export function drawDashboardCanvas(
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
-  const fontDisplay = '"Space Grotesk", system-ui, -apple-system, sans-serif';
+  const fontDisplay = '"Poppins", system-ui, -apple-system, sans-serif';
   const fontMono = '"IBM Plex Mono", ui-monospace, monospace';
 
   // Background deep navy canvas

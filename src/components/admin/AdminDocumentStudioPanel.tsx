@@ -61,7 +61,7 @@ export function AdminDocumentStudioPanel({
           <div>
             <h2 className="text-lg font-bold text-[#F5FAFC]">Branded Documents & Letterhead</h2>
             <p className="text-xs text-[#A8BBC5] mt-1">
-              Preview, print, or export standardized A4 PDFs with your official logo, Space Grotesk identity, and subtle static network watermark.
+              Preview, print, or export standardized A4 PDFs with your official logo, Poppins identity, and subtle static network watermark.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
