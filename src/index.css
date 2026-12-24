@@ -3,27 +3,29 @@
 @theme {
   /* Official Genius Digital Brand Palette */
   --color-gd-navy: #091929;
-  --color-gd-surface: #0F2532;
-  --color-gd-elevated: #122D3D;
-  --color-gd-mint: #00F6C5;
-  --color-gd-mint-hover: #00DFB3;
+  --color-gd-deep: #061421;
+  --color-gd-surface: #102C38;
+  --color-gd-elevated: #143645;
+  --color-gd-mint: #00F6D5;
+  --color-gd-mint-hover: #22FBE0;
   --color-gd-teal: #00BFA5;
   --color-gd-teal-hover: #00A68F;
-  --color-gd-ink: #F4F7FA;
-  --color-gd-muted: #AABBC7;
-  --color-gd-border: #16404A;
+  --color-gd-ink: #F5FAFC;
+  --color-gd-muted: #A8BBC5;
+  --color-gd-border: #1B3B49;
 
-  /* Semantic aliases for consistent reuse */
+  /* Semantic aliases */
   --color-gd-bg: #091929;
-  --color-gd-bg-secondary: #0F2532;
-  --color-gd-accent: #00F6C5;
+  --color-gd-bg-deep: #061421;
+  --color-gd-bg-secondary: #102C38;
+  --color-gd-accent: #00F6D5;
   --color-gd-accent-secondary: #00BFA5;
-  --color-gd-text: #F4F7FA;
-  --color-gd-text-muted: #AABBC7;
+  --color-gd-text: #F5FAFC;
+  --color-gd-text-muted: #A8BBC5;
 
-  /* Typography */
+  /* Typography — Space Grotesk primary system */
   --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
@@ -38,33 +40,49 @@
   }
 
   body {
+    font-family: var(--font-sans);
+    font-weight: 400;
     background-color: var(--color-gd-navy);
     color: var(--color-gd-ink);
     overflow-x: hidden;
   }
 
-  h1, h2, h3, h4 {
+  h1, h2 {
     font-family: var(--font-display);
+    font-weight: 700;
     text-wrap: balance;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.025em;
   }
 
-  button, a, input, select, textarea {
+  h3, h4 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    text-wrap: balance;
+    letter-spacing: -0.015em;
+  }
+
+  button, a, nav, label {
     font-family: var(--font-sans);
+    font-weight: 500;
+  }
+
+  input, select, textarea {
+    font-family: var(--font-sans);
+    font-weight: 400;
   }
 
   input::placeholder,
   textarea::placeholder {
-    color: rgba(170, 187, 199, 0.55);
+    color: rgba(168, 187, 197, 0.55);
   }
 
   select option {
-    background-color: #0F2532;
-    color: #F4F7FA;
+    background-color: #102C38;
+    color: #F5FAFC;
   }
 
   :focus-visible {
-    outline: 2px solid #00F6C5;
+    outline: 2px solid #00F6D5;
     outline-offset: 2px;
   }
 
@@ -86,8 +104,9 @@
 
 /* Primary & secondary buttons */
 .gd-btn-primary {
-  background-color: #00F6C5;
-  color: #091929;
+  background-color: #00F6D5;
+  color: #061421;
+  font-family: var(--font-sans);
   font-weight: 600;
   border-radius: 0.625rem;
   transition:
@@ -97,8 +116,8 @@
 }
 
 .gd-btn-primary:hover:not(:disabled) {
-  background-color: #1FFAD0;
-  box-shadow: 0 0 24px -4px rgba(0, 246, 197, 0.45);
+  background-color: #22FBE0;
+  box-shadow: 0 0 26px -4px rgba(0, 246, 213, 0.5);
   transform: translateY(-1px);
 }
 
@@ -107,10 +126,11 @@
 }
 
 .gd-btn-secondary {
-  background-color: transparent;
-  color: #F4F7FA;
-  font-weight: 600;
-  border: 1px solid #16404A;
+  background-color: rgba(16, 44, 56, 0.45);
+  color: #F5FAFC;
+  font-family: var(--font-sans);
+  font-weight: 500;
+  border: 1px solid #1B3B49;
   border-radius: 0.625rem;
   transition:
     background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
@@ -120,16 +140,16 @@
 }
 
 .gd-btn-secondary:hover:not(:disabled) {
-  background-color: rgba(0, 246, 197, 0.08);
-  border-color: rgba(0, 246, 197, 0.55);
-  color: #00F6C5;
+  background-color: rgba(0, 246, 213, 0.1);
+  border-color: rgba(0, 246, 213, 0.6);
+  color: #00F6D5;
   transform: translateY(-1px);
 }
 
 /* Cards */
 .gd-card {
-  background-color: #0F2532;
-  border: 1px solid #16404A;
+  background-color: #102C38;
+  border: 1px solid #1B3B49;
   border-radius: 0.875rem;
 }
 
@@ -145,20 +165,20 @@
 @media (hover: hover) and (pointer: fine) {
   .gd-card-hover:hover {
     transform: translateY(-4px);
-    border-color: rgba(0, 246, 197, 0.55);
-    box-shadow: 0 18px 36px -18px rgba(0, 246, 197, 0.28);
+    border-color: rgba(0, 246, 213, 0.58);
+    box-shadow: 0 18px 36px -18px rgba(0, 246, 213, 0.28);
   }
 }
 
 .gd-card-hover:focus-within {
-  border-color: rgba(0, 246, 197, 0.65);
+  border-color: rgba(0, 246, 213, 0.68);
 }
 
 /* Inputs */
 .gd-input {
-  background-color: #091929;
-  border: 1px solid #16404A;
-  color: #F4F7FA;
+  background-color: #061421;
+  border: 1px solid #1B3B49;
+  color: #F5FAFC;
   border-radius: 0.5rem;
   transition:
     border-color 160ms ease,
@@ -168,28 +188,52 @@
 
 .gd-input:focus {
   outline: none;
-  border-color: #00F6C5;
-  background-color: #0B1F32;
-  box-shadow: 0 0 0 3px rgba(0, 246, 197, 0.14);
+  border-color: #00F6D5;
+  background-color: #091929;
+  box-shadow: 0 0 0 3px rgba(0, 246, 213, 0.14);
 }
 
 /* Subtle ambient glow backdrops */
 .gd-ambient-hero {
   background:
-    radial-gradient(640px circle at 18% 12%, rgba(0, 246, 197, 0.12), transparent 62%),
-    radial-gradient(520px circle at 84% 18%, rgba(0, 191, 165, 0.11), transparent 60%);
+    radial-gradient(680px circle at 18% 18%, rgba(0, 246, 213, 0.12), transparent 62%),
+    radial-gradient(620px circle at 82% 38%, rgba(0, 246, 213, 0.15), transparent 60%),
+    radial-gradient(500px circle at 50% 100%, rgba(0, 191, 165, 0.08), transparent 65%);
 }
 
 .gd-ambient-cta {
   background:
-    radial-gradient(480px circle at 90% 10%, rgba(0, 246, 197, 0.18), transparent 65%),
+    radial-gradient(480px circle at 90% 10%, rgba(0, 246, 213, 0.18), transparent 65%),
     radial-gradient(380px circle at 10% 90%, rgba(0, 191, 165, 0.14), transparent 65%),
-    #0F2532;
+    #102C38;
 }
 
 .gd-mint-text-glow {
-  color: #00F6C5;
-  text-shadow: 0 0 28px rgba(0, 246, 197, 0.22);
+  color: #00F6D5;
+  text-shadow: 0 0 30px rgba(0, 246, 213, 0.28);
+}
+
+/* 3D Floating Laptop gentle motion */
+@keyframes gdLaptopFloat {
+  0%, 100% {
+    transform: translate3d(0, 0px, 0) rotateY(-18deg) rotateX(7deg);
+  }
+  50% {
+    transform: translate3d(0, -14px, 12px) rotateY(-13deg) rotateX(9deg);
+  }
+}
+
+.gd-laptop-float {
+  animation: gdLaptopFloat 7s ease-in-out infinite;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gd-laptop-float {
+    animation: none;
+    transform: rotateY(-15deg) rotateX(7deg);
+  }
 }
 
 /* Lightweight page entrance */
@@ -214,12 +258,26 @@
   }
 }
 
+/* Print stylesheet — preserves clean A4 document appearance & static SVG watermarks */
 @media print {
-  header, footer, .no-print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+  header, footer, .no-print, canvas[data-gd-network="true"] {
     display: none !important;
   }
   body {
     background: #FFFFFF !important;
     color: #091929 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  .gd-print-sheet {
+    box-shadow: none !important;
+    border: none !important;
+    margin: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
   }
 }

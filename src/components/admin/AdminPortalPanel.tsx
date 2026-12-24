@@ -55,7 +55,7 @@ import {
 } from '../../lib/portalRepository';
 import { formatDate, formatDateTime, formatKes } from '../../lib/format';
 import { formatFileSize, makePortalRef } from '../../lib/portalToken';
-import { downloadInvoicePdf } from '../../lib/pdf';
+import { downloadInvoicePdf, downloadReceiptPdf } from '../../lib/pdf';
 
 interface AdminPortalPanelProps {
   settings: SiteSettings;
@@ -211,8 +211,8 @@ export function AdminPortalPanel({
       {/* Header row */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-semibold text-[#F4F7FA]">Client Project Portal</h2>
-          <p className="text-xs text-[#AABBC7] mt-0.5">
+          <h2 className="text-xl font-semibold text-[#F5FAFC]">Client Project Portal</h2>
+          <p className="text-xs text-[#A8BBC5] mt-0.5">
             {clients.length} client{clients.length === 1 ? '' : 's'} · {projects.length} project
             {projects.length === 1 ? '' : 's'} · Passwordless private link access
           </p>
@@ -220,7 +220,7 @@ export function AdminPortalPanel({
         <button
           type="button"
           onClick={() => setShowCreateForm((v) => !v)}
-          className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-[#091929] font-semibold bg-[#00F6C5] hover:bg-[#1FFAD0] rounded-lg cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-[#091929] font-semibold bg-[#00F6D5] hover:bg-[#22FBE0] rounded-lg cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           {showCreateForm ? 'Close Form' : 'New Client Project'}
@@ -229,21 +229,21 @@ export function AdminPortalPanel({
 
       {/* One-time private access link reveal banner */}
       {issuedLink && (
-        <div className="bg-[#0F2532] border border-[#00F6C5]/45 rounded-xl p-5 space-y-3">
+        <div className="bg-[#102C38] border border-[#00F6D5]/45 rounded-xl p-5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-sm font-semibold text-[#F4F7FA] inline-flex items-center gap-2">
-              <KeyRound className="w-4 h-4 text-[#00F6C5]" />
+            <p className="text-sm font-semibold text-[#F5FAFC] inline-flex items-center gap-2">
+              <KeyRound className="w-4 h-4 text-[#00F6D5]" />
               Private Access Link Issued ({issuedLink.projectRef})
             </p>
             <button
               type="button"
               onClick={() => setIssuedLink(null)}
-              className="text-xs text-[#AABBC7] hover:text-[#00F6C5] cursor-pointer"
+              className="text-xs text-[#A8BBC5] hover:text-[#00F6D5] cursor-pointer"
             >
               Dismiss
             </button>
           </div>
-          <p className="text-xs text-[#AABBC7]">
+          <p className="text-xs text-[#A8BBC5]">
             Share this private link with the client. For security, the raw link is not stored in the database and cannot be viewed again after dismissal (you can always regenerate a new link).
           </p>
           <div className="flex flex-col sm:flex-row gap-2">
@@ -251,12 +251,12 @@ export function AdminPortalPanel({
               type="text"
               readOnly
               value={issuedLink.url}
-              className="flex-1 px-3 py-2 text-xs font-mono bg-[#0F2532] border border-[#16404A] rounded-lg text-[#F4F7FA]"
+              className="flex-1 px-3 py-2 text-xs font-mono bg-[#102C38] border border-[#1B3B49] rounded-lg text-[#F5FAFC]"
             />
             <button
               type="button"
               onClick={() => void copyText(issuedLink.url)}
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-medium text-[#091929] font-semibold bg-[#00F6C5] hover:bg-[#1FFAD0] rounded-lg cursor-pointer shrink-0"
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-medium text-[#091929] font-semibold bg-[#00F6D5] hover:bg-[#22FBE0] rounded-lg cursor-pointer shrink-0"
             >
               {copiedLink ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
               {copiedLink ? 'Copied' : 'Copy Link'}
@@ -265,7 +265,7 @@ export function AdminPortalPanel({
               href={issuedLink.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-[#F4F7FA] bg-[#0F2532] border border-[#16404A] hover:bg-[#122D3D]/60 rounded-lg shrink-0"
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-[#F5FAFC] bg-[#102C38] border border-[#1B3B49] hover:bg-[#143645]/60 rounded-lg shrink-0"
             >
               <ExternalLink className="w-3.5 h-3.5" />
               Open
@@ -278,51 +278,51 @@ export function AdminPortalPanel({
       {showCreateForm && (
         <form
           onSubmit={handleCreateProject}
-          className="bg-[#0F2532] border border-[#16404A] rounded-xl p-6 space-y-4"
+          className="bg-[#102C38] border border-[#1B3B49] rounded-xl p-6 space-y-4"
         >
-          <h3 className="text-base font-semibold text-[#F4F7FA]">Create Client & Project</h3>
+          <h3 className="text-base font-semibold text-[#F5FAFC]">Create Client & Project</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <label className="block space-y-1">
-              <span className="text-xs font-medium text-[#F4F7FA]">Client Full Name *</span>
+              <span className="text-xs font-medium text-[#F5FAFC]">Client Full Name *</span>
               <input
                 type="text"
                 required
                 minLength={2}
                 value={newClientName}
                 onChange={(e) => setNewClientName(e.target.value)}
-                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg"
               />
             </label>
             <label className="block space-y-1">
-              <span className="text-xs font-medium text-[#F4F7FA]">Business / Organisation</span>
+              <span className="text-xs font-medium text-[#F5FAFC]">Business / Organisation</span>
               <input
                 type="text"
                 value={newBusinessName}
                 onChange={(e) => setNewBusinessName(e.target.value)}
-                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg"
               />
             </label>
             <label className="block space-y-1">
-              <span className="text-xs font-medium text-[#F4F7FA]">Client Email *</span>
+              <span className="text-xs font-medium text-[#F5FAFC]">Client Email *</span>
               <input
                 type="email"
                 required
                 value={newClientEmail}
                 onChange={(e) => setNewClientEmail(e.target.value)}
-                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg"
               />
             </label>
             <label className="block space-y-1">
-              <span className="text-xs font-medium text-[#F4F7FA]">Phone / WhatsApp</span>
+              <span className="text-xs font-medium text-[#F5FAFC]">Phone / WhatsApp</span>
               <input
                 type="text"
                 value={newClientPhone}
                 onChange={(e) => setNewClientPhone(e.target.value)}
-                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg"
               />
             </label>
             <label className="block space-y-1 sm:col-span-2">
-              <span className="text-xs font-medium text-[#F4F7FA]">Project Title *</span>
+              <span className="text-xs font-medium text-[#F5FAFC]">Project Title *</span>
               <input
                 type="text"
                 required
@@ -330,47 +330,47 @@ export function AdminPortalPanel({
                 value={newProjTitle}
                 onChange={(e) => setNewProjTitle(e.target.value)}
                 placeholder="e.g., Corporate Website Redesign & Branding"
-                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg"
               />
             </label>
             <label className="block space-y-1">
-              <span className="text-xs font-medium text-[#F4F7FA]">Service Category *</span>
+              <span className="text-xs font-medium text-[#F5FAFC]">Service Category *</span>
               <input
                 type="text"
                 required
                 value={newProjCategory}
                 onChange={(e) => setNewProjCategory(e.target.value)}
-                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg"
               />
             </label>
             <div className="grid grid-cols-2 gap-3">
               <label className="block space-y-1">
-                <span className="text-xs font-medium text-[#F4F7FA]">Start Date</span>
+                <span className="text-xs font-medium text-[#F5FAFC]">Start Date</span>
                 <input
                   type="date"
                   value={newStartDate}
                   onChange={(e) => setNewStartDate(e.target.value)}
-                  className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                  className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg"
                 />
               </label>
               <label className="block space-y-1">
-                <span className="text-xs font-medium text-[#F4F7FA]">Target Date</span>
+                <span className="text-xs font-medium text-[#F5FAFC]">Target Date</span>
                 <input
                   type="date"
                   value={newEndDate}
                   onChange={(e) => setNewEndDate(e.target.value)}
-                  className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                  className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg"
                 />
               </label>
             </div>
             <label className="block space-y-1 sm:col-span-2">
-              <span className="text-xs font-medium text-[#F4F7FA]">Project Description *</span>
+              <span className="text-xs font-medium text-[#F5FAFC]">Project Description *</span>
               <textarea
                 rows={3}
                 required
                 value={newProjDesc}
                 onChange={(e) => setNewProjDesc(e.target.value)}
-                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg"
               />
             </label>
           </div>
@@ -378,14 +378,14 @@ export function AdminPortalPanel({
             <button
               type="button"
               onClick={() => setShowCreateForm(false)}
-              className="px-4 py-2 text-xs text-[#AABBC7] cursor-pointer"
+              className="px-4 py-2 text-xs text-[#A8BBC5] cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={creating}
-              className="px-5 py-2 text-xs font-medium text-[#091929] font-semibold bg-[#00F6C5] hover:bg-[#1FFAD0] rounded-lg cursor-pointer disabled:opacity-60"
+              className="px-5 py-2 text-xs font-medium text-[#091929] font-semibold bg-[#00F6D5] hover:bg-[#22FBE0] rounded-lg cursor-pointer disabled:opacity-60"
             >
               {creating ? 'Creating...' : 'Create & Generate Private Link'}
             </button>
@@ -394,18 +394,18 @@ export function AdminPortalPanel({
       )}
 
       {/* Projects List */}
-      <div className="bg-[#0F2532] border border-[#16404A] rounded-xl overflow-hidden">
+      <div className="bg-[#102C38] border border-[#1B3B49] rounded-xl overflow-hidden">
         {loading ? (
-          <p className="p-8 text-center text-sm text-[#AABBC7]">Loading client projects...</p>
+          <p className="p-8 text-center text-sm text-[#A8BBC5]">Loading client projects...</p>
         ) : projects.length === 0 ? (
-          <p className="p-8 text-center text-sm text-[#AABBC7]">
+          <p className="p-8 text-center text-sm text-[#A8BBC5]">
             No client portal projects yet. Create one above or convert a quotation from the Quotations tab.
           </p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-left">
               <thead>
-                <tr className="bg-[#091929]/75 border-b border-[#16404A] text-xs font-semibold text-[#F4F7FA]">
+                <tr className="bg-[#091929]/75 border-b border-[#1B3B49] text-xs font-semibold text-[#F5FAFC]">
                   <th className="py-3 px-4">Project</th>
                   <th className="py-3 px-4">Client</th>
                   <th className="py-3 px-4">Status</th>
@@ -414,35 +414,35 @@ export function AdminPortalPanel({
                   <th className="py-3 px-4 text-right">Manage</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#16404A]">
+              <tbody className="divide-y divide-[#1B3B49]">
                 {projects.map((p) => (
                   <tr
                     key={p.id}
                     className={
-                      selectedProject?.id === p.id ? 'bg-[#122D3D]' : 'hover:bg-[#122D3D]/60'
+                      selectedProject?.id === p.id ? 'bg-[#143645]' : 'hover:bg-[#143645]/60'
                     }
                   >
                     <td className="py-3 px-4">
-                      <p className="font-mono text-[11px] text-[#00F6C5]">{p.projectRef}</p>
-                      <p className="font-medium text-[#F4F7FA]">{p.title}</p>
+                      <p className="font-mono text-[11px] text-[#00F6D5]">{p.projectRef}</p>
+                      <p className="font-medium text-[#F5FAFC]">{p.title}</p>
                     </td>
                     <td className="py-3 px-4">
-                      <p className="text-[#F4F7FA]">{p.clientName}</p>
+                      <p className="text-[#F5FAFC]">{p.clientName}</p>
                       {p.businessName && (
-                        <p className="text-xs text-[#AABBC7]">{p.businessName}</p>
+                        <p className="text-xs text-[#A8BBC5]">{p.businessName}</p>
                       )}
                     </td>
-                    <td className="py-3 px-4 text-xs text-[#F4F7FA] whitespace-nowrap">
+                    <td className="py-3 px-4 text-xs text-[#F5FAFC] whitespace-nowrap">
                       {p.status}
                     </td>
-                    <td className="py-3 px-4 text-xs tabular-nums text-[#F4F7FA]">
+                    <td className="py-3 px-4 text-xs tabular-nums text-[#F5FAFC]">
                       {p.progressPct}%
                     </td>
                     <td className="py-3 px-4 text-xs whitespace-nowrap">
                       <span
                         className={`px-2 py-0.5 rounded-full text-[11px] font-medium border ${
                           p.linkStatus === 'active'
-                            ? 'bg-[#00F6C5]/12 text-[#00F6C5] border-[#00F6C5]/40'
+                            ? 'bg-[#00F6D5]/12 text-[#00F6D5] border-[#00F6D5]/40'
                             : 'bg-red-950/60 text-red-200 border-red-500/40'
                         }`}
                       >
@@ -456,7 +456,7 @@ export function AdminPortalPanel({
                           setSelectedProject(p);
                           setSubTab('details');
                         }}
-                        className="text-xs font-medium text-[#00F6C5] hover:text-[#00F6C5] cursor-pointer"
+                        className="text-xs font-medium text-[#00F6D5] hover:text-[#00F6D5] cursor-pointer"
                       >
                         Open Workspace
                       </button>
@@ -471,12 +471,12 @@ export function AdminPortalPanel({
 
       {/* Selected Project Workspace */}
       {selectedProject && (
-        <div className="bg-[#0F2532] border border-[#00F6C5]/45 rounded-2xl p-6 space-y-5">
-          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#16404A] pb-4">
+        <div className="bg-[#102C38] border border-[#00F6D5]/45 rounded-2xl p-6 space-y-5">
+          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#1B3B49] pb-4">
             <div>
-              <p className="font-mono text-xs text-[#00F6C5]">{selectedProject.projectRef}</p>
-              <h3 className="text-xl font-semibold text-[#F4F7FA]">{selectedProject.title}</h3>
-              <p className="text-xs text-[#AABBC7]">
+              <p className="font-mono text-xs text-[#00F6D5]">{selectedProject.projectRef}</p>
+              <h3 className="text-xl font-semibold text-[#F5FAFC]">{selectedProject.title}</h3>
+              <p className="text-xs text-[#A8BBC5]">
                 {selectedProject.clientName}
                 {selectedProject.businessName ? ` · ${selectedProject.businessName}` : ''}
                 {' · '}Token prefix: <span className="font-mono">{selectedProject.tokenPrefix || '—'}...</span>
@@ -495,7 +495,7 @@ export function AdminPortalPanel({
                     onNotify('Could not regenerate access link.');
                   }
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#091929] font-semibold bg-[#00F6C5] hover:bg-[#1FFAD0] rounded-lg cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#091929] font-semibold bg-[#00F6D5] hover:bg-[#22FBE0] rounded-lg cursor-pointer"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 Regenerate Link
@@ -538,8 +538,8 @@ export function AdminPortalPanel({
                 onClick={() => setSubTab(t.id)}
                 className={`px-3 py-1.5 text-xs font-medium rounded-lg whitespace-nowrap cursor-pointer ${
                   subTab === t.id
-                    ? 'bg-[#00F6C5] text-[#091929] font-semibold'
-                    : 'bg-[#091929] text-[#AABBC7] hover:bg-[#091929]'
+                    ? 'bg-[#00F6D5] text-[#091929] font-semibold'
+                    : 'bg-[#091929] text-[#A8BBC5] hover:bg-[#091929]'
                 }`}
               >
                 {t.label}
@@ -548,7 +548,7 @@ export function AdminPortalPanel({
           </div>
 
           {loadingDetail || !detail ? (
-            <p className="py-8 text-center text-sm text-[#AABBC7]">Loading workspace...</p>
+            <p className="py-8 text-center text-sm text-[#A8BBC5]">Loading workspace...</p>
           ) : (
             <>
               {subTab === 'details' && (
@@ -656,20 +656,20 @@ function ProjectDetailsEditor({
     <div className="space-y-5">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <label className="block space-y-1 sm:col-span-2">
-          <span className="text-xs font-medium text-[#F4F7FA]">Project Title</span>
+          <span className="text-xs font-medium text-[#F5FAFC]">Project Title</span>
           <input
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg"
           />
         </label>
         <label className="block space-y-1">
-          <span className="text-xs font-medium text-[#F4F7FA]">Status</span>
+          <span className="text-xs font-medium text-[#F5FAFC]">Status</span>
           <select
             value={status}
             onChange={(e) => setStatus(e.target.value as ProjectStatus)}
-            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg"
           >
             {PROJECT_STATUSES.map((st) => (
               <option key={st} value={st}>{st}</option>
@@ -677,61 +677,61 @@ function ProjectDetailsEditor({
           </select>
         </label>
         <label className="block space-y-1">
-          <span className="text-xs font-medium text-[#F4F7FA]">Progress ({progress}%)</span>
+          <span className="text-xs font-medium text-[#F5FAFC]">Progress ({progress}%)</span>
           <input
             type="range"
             min={0}
             max={100}
             value={progress}
             onChange={(e) => setProgress(Number(e.target.value))}
-            className="w-full accent-[#00F6C5] mt-2"
+            className="w-full accent-[#00F6D5] mt-2"
           />
         </label>
         <label className="block space-y-1">
-          <span className="text-xs font-medium text-[#F4F7FA]">Service Category</span>
+          <span className="text-xs font-medium text-[#F5FAFC]">Service Category</span>
           <input
             type="text"
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg"
           />
         </label>
         <div className="grid grid-cols-2 gap-3">
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-[#F4F7FA]">Start Date</span>
+            <span className="text-xs font-medium text-[#F5FAFC]">Start Date</span>
             <input
               type="date"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
-              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg"
             />
           </label>
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-[#F4F7FA]">Expected Completion</span>
+            <span className="text-xs font-medium text-[#F5FAFC]">Expected Completion</span>
             <input
               type="date"
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
-              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg"
             />
           </label>
         </div>
         <label className="block space-y-1 sm:col-span-2">
-          <span className="text-xs font-medium text-[#F4F7FA]">Client-Visible Description</span>
+          <span className="text-xs font-medium text-[#F5FAFC]">Client-Visible Description</span>
           <textarea
             rows={3}
             value={desc}
             onChange={(e) => setDesc(e.target.value)}
-            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg"
           />
         </label>
         <label className="block space-y-1 sm:col-span-2">
-          <span className="text-xs font-medium text-[#F4F7FA]">Internal Admin Notes (hidden from client)</span>
+          <span className="text-xs font-medium text-[#F5FAFC]">Internal Admin Notes (hidden from client)</span>
           <textarea
             rows={2}
             value={adminNotes}
             onChange={(e) => setAdminNotes(e.target.value)}
-            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg"
           />
         </label>
       </div>
@@ -757,21 +757,21 @@ function ProjectDetailsEditor({
             setSaving(false);
           }
         }}
-        className="px-4 py-2 text-xs font-medium text-[#091929] font-semibold bg-[#00F6C5] hover:bg-[#1FFAD0] rounded-lg cursor-pointer"
+        className="px-4 py-2 text-xs font-medium text-[#091929] font-semibold bg-[#00F6D5] hover:bg-[#22FBE0] rounded-lg cursor-pointer"
       >
         {saving ? 'Saving...' : 'Save Project Details'}
       </button>
 
       {tokenHistory.length > 0 && (
-        <div className="pt-4 border-t border-[#16404A] space-y-2">
-          <h4 className="text-xs font-semibold text-[#F4F7FA]">Access Link Audit History</h4>
-          <ul className="divide-y divide-[#16404A] text-xs">
+        <div className="pt-4 border-t border-[#1B3B49] space-y-2">
+          <h4 className="text-xs font-semibold text-[#F5FAFC]">Access Link Audit History</h4>
+          <ul className="divide-y divide-[#1B3B49] text-xs">
             {tokenHistory.map((h) => (
               <li key={h.id} className="py-2 flex flex-wrap items-center justify-between gap-2">
-                <span className="font-mono text-[#AABBC7]">
+                <span className="font-mono text-[#A8BBC5]">
                   prefix: {h.tokenPrefix}... · sha256: {h.tokenHash.slice(0, 12)}...
                 </span>
-                <span className={h.status === 'active' ? 'text-[#00F6C5] font-medium' : 'text-red-300'}>
+                <span className={h.status === 'active' ? 'text-[#00F6D5] font-medium' : 'text-red-300'}>
                   {h.status} · issued {formatDateTime(h.createdAt)}
                   {h.revokedAt ? ` · revoked ${formatDateTime(h.revokedAt)}` : ''}
                 </span>
@@ -802,13 +802,13 @@ function ProjectTimelineEditor({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
       <div className="space-y-4">
-        <h4 className="text-sm font-semibold text-[#F4F7FA]">Milestones</h4>
+        <h4 className="text-sm font-semibold text-[#F5FAFC]">Milestones</h4>
         <div className="space-y-2">
           {bundle.milestones.map((m) => (
-            <div key={m.id} className="p-3 bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg flex items-center justify-between gap-2">
+            <div key={m.id} className="p-3 bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg flex items-center justify-between gap-2">
               <div className="min-w-0">
-                <p className="text-sm font-medium text-[#F4F7FA] truncate">{m.title}</p>
-                <p className="text-xs text-[#AABBC7]">{m.dueDate ? `Due ${formatDate(m.dueDate)}` : 'No target date'}</p>
+                <p className="text-sm font-medium text-[#F5FAFC] truncate">{m.title}</p>
+                <p className="text-xs text-[#A8BBC5]">{m.dueDate ? `Due ${formatDate(m.dueDate)}` : 'No target date'}</p>
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 <select
@@ -825,7 +825,7 @@ function ProjectTimelineEditor({
                     });
                     await onReload();
                   }}
-                  className="px-2 py-1 text-xs bg-[#0F2532] border border-[#16404A] rounded"
+                  className="px-2 py-1 text-xs bg-[#102C38] border border-[#1B3B49] rounded"
                 >
                   {PROJECT_STATUSES.map((st) => (
                     <option key={st} value={st}>{st}</option>
@@ -846,26 +846,26 @@ function ProjectTimelineEditor({
             </div>
           ))}
         </div>
-        <div className="p-4 border border-[#16404A] rounded-xl space-y-2.5">
-          <p className="text-xs font-semibold text-[#F4F7FA]">Add Milestone</p>
+        <div className="p-4 border border-[#1B3B49] rounded-xl space-y-2.5">
+          <p className="text-xs font-semibold text-[#F5FAFC]">Add Milestone</p>
           <input
             type="text"
             placeholder="Milestone title"
             value={msTitle}
             onChange={(e) => setMsTitle(e.target.value)}
-            className="w-full px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+            className="w-full px-3 py-2 text-xs bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg"
           />
           <div className="grid grid-cols-2 gap-2">
             <input
               type="date"
               value={msDue}
               onChange={(e) => setMsDue(e.target.value)}
-              className="px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+              className="px-3 py-2 text-xs bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg"
             />
             <select
               value={msStatus}
               onChange={(e) => setMsStatus(e.target.value as ProjectStatus)}
-              className="px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+              className="px-3 py-2 text-xs bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg"
             >
               {PROJECT_STATUSES.map((st) => (
                 <option key={st} value={st}>{st}</option>
@@ -886,7 +886,7 @@ function ProjectTimelineEditor({
               setMsDue('');
               await onReload();
             }}
-            className="px-3 py-1.5 text-xs font-medium text-[#091929] font-semibold bg-[#00F6C5] hover:bg-[#1FFAD0] rounded-lg cursor-pointer disabled:opacity-50"
+            className="px-3 py-1.5 text-xs font-medium text-[#091929] font-semibold bg-[#00F6D5] hover:bg-[#22FBE0] rounded-lg cursor-pointer disabled:opacity-50"
           >
             Add Milestone
           </button>
@@ -894,21 +894,21 @@ function ProjectTimelineEditor({
       </div>
 
       <div className="space-y-4">
-        <h4 className="text-sm font-semibold text-[#F4F7FA]">Post Project Update</h4>
-        <div className="p-4 border border-[#16404A] rounded-xl space-y-2.5">
+        <h4 className="text-sm font-semibold text-[#F5FAFC]">Post Project Update</h4>
+        <div className="p-4 border border-[#1B3B49] rounded-xl space-y-2.5">
           <input
             type="text"
             placeholder="Update heading"
             value={updTitle}
             onChange={(e) => setUpdTitle(e.target.value)}
-            className="w-full px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+            className="w-full px-3 py-2 text-xs bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg"
           />
           <textarea
             rows={3}
             placeholder="Describe progress, next steps, or what you need from the client..."
             value={updBody}
             onChange={(e) => setUpdBody(e.target.value)}
-            className="w-full px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+            className="w-full px-3 py-2 text-xs bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg"
           />
           <button
             type="button"
@@ -924,17 +924,17 @@ function ProjectTimelineEditor({
               setUpdBody('');
               await onReload();
             }}
-            className="px-3 py-1.5 text-xs font-medium text-[#091929] font-semibold bg-[#00F6C5] hover:bg-[#1FFAD0] rounded-lg cursor-pointer disabled:opacity-50"
+            className="px-3 py-1.5 text-xs font-medium text-[#091929] font-semibold bg-[#00F6D5] hover:bg-[#22FBE0] rounded-lg cursor-pointer disabled:opacity-50"
           >
             Publish Update
           </button>
         </div>
-        <ul className="divide-y divide-[#16404A] text-xs">
+        <ul className="divide-y divide-[#1B3B49] text-xs">
           {bundle.updates.map((u) => (
             <li key={u.id} className="py-2.5 space-y-0.5">
-              <p className="font-semibold text-[#F4F7FA]">{u.title}</p>
-              <p className="text-[#AABBC7]">{u.body}</p>
-              <p className="text-[11px] text-[#AABBC7]/75">{formatDateTime(u.createdAt)}</p>
+              <p className="font-semibold text-[#F5FAFC]">{u.title}</p>
+              <p className="text-[#A8BBC5]">{u.body}</p>
+              <p className="text-[11px] text-[#A8BBC5]/75">{formatDateTime(u.createdAt)}</p>
             </li>
           ))}
         </ul>
@@ -962,22 +962,22 @@ function ProjectQuotationsEditor({
 
   return (
     <div className="space-y-4">
-      <div className="p-4 border border-[#16404A] rounded-xl space-y-3">
-        <p className="text-xs font-semibold text-[#F4F7FA]">Issue New Quotation to Client Portal</p>
+      <div className="p-4 border border-[#1B3B49] rounded-xl space-y-3">
+        <p className="text-xs font-semibold text-[#F5FAFC]">Issue New Quotation to Client Portal</p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <input
             type="text"
             placeholder="Quotation title"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            className="px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg sm:col-span-2"
+            className="px-3 py-2 text-xs bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg sm:col-span-2"
           />
           <input
             type="text"
             placeholder="Line item description"
             value={lineTitle}
             onChange={(e) => setLineTitle(e.target.value)}
-            className="px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+            className="px-3 py-2 text-xs bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg"
           />
           <div className="grid grid-cols-3 gap-2">
             <input
@@ -986,21 +986,21 @@ function ProjectQuotationsEditor({
               value={unitPrice}
               onChange={(e) => setUnitPrice(Number(e.target.value) || 0)}
               placeholder="KES"
-              className="px-2 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg tabular-nums"
+              className="px-2 py-2 text-xs bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg tabular-nums"
             />
             <input
               type="number"
               min={1}
               value={qty}
               onChange={(e) => setQty(Number(e.target.value) || 1)}
-              className="px-2 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg tabular-nums"
+              className="px-2 py-2 text-xs bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg tabular-nums"
             />
             <input
               type="number"
               min={1}
               value={validityDays}
               onChange={(e) => setValidityDays(Number(e.target.value) || 30)}
-              className="px-2 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg tabular-nums"
+              className="px-2 py-2 text-xs bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg tabular-nums"
             />
           </div>
         </div>
@@ -1034,7 +1034,7 @@ function ProjectQuotationsEditor({
             });
             await onReload();
           }}
-          className="px-3.5 py-2 text-xs font-medium text-[#091929] font-semibold bg-[#00F6C5] hover:bg-[#1FFAD0] rounded-lg cursor-pointer"
+          className="px-3.5 py-2 text-xs font-medium text-[#091929] font-semibold bg-[#00F6D5] hover:bg-[#22FBE0] rounded-lg cursor-pointer"
         >
           Send Quotation to Client
         </button>
@@ -1042,15 +1042,15 @@ function ProjectQuotationsEditor({
 
       <div className="space-y-2">
         {bundle.quotations.map((q) => (
-          <div key={q.id} className="p-4 bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-xl flex flex-wrap items-center justify-between gap-3">
+          <div key={q.id} className="p-4 bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-xl flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="font-mono text-[11px] text-[#00F6C5]">{q.referenceId}</p>
-              <p className="text-sm font-semibold text-[#F4F7FA]">{q.title}</p>
-              <p className="text-xs text-[#AABBC7]">
+              <p className="font-mono text-[11px] text-[#00F6D5]">{q.referenceId}</p>
+              <p className="text-sm font-semibold text-[#F5FAFC]">{q.title}</p>
+              <p className="text-xs text-[#A8BBC5]">
                 {formatKes(q.totalKes)} · Valid until {q.expiryDate ? formatDate(q.expiryDate) : `${q.validityDays}d`}
               </p>
               {q.clientDecisionNote && (
-                <p className="text-xs text-[#F4F7FA] mt-1">Client note: "{q.clientDecisionNote}"</p>
+                <p className="text-xs text-[#F5FAFC] mt-1">Client note: "{q.clientDecisionNote}"</p>
               )}
             </div>
             <select
@@ -1063,7 +1063,7 @@ function ProjectQuotationsEditor({
                 );
                 await onReload();
               }}
-              className="px-2.5 py-1.5 text-xs bg-[#0F2532] border border-[#16404A] rounded-lg"
+              className="px-2.5 py-1.5 text-xs bg-[#102C38] border border-[#1B3B49] rounded-lg"
             >
               {PORTAL_QUOTE_STATUSES.map((st) => (
                 <option key={st} value={st}>{st}</option>
@@ -1100,15 +1100,15 @@ function ProjectBillingEditor({
 
   return (
     <div className="space-y-5">
-      <div className="p-4 border border-[#16404A] rounded-xl space-y-3">
-        <p className="text-xs font-semibold text-[#F4F7FA]">Create Invoice</p>
+      <div className="p-4 border border-[#1B3B49] rounded-xl space-y-3">
+        <p className="text-xs font-semibold text-[#F5FAFC]">Create Invoice</p>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <input
             type="text"
             placeholder="Invoice line description"
             value={invDesc}
             onChange={(e) => setInvDesc(e.target.value)}
-            className="px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg sm:col-span-2"
+            className="px-3 py-2 text-xs bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg sm:col-span-2"
           />
           <input
             type="number"
@@ -1116,17 +1116,17 @@ function ProjectBillingEditor({
             value={invAmount}
             onChange={(e) => setInvAmount(Number(e.target.value) || 0)}
             placeholder="Amount (KES)"
-            className="px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg tabular-nums"
+            className="px-3 py-2 text-xs bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg tabular-nums"
           />
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <label className="text-xs text-[#AABBC7] inline-flex items-center gap-2">
+          <label className="text-xs text-[#A8BBC5] inline-flex items-center gap-2">
             Due date:
             <input
               type="date"
               value={invDue}
               onChange={(e) => setInvDue(e.target.value)}
-              className="px-2.5 py-1.5 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+              className="px-2.5 py-1.5 text-xs bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg"
             />
           </label>
           <button
@@ -1154,7 +1154,7 @@ function ProjectBillingEditor({
               });
               await onReload();
             }}
-            className="px-3.5 py-2 text-xs font-medium text-[#091929] font-semibold bg-[#00F6C5] hover:bg-[#1FFAD0] rounded-lg cursor-pointer"
+            className="px-3.5 py-2 text-xs font-medium text-[#091929] font-semibold bg-[#00F6D5] hover:bg-[#22FBE0] rounded-lg cursor-pointer"
           >
             Issue Invoice
           </button>
@@ -1162,8 +1162,8 @@ function ProjectBillingEditor({
       </div>
 
       {payInvoice && (
-        <div className="p-4 bg-[#0F2532] border border-[#00F6C5]/45 rounded-xl space-y-3">
-          <p className="text-xs font-semibold text-[#F4F7FA]">
+        <div className="p-4 bg-[#102C38] border border-[#00F6D5]/45 rounded-xl space-y-3">
+          <p className="text-xs font-semibold text-[#F5FAFC]">
             Record Payment for {payInvoice.invoiceNumber} (Balance {formatKes(payInvoice.balanceKes)})
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
@@ -1173,12 +1173,12 @@ function ProjectBillingEditor({
               value={payAmount}
               onChange={(e) => setPayAmount(Number(e.target.value) || 0)}
               placeholder="Amount KES"
-              className="px-3 py-2 text-xs bg-[#0F2532] border border-[#16404A] rounded-lg tabular-nums"
+              className="px-3 py-2 text-xs bg-[#102C38] border border-[#1B3B49] rounded-lg tabular-nums"
             />
             <select
               value={payMethod}
               onChange={(e) => setPayMethod(e.target.value as PaymentMethod)}
-              className="px-3 py-2 text-xs bg-[#0F2532] border border-[#16404A] rounded-lg"
+              className="px-3 py-2 text-xs bg-[#102C38] border border-[#1B3B49] rounded-lg"
             >
               {PAYMENT_METHODS.map((m) => (
                 <option key={m} value={m}>{m}</option>
@@ -1189,12 +1189,12 @@ function ProjectBillingEditor({
               placeholder="M-Pesa / Bank ref"
               value={payRef}
               onChange={(e) => setPayRef(e.target.value)}
-              className="px-3 py-2 text-xs bg-[#0F2532] border border-[#16404A] rounded-lg"
+              className="px-3 py-2 text-xs bg-[#102C38] border border-[#1B3B49] rounded-lg"
             />
             <select
               value={payStatus}
               onChange={(e) => setPayStatus(e.target.value as PaymentRecordStatus)}
-              className="px-3 py-2 text-xs bg-[#0F2532] border border-[#16404A] rounded-lg"
+              className="px-3 py-2 text-xs bg-[#102C38] border border-[#1B3B49] rounded-lg"
             >
               {PAYMENT_RECORD_STATUSES.map((s) => (
                 <option key={s} value={s}>{s}</option>
@@ -1218,14 +1218,14 @@ function ProjectBillingEditor({
                 setPayRef('');
                 await onReload();
               }}
-              className="px-3.5 py-1.5 text-xs font-medium text-[#091929] font-semibold bg-[#00F6C5] hover:bg-[#1FFAD0] rounded-lg cursor-pointer disabled:opacity-50"
+              className="px-3.5 py-1.5 text-xs font-medium text-[#091929] font-semibold bg-[#00F6D5] hover:bg-[#22FBE0] rounded-lg cursor-pointer disabled:opacity-50"
             >
               Save Payment Record
             </button>
             <button
               type="button"
               onClick={() => setPayInvoice(null)}
-              className="px-3 py-1.5 text-xs text-[#AABBC7] cursor-pointer"
+              className="px-3 py-1.5 text-xs text-[#A8BBC5] cursor-pointer"
             >
               Cancel
             </button>
@@ -1235,13 +1235,13 @@ function ProjectBillingEditor({
 
       <div className="space-y-2">
         {bundle.invoices.map((inv) => (
-          <div key={inv.id} className="p-4 bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-xl flex flex-wrap items-center justify-between gap-3">
+          <div key={inv.id} className="p-4 bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-xl flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="font-mono text-[11px] text-[#00F6C5]">{inv.invoiceNumber}</p>
-              <p className="text-sm font-semibold text-[#F4F7FA]">
+              <p className="font-mono text-[11px] text-[#00F6D5]">{inv.invoiceNumber}</p>
+              <p className="text-sm font-semibold text-[#F5FAFC]">
                 {formatKes(inv.totalKes)} · Paid {formatKes(inv.amountPaidKes)} · Bal {formatKes(inv.balanceKes)}
               </p>
-              <p className="text-xs text-[#AABBC7]">Due {formatDate(inv.dueDate)}</p>
+              <p className="text-xs text-[#A8BBC5]">Due {formatDate(inv.dueDate)}</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <select
@@ -1254,7 +1254,7 @@ function ProjectBillingEditor({
                   );
                   await onReload();
                 }}
-                className="px-2 py-1 text-xs bg-[#0F2532] border border-[#16404A] rounded"
+                className="px-2 py-1 text-xs bg-[#102C38] border border-[#1B3B49] rounded"
               >
                 {INVOICE_STATUSES.map((st) => (
                   <option key={st} value={st}>{st}</option>
@@ -1266,18 +1266,32 @@ function ProjectBillingEditor({
                   setPayInvoice(inv);
                   setPayAmount(inv.balanceKes || inv.totalKes);
                 }}
-                className="px-2.5 py-1 text-xs font-medium text-[#091929] font-semibold bg-[#00F6C5] hover:bg-[#1FFAD0] rounded cursor-pointer"
+                className="px-2.5 py-1 text-xs font-medium text-[#091929] font-semibold bg-[#00F6D5] hover:bg-[#22FBE0] rounded cursor-pointer"
               >
                 Record Payment
               </button>
               <button
                 type="button"
                 onClick={() => void downloadInvoicePdf(inv, bundle.payments, settings)}
-                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs text-[#F4F7FA] bg-[#0F2532] border border-[#16404A] rounded cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs text-[#F5FAFC] bg-[#102C38] border border-[#1B3B49] rounded cursor-pointer"
               >
                 <Download className="w-3 h-3" />
-                PDF
+                Invoice PDF
               </button>
+              {bundle.payments
+                .filter((p) => p.invoiceId === inv.id)
+                .slice(0, 1)
+                .map((pay) => (
+                  <button
+                    key={pay.id}
+                    type="button"
+                    onClick={() => void downloadReceiptPdf(pay, inv, settings)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 text-xs text-[#00F6D5] bg-[#102C38] border border-[#00F6D5]/40 rounded cursor-pointer"
+                  >
+                    <Download className="w-3 h-3" />
+                    Receipt PDF
+                  </button>
+                ))}
             </div>
           </div>
         ))}
@@ -1306,8 +1320,8 @@ function ProjectFilesEditor({
 
   return (
     <div className="space-y-4">
-      <div className="p-4 border border-[#16404A] rounded-xl space-y-3">
-        <p className="text-xs font-semibold text-[#F4F7FA]">
+      <div className="p-4 border border-[#1B3B49] rounded-xl space-y-3">
+        <p className="text-xs font-semibold text-[#F5FAFC]">
           Upload Deliverable (Direct &le; 600 KB or Secure Cloud Link for larger videos/ZIPs)
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1316,12 +1330,12 @@ function ProjectFilesEditor({
             placeholder="Deliverable title"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            className="px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+            className="px-3 py-2 text-xs bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg"
           />
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value as PortalFileCategory)}
-            className="px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+            className="px-3 py-2 text-xs bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg"
           >
             {PORTAL_FILE_CATEGORIES.map((c) => (
               <option key={c} value={c}>{c}</option>
@@ -1330,23 +1344,23 @@ function ProjectFilesEditor({
           <input
             type="file"
             onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
-            className="px-3 py-1.5 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+            className="px-3 py-1.5 text-xs bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg"
           />
           <input
             type="url"
             placeholder="Or paste https:// cloud file link"
             value={externalUrl}
             onChange={(e) => setExternalUrl(e.target.value)}
-            className="px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+            className="px-3 py-2 text-xs bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg"
           />
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <label className="text-xs text-[#F4F7FA] inline-flex items-center gap-2 cursor-pointer">
+          <label className="text-xs text-[#F5FAFC] inline-flex items-center gap-2 cursor-pointer">
             <input
               type="checkbox"
               checked={approved}
               onChange={(e) => setApproved(e.target.checked)}
-              className="accent-[#00F6C5]"
+              className="accent-[#00F6D5]"
             />
             Approved & visible to client immediately
           </label>
@@ -1374,7 +1388,7 @@ function ProjectFilesEditor({
                 setUploading(false);
               }
             }}
-            className="px-3.5 py-2 text-xs font-medium text-[#091929] font-semibold bg-[#00F6C5] hover:bg-[#1FFAD0] rounded-lg cursor-pointer disabled:opacity-50"
+            className="px-3.5 py-2 text-xs font-medium text-[#091929] font-semibold bg-[#00F6D5] hover:bg-[#22FBE0] rounded-lg cursor-pointer disabled:opacity-50"
           >
             {uploading ? 'Uploading...' : 'Save Deliverable'}
           </button>
@@ -1383,10 +1397,10 @@ function ProjectFilesEditor({
 
       <div className="space-y-2">
         {bundle.files.map((f) => (
-          <div key={f.id} className="p-3.5 bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-xl flex flex-wrap items-center justify-between gap-3">
+          <div key={f.id} className="p-3.5 bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-xl flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-[#F4F7FA] truncate">{f.title}</p>
-              <p className="text-xs text-[#AABBC7]">
+              <p className="text-sm font-semibold text-[#F5FAFC] truncate">{f.title}</p>
+              <p className="text-xs text-[#A8BBC5]">
                 {f.category} · {f.fileName} · {f.storageType === 'external' ? 'Cloud link' : formatFileSize(f.sizeBytes)}
               </p>
             </div>
@@ -1399,8 +1413,8 @@ function ProjectFilesEditor({
                 }}
                 className={`px-2.5 py-1 text-xs font-medium rounded border cursor-pointer ${
                   f.approvedForClient
-                    ? 'bg-[#00F6C5]/12 text-[#00F6C5] border-[#00F6C5]/40'
-                    : 'bg-[#0F2532] text-[#AABBC7] border-[#16404A]'
+                    ? 'bg-[#00F6D5]/12 text-[#00F6D5] border-[#00F6D5]/40'
+                    : 'bg-[#102C38] text-[#A8BBC5] border-[#1B3B49]'
                 }`}
               >
                 {f.approvedForClient ? 'Approved' : 'Hidden Draft'}
@@ -1440,22 +1454,22 @@ function ProjectMessagesEditor({
     <div className="space-y-4">
       <div className="space-y-2.5 max-h-[380px] overflow-y-auto pr-1">
         {bundle.messages.length === 0 ? (
-          <p className="text-xs text-[#AABBC7] py-4 text-center">No messages yet.</p>
+          <p className="text-xs text-[#A8BBC5] py-4 text-center">No messages yet.</p>
         ) : (
           bundle.messages.map((m) => (
             <div
               key={m.id}
               className={`p-3.5 rounded-xl border text-xs space-y-1 ${
                 m.sender === 'admin'
-                  ? 'bg-[#00F6C5] text-[#091929] border-[#00F6C5] font-semibold ml-8'
-                  : 'bg-[#091929] text-[#F4F7FA] border-[#16404A] mr-8'
+                  ? 'bg-[#00F6D5] text-[#091929] border-[#00F6D5] font-semibold ml-8'
+                  : 'bg-[#091929] text-[#F5FAFC] border-[#1B3B49] mr-8'
               }`}
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className={m.sender === 'admin' ? 'text-[#091929] font-semibold' : 'text-[#00F6C5] font-semibold'}>
+                <span className={m.sender === 'admin' ? 'text-[#091929] font-semibold' : 'text-[#00F6D5] font-semibold'}>
                   {m.senderName} ({m.kind})
                 </span>
-                <span className={m.sender === 'admin' ? 'text-[#091929]/75 font-normal' : 'text-[#AABBC7]'}>
+                <span className={m.sender === 'admin' ? 'text-[#091929]/75 font-normal' : 'text-[#A8BBC5]'}>
                   {formatDateTime(m.createdAt)}
                 </span>
               </div>
@@ -1467,7 +1481,7 @@ function ProjectMessagesEditor({
                     await markClientMessageRead(project.currentSpaceHash, m.id);
                     await onReload();
                   }}
-                  className="text-[11px] underline text-[#00F6C5] cursor-pointer"
+                  className="text-[11px] underline text-[#00F6D5] cursor-pointer"
                 >
                   Mark read
                 </button>
@@ -1482,7 +1496,7 @@ function ProjectMessagesEditor({
           value={reply}
           onChange={(e) => setReply(e.target.value)}
           placeholder="Reply to client as Genius Digital Team..."
-          className="flex-1 px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+          className="flex-1 px-3 py-2 text-sm bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg"
         />
         <button
           type="button"
@@ -1502,7 +1516,7 @@ function ProjectMessagesEditor({
               setSending(false);
             }
           }}
-          className="px-4 py-2 text-xs font-medium text-[#091929] font-semibold bg-[#00F6C5] hover:bg-[#1FFAD0] rounded-lg cursor-pointer disabled:opacity-50"
+          className="px-4 py-2 text-xs font-medium text-[#091929] font-semibold bg-[#00F6D5] hover:bg-[#22FBE0] rounded-lg cursor-pointer disabled:opacity-50"
         >
           Send Reply
         </button>

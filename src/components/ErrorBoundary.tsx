@@ -28,10 +28,10 @@ export class ErrorBoundary extends React.Component<
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-[#091929] text-[#F4F7FA] flex items-center justify-center px-6 py-16">
-          <div className="max-w-md w-full bg-[#0F2532] border border-[#16404A] rounded-2xl p-8">
-            <h1 className="text-xl font-semibold text-[#F4F7FA] mb-2">Something went wrong</h1>
-            <p className="text-sm text-[#AABBC7] mb-6 leading-relaxed">
+        <div className="min-h-screen bg-[#091929] text-[#F5FAFC] flex items-center justify-center px-6 py-16">
+          <div className="max-w-md w-full bg-[#102C38] border border-[#1B3B49] rounded-2xl p-8">
+            <h1 className="text-xl font-semibold text-[#F5FAFC] mb-2">Something went wrong</h1>
+            <p className="text-sm text-[#A8BBC5] mb-6 leading-relaxed">
               We ran into a display error while loading this page. Refreshing usually resolves it.
             </p>
             <button

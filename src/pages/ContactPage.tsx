@@ -75,16 +75,16 @@ export function ContactPage({ settings, onNavigate }: ContactPageProps) {
 
   return (
     <div className="space-y-12 pb-6">
-      <section className="gd-ambient-hero border-b border-[#16404A]/60">
+      <section className="gd-ambient-hero border-b border-[#1B3B49]/60">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 py-14 space-y-4">
-          <p className="text-sm font-medium text-[#00F6C5]">Contact</p>
+          <p className="text-sm font-medium text-[#00F6D5]">Contact</p>
           <h1
-            className="font-semibold tracking-tight leading-[1.08] text-[#F4F7FA] max-w-2xl"
+            className="font-semibold tracking-tight leading-[1.08] text-[#F5FAFC] max-w-2xl"
             style={{ fontSize: 'clamp(2.15rem, 3.8vw, 3.35rem)' }}
           >
             Let’s talk about <span className="gd-mint-text-glow">your project</span>
           </h1>
-          <p className="text-base text-[#AABBC7] leading-relaxed max-w-2xl">
+          <p className="text-base text-[#A8BBC5] leading-relaxed max-w-2xl">
             Reach out directly on WhatsApp or email, or send a general enquiry using the form below. For itemised project pricing, use our Request a Quote page.
           </p>
         </div>
@@ -94,14 +94,14 @@ export function ContactPage({ settings, onNavigate }: ContactPageProps) {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
           {/* Direct Details */}
           <div className="lg:col-span-5 space-y-8">
-            <div className="gd-ambient-cta border border-[#16404A] text-[#F4F7FA] rounded-2xl p-8 space-y-6">
-              <h2 className="text-lg font-semibold text-[#F4F7FA]">Direct channels</h2>
+            <div className="gd-ambient-cta border border-[#1B3B49] text-[#F5FAFC] rounded-2xl p-8 space-y-6">
+              <h2 className="text-lg font-semibold text-[#F5FAFC]">Direct channels</h2>
 
               <div className="space-y-5 text-sm">
                 <div className="flex items-start gap-3.5">
-                  <MessageCircle className="w-5 h-5 text-[#00F6C5] shrink-0 mt-0.5" aria-hidden="true" />
+                  <MessageCircle className="w-5 h-5 text-[#00F6D5] shrink-0 mt-0.5" aria-hidden="true" />
                   <div>
-                    <p className="text-xs text-[#00F6C5]">WhatsApp</p>
+                    <p className="text-xs text-[#00F6D5]">WhatsApp</p>
                     <a
                       href={buildWhatsAppUrl(
                         settings.whatsappDigits,
@@ -109,7 +109,7 @@ export function ContactPage({ settings, onNavigate }: ContactPageProps) {
                       )}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="font-medium text-[#F4F7FA] hover:text-[#00F6C5] transition-colors"
+                      className="font-medium text-[#F5FAFC] hover:text-[#00F6D5] transition-colors"
                     >
                       {settings.whatsappDisplay}
                     </a>
@@ -117,12 +117,12 @@ export function ContactPage({ settings, onNavigate }: ContactPageProps) {
                 </div>
 
                 <div className="flex items-start gap-3.5">
-                  <Mail className="w-5 h-5 text-[#00F6C5] shrink-0 mt-0.5" aria-hidden="true" />
+                  <Mail className="w-5 h-5 text-[#00F6D5] shrink-0 mt-0.5" aria-hidden="true" />
                   <div>
-                    <p className="text-xs text-[#00F6C5]">Email</p>
+                    <p className="text-xs text-[#00F6D5]">Email</p>
                     <a
                       href={buildMailtoUrl(settings.email, 'Enquiry — Genius Digital', '')}
-                      className="font-medium text-[#F4F7FA] hover:text-[#00F6C5] transition-colors break-all"
+                      className="font-medium text-[#F5FAFC] hover:text-[#00F6D5] transition-colors break-all"
                     >
                       {settings.email}
                     </a>
@@ -130,18 +130,18 @@ export function ContactPage({ settings, onNavigate }: ContactPageProps) {
                 </div>
 
                 <div className="flex items-start gap-3.5">
-                  <MapPin className="w-5 h-5 text-[#00F6C5] shrink-0 mt-0.5" aria-hidden="true" />
+                  <MapPin className="w-5 h-5 text-[#00F6D5] shrink-0 mt-0.5" aria-hidden="true" />
                   <div>
-                    <p className="text-xs text-[#00F6C5]">Location & Service Area</p>
-                    <p className="font-medium text-[#F4F7FA]">{settings.location}</p>
-                    <p className="text-xs text-[#AABBC7] mt-1">
+                    <p className="text-xs text-[#00F6D5]">Location & Service Area</p>
+                    <p className="font-medium text-[#F5FAFC]">{settings.location}</p>
+                    <p className="text-xs text-[#A8BBC5] mt-1">
                       Supporting clients locally in Nairobi and remotely across Kenya.
                     </p>
                   </div>
                 </div>
               </div>
 
-              <div className="pt-5 border-t border-[#16404A]">
+              <div className="pt-5 border-t border-[#1B3B49]">
                 <button
                   type="button"
                   onClick={() => onNavigate('quote')}
@@ -154,16 +154,16 @@ export function ContactPage({ settings, onNavigate }: ContactPageProps) {
           </div>
 
           {/* Contact Form */}
-          <div className="lg:col-span-7 bg-[#0F2532] border border-[#16404A] rounded-2xl p-6 sm:p-8">
+          <div className="lg:col-span-7 bg-[#102C38] border border-[#1B3B49] rounded-2xl p-6 sm:p-8">
             {submittedRef ? (
               <div className="space-y-5 py-4">
-                <div className="flex items-center gap-3 text-[#F4F7FA]">
-                  <CheckCircle2 className="w-6 h-6 text-[#00F6C5] shrink-0" aria-hidden="true" />
+                <div className="flex items-center gap-3 text-[#F5FAFC]">
+                  <CheckCircle2 className="w-6 h-6 text-[#00F6D5] shrink-0" aria-hidden="true" />
                   <h2 className="text-xl font-semibold">Enquiry received</h2>
                 </div>
-                <p className="text-sm text-[#AABBC7] leading-relaxed">
+                <p className="text-sm text-[#A8BBC5] leading-relaxed">
                   Thank you for contacting Genius Digital. Your message has been stored with reference{' '}
-                  <strong className="font-mono text-[#00F6C5]">{submittedRef}</strong>. Our team will review it and follow up using your contact details.
+                  <strong className="font-mono text-[#00F6D5]">{submittedRef}</strong>. Our team will review it and follow up using your contact details.
                 </p>
                 <div className="flex flex-wrap gap-3 pt-2">
                   <a
@@ -188,7 +188,7 @@ export function ContactPage({ settings, onNavigate }: ContactPageProps) {
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-5" noValidate>
-                <h2 className="text-xl font-semibold text-[#F4F7FA]">Send a message</h2>
+                <h2 className="text-xl font-semibold text-[#F5FAFC]">Send a message</h2>
 
                 {errorMsg && (
                   <div
@@ -201,7 +201,7 @@ export function ContactPage({ settings, onNavigate }: ContactPageProps) {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <label className="block space-y-1.5">
-                    <span className="text-xs font-medium text-[#AABBC7]">Full name *</span>
+                    <span className="text-xs font-medium text-[#A8BBC5]">Full name *</span>
                     <input
                       type="text"
                       required
@@ -214,7 +214,7 @@ export function ContactPage({ settings, onNavigate }: ContactPageProps) {
                   </label>
 
                   <label className="block space-y-1.5">
-                    <span className="text-xs font-medium text-[#AABBC7]">Email address *</span>
+                    <span className="text-xs font-medium text-[#A8BBC5]">Email address *</span>
                     <input
                       type="email"
                       required
@@ -229,7 +229,7 @@ export function ContactPage({ settings, onNavigate }: ContactPageProps) {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <label className="block space-y-1.5">
-                    <span className="text-xs font-medium text-[#AABBC7]">Phone / WhatsApp (optional)</span>
+                    <span className="text-xs font-medium text-[#A8BBC5]">Phone / WhatsApp (optional)</span>
                     <input
                       type="tel"
                       maxLength={40}
@@ -241,7 +241,7 @@ export function ContactPage({ settings, onNavigate }: ContactPageProps) {
                   </label>
 
                   <label className="block space-y-1.5">
-                    <span className="text-xs font-medium text-[#AABBC7]">Subject *</span>
+                    <span className="text-xs font-medium text-[#A8BBC5]">Subject *</span>
                     <input
                       type="text"
                       required
@@ -255,7 +255,7 @@ export function ContactPage({ settings, onNavigate }: ContactPageProps) {
                 </div>
 
                 <label className="block space-y-1.5">
-                  <span className="text-xs font-medium text-[#AABBC7]">Message *</span>
+                  <span className="text-xs font-medium text-[#A8BBC5]">Message *</span>
                   <textarea
                     rows={5}
                     required
@@ -272,14 +272,14 @@ export function ContactPage({ settings, onNavigate }: ContactPageProps) {
                     type="checkbox"
                     checked={privacyAccepted}
                     onChange={(e) => setPrivacyAccepted(e.target.checked)}
-                    className="mt-1 accent-[#00F6C5] w-4 h-4 rounded shrink-0"
+                    className="mt-1 accent-[#00F6D5] w-4 h-4 rounded shrink-0"
                   />
-                  <span className="text-xs text-[#AABBC7] leading-relaxed">
+                  <span className="text-xs text-[#A8BBC5] leading-relaxed">
                     I agree that Genius Digital may store my contact details strictly to respond to this enquiry in line with the{' '}
                     <button
                       type="button"
                       onClick={() => onNavigate('privacy')}
-                      className="text-[#00F6C5] underline underline-offset-2 cursor-pointer"
+                      className="text-[#00F6D5] underline underline-offset-2 cursor-pointer"
                     >
                       Privacy & Data Notice
                     </button>

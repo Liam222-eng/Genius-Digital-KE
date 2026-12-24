@@ -110,15 +110,15 @@ export function ServicesAdminPanel({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-semibold text-[#F4F7FA]">Services & Starting Prices</h2>
-          <p className="text-xs text-[#AABBC7] mt-0.5">
+          <h2 className="text-xl font-semibold text-[#F5FAFC]">Services & Starting Prices</h2>
+          <p className="text-xs text-[#A8BBC5] mt-0.5">
             Changes sync immediately to the Services, Pricing, Quote Builder, and Assistant pages.
           </p>
         </div>
         <button
           type="button"
           onClick={openNew}
-          className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-[#091929] font-semibold bg-[#00F6C5] hover:bg-[#1FFAD0] rounded-lg cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-[#091929] font-semibold bg-[#00F6D5] hover:bg-[#22FBE0] rounded-lg cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           Add Service
@@ -128,34 +128,34 @@ export function ServicesAdminPanel({
       {editing && (
         <form
           onSubmit={handleSave}
-          className="bg-[#0F2532] border border-[#00BFA5]/60 rounded-xl p-6 space-y-4"
+          className="bg-[#102C38] border border-[#00BFA5]/60 rounded-xl p-6 space-y-4"
         >
-          <h3 className="text-base font-semibold text-[#F4F7FA]">
+          <h3 className="text-base font-semibold text-[#F5FAFC]">
             {isNew ? 'New Service' : `Edit: ${editing.title}`}
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <label className="block space-y-1">
-              <span className="text-xs font-medium text-[#F4F7FA]">Title *</span>
+              <span className="text-xs font-medium text-[#F5FAFC]">Title *</span>
               <input
                 type="text"
                 required
                 value={editing.title}
                 onChange={(e) => setEditing({ ...editing, title: e.target.value })}
-                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg"
               />
             </label>
             <label className="block space-y-1">
-              <span className="text-xs font-medium text-[#F4F7FA]">Category</span>
+              <span className="text-xs font-medium text-[#F5FAFC]">Category</span>
               <input
                 type="text"
                 required
                 value={editing.category}
                 onChange={(e) => setEditing({ ...editing, category: e.target.value })}
-                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg"
               />
             </label>
             <label className="block space-y-1">
-              <span className="text-xs font-medium text-[#F4F7FA]">Starting Price (KES)</span>
+              <span className="text-xs font-medium text-[#F5FAFC]">Starting Price (KES)</span>
               <input
                 type="number"
                 min={0}
@@ -165,27 +165,27 @@ export function ServicesAdminPanel({
                 onChange={(e) =>
                   setEditing({ ...editing, startingPriceKes: Number(e.target.value) || 0 })
                 }
-                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg tabular-nums"
+                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg tabular-nums"
               />
             </label>
             <label className="block space-y-1">
-              <span className="text-xs font-medium text-[#F4F7FA]">Unit Label</span>
+              <span className="text-xs font-medium text-[#F5FAFC]">Unit Label</span>
               <input
                 type="text"
                 required
                 value={editing.unitLabel}
                 onChange={(e) => setEditing({ ...editing, unitLabel: e.target.value })}
-                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg"
               />
             </label>
             <label className="block space-y-1">
-              <span className="text-xs font-medium text-[#F4F7FA]">Display Order</span>
+              <span className="text-xs font-medium text-[#F5FAFC]">Display Order</span>
               <input
                 type="number"
                 min={0}
                 value={editing.sortOrder}
                 onChange={(e) => setEditing({ ...editing, sortOrder: Number(e.target.value) || 0 })}
-                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg tabular-nums"
+                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg tabular-nums"
               />
             </label>
             <label className="flex items-center gap-2 pt-5 cursor-pointer">
@@ -193,65 +193,65 @@ export function ServicesAdminPanel({
                 type="checkbox"
                 checked={editing.active}
                 onChange={(e) => setEditing({ ...editing, active: e.target.checked })}
-                className="accent-[#00F6C5] w-4 h-4"
+                className="accent-[#00F6D5] w-4 h-4"
               />
-              <span className="text-xs font-medium text-[#F4F7FA]">Published on site</span>
+              <span className="text-xs font-medium text-[#F5FAFC]">Published on site</span>
             </label>
           </div>
 
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-[#F4F7FA]">Short summary</span>
+            <span className="text-xs font-medium text-[#F5FAFC]">Short summary</span>
             <input
               type="text"
               maxLength={320}
               value={editing.shortSummary}
               onChange={(e) => setEditing({ ...editing, shortSummary: e.target.value })}
-              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg"
             />
           </label>
 
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-[#F4F7FA]">Full description</span>
+            <span className="text-xs font-medium text-[#F5FAFC]">Full description</span>
             <textarea
               rows={3}
               maxLength={1600}
               value={editing.description}
               onChange={(e) => setEditing({ ...editing, description: e.target.value })}
-              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg"
             />
           </label>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <label className="block space-y-1">
-              <span className="text-xs font-medium text-[#F4F7FA]">
+              <span className="text-xs font-medium text-[#F5FAFC]">
                 Deliverables (one per line, max 10)
               </span>
               <textarea
                 rows={4}
                 value={deliverablesText}
                 onChange={(e) => setDeliverablesText(e.target.value)}
-                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg"
               />
             </label>
             <div className="space-y-3">
               <label className="block space-y-1">
-                <span className="text-xs font-medium text-[#F4F7FA]">Scope note</span>
+                <span className="text-xs font-medium text-[#F5FAFC]">Scope note</span>
                 <input
                   type="text"
                   maxLength={320}
                   value={editing.scopeNote}
                   onChange={(e) => setEditing({ ...editing, scopeNote: e.target.value })}
-                  className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                  className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg"
                 />
               </label>
               <label className="block space-y-1">
-                <span className="text-xs font-medium text-[#F4F7FA]">Process note</span>
+                <span className="text-xs font-medium text-[#F5FAFC]">Process note</span>
                 <input
                   type="text"
                   maxLength={500}
                   value={editing.processNote}
                   onChange={(e) => setEditing({ ...editing, processNote: e.target.value })}
-                  className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                  className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg"
                 />
               </label>
             </div>
@@ -261,14 +261,14 @@ export function ServicesAdminPanel({
             <button
               type="submit"
               disabled={saving}
-              className="px-4 py-2 text-sm font-medium text-[#091929] font-semibold bg-[#00F6C5] hover:bg-[#1FFAD0] rounded-lg cursor-pointer"
+              className="px-4 py-2 text-sm font-medium text-[#091929] font-semibold bg-[#00F6D5] hover:bg-[#22FBE0] rounded-lg cursor-pointer"
             >
               {saving ? 'Saving...' : 'Save Service'}
             </button>
             <button
               type="button"
               onClick={() => setEditing(null)}
-              className="px-4 py-2 text-sm font-medium text-[#AABBC7] hover:text-[#00F6C5] cursor-pointer"
+              className="px-4 py-2 text-sm font-medium text-[#A8BBC5] hover:text-[#00F6D5] cursor-pointer"
             >
               Cancel
             </button>
@@ -276,11 +276,11 @@ export function ServicesAdminPanel({
         </form>
       )}
 
-      <div className="bg-[#0F2532] border border-[#16404A] rounded-xl overflow-hidden">
+      <div className="bg-[#102C38] border border-[#1B3B49] rounded-xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-left border-collapse">
             <thead>
-              <tr className="bg-[#091929]/75 border-b border-[#16404A] text-xs font-semibold text-[#F4F7FA]">
+              <tr className="bg-[#091929]/75 border-b border-[#1B3B49] text-xs font-semibold text-[#F5FAFC]">
                 <th className="py-3 px-4">Order</th>
                 <th className="py-3 px-4">Service</th>
                 <th className="py-3 px-4">Category</th>
@@ -289,30 +289,30 @@ export function ServicesAdminPanel({
                 <th className="py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#16404A]">
+            <tbody className="divide-y divide-[#1B3B49]">
               {services.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-8 px-4 text-center text-[#AABBC7]">
+                  <td colSpan={6} className="py-8 px-4 text-center text-[#A8BBC5]">
                     No services saved in database yet. Publish starter content from Overview or click Add Service.
                   </td>
                 </tr>
               ) : (
                 services.map((svc) => (
-                  <tr key={svc.id} className="hover:bg-[#122D3D]/60">
-                    <td className="py-3 px-4 tabular-nums text-[#AABBC7]">{svc.sortOrder}</td>
-                    <td className="py-3 px-4 font-medium text-[#F4F7FA]">{svc.title}</td>
-                    <td className="py-3 px-4 text-[#AABBC7]">{svc.category}</td>
-                    <td className="py-3 px-4 text-right tabular-nums font-medium text-[#F4F7FA]">
+                  <tr key={svc.id} className="hover:bg-[#143645]/60">
+                    <td className="py-3 px-4 tabular-nums text-[#A8BBC5]">{svc.sortOrder}</td>
+                    <td className="py-3 px-4 font-medium text-[#F5FAFC]">{svc.title}</td>
+                    <td className="py-3 px-4 text-[#A8BBC5]">{svc.category}</td>
+                    <td className="py-3 px-4 text-right tabular-nums font-medium text-[#F5FAFC]">
                       {formatKes(svc.startingPriceKes)}
                     </td>
-                    <td className="py-3 px-4 text-xs text-[#AABBC7]">
+                    <td className="py-3 px-4 text-xs text-[#A8BBC5]">
                       {svc.active ? 'Published' : 'Hidden'}
                     </td>
                     <td className="py-3 px-4 text-right whitespace-nowrap space-x-3">
                       <button
                         type="button"
                         onClick={() => openEdit(svc)}
-                        className="text-xs font-medium text-[#00F6C5] hover:text-[#00F6C5] cursor-pointer"
+                        className="text-xs font-medium text-[#00F6D5] hover:text-[#00F6D5] cursor-pointer"
                       >
                         Edit
                       </button>
@@ -404,15 +404,15 @@ export function PortfolioAdminPanel({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-semibold text-[#F4F7FA]">Portfolio Projects</h2>
-          <p className="text-xs text-[#AABBC7] mt-0.5">
+          <h2 className="text-xl font-semibold text-[#F5FAFC]">Portfolio Projects</h2>
+          <p className="text-xs text-[#A8BBC5] mt-0.5">
             Add, edit, reorder, hide, or replace sample entries with owner-approved client imagery.
           </p>
         </div>
         <button
           type="button"
           onClick={openNew}
-          className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-[#091929] font-semibold bg-[#00F6C5] hover:bg-[#1FFAD0] rounded-lg cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-[#091929] font-semibold bg-[#00F6D5] hover:bg-[#22FBE0] rounded-lg cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           Add Project
@@ -422,29 +422,29 @@ export function PortfolioAdminPanel({
       {editing && (
         <form
           onSubmit={handleSave}
-          className="bg-[#0F2532] border border-[#00BFA5]/60 rounded-xl p-6 space-y-4"
+          className="bg-[#102C38] border border-[#00BFA5]/60 rounded-xl p-6 space-y-4"
         >
-          <h3 className="text-base font-semibold text-[#F4F7FA]">
+          <h3 className="text-base font-semibold text-[#F5FAFC]">
             {isNew ? 'New Portfolio Entry' : `Edit: ${editing.title}`}
           </h3>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <label className="block space-y-1">
-              <span className="text-xs font-medium text-[#F4F7FA]">Title *</span>
+              <span className="text-xs font-medium text-[#F5FAFC]">Title *</span>
               <input
                 type="text"
                 required
                 value={editing.title}
                 onChange={(e) => setEditing({ ...editing, title: e.target.value })}
-                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg"
               />
             </label>
             <label className="block space-y-1">
-              <span className="text-xs font-medium text-[#F4F7FA]">Category</span>
+              <span className="text-xs font-medium text-[#F5FAFC]">Category</span>
               <select
                 value={editing.category}
                 onChange={(e) => setEditing({ ...editing, category: e.target.value })}
-                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg"
               >
                 {PORTFOLIO_CATEGORIES.filter((c) => c !== 'All').map((cat) => (
                   <option key={cat} value={cat}>
@@ -454,74 +454,74 @@ export function PortfolioAdminPanel({
               </select>
             </label>
             <label className="block space-y-1">
-              <span className="text-xs font-medium text-[#F4F7FA]">Display Order</span>
+              <span className="text-xs font-medium text-[#F5FAFC]">Display Order</span>
               <input
                 type="number"
                 min={0}
                 value={editing.sortOrder}
                 onChange={(e) => setEditing({ ...editing, sortOrder: Number(e.target.value) || 0 })}
-                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg tabular-nums"
+                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg tabular-nums"
               />
             </label>
           </div>
 
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-[#F4F7FA]">Summary</span>
+            <span className="text-xs font-medium text-[#F5FAFC]">Summary</span>
             <input
               type="text"
               maxLength={360}
               value={editing.summary}
               onChange={(e) => setEditing({ ...editing, summary: e.target.value })}
-              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg"
             />
           </label>
 
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-[#F4F7FA]">Description</span>
+            <span className="text-xs font-medium text-[#F5FAFC]">Description</span>
             <textarea
               rows={3}
               maxLength={2000}
               value={editing.description}
               onChange={(e) => setEditing({ ...editing, description: e.target.value })}
-              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg"
             />
           </label>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <label className="block space-y-1">
-              <span className="text-xs font-medium text-[#F4F7FA]">Cover Image URL</span>
+              <span className="text-xs font-medium text-[#F5FAFC]">Cover Image URL</span>
               <input
                 type="text"
                 value={editing.coverImageUrl}
                 onChange={(e) => setEditing({ ...editing, coverImageUrl: e.target.value })}
                 placeholder="/src/assets/... or https://..."
-                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg"
               />
             </label>
             <label className="block space-y-1">
-              <span className="text-xs font-medium text-[#F4F7FA]">Deliverables Label</span>
+              <span className="text-xs font-medium text-[#F5FAFC]">Deliverables Label</span>
               <input
                 type="text"
                 value={editing.deliverablesLabel || ''}
                 onChange={(e) => setEditing({ ...editing, deliverablesLabel: e.target.value })}
                 placeholder="Logo · Stationery · Guidelines"
-                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg"
               />
             </label>
             <label className="block space-y-1">
-              <span className="text-xs font-medium text-[#F4F7FA]">
+              <span className="text-xs font-medium text-[#F5FAFC]">
                 Gallery URLs (one per line, max 8)
               </span>
               <textarea
                 rows={3}
                 value={galleryText}
                 onChange={(e) => setGalleryText(e.target.value)}
-                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg"
               />
             </label>
             <div className="space-y-3">
               <label className="block space-y-1">
-                <span className="text-xs font-medium text-[#F4F7FA]">
+                <span className="text-xs font-medium text-[#F5FAFC]">
                   Optional Document / PDF URL
                 </span>
                 <input
@@ -529,17 +529,17 @@ export function PortfolioAdminPanel({
                   value={editing.documentUrl || ''}
                   onChange={(e) => setEditing({ ...editing, documentUrl: e.target.value })}
                   placeholder="/assets/... or https://..."
-                  className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                  className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg"
                 />
               </label>
               <label className="block space-y-1">
-                <span className="text-xs font-medium text-[#F4F7FA]">Document Button Label</span>
+                <span className="text-xs font-medium text-[#F5FAFC]">Document Button Label</span>
                 <input
                   type="text"
                   value={editing.documentLabel || ''}
                   onChange={(e) => setEditing({ ...editing, documentLabel: e.target.value })}
                   placeholder="View Project Brief (PDF)"
-                  className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                  className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg"
                 />
               </label>
             </div>
@@ -551,18 +551,18 @@ export function PortfolioAdminPanel({
                 type="checkbox"
                 checked={editing.active}
                 onChange={(e) => setEditing({ ...editing, active: e.target.checked })}
-                className="accent-[#00F6C5] w-4 h-4"
+                className="accent-[#00F6D5] w-4 h-4"
               />
-              <span className="text-xs font-medium text-[#F4F7FA]">Visible on website</span>
+              <span className="text-xs font-medium text-[#F5FAFC]">Visible on website</span>
             </label>
             <label className="flex items-center gap-2 cursor-pointer">
               <input
                 type="checkbox"
                 checked={editing.isSample}
                 onChange={(e) => setEditing({ ...editing, isSample: e.target.checked })}
-                className="accent-[#00F6C5] w-4 h-4"
+                className="accent-[#00F6D5] w-4 h-4"
               />
-              <span className="text-xs font-medium text-[#F4F7FA]">Mark as sample showcase</span>
+              <span className="text-xs font-medium text-[#F5FAFC]">Mark as sample showcase</span>
             </label>
           </div>
 
@@ -570,14 +570,14 @@ export function PortfolioAdminPanel({
             <button
               type="submit"
               disabled={saving}
-              className="px-4 py-2 text-sm font-medium text-[#091929] font-semibold bg-[#00F6C5] hover:bg-[#1FFAD0] rounded-lg cursor-pointer"
+              className="px-4 py-2 text-sm font-medium text-[#091929] font-semibold bg-[#00F6D5] hover:bg-[#22FBE0] rounded-lg cursor-pointer"
             >
               {saving ? 'Saving...' : 'Save Project'}
             </button>
             <button
               type="button"
               onClick={() => setEditing(null)}
-              className="px-4 py-2 text-sm font-medium text-[#AABBC7] hover:text-[#00F6C5] cursor-pointer"
+              className="px-4 py-2 text-sm font-medium text-[#A8BBC5] hover:text-[#00F6D5] cursor-pointer"
             >
               Cancel
             </button>
@@ -585,11 +585,11 @@ export function PortfolioAdminPanel({
         </form>
       )}
 
-      <div className="bg-[#0F2532] border border-[#16404A] rounded-xl overflow-hidden">
+      <div className="bg-[#102C38] border border-[#1B3B49] rounded-xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-left border-collapse">
             <thead>
-              <tr className="bg-[#091929]/75 border-b border-[#16404A] text-xs font-semibold text-[#F4F7FA]">
+              <tr className="bg-[#091929]/75 border-b border-[#1B3B49] text-xs font-semibold text-[#F5FAFC]">
                 <th className="py-3 px-4">Order</th>
                 <th className="py-3 px-4">Project</th>
                 <th className="py-3 px-4">Category</th>
@@ -598,30 +598,30 @@ export function PortfolioAdminPanel({
                 <th className="py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#16404A]">
+            <tbody className="divide-y divide-[#1B3B49]">
               {portfolio.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-8 px-4 text-center text-[#AABBC7]">
+                  <td colSpan={6} className="py-8 px-4 text-center text-[#A8BBC5]">
                     No portfolio items stored yet. Publish starter content or click Add Project.
                   </td>
                 </tr>
               ) : (
                 portfolio.map((item) => (
-                  <tr key={item.id} className="hover:bg-[#122D3D]/60">
-                    <td className="py-3 px-4 tabular-nums text-[#AABBC7]">{item.sortOrder}</td>
-                    <td className="py-3 px-4 font-medium text-[#F4F7FA]">{item.title}</td>
-                    <td className="py-3 px-4 text-[#AABBC7]">{item.category}</td>
-                    <td className="py-3 px-4 text-xs text-[#AABBC7]">
+                  <tr key={item.id} className="hover:bg-[#143645]/60">
+                    <td className="py-3 px-4 tabular-nums text-[#A8BBC5]">{item.sortOrder}</td>
+                    <td className="py-3 px-4 font-medium text-[#F5FAFC]">{item.title}</td>
+                    <td className="py-3 px-4 text-[#A8BBC5]">{item.category}</td>
+                    <td className="py-3 px-4 text-xs text-[#A8BBC5]">
                       {item.isSample ? 'Sample' : 'Approved Client Work'}
                     </td>
-                    <td className="py-3 px-4 text-xs text-[#AABBC7]">
+                    <td className="py-3 px-4 text-xs text-[#A8BBC5]">
                       {item.active ? 'Published' : 'Hidden'}
                     </td>
                     <td className="py-3 px-4 text-right whitespace-nowrap space-x-3">
                       <button
                         type="button"
                         onClick={() => openEdit(item)}
-                        className="text-xs font-medium text-[#00F6C5] hover:text-[#00F6C5] cursor-pointer"
+                        className="text-xs font-medium text-[#00F6D5] hover:text-[#00F6D5] cursor-pointer"
                       >
                         Edit
                       </button>
@@ -689,8 +689,8 @@ export function ChatbotAdminPanel({
       <div className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h2 className="text-xl font-semibold text-[#F4F7FA]">Approved Chatbot FAQs</h2>
-            <p className="text-xs text-[#AABBC7] mt-0.5">
+            <h2 className="text-xl font-semibold text-[#F5FAFC]">Approved Chatbot FAQs</h2>
+            <p className="text-xs text-[#A8BBC5] mt-0.5">
               The assistant answers strictly using these entries and your active services catalog.
             </p>
           </div>
@@ -709,7 +709,7 @@ export function ChatbotAdminPanel({
               });
               setKeywordsText('');
             }}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-[#091929] font-semibold bg-[#00F6C5] hover:bg-[#1FFAD0] rounded-lg cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-[#091929] font-semibold bg-[#00F6D5] hover:bg-[#22FBE0] rounded-lg cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             Add FAQ
@@ -719,31 +719,31 @@ export function ChatbotAdminPanel({
         {editing && (
           <form
             onSubmit={handleSaveFaq}
-            className="bg-[#0F2532] border border-[#00BFA5]/60 rounded-xl p-6 space-y-4"
+            className="bg-[#102C38] border border-[#00BFA5]/60 rounded-xl p-6 space-y-4"
           >
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <label className="block space-y-1">
-                <span className="text-xs font-medium text-[#F4F7FA]">Category</span>
+                <span className="text-xs font-medium text-[#F5FAFC]">Category</span>
                 <input
                   type="text"
                   value={editing.category}
                   onChange={(e) => setEditing({ ...editing, category: e.target.value })}
-                  className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                  className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg"
                 />
               </label>
               <label className="block space-y-1">
-                <span className="text-xs font-medium text-[#F4F7FA]">Keywords (comma separated)</span>
+                <span className="text-xs font-medium text-[#F5FAFC]">Keywords (comma separated)</span>
                 <input
                   type="text"
                   value={keywordsText}
                   onChange={(e) => setKeywordsText(e.target.value)}
                   placeholder="quote, kes, whatsapp"
-                  className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                  className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg"
                 />
               </label>
             </div>
             <label className="block space-y-1">
-              <span className="text-xs font-medium text-[#F4F7FA]">Question *</span>
+              <span className="text-xs font-medium text-[#F5FAFC]">Question *</span>
               <input
                 type="text"
                 required
@@ -751,11 +751,11 @@ export function ChatbotAdminPanel({
                 maxLength={240}
                 value={editing.question}
                 onChange={(e) => setEditing({ ...editing, question: e.target.value })}
-                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg"
               />
             </label>
             <label className="block space-y-1">
-              <span className="text-xs font-medium text-[#F4F7FA]">Approved Answer *</span>
+              <span className="text-xs font-medium text-[#F5FAFC]">Approved Answer *</span>
               <textarea
                 rows={3}
                 required
@@ -763,7 +763,7 @@ export function ChatbotAdminPanel({
                 maxLength={1400}
                 value={editing.answer}
                 onChange={(e) => setEditing({ ...editing, answer: e.target.value })}
-                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg"
               />
             </label>
             <label className="flex items-center gap-2 cursor-pointer">
@@ -771,21 +771,21 @@ export function ChatbotAdminPanel({
                 type="checkbox"
                 checked={editing.active}
                 onChange={(e) => setEditing({ ...editing, active: e.target.checked })}
-                className="accent-[#00F6C5] w-4 h-4"
+                className="accent-[#00F6D5] w-4 h-4"
               />
-              <span className="text-xs font-medium text-[#F4F7FA]">Active in assistant knowledge base</span>
+              <span className="text-xs font-medium text-[#F5FAFC]">Active in assistant knowledge base</span>
             </label>
             <div className="flex items-center gap-3">
               <button
                 type="submit"
-                className="px-4 py-2 text-sm font-medium text-[#091929] font-semibold bg-[#00F6C5] hover:bg-[#1FFAD0] rounded-lg cursor-pointer"
+                className="px-4 py-2 text-sm font-medium text-[#091929] font-semibold bg-[#00F6D5] hover:bg-[#22FBE0] rounded-lg cursor-pointer"
               >
                 Save FAQ
               </button>
               <button
                 type="button"
                 onClick={() => setEditing(null)}
-                className="px-4 py-2 text-sm text-[#AABBC7] cursor-pointer"
+                className="px-4 py-2 text-sm text-[#A8BBC5] cursor-pointer"
               >
                 Cancel
               </button>
@@ -793,20 +793,20 @@ export function ChatbotAdminPanel({
           </form>
         )}
 
-        <div className="bg-[#0F2532] border border-[#16404A] rounded-xl divide-y divide-[#16404A]">
+        <div className="bg-[#102C38] border border-[#1B3B49] rounded-xl divide-y divide-[#1B3B49]">
           {faqs.length === 0 ? (
-            <p className="py-8 px-5 text-center text-sm text-[#AABBC7]">
+            <p className="py-8 px-5 text-center text-sm text-[#A8BBC5]">
               No FAQs stored yet. Publish starter content or add an approved FAQ.
             </p>
           ) : (
             faqs.map((faq) => (
               <div key={faq.id} className="p-5 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                 <div className="space-y-1">
-                  <p className="text-xs text-[#00F6C5]">
+                  <p className="text-xs text-[#00F6D5]">
                     {faq.category} · {faq.active ? 'Active' : 'Hidden'}
                   </p>
-                  <p className="text-sm font-semibold text-[#F4F7FA]">{faq.question}</p>
-                  <p className="text-xs text-[#AABBC7] leading-relaxed max-w-2xl">{faq.answer}</p>
+                  <p className="text-sm font-semibold text-[#F5FAFC]">{faq.question}</p>
+                  <p className="text-xs text-[#A8BBC5] leading-relaxed max-w-2xl">{faq.answer}</p>
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
                   <button
@@ -816,7 +816,7 @@ export function ChatbotAdminPanel({
                       setEditing({ ...faq });
                       setKeywordsText((faq.keywords || []).join(', '));
                     }}
-                    className="text-xs font-medium text-[#00F6C5] hover:text-[#00F6C5] cursor-pointer"
+                    className="text-xs font-medium text-[#00F6D5] hover:text-[#00F6D5] cursor-pointer"
                   >
                     Edit
                   </button>
@@ -840,26 +840,26 @@ export function ChatbotAdminPanel({
 
       {/* Handoffs */}
       <div className="space-y-4">
-        <h3 className="text-lg font-semibold text-[#F4F7FA]">
+        <h3 className="text-lg font-semibold text-[#F5FAFC]">
           Visitor Handoffs & Unresolved Questions
         </h3>
-        <div className="bg-[#0F2532] border border-[#16404A] rounded-xl divide-y divide-[#16404A]">
+        <div className="bg-[#102C38] border border-[#1B3B49] rounded-xl divide-y divide-[#1B3B49]">
           {handoffs.length === 0 ? (
-            <p className="py-8 px-5 text-center text-sm text-[#AABBC7]">
+            <p className="py-8 px-5 text-center text-sm text-[#A8BBC5]">
               No voluntary chatbot follow-ups received yet.
             </p>
           ) : (
             handoffs.map((h) => (
               <div key={h.id} className="p-5 flex flex-col md:flex-row md:items-start justify-between gap-4">
                 <div className="space-y-1">
-                  <p className="text-xs text-[#AABBC7]">
+                  <p className="text-xs text-[#A8BBC5]">
                     <span>{h.kind === 'handoff' ? 'Follow-up request' : 'Unresolved question'}</span>
                     <span aria-hidden="true"> · </span>
                     <span>{formatDateTime(h.createdAt)}</span>
                   </p>
-                  <p className="text-sm font-medium text-[#F4F7FA]">{h.question}</p>
+                  <p className="text-sm font-medium text-[#F5FAFC]">{h.question}</p>
                   {(h.visitorName || h.visitorContact) && (
-                    <p className="text-xs text-[#AABBC7]">
+                    <p className="text-xs text-[#A8BBC5]">
                       Visitor: {h.visitorName || 'Anonymous'} {h.visitorContact ? `· ${h.visitorContact}` : ''}
                     </p>
                   )}
@@ -872,7 +872,7 @@ export function ChatbotAdminPanel({
                     await onReload();
                     onNotify('Updated handoff status.');
                   }}
-                  className="px-3 py-1.5 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg shrink-0"
+                  className="px-3 py-1.5 text-xs bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg shrink-0"
                 >
                   {HANDOFF_STATUSES.map((st) => (
                     <option key={st} value={st}>
@@ -916,68 +916,68 @@ export function SettingsAdminPanel({
   };
 
   return (
-    <form onSubmit={handleSave} className="bg-[#0F2532] border border-[#16404A] rounded-xl p-6 sm:p-8 space-y-6">
+    <form onSubmit={handleSave} className="bg-[#102C38] border border-[#1B3B49] rounded-xl p-6 sm:p-8 space-y-6">
       <div>
-        <h2 className="text-xl font-semibold text-[#F4F7FA]">Website Content & Quotation Settings</h2>
-        <p className="text-xs text-[#AABBC7] mt-0.5">
+        <h2 className="text-xl font-semibold text-[#F5FAFC]">Website Content & Quotation Settings</h2>
+        <p className="text-xs text-[#A8BBC5] mt-0.5">
           Update approved business details, tax rate (defaults to 0% until confirmed), validity period, terms, and optional social links.
         </p>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <label className="block space-y-1">
-          <span className="text-xs font-medium text-[#F4F7FA]">Business Name</span>
+          <span className="text-xs font-medium text-[#F5FAFC]">Business Name</span>
           <input
             type="text"
             required
             value={form.businessName}
             onChange={(e) => setForm({ ...form, businessName: e.target.value })}
-            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg"
           />
         </label>
         <label className="block space-y-1">
-          <span className="text-xs font-medium text-[#F4F7FA]">Location</span>
+          <span className="text-xs font-medium text-[#F5FAFC]">Location</span>
           <input
             type="text"
             required
             value={form.location}
             onChange={(e) => setForm({ ...form, location: e.target.value })}
-            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg"
           />
         </label>
         <label className="block space-y-1">
-          <span className="text-xs font-medium text-[#F4F7FA]">Contact Email</span>
+          <span className="text-xs font-medium text-[#F5FAFC]">Contact Email</span>
           <input
             type="email"
             required
             value={form.email}
             onChange={(e) => setForm({ ...form, email: e.target.value })}
-            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg"
           />
         </label>
         <label className="block space-y-1">
-          <span className="text-xs font-medium text-[#F4F7FA]">WhatsApp Display Number</span>
+          <span className="text-xs font-medium text-[#F5FAFC]">WhatsApp Display Number</span>
           <input
             type="text"
             required
             value={form.whatsappDisplay}
             onChange={(e) => setForm({ ...form, whatsappDisplay: e.target.value })}
-            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg"
           />
         </label>
         <label className="block space-y-1">
-          <span className="text-xs font-medium text-[#F4F7FA]">WhatsApp Digits Only (for wa.me)</span>
+          <span className="text-xs font-medium text-[#F5FAFC]">WhatsApp Digits Only (for wa.me)</span>
           <input
             type="text"
             required
             value={form.whatsappDigits}
             onChange={(e) => setForm({ ...form, whatsappDigits: e.target.value })}
-            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg font-mono"
+            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg font-mono"
           />
         </label>
         <div className="grid grid-cols-3 gap-3">
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-[#F4F7FA]">Tax %</span>
+            <span className="text-xs font-medium text-[#F5FAFC]">Tax %</span>
             <input
               type="number"
               min={0}
@@ -985,11 +985,11 @@ export function SettingsAdminPanel({
               step={0.5}
               value={form.taxRatePct}
               onChange={(e) => setForm({ ...form, taxRatePct: Number(e.target.value) || 0 })}
-              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg tabular-nums"
+              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg tabular-nums"
             />
           </label>
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-[#F4F7FA]">Validity (days)</span>
+            <span className="text-xs font-medium text-[#F5FAFC]">Validity (days)</span>
             <input
               type="number"
               min={1}
@@ -998,11 +998,11 @@ export function SettingsAdminPanel({
               onChange={(e) =>
                 setForm({ ...form, quoteValidityDays: Number(e.target.value) || 30 })
               }
-              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg tabular-nums"
+              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg tabular-nums"
             />
           </label>
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-[#F4F7FA]">Retention (days)</span>
+            <span className="text-xs font-medium text-[#F5FAFC]">Retention (days)</span>
             <input
               type="number"
               min={7}
@@ -1011,85 +1011,85 @@ export function SettingsAdminPanel({
               onChange={(e) =>
                 setForm({ ...form, privacyRetentionDays: Number(e.target.value) || 365 })
               }
-              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg tabular-nums"
+              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg tabular-nums"
             />
           </label>
         </div>
       </div>
 
       <label className="block space-y-1">
-        <span className="text-xs font-medium text-[#F4F7FA]">Tagline</span>
+        <span className="text-xs font-medium text-[#F5FAFC]">Tagline</span>
         <input
           type="text"
           maxLength={220}
           value={form.tagline}
           onChange={(e) => setForm({ ...form, tagline: e.target.value })}
-          className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+          className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg"
         />
       </label>
 
       <label className="block space-y-1">
-        <span className="text-xs font-medium text-[#F4F7FA]">About Overview</span>
+        <span className="text-xs font-medium text-[#F5FAFC]">About Overview</span>
         <textarea
           rows={3}
           maxLength={2000}
           value={form.aboutOverview}
           onChange={(e) => setForm({ ...form, aboutOverview: e.target.value })}
-          className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+          className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg"
         />
       </label>
 
       <label className="block space-y-1">
-        <span className="text-xs font-medium text-[#F4F7FA]">Mission Statement</span>
+        <span className="text-xs font-medium text-[#F5FAFC]">Mission Statement</span>
         <textarea
           rows={2}
           maxLength={800}
           value={form.missionStatement}
           onChange={(e) => setForm({ ...form, missionStatement: e.target.value })}
-          className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+          className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg"
         />
       </label>
 
       <label className="block space-y-1">
-        <span className="text-xs font-medium text-[#F4F7FA]">Quotation PDF Terms & Notes</span>
+        <span className="text-xs font-medium text-[#F5FAFC]">Quotation PDF Terms & Notes</span>
         <textarea
           rows={5}
           maxLength={2500}
           value={form.quoteTerms}
           onChange={(e) => setForm({ ...form, quoteTerms: e.target.value })}
-          className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+          className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg"
         />
       </label>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t border-[#16404A]">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t border-[#1B3B49]">
         <label className="block space-y-1">
-          <span className="text-xs font-medium text-[#F4F7FA]">Instagram URL (optional)</span>
+          <span className="text-xs font-medium text-[#F5FAFC]">Instagram URL (optional)</span>
           <input
             type="url"
             value={form.instagramUrl}
             onChange={(e) => setForm({ ...form, instagramUrl: e.target.value })}
             placeholder="https://instagram.com/..."
-            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg"
           />
         </label>
         <label className="block space-y-1">
-          <span className="text-xs font-medium text-[#F4F7FA]">LinkedIn URL (optional)</span>
+          <span className="text-xs font-medium text-[#F5FAFC]">LinkedIn URL (optional)</span>
           <input
             type="url"
             value={form.linkedinUrl}
             onChange={(e) => setForm({ ...form, linkedinUrl: e.target.value })}
             placeholder="https://linkedin.com/..."
-            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg"
           />
         </label>
         <label className="block space-y-1">
-          <span className="text-xs font-medium text-[#F4F7FA]">Facebook URL (optional)</span>
+          <span className="text-xs font-medium text-[#F5FAFC]">Facebook URL (optional)</span>
           <input
             type="url"
             value={form.facebookUrl}
             onChange={(e) => setForm({ ...form, facebookUrl: e.target.value })}
             placeholder="https://facebook.com/..."
-            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg"
           />
         </label>
       </div>
@@ -1097,7 +1097,7 @@ export function SettingsAdminPanel({
       <button
         type="submit"
         disabled={saving}
-        className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-[#091929] font-semibold bg-[#00F6C5] hover:bg-[#1FFAD0] rounded-lg cursor-pointer"
+        className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-[#091929] font-semibold bg-[#00F6D5] hover:bg-[#22FBE0] rounded-lg cursor-pointer"
       >
         <Check className="w-4 h-4" />
         {saving ? 'Saving...' : 'Save Settings'}
@@ -1142,47 +1142,47 @@ export function AuditAndAdminsPanel({
   return (
     <div className="space-y-10">
       <div className="space-y-4">
-        <h2 className="text-xl font-semibold text-[#F4F7FA]">Admin Users & Roles</h2>
+        <h2 className="text-xl font-semibold text-[#F5FAFC]">Admin Users & Roles</h2>
         {isOwner && (
           <form
             onSubmit={handleAddAdmin}
-            className="bg-[#0F2532] border border-[#16404A] rounded-xl p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end"
+            className="bg-[#102C38] border border-[#1B3B49] rounded-xl p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end"
           >
             <label className="block space-y-1">
-              <span className="text-xs font-medium text-[#F4F7FA]">Firebase User UID</span>
+              <span className="text-xs font-medium text-[#F5FAFC]">Firebase User UID</span>
               <input
                 type="text"
                 required
                 value={uid}
                 onChange={(e) => setUid(e.target.value)}
-                className="w-full px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg font-mono"
+                className="w-full px-3 py-2 text-xs bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg font-mono"
               />
             </label>
             <label className="block space-y-1">
-              <span className="text-xs font-medium text-[#F4F7FA]">Email</span>
+              <span className="text-xs font-medium text-[#F5FAFC]">Email</span>
               <input
                 type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                className="w-full px-3 py-2 text-xs bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg"
               />
             </label>
             <label className="block space-y-1">
-              <span className="text-xs font-medium text-[#F4F7FA]">Display Name</span>
+              <span className="text-xs font-medium text-[#F5FAFC]">Display Name</span>
               <input
                 type="text"
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
-                className="w-full px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                className="w-full px-3 py-2 text-xs bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg"
               />
             </label>
             <label className="block space-y-1">
-              <span className="text-xs font-medium text-[#F4F7FA]">Role</span>
+              <span className="text-xs font-medium text-[#F5FAFC]">Role</span>
               <select
                 value={role}
                 onChange={(e) => setRole(e.target.value as 'owner' | 'editor')}
-                className="w-full px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                className="w-full px-3 py-2 text-xs bg-[#091929] border border-[#1B3B49] text-[#F5FAFC] rounded-lg"
               >
                 <option value="editor">Editor</option>
                 <option value="owner">Owner</option>
@@ -1190,26 +1190,26 @@ export function AuditAndAdminsPanel({
             </label>
             <button
               type="submit"
-              className="py-2 px-4 text-xs font-medium text-[#091929] font-semibold bg-[#00F6C5] hover:bg-[#1FFAD0] rounded-lg cursor-pointer"
+              className="py-2 px-4 text-xs font-medium text-[#091929] font-semibold bg-[#00F6D5] hover:bg-[#22FBE0] rounded-lg cursor-pointer"
             >
               Add Staff
             </button>
           </form>
         )}
 
-        <div className="bg-[#0F2532] border border-[#16404A] rounded-xl divide-y divide-[#16404A]">
+        <div className="bg-[#102C38] border border-[#1B3B49] rounded-xl divide-y divide-[#1B3B49]">
           <div className="p-4 flex items-center justify-between text-sm">
             <div>
-              <p className="font-medium text-[#F4F7FA]">Primary Owner Account</p>
-              <p className="text-xs text-[#AABBC7]">bonfacenyakundi222@gmail.com</p>
+              <p className="font-medium text-[#F5FAFC]">Primary Owner Account</p>
+              <p className="text-xs text-[#A8BBC5]">bonfacenyakundi222@gmail.com</p>
             </div>
-            <span className="text-xs font-medium text-[#00F6C5]">Owner</span>
+            <span className="text-xs font-medium text-[#00F6D5]">Owner</span>
           </div>
           {admins.map((m) => (
             <div key={m.id} className="p-4 flex items-center justify-between text-sm">
               <div>
-                <p className="font-medium text-[#F4F7FA]">{m.displayName}</p>
-                <p className="text-xs text-[#AABBC7]">
+                <p className="font-medium text-[#F5FAFC]">{m.displayName}</p>
+                <p className="text-xs text-[#A8BBC5]">
                   {m.email} · {m.role}
                 </p>
               </div>
@@ -1233,20 +1233,20 @@ export function AuditAndAdminsPanel({
       </div>
 
       <div className="space-y-4">
-        <h3 className="text-lg font-semibold text-[#F4F7FA]">Audit Trail</h3>
-        <div className="bg-[#0F2532] border border-[#16404A] rounded-xl divide-y divide-[#16404A]">
+        <h3 className="text-lg font-semibold text-[#F5FAFC]">Audit Trail</h3>
+        <div className="bg-[#102C38] border border-[#1B3B49] rounded-xl divide-y divide-[#1B3B49]">
           {auditLogs.length === 0 ? (
-            <p className="py-8 px-5 text-center text-sm text-[#AABBC7]">No admin activity logged yet.</p>
+            <p className="py-8 px-5 text-center text-sm text-[#A8BBC5]">No admin activity logged yet.</p>
           ) : (
             auditLogs.map((log) => (
               <div key={log.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                 <div>
-                  <p className="font-medium text-[#F4F7FA]">{log.summary}</p>
-                  <p className="text-[#AABBC7] mt-0.5">
+                  <p className="font-medium text-[#F5FAFC]">{log.summary}</p>
+                  <p className="text-[#A8BBC5] mt-0.5">
                     {log.actorEmail} · {log.action}
                   </p>
                 </div>
-                <span className="text-[#AABBC7] tabular-nums shrink-0">
+                <span className="text-[#A8BBC5] tabular-nums shrink-0">
                   {formatDateTime(log.createdAt)}
                 </span>
               </div>

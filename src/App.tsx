@@ -23,6 +23,7 @@ import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { ProjectDetailModal } from './components/ProjectDetailModal';
 import { ChatbotWidget } from './components/ChatbotWidget';
+import { NetworkBackground } from './components/NetworkBackground';
 import { HomePage } from './pages/HomePage';
 import { AboutPage } from './pages/AboutPage';
 import { ServicesPage } from './pages/ServicesPage';
@@ -117,10 +118,14 @@ export default function App() {
 
   return (
     <ErrorBoundary>
-      <div className="min-h-screen flex flex-col bg-[#091929] text-[#F4F7FA]">
-        <Navbar activeRoute={route} onNavigate={navigate} />
+      <div className="relative min-h-screen flex flex-col bg-[#091929] text-[#F5FAFC]">
+        {/* Global subtle animated Electric Cyan network mesh behind all pages */}
+        <NetworkBackground variant="global" />
 
-        <main key={route} className="flex-1 gd-page-enter">
+        <div className="relative z-10 min-h-screen flex flex-col">
+          <Navbar activeRoute={route} onNavigate={navigate} />
+
+          <main key={route} className="flex-1 gd-page-enter">
           {route === 'home' && (
             <HomePage
               settings={settings}
@@ -191,14 +196,15 @@ export default function App() {
           onNavigate={navigate}
         />
 
-        {route !== 'admin' && route !== 'portal' && (
-          <ChatbotWidget
-            settings={settings}
-            services={services}
-            faqs={faqs}
-            onNavigate={navigate}
-          />
-        )}
+          {route !== 'admin' && route !== 'portal' && (
+            <ChatbotWidget
+              settings={settings}
+              services={services}
+              faqs={faqs}
+              onNavigate={navigate}
+            />
+          )}
+        </div>
       </div>
     </ErrorBoundary>
   );

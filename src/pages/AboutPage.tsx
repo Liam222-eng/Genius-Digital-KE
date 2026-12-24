@@ -31,18 +31,18 @@ const VALUES = [
 export function AboutPage({ settings, onNavigate }: AboutPageProps) {
   return (
     <div className="space-y-20 pb-6">
-      <section className="gd-ambient-hero border-b border-[#16404A]/60">
+      <section className="gd-ambient-hero border-b border-[#1B3B49]/60">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 py-14 grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
           <div className="lg:col-span-6 space-y-6">
-            <p className="text-sm font-medium text-[#00F6C5]">About {settings.businessName}</p>
+            <p className="text-sm font-medium text-[#00F6D5]">About {settings.businessName}</p>
             <h1
-              className="font-semibold tracking-tight leading-[1.08] text-[#F4F7FA]"
+              className="font-semibold tracking-tight leading-[1.08] text-[#F5FAFC]"
               style={{ fontSize: 'clamp(2.15rem, 3.8vw, 3.35rem)' }}
             >
               Design and <span className="gd-mint-text-glow">digital execution</span> built for clarity
             </h1>
-            <p className="text-base text-[#AABBC7] leading-relaxed">{settings.aboutOverview}</p>
-            <p className="text-base text-[#AABBC7] leading-relaxed">
+            <p className="text-base text-[#A8BBC5] leading-relaxed">{settings.aboutOverview}</p>
+            <p className="text-base text-[#A8BBC5] leading-relaxed">
               Based in {settings.location}, we work with individuals, startups, small and medium-sized businesses, churches, and community organisations that need dependable creative direction and practical web systems without unnecessary complexity.
             </p>
           </div>
@@ -54,24 +54,24 @@ export function AboutPage({ settings, onNavigate }: AboutPageProps) {
               fallbackLabel="Genius Digital Studio"
               brandSize="md"
               zoomOnHover={false}
-              className="aspect-[16/10] rounded-2xl border border-[#16404A]"
+              className="aspect-[16/10] rounded-2xl border border-[#1B3B49]"
             />
           </div>
         </div>
       </section>
 
       <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-20">
-        <section className="gd-ambient-cta border border-[#16404A] rounded-2xl p-8 sm:p-12">
-          <p className="text-sm font-medium text-[#00F6C5] mb-3">Our Mission</p>
-          <p className="text-xl sm:text-2xl font-medium leading-relaxed max-w-3xl text-[#F4F7FA]">
+        <section className="gd-ambient-cta border border-[#1B3B49] rounded-2xl p-8 sm:p-12">
+          <p className="text-sm font-medium text-[#00F6D5] mb-3">Our Mission</p>
+          <p className="text-xl sm:text-2xl font-medium leading-relaxed max-w-3xl text-[#F5FAFC]">
             {settings.missionStatement}
           </p>
         </section>
 
         <section className="space-y-10">
           <div className="max-w-2xl">
-            <p className="text-sm font-medium text-[#00F6C5] mb-2">Working Principles</p>
-            <h2 className="text-3xl font-semibold tracking-tight text-[#F4F7FA]">
+            <p className="text-sm font-medium text-[#00F6D5] mb-2">Working Principles</p>
+            <h2 className="text-3xl font-semibold tracking-tight text-[#F5FAFC]">
               What guides every project
             </h2>
           </div>
@@ -80,24 +80,24 @@ export function AboutPage({ settings, onNavigate }: AboutPageProps) {
             {VALUES.map((v, i) => (
               <div
                 key={v.title}
-                className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-7 space-y-2.5 gd-card-hover"
+                className="bg-[#102C38] border border-[#1B3B49] rounded-2xl p-7 space-y-2.5 gd-card-hover"
               >
-                <p className="text-xs font-mono tabular-nums text-[#00F6C5]">
+                <p className="text-xs font-mono tabular-nums text-[#00F6D5]">
                   {String(i + 1).padStart(2, '0')}.
                 </p>
-                <h3 className="text-xl font-semibold text-[#F4F7FA]">{v.title}</h3>
-                <p className="text-sm text-[#AABBC7] leading-relaxed">{v.body}</p>
+                <h3 className="text-xl font-semibold text-[#F5FAFC]">{v.title}</h3>
+                <p className="text-sm text-[#A8BBC5] leading-relaxed">{v.body}</p>
               </div>
             ))}
           </div>
         </section>
 
-        <section className="bg-[#0F2532] rounded-2xl p-8 sm:p-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6 border border-[#16404A]">
+        <section className="bg-[#102C38] rounded-2xl p-8 sm:p-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6 border border-[#1B3B49]">
           <div>
-            <h2 className="text-2xl font-semibold text-[#F4F7FA] mb-1">
+            <h2 className="text-2xl font-semibold text-[#F5FAFC] mb-1">
               Have a project or question in mind?
             </h2>
-            <p className="text-sm text-[#AABBC7]">
+            <p className="text-sm text-[#A8BBC5]">
               Explore our services or submit a quotation request for a tailored KES estimate.
             </p>
           </div>

@@ -8,53 +8,53 @@ interface PrivacyPageProps {
 export function PrivacyPage({ settings }: PrivacyPageProps) {
   return (
     <div className="space-y-10 pb-6">
-      <section className="gd-ambient-hero border-b border-[#16404A]/60">
+      <section className="gd-ambient-hero border-b border-[#1B3B49]/60">
         <div className="max-w-3xl mx-auto px-5 sm:px-8 py-14 space-y-3">
-          <p className="text-sm font-medium text-[#00F6C5]">Privacy & Data Notice</p>
-          <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[#F4F7FA]">
+          <p className="text-sm font-medium text-[#00F6D5]">Privacy & Data Notice</p>
+          <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[#F5FAFC]">
             How we handle visitor and <span className="gd-mint-text-glow">enquiry data</span>
           </h1>
-          <p className="text-sm text-[#AABBC7]">
+          <p className="text-sm text-[#A8BBC5]">
             Last updated: 23 December 2026 · Owner-reviewed prior to public launch.
           </p>
         </div>
       </section>
 
       <div className="max-w-3xl mx-auto px-5 sm:px-8">
-        <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-6 sm:p-10 space-y-8 text-sm text-[#AABBC7] leading-relaxed">
+        <div className="bg-[#102C38] border border-[#1B3B49] rounded-2xl p-6 sm:p-10 space-y-8 text-sm text-[#A8BBC5] leading-relaxed">
           <section className="space-y-2">
-            <h2 className="text-lg font-semibold text-[#F4F7FA]">1. What we collect</h2>
+            <h2 className="text-lg font-semibold text-[#F5FAFC]">1. What we collect</h2>
             <p>
               When you submit a quotation request, contact enquiry, or voluntarily share your details with the website assistant for follow-up, we collect only the information you provide: your name, optional organisation name, email address, phone/WhatsApp number, and project message. We never request passwords, payment card details, or M-Pesa PINs through this website.
             </p>
           </section>
 
           <section className="space-y-2">
-            <h2 className="text-lg font-semibold text-[#F4F7FA]">2. Why we collect it</h2>
+            <h2 className="text-lg font-semibold text-[#F5FAFC]">2. Why we collect it</h2>
             <p>
               Your details are used strictly to review your request, prepare requested KES quotations, follow up on questions you chose to escalate, and maintain an internal audit trail of quote status updates.
             </p>
           </section>
 
           <section className="space-y-2">
-            <h2 className="text-lg font-semibold text-[#F4F7FA]">3. Storage & access control</h2>
+            <h2 className="text-lg font-semibold text-[#F5FAFC]">3. Storage & access control</h2>
             <p>
               Submitted enquiries, quotation records, and voluntary chatbot follow-ups are stored in a protected cloud database accessible only to authenticated, authorised {settings.businessName} administrators. Public visitors cannot view or query other customers’ submissions.
             </p>
           </section>
 
           <section className="space-y-2">
-            <h2 className="text-lg font-semibold text-[#F4F7FA]">4. Retention period</h2>
+            <h2 className="text-lg font-semibold text-[#F5FAFC]">4. Retention period</h2>
             <p>
-              Working retention target is <strong className="text-[#00F6C5] tabular-nums">{settings.privacyRetentionDays} days</strong> from the last update on an enquiry or quotation record, unless a longer period is agreed for an active project or required under applicable Kenyan law.
+              Working retention target is <strong className="text-[#00F6D5] tabular-nums">{settings.privacyRetentionDays} days</strong> from the last update on an enquiry or quotation record, unless a longer period is agreed for an active project or required under applicable Kenyan law.
             </p>
           </section>
 
           <section className="space-y-2">
-            <h2 className="text-lg font-semibold text-[#F4F7FA]">5. Your rights (access, correction, deletion)</h2>
+            <h2 className="text-lg font-semibold text-[#F5FAFC]">5. Your rights (access, correction, deletion)</h2>
             <p>
               To request access to, correction of, or deletion of personal data you have submitted to {settings.businessName}, please email{' '}
-              <a href={`mailto:${settings.email}`} className="text-[#00F6C5] hover:text-[#1FFAD0] underline underline-offset-2">
+              <a href={`mailto:${settings.email}`} className="text-[#00F6D5] hover:text-[#22FBE0] underline underline-offset-2">
                 {settings.email}
               </a>{' '}
               or message us on WhatsApp at {settings.whatsappDisplay}. Include your reference ID (e.g., GD-... or ENQ-...) if available so we can locate your record promptly.
@@ -62,7 +62,7 @@ export function PrivacyPage({ settings }: PrivacyPageProps) {
           </section>
 
           <section className="space-y-2">
-            <h2 className="text-lg font-semibold text-[#F4F7FA]">6. Chatbot notices</h2>
+            <h2 className="text-lg font-semibold text-[#F5FAFC]">6. Chatbot notices</h2>
             <p>
               Messages typed in the website assistant are used to answer your question against our approved business guide. They are processed statelessly by our server assistant and are only stored in our database if you explicitly submit your question/contact details for human follow-up.
             </p>
