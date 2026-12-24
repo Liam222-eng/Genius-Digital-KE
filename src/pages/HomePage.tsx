@@ -56,16 +56,16 @@ export function HomePage({
       <section className="relative overflow-hidden gd-ambient-hero border-b border-[#1B3B49]/60">
         <NetworkBackground variant="hero" />
 
-        <div className="relative z-10 max-w-7xl mx-auto px-5 sm:px-8 pt-12 pb-12 lg:pt-16 lg:pb-14">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-10 items-center">
-            <div className="lg:col-span-6 flex flex-col justify-between py-2">
+        <div className="relative z-10 max-w-7xl mx-auto px-5 sm:px-8 pt-10 pb-12 lg:pt-12 lg:pb-14">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-6 items-center">
+            <div className="lg:col-span-5 flex flex-col justify-between py-2 relative z-20">
               <div>
                 <p className="text-sm font-medium text-[#00F6D5] mb-4">
                   {settings.location} · Creative Technology Agency
                 </p>
                 <h1
                   className="text-[#F5FAFC] font-bold tracking-tight leading-[1.05] mb-6"
-                  style={{ fontSize: 'clamp(2.4rem, 4.5vw, 3.9rem)' }}
+                  style={{ fontSize: 'clamp(2.35rem, 4.1vw, 3.65rem)' }}
                 >
                   Thoughtful design and{' '}
                   <span className="gd-mint-text-glow">dependable digital</span> systems
@@ -99,7 +99,7 @@ export function HomePage({
               </div>
             </div>
 
-            <div className="lg:col-span-6 flex items-center justify-center">
+            <div className="lg:col-span-7 flex items-center justify-center relative z-10 lg:-mr-4 xl:-mr-8">
               <FloatingLaptop3D />
             </div>
           </div>
