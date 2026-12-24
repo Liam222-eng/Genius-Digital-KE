@@ -48,11 +48,11 @@ export async function downloadQuotationPdf(
   const contentWidth = pageWidth - margin * 2;
 
   // Brand palette
-  const deep: [number, number, number] = [31, 111, 95]; // #1F6F5F
-  const teal: [number, number, number] = [47, 160, 132]; // #2FA084
-  const mint: [number, number, number] = [238, 238, 238]; // #EEEEEE
-  const muted: [number, number, number] = [71, 92, 87]; // #475C57
-  const border: [number, number, number] = [218, 218, 218]; // #DADADA
+  const deep: [number, number, number] = [9, 25, 41]; // #091929
+  const teal: [number, number, number] = [0, 191, 165]; // #00BFA5
+  const mint: [number, number, number] = [238, 245, 247]; // light cool surface for print
+  const muted: [number, number, number] = [82, 104, 118]; // slate muted text
+  const border: [number, number, number] = [205, 220, 226]; // hairline divider
 
   // Top header band
   doc.setFillColor(...deep);
@@ -65,7 +65,7 @@ export async function downloadQuotationPdf(
 
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(9);
-    doc.setTextColor(220, 240, 232);
+    doc.setTextColor(0, 246, 197);
     doc.text(settings.location || 'Nairobi, Kenya', margin + 0.5, 29);
   } else {
     doc.setTextColor(255, 255, 255);
@@ -85,7 +85,7 @@ export async function downloadQuotationPdf(
   doc.text('QUOTATION ESTIMATE', pageWidth - margin, 17, { align: 'right' });
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9.5);
-  doc.setTextColor(220, 240, 232);
+  doc.setTextColor(170, 187, 199);
   doc.text(`Ref: ${quote.referenceId}`, pageWidth - margin, 23, { align: 'right' });
   doc.text(`Status: ${quote.status}`, pageWidth - margin, 28.5, { align: 'right' });
 
@@ -346,11 +346,11 @@ export async function downloadInvoicePdf(
   const margin = 16;
   const contentWidth = pageWidth - margin * 2;
 
-  const deep: [number, number, number] = [31, 111, 95]; // #1F6F5F
-  const teal: [number, number, number] = [47, 160, 132]; // #2FA084
-  const mint: [number, number, number] = [238, 238, 238]; // #EEEEEE
-  const muted: [number, number, number] = [71, 92, 87]; // #475C57
-  const border: [number, number, number] = [218, 218, 218]; // #DADADA
+  const deep: [number, number, number] = [9, 25, 41]; // #091929
+  const teal: [number, number, number] = [0, 191, 165]; // #00BFA5
+  const mint: [number, number, number] = [238, 245, 247]; // light cool surface for print
+  const muted: [number, number, number] = [82, 104, 118]; // slate muted text
+  const border: [number, number, number] = [205, 220, 226]; // hairline divider
 
   doc.setFillColor(...deep);
   doc.rect(0, 0, pageWidth, 40, 'F');
@@ -361,7 +361,7 @@ export async function downloadInvoicePdf(
     doc.addImage(logo.dataUrl, 'PNG', margin, 9, logoW, logoH);
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(9);
-    doc.setTextColor(220, 240, 232);
+    doc.setTextColor(0, 246, 197);
     doc.text(settings.location || 'Nairobi, Kenya', margin + 0.5, 29);
   } else {
     doc.setTextColor(255, 255, 255);
@@ -376,7 +376,7 @@ export async function downloadInvoicePdf(
   doc.text('INVOICE', pageWidth - margin, 17, { align: 'right' });
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9.5);
-  doc.setTextColor(220, 240, 232);
+  doc.setTextColor(170, 187, 199);
   doc.text(`No: ${invoice.invoiceNumber}`, pageWidth - margin, 23, { align: 'right' });
   doc.text(`Status: ${invoice.paymentStatus}`, pageWidth - margin, 28.5, { align: 'right' });
 

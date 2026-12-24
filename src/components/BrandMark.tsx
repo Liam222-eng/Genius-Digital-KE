@@ -8,7 +8,7 @@ interface BrandMarkProps {
   size?: 'sm' | 'md';
 }
 
-export function BrandMark({ inverted = false, size = 'md' }: BrandMarkProps) {
+export function BrandMark({ inverted = true, size = 'md' }: BrandMarkProps) {
   const heightClass = size === 'sm' ? 'h-8 sm:h-9' : 'h-9 sm:h-10';
   const src = inverted ? OFFICIAL_LOGO_WHITE_URL : OFFICIAL_LOGO_URL;
 

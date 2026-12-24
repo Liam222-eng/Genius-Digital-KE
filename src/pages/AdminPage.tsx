@@ -337,7 +337,7 @@ export function AdminPage({ onCatalogUpdated }: AdminPageProps) {
 
   if (serverMode === 'loading' || !authReady) {
     return (
-      <div className="max-w-7xl mx-auto px-5 sm:px-8 py-20 text-center text-sm text-[#475C57]">
+      <div className="max-w-7xl mx-auto px-5 sm:px-8 py-20 text-center text-sm text-[#AABBC7]">
         Checking admin session...
       </div>
     );
@@ -349,22 +349,22 @@ export function AdminPage({ onCatalogUpdated }: AdminPageProps) {
       const isEnvMissing = serverMode === 'env-missing';
       return (
         <div className="max-w-lg mx-auto px-5 py-20">
-          <div className="bg-white border border-[#DADADA] rounded-2xl p-8 space-y-5 text-center">
+          <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-8 space-y-5 text-center">
             <div className="space-y-2">
-              <p className="text-sm font-medium text-[#2FA084]">Genius Digital</p>
-              <h1 className="text-2xl font-semibold text-[#1F6F5F]">
+              <p className="text-sm font-medium text-[#00F6C5]">Genius Digital</p>
+              <h1 className="text-2xl font-semibold text-[#F4F7FA]">
                 {isEnvMissing
                   ? 'Admin Environment Variables Needed'
                   : 'Authentication Server Unreachable'}
               </h1>
-              <p className="text-sm text-[#475C57] leading-relaxed">
+              <p className="text-sm text-[#AABBC7] leading-relaxed">
                 {isEnvMissing
                   ? 'The admin login backend is live, but ADMIN_USERNAME and ADMIN_PASSWORD are not configured yet. Add them in Vercel Project Settings → Environment Variables (or your host secrets), then redeploy.'
                   : 'Could not reach the /api authentication backend. If you deployed on Vercel via GitHub, push the latest serverless API files (api/index.js, server/api.mjs, vercel.json) so Vercel can build and serve /api routes.'}
               </p>
             </div>
-            <div className="bg-[#F5F5F5] border border-[#DADADA] rounded-lg p-4 text-left text-xs text-[#475C57] space-y-1.5">
-              <p className="font-semibold text-[#1F6F5F]">Quick deployment checklist:</p>
+            <div className="bg-[#091929] border border-[#16404A] rounded-lg p-4 text-left text-xs text-[#AABBC7] space-y-1.5">
+              <p className="font-semibold text-[#F4F7FA]">Quick deployment checklist:</p>
               {isEnvMissing ? (
                 <>
                   <p>1. Open Vercel → Project Settings → Environment Variables.</p>
@@ -385,7 +385,7 @@ export function AdminPage({ onCatalogUpdated }: AdminPageProps) {
                 setServerMode('loading');
                 void checkStatus();
               }}
-              className="w-full py-3 px-4 text-sm font-medium text-white bg-[#1F6F5F] hover:bg-[#165548] rounded-lg transition-colors cursor-pointer"
+              className="w-full py-3 px-4 text-sm font-medium text-[#091929] font-semibold bg-[#00F6C5] hover:bg-[#1FFAD0] rounded-lg transition-colors cursor-pointer"
             >
               Retry Connection
             </button>
@@ -397,13 +397,13 @@ export function AdminPage({ onCatalogUpdated }: AdminPageProps) {
     const isSetup = serverMode === 'setup-required';
     return (
       <div className="max-w-md mx-auto px-5 py-20">
-        <div className="bg-white border border-[#DADADA] rounded-2xl p-8 space-y-6">
+        <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-8 space-y-6">
           <div className="space-y-2 text-center">
-            <p className="text-sm font-medium text-[#2FA084]">Genius Digital</p>
-            <h1 className="text-2xl font-semibold text-[#1F6F5F]">
+            <p className="text-sm font-medium text-[#00F6C5]">Genius Digital</p>
+            <h1 className="text-2xl font-semibold text-[#F4F7FA]">
               {isSetup ? 'Set Up Admin Login' : 'Admin Portal Sign In'}
             </h1>
-            <p className="text-sm text-[#475C57] leading-relaxed">
+            <p className="text-sm text-[#AABBC7] leading-relaxed">
               {isSetup
                 ? 'Choose your admin username and password for this preview session. For permanent production login, set ADMIN_USERNAME and ADMIN_PASSWORD in your environment variables.'
                 : 'Enter your administrator username and password to access the Genius Digital workspace.'}
@@ -413,7 +413,7 @@ export function AdminPage({ onCatalogUpdated }: AdminPageProps) {
           {loginError && (
             <div
               role="alert"
-              className="bg-red-50 border border-red-200 text-red-800 text-xs rounded-lg p-3"
+              className="bg-red-950/60 border border-red-500/40 text-red-200 text-xs rounded-lg p-3"
             >
               {loginError}
             </div>
@@ -425,7 +425,7 @@ export function AdminPage({ onCatalogUpdated }: AdminPageProps) {
             autoComplete="off"
           >
             <label className="block space-y-1.5">
-              <span className="text-xs font-medium text-[#1F6F5F]">Username</span>
+              <span className="text-xs font-medium text-[#F4F7FA]">Username</span>
               <input
                 type="text"
                 required
@@ -433,12 +433,12 @@ export function AdminPage({ onCatalogUpdated }: AdminPageProps) {
                 value={loginUsername}
                 onChange={(e) => setLoginUsername(e.target.value)}
                 placeholder="Enter username"
-                className="w-full px-3.5 py-2.5 text-sm bg-[#F5F5F5] border border-[#DADADA] rounded-lg focus:bg-white"
+                className="w-full px-3.5 py-2.5 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg focus:bg-[#0B1F32]"
               />
             </label>
 
             <label className="block space-y-1.5">
-              <span className="text-xs font-medium text-[#1F6F5F]">Password</span>
+              <span className="text-xs font-medium text-[#F4F7FA]">Password</span>
               <input
                 type="password"
                 required
@@ -446,13 +446,13 @@ export function AdminPage({ onCatalogUpdated }: AdminPageProps) {
                 value={loginPassword}
                 onChange={(e) => setLoginPassword(e.target.value)}
                 placeholder="Enter password"
-                className="w-full px-3.5 py-2.5 text-sm bg-[#F5F5F5] border border-[#DADADA] rounded-lg focus:bg-white"
+                className="w-full px-3.5 py-2.5 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg focus:bg-[#0B1F32]"
               />
             </label>
 
             {isSetup && (
               <label className="block space-y-1.5">
-                <span className="text-xs font-medium text-[#1F6F5F]">Confirm password</span>
+                <span className="text-xs font-medium text-[#F4F7FA]">Confirm password</span>
                 <input
                   type="password"
                   required
@@ -460,7 +460,7 @@ export function AdminPage({ onCatalogUpdated }: AdminPageProps) {
                   value={loginConfirmPassword}
                   onChange={(e) => setLoginConfirmPassword(e.target.value)}
                   placeholder="Re-enter password"
-                  className="w-full px-3.5 py-2.5 text-sm bg-[#F5F5F5] border border-[#DADADA] rounded-lg focus:bg-white"
+                  className="w-full px-3.5 py-2.5 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg focus:bg-[#0B1F32]"
                 />
               </label>
             )}
@@ -468,7 +468,7 @@ export function AdminPage({ onCatalogUpdated }: AdminPageProps) {
             <button
               type="submit"
               disabled={loginSubmitting}
-              className="w-full py-3 px-4 text-sm font-medium text-white bg-[#1F6F5F] hover:bg-[#165548] disabled:opacity-60 rounded-lg transition-colors cursor-pointer"
+              className="w-full py-3 px-4 text-sm font-medium text-[#091929] font-semibold bg-[#00F6C5] hover:bg-[#1FFAD0] disabled:opacity-60 rounded-lg transition-colors cursor-pointer"
             >
               {loginSubmitting
                 ? isSetup
@@ -488,25 +488,25 @@ export function AdminPage({ onCatalogUpdated }: AdminPageProps) {
   if (!user || !isAdmin) {
     return (
       <div className="max-w-lg mx-auto px-5 py-20">
-        <div className="bg-white border border-[#DADADA] rounded-2xl p-8 space-y-6 text-center">
+        <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-8 space-y-6 text-center">
           <div className="space-y-2">
-            <p className="text-xs font-medium text-[#2FA084]">
+            <p className="text-xs font-medium text-[#00F6C5]">
               Signed in as {adminUsername || 'Admin'}
             </p>
-            <h1 className="text-2xl font-semibold text-[#1F6F5F]">
+            <h1 className="text-2xl font-semibold text-[#F4F7FA]">
               Connect Google Account for Database Access
             </h1>
-            <p className="text-sm text-[#475C57] leading-relaxed">
-              Your database rules protect customer quotations, enquiries, and chatbot follow-ups behind verified Google authentication. Connect your authorised account (<strong className="text-[#1F6F5F]">{OWNER_EMAIL}</strong>) to load and manage live records.
+            <p className="text-sm text-[#AABBC7] leading-relaxed">
+              Your database rules protect customer quotations, enquiries, and chatbot follow-ups behind verified Google authentication. Connect your authorised account (<strong className="text-[#F4F7FA]">{OWNER_EMAIL}</strong>) to load and manage live records.
             </p>
           </div>
           {user && !isAdmin && (
-            <div className="bg-red-50 border border-red-200 text-red-800 text-xs rounded-lg p-3 text-left">
+            <div className="bg-red-950/60 border border-red-500/40 text-red-200 text-xs rounded-lg p-3 text-left">
               The account <strong>{user.email}</strong> is not authorised to read protected admin records.
             </div>
           )}
           {authError && (
-            <div className="bg-red-50 border border-red-200 text-red-800 text-xs rounded-lg p-3 text-left">
+            <div className="bg-red-950/60 border border-red-500/40 text-red-200 text-xs rounded-lg p-3 text-left">
               {authError}
             </div>
           )}
@@ -514,14 +514,14 @@ export function AdminPage({ onCatalogUpdated }: AdminPageProps) {
             <button
               type="button"
               onClick={() => void handleSignInGoogle()}
-              className="flex-1 py-3 px-4 text-sm font-medium text-white bg-[#1F6F5F] hover:bg-[#165548] rounded-lg transition-colors cursor-pointer"
+              className="flex-1 py-3 px-4 text-sm font-medium text-[#091929] font-semibold bg-[#00F6C5] hover:bg-[#1FFAD0] rounded-lg transition-colors cursor-pointer"
             >
               {user && !isAdmin ? 'Switch Google Account' : 'Connect Google Account'}
             </button>
             <button
               type="button"
               onClick={() => void handleSignOutAll()}
-              className="py-3 px-4 text-sm font-medium text-[#1F6F5F] bg-[#EEEEEE] hover:bg-[#6FCF97]/60 rounded-lg transition-colors cursor-pointer"
+              className="py-3 px-4 text-sm font-medium text-[#F4F7FA] bg-transparent border border-[#16404A] hover:border-[#00F6C5]/55 hover:text-[#00F6C5] rounded-lg transition-colors cursor-pointer"
             >
               Sign out
             </button>
@@ -565,27 +565,27 @@ export function AdminPage({ onCatalogUpdated }: AdminPageProps) {
 
   return (
     <div className="max-w-7xl mx-auto px-5 sm:px-8 py-10">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-[#DADADA] mb-8">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-[#16404A] mb-8">
         <div>
-          <p className="text-xs text-[#2FA084] font-medium">Admin Dashboard</p>
-          <h1 className="text-2xl sm:text-3xl font-semibold text-[#1F6F5F]">
+          <p className="text-xs text-[#00F6C5] font-medium">Admin Dashboard</p>
+          <h1 className="text-2xl sm:text-3xl font-semibold text-[#F4F7FA]">
             Genius Digital Workspace
           </h1>
-          <p className="text-xs text-[#475C57] mt-1">
+          <p className="text-xs text-[#AABBC7] mt-1">
             Signed in as {adminUsername ? `${adminUsername} · ` : ''}{user.email}
           </p>
         </div>
 
         <div className="flex items-center gap-3 shrink-0">
           {toast && (
-            <span className="text-xs font-medium text-[#1F6F5F] bg-[#EEEEEE] px-3 py-2 rounded-lg">
+            <span className="text-xs font-medium text-[#F4F7FA] bg-[#091929] px-3 py-2 rounded-lg">
               {toast}
             </span>
           )}
           <button
             type="button"
             onClick={() => void handleSignOutAll()}
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-[#1F6F5F] border border-[#DADADA] bg-white hover:bg-[#EEEEEE] rounded-lg cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-[#F4F7FA] border border-[#16404A] bg-[#0F2532] hover:bg-[#091929] rounded-lg cursor-pointer"
           >
             <LogOut className="w-4 h-4" />
             Sign out
@@ -594,10 +594,10 @@ export function AdminPage({ onCatalogUpdated }: AdminPageProps) {
       </div>
 
       {(!settingsExists || services.length === 0) && !loading && (
-        <div className="mb-8 bg-[#EEEEEE] border border-[#6FCF97] rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="mb-8 bg-[#0F2532] border border-[#00BFA5]/50 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <p className="text-sm font-semibold text-[#1F6F5F]">Database starter content ready</p>
-            <p className="text-xs text-[#475C57] mt-0.5">
+            <p className="text-sm font-semibold text-[#F4F7FA]">Database starter content ready</p>
+            <p className="text-xs text-[#AABBC7] mt-0.5">
               Your Firestore database is live and empty. Publish the approved starter settings, 8 services, 4 sample portfolio previews, and 6 FAQs so you can edit them online.
             </p>
           </div>
@@ -605,7 +605,7 @@ export function AdminPage({ onCatalogUpdated }: AdminPageProps) {
             type="button"
             disabled={seeding}
             onClick={() => void handleSeed()}
-            className="px-4 py-2.5 text-sm font-medium text-white bg-[#1F6F5F] hover:bg-[#165548] rounded-lg whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
+            className="px-4 py-2.5 text-sm font-medium text-[#091929] font-semibold bg-[#00F6C5] hover:bg-[#1FFAD0] rounded-lg whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
           >
             {seeding ? 'Publishing...' : 'Publish Starter Content'}
           </button>
@@ -614,16 +614,19 @@ export function AdminPage({ onCatalogUpdated }: AdminPageProps) {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Sidebar Navigation */}
-        <nav className="lg:col-span-3 flex lg:flex-col gap-1 overflow-x-auto pb-2 lg:pb-0">
+        <nav
+          aria-label="Admin navigation"
+          className="lg:col-span-3 flex lg:flex-col gap-1 overflow-x-auto p-2.5 bg-[#0F2532] border border-[#16404A] rounded-2xl lg:sticky lg:top-24"
+        >
           {tabs.map((t) => (
             <button
               key={t.id}
               type="button"
               onClick={() => setTab(t.id)}
-              className={`text-left px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`text-left px-3.5 py-2.5 rounded-xl text-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 tab === t.id
-                  ? 'bg-[#1F6F5F] text-white'
-                  : 'text-[#475C57] hover:bg-[#EEEEEE] hover:text-[#1F6F5F]'
+                  ? 'bg-[#00F6C5] text-[#091929] font-semibold'
+                  : 'text-[#AABBC7] font-medium hover:bg-[#122D3D] hover:text-[#F4F7FA]'
               }`}
             >
               {t.label}
@@ -634,7 +637,7 @@ export function AdminPage({ onCatalogUpdated }: AdminPageProps) {
         {/* Main Content */}
         <div className="lg:col-span-9 min-w-0 space-y-6">
           {loading ? (
-            <div className="bg-white border border-[#DADADA] rounded-xl p-10 text-center text-sm text-[#475C57]">
+            <div className="bg-[#0F2532] border border-[#16404A] rounded-xl p-10 text-center text-sm text-[#AABBC7]">
               Loading workspace records...
             </div>
           ) : (
@@ -650,28 +653,28 @@ export function AdminPage({ onCatalogUpdated }: AdminPageProps) {
                     ].map((stat) => (
                       <div
                         key={stat.label}
-                        className="bg-white border border-[#DADADA] rounded-xl p-5 gd-card-hover"
+                        className="bg-[#0F2532] border border-[#16404A] rounded-xl p-5 gd-card-hover"
                       >
-                        <p className="text-xs text-[#475C57]">{stat.label}</p>
-                        <p className="text-3xl font-semibold text-[#1F6F5F] tabular-nums mt-2">
+                        <p className="text-xs text-[#AABBC7]">{stat.label}</p>
+                        <p className="text-3xl font-semibold text-[#F4F7FA] tabular-nums mt-2">
                           {stat.value}
                         </p>
                       </div>
                     ))}
                   </div>
 
-                  <div className="bg-white border border-[#DADADA] rounded-xl p-6 space-y-4">
-                    <h2 className="text-base font-semibold text-[#1F6F5F]">Recent Activity</h2>
+                  <div className="bg-[#0F2532] border border-[#16404A] rounded-xl p-6 space-y-4">
+                    <h2 className="text-base font-semibold text-[#F4F7FA]">Recent Activity</h2>
                     {auditLogs.length === 0 ? (
-                      <p className="text-sm text-[#475C57]">
+                      <p className="text-sm text-[#AABBC7]">
                         No administrative changes recorded yet.
                       </p>
                     ) : (
-                      <ul className="divide-y divide-[#EEEEEE] text-sm">
+                      <ul className="divide-y divide-[#16404A] text-sm">
                         {auditLogs.slice(0, 8).map((log) => (
                           <li key={log.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-                            <span className="text-[#1F6F5F]">{log.summary}</span>
-                            <span className="text-xs text-[#475C57] tabular-nums shrink-0">
+                            <span className="text-[#F4F7FA]">{log.summary}</span>
+                            <span className="text-xs text-[#AABBC7] tabular-nums shrink-0">
                               {formatDate(log.createdAt)}
                             </span>
                           </li>
@@ -695,20 +698,20 @@ export function AdminPage({ onCatalogUpdated }: AdminPageProps) {
                 <div className="space-y-5">
                   <div className="flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
                     <div className="relative flex-1 max-w-sm">
-                      <Search className="w-4 h-4 text-[#475C57] absolute left-3 top-1/2 -translate-y-1/2" />
+                      <Search className="w-4 h-4 text-[#AABBC7] absolute left-3 top-1/2 -translate-y-1/2" />
                       <input
                         type="text"
                         value={quoteSearch}
                         onChange={(e) => setQuoteSearch(e.target.value)}
                         placeholder="Search ref, name, email, or project..."
-                        className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-[#DADADA] rounded-lg"
+                        className="w-full pl-9 pr-3 py-2 text-sm bg-[#0F2532] border border-[#16404A] rounded-lg"
                       />
                     </div>
                     <select
                       aria-label="Filter quotations by status"
                       value={quoteStatusFilter}
                       onChange={(e) => setQuoteStatusFilter(e.target.value)}
-                      className="px-3 py-2 text-sm bg-white border border-[#DADADA] rounded-lg"
+                      className="px-3 py-2 text-sm bg-[#0F2532] border border-[#16404A] rounded-lg"
                     >
                       <option value="All">All statuses</option>
                       {QUOTE_STATUSES.map((st) => (
@@ -742,11 +745,11 @@ export function AdminPage({ onCatalogUpdated }: AdminPageProps) {
                     />
                   )}
 
-                  <div className="bg-white border border-[#DADADA] rounded-xl overflow-hidden">
+                  <div className="bg-[#0F2532] border border-[#16404A] rounded-xl overflow-hidden">
                     <div className="overflow-x-auto">
                       <table className="w-full text-sm text-left border-collapse">
                         <thead>
-                          <tr className="bg-[#EEEEEE]/60 border-b border-[#DADADA] text-xs font-semibold text-[#1F6F5F]">
+                          <tr className="bg-[#091929]/75 border-b border-[#16404A] text-xs font-semibold text-[#F4F7FA]">
                             <th className="py-3 px-4">Reference</th>
                             <th className="py-3 px-4">Customer</th>
                             <th className="py-3 px-4">Status</th>
@@ -755,44 +758,44 @@ export function AdminPage({ onCatalogUpdated }: AdminPageProps) {
                             <th className="py-3 px-4 text-right">Actions</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#EEEEEE]">
+                        <tbody className="divide-y divide-[#16404A]">
                           {filteredQuotes.length === 0 ? (
                             <tr>
-                              <td colSpan={6} className="py-8 px-4 text-center text-[#475C57]">
+                              <td colSpan={6} className="py-8 px-4 text-center text-[#AABBC7]">
                                 No matching quotation requests found.
                               </td>
                             </tr>
                           ) : (
                             filteredQuotes.map((q) => (
-                              <tr key={q.id} className="hover:bg-[#F5F5F5]">
-                                <td className="py-3 px-4 font-mono text-xs text-[#1F6F5F] whitespace-nowrap">
+                              <tr key={q.id} className="hover:bg-[#122D3D]/60">
+                                <td className="py-3 px-4 font-mono text-xs text-[#F4F7FA] whitespace-nowrap">
                                   {q.referenceId}
                                 </td>
                                 <td className="py-3 px-4">
-                                  <p className="font-medium text-[#1F6F5F]">{q.fullName}</p>
-                                  <p className="text-xs text-[#475C57]">{q.email}</p>
+                                  <p className="font-medium text-[#F4F7FA]">{q.fullName}</p>
+                                  <p className="text-xs text-[#AABBC7]">{q.email}</p>
                                 </td>
-                                <td className="py-3 px-4 text-xs font-medium text-[#1F6F5F] whitespace-nowrap">
+                                <td className="py-3 px-4 text-xs font-medium text-[#F4F7FA] whitespace-nowrap">
                                   {q.status}
                                 </td>
-                                <td className="py-3 px-4 text-right font-semibold text-[#1F6F5F] tabular-nums whitespace-nowrap">
+                                <td className="py-3 px-4 text-right font-semibold text-[#F4F7FA] tabular-nums whitespace-nowrap">
                                   {formatKes(q.totalKes)}
                                 </td>
-                                <td className="py-3 px-4 text-xs text-[#475C57] whitespace-nowrap">
+                                <td className="py-3 px-4 text-xs text-[#AABBC7] whitespace-nowrap">
                                   {formatDate(q.createdAt)}
                                 </td>
                                 <td className="py-3 px-4 text-right whitespace-nowrap space-x-3">
                                   <button
                                     type="button"
                                     onClick={() => setEditingQuote(q)}
-                                    className="text-xs font-medium text-[#2FA084] hover:text-[#1F6F5F] cursor-pointer"
+                                    className="text-xs font-medium text-[#00F6C5] hover:text-[#00F6C5] cursor-pointer"
                                   >
                                     Review
                                   </button>
                                   <button
                                     type="button"
                                     onClick={() => downloadQuotationPdf(q, settings)}
-                                    className="text-xs font-medium text-[#1F6F5F] hover:underline cursor-pointer"
+                                    className="text-xs font-medium text-[#F4F7FA] hover:underline cursor-pointer"
                                   >
                                     PDF
                                   </button>
@@ -808,9 +811,9 @@ export function AdminPage({ onCatalogUpdated }: AdminPageProps) {
               )}
 
               {tab === 'enquiries' && settings && (
-                <div className="bg-white border border-[#DADADA] rounded-xl divide-y divide-[#EEEEEE]">
+                <div className="bg-[#0F2532] border border-[#16404A] rounded-xl divide-y divide-[#16404A]">
                   {enquiries.length === 0 ? (
-                    <p className="py-10 px-6 text-center text-sm text-[#475C57]">
+                    <p className="py-10 px-6 text-center text-sm text-[#AABBC7]">
                       No general contact enquiries received yet.
                     </p>
                   ) : (
@@ -818,13 +821,13 @@ export function AdminPage({ onCatalogUpdated }: AdminPageProps) {
                       <div key={enq.id} className="p-5 space-y-3">
                         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                           <div>
-                            <p className="text-xs font-mono text-[#2FA084]">
+                            <p className="text-xs font-mono text-[#00F6C5]">
                               {enq.referenceId} · {formatDate(enq.createdAt)}
                             </p>
-                            <h3 className="text-base font-semibold text-[#1F6F5F] mt-0.5">
+                            <h3 className="text-base font-semibold text-[#F4F7FA] mt-0.5">
                               {enq.subject}
                             </h3>
-                            <p className="text-xs text-[#475C57]">
+                            <p className="text-xs text-[#AABBC7]">
                               {enq.fullName} · {enq.email}
                               {enq.phone ? ` · ${enq.phone}` : ''}
                             </p>
@@ -842,7 +845,7 @@ export function AdminPage({ onCatalogUpdated }: AdminPageProps) {
                               await loadData();
                               notify(`Updated enquiry ${enq.referenceId}.`);
                             }}
-                            className="px-3 py-1.5 text-xs bg-[#F5F5F5] border border-[#DADADA] rounded-lg shrink-0"
+                            className="px-3 py-1.5 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg shrink-0"
                           >
                             {ENQUIRY_STATUSES.map((st) => (
                               <option key={st} value={st}>
@@ -851,11 +854,11 @@ export function AdminPage({ onCatalogUpdated }: AdminPageProps) {
                             ))}
                           </select>
                         </div>
-                        <p className="text-sm text-[#475C57] leading-relaxed">{enq.message}</p>
+                        <p className="text-sm text-[#AABBC7] leading-relaxed">{enq.message}</p>
                         <div className="flex flex-wrap gap-4 text-xs">
                           <a
                             href={buildMailtoUrl(enq.email, `Re: ${enq.subject} (${enq.referenceId})`, '')}
-                            className="font-medium text-[#2FA084] hover:text-[#1F6F5F] underline underline-offset-2"
+                            className="font-medium text-[#00F6C5] hover:text-[#00F6C5] underline underline-offset-2"
                           >
                             Reply via Email
                           </a>
@@ -867,7 +870,7 @@ export function AdminPage({ onCatalogUpdated }: AdminPageProps) {
                               )}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="font-medium text-[#1F6F5F] underline underline-offset-2"
+                              className="font-medium text-[#F4F7FA] underline underline-offset-2"
                             >
                               Follow up on WhatsApp
                             </a>
@@ -985,14 +988,14 @@ function QuoteEditorPanel({
   const shareMessage = `Hello ${quote.fullName}, please find your updated Genius Digital quotation ${quote.referenceId} (${status}). Estimated total: ${formatKes(totals.totalKes)}.`;
 
   return (
-    <div className="bg-white border border-[#6FCF97] rounded-xl p-6 space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#EEEEEE] pb-4">
+    <div className="bg-[#0F2532] border border-[#00BFA5]/60 rounded-xl p-6 space-y-5">
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#16404A] pb-4">
         <div>
-          <p className="text-xs font-mono text-[#2FA084]">{quote.referenceId}</p>
-          <h3 className="text-lg font-semibold text-[#1F6F5F] mt-0.5">
+          <p className="text-xs font-mono text-[#00F6C5]">{quote.referenceId}</p>
+          <h3 className="text-lg font-semibold text-[#F4F7FA] mt-0.5">
             {quote.projectTitle || 'Quotation Request'} — {quote.fullName}
           </h3>
-          <p className="text-xs text-[#475C57]">
+          <p className="text-xs text-[#AABBC7]">
             {quote.organisation ? `${quote.organisation} · ` : ''}
             {quote.email} · {quote.phone} · Preferred: {quote.preferredContact}
           </p>
@@ -1011,15 +1014,15 @@ function QuoteEditorPanel({
               settings,
             )
           }
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-[#1F6F5F] rounded-lg cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-[#091929] font-semibold bg-[#00F6C5] hover:bg-[#1FFAD0] rounded-lg cursor-pointer"
         >
           <Download className="w-3.5 h-3.5" />
           Download A4 PDF
         </button>
       </div>
 
-      <div className="text-sm text-[#475C57] leading-relaxed bg-[#F5F5F5] rounded-lg p-4">
-        <p className="font-medium text-[#1F6F5F] text-xs mb-1">Client Brief</p>
+      <div className="text-sm text-[#AABBC7] leading-relaxed bg-[#091929] rounded-lg p-4">
+        <p className="font-medium text-[#F4F7FA] text-xs mb-1">Client Brief</p>
         <p>{quote.description}</p>
         {quote.estimatedBudget && (
           <p className="text-xs mt-2">Client budget note: {quote.estimatedBudget}</p>
@@ -1029,20 +1032,20 @@ function QuoteEditorPanel({
         )}
       </div>
 
-      <div className="overflow-x-auto border border-[#DADADA] rounded-lg">
+      <div className="overflow-x-auto border border-[#16404A] rounded-lg">
         <table className="w-full text-xs text-left">
           <thead>
-            <tr className="bg-[#F5F5F5] border-b border-[#DADADA] font-semibold text-[#1F6F5F]">
+            <tr className="bg-[#091929]/80 border-b border-[#16404A] font-semibold text-[#F4F7FA]">
               <th className="py-2.5 px-3">Service</th>
               <th className="py-2.5 px-3 w-20 text-right">Qty</th>
               <th className="py-2.5 px-3 w-32 text-right">Unit (KES)</th>
               <th className="py-2.5 px-3 text-right">Amount</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#EEEEEE]">
+          <tbody className="divide-y divide-[#16404A]">
             {lines.map((line, idx) => (
               <tr key={`${line.serviceId}-${idx}`}>
-                <td className="py-2.5 px-3 font-medium text-[#1F6F5F]">{line.title}</td>
+                <td className="py-2.5 px-3 font-medium text-[#F4F7FA]">{line.title}</td>
                 <td className="py-2 px-3 text-right">
                   <input
                     type="number"
@@ -1050,7 +1053,7 @@ function QuoteEditorPanel({
                     max={50}
                     value={line.quantity}
                     onChange={(e) => updateLine(idx, 'quantity', Number(e.target.value) || 1)}
-                    className="w-16 px-2 py-1 text-right bg-[#F5F5F5] border border-[#DADADA] rounded tabular-nums"
+                    className="w-16 px-2 py-1 text-right bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded tabular-nums"
                   />
                 </td>
                 <td className="py-2 px-3 text-right">
@@ -1060,10 +1063,10 @@ function QuoteEditorPanel({
                     step={100}
                     value={line.unitPriceKes}
                     onChange={(e) => updateLine(idx, 'unitPriceKes', Number(e.target.value) || 0)}
-                    className="w-28 px-2 py-1 text-right bg-[#F5F5F5] border border-[#DADADA] rounded tabular-nums"
+                    className="w-28 px-2 py-1 text-right bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded tabular-nums"
                   />
                 </td>
-                <td className="py-2.5 px-3 text-right font-semibold text-[#1F6F5F] tabular-nums">
+                <td className="py-2.5 px-3 text-right font-semibold text-[#F4F7FA] tabular-nums">
                   {formatKes(line.lineAmountKes)}
                 </td>
               </tr>
@@ -1074,11 +1077,11 @@ function QuoteEditorPanel({
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <label className="block space-y-1">
-          <span className="text-xs font-medium text-[#1F6F5F]">Workflow Status</span>
+          <span className="text-xs font-medium text-[#F4F7FA]">Workflow Status</span>
           <select
             value={status}
             onChange={(e) => setStatus(e.target.value as QuoteStatus)}
-            className="w-full px-3 py-2 text-sm bg-[#F5F5F5] border border-[#DADADA] rounded-lg"
+            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
           >
             {QUOTE_STATUSES.map((st) => (
               <option key={st} value={st}>
@@ -1088,7 +1091,7 @@ function QuoteEditorPanel({
           </select>
         </label>
         <label className="block space-y-1">
-          <span className="text-xs font-medium text-[#1F6F5F]">Tax Rate (%)</span>
+          <span className="text-xs font-medium text-[#F4F7FA]">Tax Rate (%)</span>
           <input
             type="number"
             min={0}
@@ -1096,35 +1099,35 @@ function QuoteEditorPanel({
             step={0.5}
             value={taxRatePct}
             onChange={(e) => setTaxRatePct(Number(e.target.value) || 0)}
-            className="w-full px-3 py-2 text-sm bg-[#F5F5F5] border border-[#DADADA] rounded-lg tabular-nums"
+            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg tabular-nums"
           />
         </label>
         <label className="block space-y-1">
-          <span className="text-xs font-medium text-[#1F6F5F]">Validity (days)</span>
+          <span className="text-xs font-medium text-[#F4F7FA]">Validity (days)</span>
           <input
             type="number"
             min={1}
             max={180}
             value={validityDays}
             onChange={(e) => setValidityDays(Number(e.target.value) || 30)}
-            className="w-full px-3 py-2 text-sm bg-[#F5F5F5] border border-[#DADADA] rounded-lg tabular-nums"
+            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg tabular-nums"
           />
         </label>
       </div>
 
       <label className="block space-y-1">
-        <span className="text-xs font-medium text-[#1F6F5F]">Internal admin notes</span>
+        <span className="text-xs font-medium text-[#F4F7FA]">Internal admin notes</span>
         <textarea
           rows={2}
           maxLength={2000}
           value={adminNotes}
           onChange={(e) => setAdminNotes(e.target.value)}
-          className="w-full px-3 py-2 text-sm bg-[#F5F5F5] border border-[#DADADA] rounded-lg"
+          className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
         />
       </label>
 
-      <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-[#EEEEEE]">
-        <div className="text-sm font-semibold text-[#1F6F5F] tabular-nums">
+      <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-[#16404A]">
+        <div className="text-sm font-semibold text-[#F4F7FA] tabular-nums">
           Subtotal: {formatKes(totals.subtotalKes)} · Total: {formatKes(totals.totalKes)}
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
@@ -1132,13 +1135,13 @@ function QuoteEditorPanel({
             href={buildWhatsAppUrl(quote.phone, shareMessage)}
             target="_blank"
             rel="noopener noreferrer"
-            className="px-3.5 py-2 text-xs font-medium text-[#1F6F5F] bg-[#EEEEEE] rounded-lg"
+            className="px-3.5 py-2 text-xs font-medium text-[#F4F7FA] bg-[#091929] rounded-lg"
           >
             Send via WhatsApp
           </a>
           <a
             href={buildMailtoUrl(quote.email, `Genius Digital Quotation ${quote.referenceId}`, shareMessage)}
-            className="px-3.5 py-2 text-xs font-medium text-[#1F6F5F] border border-[#DADADA] rounded-lg"
+            className="px-3.5 py-2 text-xs font-medium text-[#F4F7FA] border border-[#16404A] rounded-lg"
           >
             Email Client
           </a>
@@ -1153,7 +1156,7 @@ function QuoteEditorPanel({
                 setCreatingPortal(false);
               }
             }}
-            className="px-3.5 py-2 text-xs font-medium text-[#1F6F5F] bg-[#6FCF97]/30 hover:bg-[#6FCF97]/50 rounded-lg cursor-pointer disabled:opacity-60"
+            className="px-3.5 py-2 text-xs font-medium text-[#00F6C5] bg-[#00F6C5]/12 border border-[#00F6C5]/35 hover:bg-[#00F6C5]/20 rounded-lg cursor-pointer disabled:opacity-60"
           >
             {creatingPortal ? 'Creating Portal...' : 'Open Client Portal'}
           </button>
@@ -1161,14 +1164,14 @@ function QuoteEditorPanel({
             type="button"
             disabled={saving}
             onClick={() => void handleSave()}
-            className="px-4 py-2 text-xs font-medium text-white bg-[#1F6F5F] rounded-lg cursor-pointer"
+            className="px-4 py-2 text-xs font-medium text-[#091929] font-semibold bg-[#00F6C5] hover:bg-[#1FFAD0] rounded-lg cursor-pointer"
           >
             {saving ? 'Saving...' : 'Save Quotation'}
           </button>
           <button
             type="button"
             onClick={onClose}
-            className="px-3 py-2 text-xs text-[#475C57] cursor-pointer"
+            className="px-3 py-2 text-xs text-[#AABBC7] cursor-pointer"
           >
             Close
           </button>

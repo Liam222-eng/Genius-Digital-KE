@@ -25,16 +25,16 @@ export function Navbar({ activeRoute, onNavigate }: NavbarProps) {
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-[#F5F5F5]/95 backdrop-blur-sm border-b border-[#DADADA]">
+    <header className="sticky top-0 z-40 bg-[#091929]/88 backdrop-blur-md border-b border-[#16404A]">
       <div className="max-w-7xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-8">
         {/* Zone 1: Brand mark */}
         <button
           type="button"
           onClick={() => handleNav('home')}
-          className="cursor-pointer focus-visible:outline-2 focus-visible:outline-[#2FA084] rounded-md shrink-0"
+          className="cursor-pointer focus-visible:outline-2 focus-visible:outline-[#00F6C5] rounded-md shrink-0 transition-opacity hover:opacity-90"
           aria-label="Genius Digital home"
         >
-          <BrandMark size="sm" />
+          <BrandMark inverted size="sm" />
         </button>
 
         {/* Zone 2: Clean single-line navigation links */}
@@ -49,10 +49,10 @@ export function Navbar({ activeRoute, onNavigate }: NavbarProps) {
                 key={link.route}
                 type="button"
                 onClick={() => handleNav(link.route)}
-                className={`text-sm font-medium whitespace-nowrap shrink-0 cursor-pointer pb-0.5 transition-colors border-b ${
+                className={`relative text-sm font-medium whitespace-nowrap shrink-0 cursor-pointer py-1 transition-colors border-b-2 ${
                   isActive
-                    ? 'text-[#1F6F5F] border-[#2FA084]'
-                    : 'text-[#475C57] border-transparent hover:text-[#1F6F5F] hover:border-[#6FCF97]'
+                    ? 'text-[#00F6C5] border-[#00F6C5]'
+                    : 'text-[#AABBC7] border-transparent hover:text-[#F4F7FA] hover:border-[#00BFA5]/60'
                 }`}
               >
                 {link.label}
@@ -66,7 +66,7 @@ export function Navbar({ activeRoute, onNavigate }: NavbarProps) {
           <button
             type="button"
             onClick={() => handleNav('quote')}
-            className="hidden md:inline-flex items-center justify-center px-4 py-2 text-sm font-medium text-white bg-[#1F6F5F] hover:bg-[#165548] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="hidden md:inline-flex items-center justify-center px-5 py-2 text-sm gd-btn-primary whitespace-nowrap shrink-0 cursor-pointer"
           >
             Request a Quote
           </button>
@@ -74,7 +74,7 @@ export function Navbar({ activeRoute, onNavigate }: NavbarProps) {
           <button
             type="button"
             onClick={() => setMenuOpen((prev) => !prev)}
-            className="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-lg border border-[#DADADA] text-[#1F6F5F] hover:bg-[#EEEEEE] transition-colors cursor-pointer"
+            className="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-lg border border-[#16404A] bg-[#0F2532] text-[#F4F7FA] hover:border-[#00F6C5]/60 hover:text-[#00F6C5] transition-colors cursor-pointer"
             aria-expanded={menuOpen}
             aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
           >
@@ -86,14 +86,16 @@ export function Navbar({ activeRoute, onNavigate }: NavbarProps) {
       {/* Mobile menu */}
       {menuOpen && (
         <nav
-          className="md:hidden border-t border-[#DADADA] bg-[#FFFFFF] px-5 py-4 space-y-1"
+          className="md:hidden border-t border-[#16404A] bg-[#0F2532] px-5 py-4 space-y-1 shadow-2xl shadow-black/40"
           aria-label="Mobile navigation"
         >
           <button
             type="button"
             onClick={() => handleNav('home')}
-            className={`block w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium cursor-pointer ${
-              activeRoute === 'home' ? 'bg-[#EEEEEE] text-[#1F6F5F]' : 'text-[#475C57]'
+            className={`block w-full text-left px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
+              activeRoute === 'home'
+                ? 'bg-[#00F6C5]/12 text-[#00F6C5] border border-[#00F6C5]/30'
+                : 'text-[#AABBC7] hover:bg-[#122D3D] hover:text-[#F4F7FA]'
             }`}
           >
             Home
@@ -103,18 +105,20 @@ export function Navbar({ activeRoute, onNavigate }: NavbarProps) {
               key={link.route}
               type="button"
               onClick={() => handleNav(link.route)}
-              className={`block w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium cursor-pointer ${
-                activeRoute === link.route ? 'bg-[#EEEEEE] text-[#1F6F5F]' : 'text-[#475C57]'
+              className={`block w-full text-left px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
+                activeRoute === link.route
+                  ? 'bg-[#00F6C5]/12 text-[#00F6C5] border border-[#00F6C5]/30'
+                  : 'text-[#AABBC7] hover:bg-[#122D3D] hover:text-[#F4F7FA]'
               }`}
             >
               {link.label}
             </button>
           ))}
-          <div className="pt-3 border-t border-[#DADADA] mt-2">
+          <div className="pt-3 border-t border-[#16404A] mt-2">
             <button
               type="button"
               onClick={() => handleNav('quote')}
-              className="w-full px-4 py-2.5 text-sm font-medium text-white bg-[#1F6F5F] rounded-lg hover:bg-[#165548] transition-colors cursor-pointer"
+              className="w-full px-4 py-2.5 text-sm gd-btn-primary cursor-pointer"
             >
               Request a Quote
             </button>

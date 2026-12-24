@@ -17,21 +17,21 @@ export function Footer({ settings, onNavigate }: FooterProps) {
   ].filter((s) => s.url && s.url.startsWith('http') && isValidSafeUrl(s.url));
 
   return (
-    <footer className="bg-[#1F6F5F] text-[#EEEEEE] mt-20">
+    <footer className="bg-[#0F2532] text-[#F4F7FA] border-t border-[#16404A] mt-24">
       <div className="max-w-7xl mx-auto px-5 sm:px-8 py-14">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-12 border-b border-white/15">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-12 border-b border-[#16404A]">
           <div className="md:col-span-5 space-y-4">
             <BrandMark inverted />
-            <p className="text-sm text-[#DADADA] leading-relaxed max-w-sm">
+            <p className="text-sm text-[#AABBC7] leading-relaxed max-w-sm">
               {settings.tagline ||
                 'Creative and digital solutions for individuals, startups, SMEs, churches, and organisations across Nairobi and Kenya.'}
             </p>
-            <p className="text-xs text-[#6FCF97]">{settings.location}</p>
+            <p className="text-xs text-[#00F6C5] font-medium">{settings.location}</p>
           </div>
 
           <div className="md:col-span-3 space-y-3">
-            <h2 className="text-sm font-semibold text-white">Explore</h2>
-            <ul className="space-y-2 text-sm text-[#DADADA]">
+            <h2 className="text-sm font-semibold text-[#F4F7FA]">Explore</h2>
+            <ul className="space-y-2.5 text-sm text-[#AABBC7]">
               {[
                 { label: 'Home', route: 'home' as PageRoute },
                 { label: 'About', route: 'about' as PageRoute },
@@ -44,7 +44,7 @@ export function Footer({ settings, onNavigate }: FooterProps) {
                   <button
                     type="button"
                     onClick={() => onNavigate(item.route)}
-                    className="hover:text-white transition-colors cursor-pointer"
+                    className="hover:text-[#00F6C5] transition-colors cursor-pointer"
                   >
                     {item.label}
                   </button>
@@ -54,12 +54,12 @@ export function Footer({ settings, onNavigate }: FooterProps) {
           </div>
 
           <div className="md:col-span-4 space-y-3">
-            <h2 className="text-sm font-semibold text-white">Direct Contact</h2>
-            <ul className="space-y-2 text-sm text-[#DADADA]">
+            <h2 className="text-sm font-semibold text-[#F4F7FA]">Direct Contact</h2>
+            <ul className="space-y-2.5 text-sm text-[#AABBC7]">
               <li>
                 <a
                   href={buildMailtoUrl(settings.email, 'Project Enquiry — Genius Digital', '')}
-                  className="hover:text-white transition-colors break-all"
+                  className="hover:text-[#00F6C5] transition-colors break-all"
                 >
                   {settings.email}
                 </a>
@@ -72,7 +72,7 @@ export function Footer({ settings, onNavigate }: FooterProps) {
                   )}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="hover:text-white transition-colors"
+                  className="hover:text-[#00F6C5] transition-colors"
                 >
                   WhatsApp: {settings.whatsappDisplay}
                 </a>
@@ -81,21 +81,21 @@ export function Footer({ settings, onNavigate }: FooterProps) {
                 <button
                   type="button"
                   onClick={() => onNavigate('contact')}
-                  className="text-sm font-medium text-[#6FCF97] hover:text-white transition-colors cursor-pointer underline underline-offset-4"
+                  className="text-sm font-semibold text-[#00F6C5] hover:text-[#1FFAD0] transition-colors cursor-pointer underline underline-offset-4"
                 >
                   Open Contact Form
                 </button>
               </li>
             </ul>
             {socials.length > 0 && (
-              <div className="pt-3 flex items-center gap-4 text-xs text-[#DADADA]">
+              <div className="pt-3 flex items-center gap-4 text-xs text-[#AABBC7]">
                 {socials.map((s) => (
                   <a
                     key={s.label}
                     href={s.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="hover:text-white underline underline-offset-4"
+                    className="hover:text-[#00F6C5] underline underline-offset-4 transition-colors"
                   >
                     {s.label}
                   </a>
@@ -105,7 +105,7 @@ export function Footer({ settings, onNavigate }: FooterProps) {
           </div>
         </div>
 
-        <div className="pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-[#6FCF97]">
+        <div className="pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-[#AABBC7]">
           <p>
             © {year} {settings.businessName}. All rights reserved.
           </p>
@@ -113,14 +113,14 @@ export function Footer({ settings, onNavigate }: FooterProps) {
             <button
               type="button"
               onClick={() => onNavigate('privacy')}
-              className="hover:text-white transition-colors cursor-pointer"
+              className="hover:text-[#00F6C5] transition-colors cursor-pointer"
             >
               Privacy & Data Notice
             </button>
             <button
               type="button"
               onClick={() => onNavigate('admin')}
-              className="hover:text-white transition-colors cursor-pointer"
+              className="hover:text-[#00F6C5] transition-colors cursor-pointer"
             >
               Admin Portal
             </button>

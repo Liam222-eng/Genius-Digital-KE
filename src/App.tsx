@@ -117,10 +117,10 @@ export default function App() {
 
   return (
     <ErrorBoundary>
-      <div className="min-h-screen flex flex-col bg-[#F5F5F5] text-[#1F6F5F]">
+      <div className="min-h-screen flex flex-col bg-[#091929] text-[#F4F7FA]">
         <Navbar activeRoute={route} onNavigate={navigate} />
 
-        <main className="flex-1">
+        <main key={route} className="flex-1 gd-page-enter">
           {route === 'home' && (
             <HomePage
               settings={settings}

@@ -5,7 +5,46 @@ export const PORTFOLIO_WEB_IMAGE = '/src/assets/images/portfolio_web_platform_17
 export const PORTFOLIO_BRAND_IMAGE = '/src/assets/images/portfolio_brand_identity_1798025864031.jpg';
 export const PORTFOLIO_UIUX_IMAGE = '/src/assets/images/portfolio_uiux_system_1798025864176.jpg';
 export const PORTFOLIO_PRINT_IMAGE = '/src/assets/images/portfolio_print_campaign_1798025864377.jpg';
+
+export const SERVICE_WEB_DESIGN_IMAGE = '/src/assets/images/service_website_design_1798128796365.jpg';
+export const SERVICE_WEB_DEV_IMAGE = '/src/assets/images/service_website_development_1798128796234.jpg';
+export const SERVICE_UIUX_IMAGE = '/src/assets/images/service_uiux_design_1798128796355.jpg';
+export const SERVICE_DIGITAL_MARKETING_IMAGE = '/src/assets/images/service_digital_marketing_1798128796645.jpg';
+export const SERVICE_DATA_ANALYSIS_IMAGE = '/src/assets/images/service_data_analysis_1798128796382.jpg';
+export const SERVICE_TECH_SOLUTIONS_IMAGE = '/src/assets/images/service_technology_solutions_1798128796378.jpg';
+
 export const BRIEF_DOCUMENT_URL = '/assets/aistudio/Genius_Digital_Full_Website_Project_Brief_754d116c.pdf';
+
+export function getServiceImage(service: {
+  id?: string;
+  slug?: string;
+  title?: string;
+  category?: string;
+}): string {
+  const key = (service.id || service.slug || '').toLowerCase();
+  const byId: Record<string, string> = {
+    'website-design': SERVICE_WEB_DESIGN_IMAGE,
+    'website-development': SERVICE_WEB_DEV_IMAGE,
+    'ui-ux-design': SERVICE_UIUX_IMAGE,
+    'graphic-design': PORTFOLIO_PRINT_IMAGE,
+    'branding-logo-design': PORTFOLIO_BRAND_IMAGE,
+    'digital-marketing': SERVICE_DIGITAL_MARKETING_IMAGE,
+    'data-analysis': SERVICE_DATA_ANALYSIS_IMAGE,
+    'technology-solutions': SERVICE_TECH_SOLUTIONS_IMAGE,
+  };
+  if (byId[key]) return byId[key];
+
+  const text = `${key} ${service.title || ''} ${service.category || ''}`.toLowerCase();
+  if (text.includes('develop') || text.includes('code') || text.includes('web app')) return SERVICE_WEB_DEV_IMAGE;
+  if (text.includes('ui') || text.includes('ux') || text.includes('prototype')) return SERVICE_UIUX_IMAGE;
+  if (text.includes('brand') || text.includes('logo') || text.includes('identity')) return PORTFOLIO_BRAND_IMAGE;
+  if (text.includes('print') || text.includes('graphic') || text.includes('poster') || text.includes('flyer')) return PORTFOLIO_PRINT_IMAGE;
+  if (text.includes('market') || text.includes('campaign') || text.includes('seo')) return SERVICE_DIGITAL_MARKETING_IMAGE;
+  if (text.includes('data') || text.includes('analytic') || text.includes('report')) return SERVICE_DATA_ANALYSIS_IMAGE;
+  if (text.includes('tech') || text.includes('automation') || text.includes('system')) return SERVICE_TECH_SOLUTIONS_IMAGE;
+  if (text.includes('web') || text.includes('design')) return SERVICE_WEB_DESIGN_IMAGE;
+  return SERVICE_TECH_SOLUTIONS_IMAGE;
+}
 
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   businessName: 'Genius Digital',
