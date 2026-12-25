@@ -1,7 +1,7 @@
 import React from 'react';
 
-export const OFFICIAL_LOGO_URL = '/assets/aistudio/genius-logo_9b88bc2b.png';
-export const OFFICIAL_LOGO_WHITE_URL = '/assets/aistudio/genius-logo-white_d48a2a48.png';
+export const OFFICIAL_LOGO_URL = '/assets/aistudio/Genius_Digital_Brand_Logo_1b5039c6.png';
+export const OFFICIAL_LOGO_WHITE_URL = '/assets/aistudio/Genius_Digital_Brand_Logo_1b5039c6.png';
 
 interface BrandMarkProps {
   inverted?: boolean;

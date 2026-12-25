@@ -7,7 +7,7 @@ import type {
 } from '../types/models';
 import { formatDate, formatKes } from './format';
 
-const OFFICIAL_LOGO_WHITE_URL = '/assets/aistudio/genius-logo-white_d48a2a48.png';
+const OFFICIAL_LOGO_WHITE_URL = '/assets/aistudio/Genius_Digital_Brand_Logo_1b5039c6.png';
 let cachedLogo: { dataUrl: string; aspect: number } | null = null;
 let cachedPoppins: { regular: string; bold: string } | null | 'unavailable' = null;
 
@@ -47,8 +47,8 @@ async function loadLogoAsset(): Promise<{ dataUrl: string; aspect: number } | nu
       img.onerror = () => reject(new Error('Logo image failed to load'));
       img.src = OFFICIAL_LOGO_WHITE_URL;
     });
-    const w = img.naturalWidth || 2048;
-    const h = img.naturalHeight || 703;
+    const w = img.naturalWidth || 2139;
+    const h = img.naturalHeight || 735;
     const canvas = document.createElement('canvas');
     canvas.width = w;
     canvas.height = h;
