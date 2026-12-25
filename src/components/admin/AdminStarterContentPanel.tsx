@@ -55,6 +55,11 @@ export function AdminStarterContentPanel({
   const [includeFaqs, setIncludeFaqs] = useState(true);
   const [overwriteExisting, setOverwriteExisting] = useState(false);
   const [publishing, setPublishing] = useState(false);
+  const [addTriggers, setAddTriggers] = useState<{ services: number; portfolio: number; faqs: number }>({
+    services: 0,
+    portfolio: 0,
+    faqs: 0,
+  });
 
   const existingServiceIds = useMemo(() => new Set(services.map((s) => s.id)), [services]);
   const existingPortfolioIds = useMemo(() => new Set(portfolio.map((p) => p.id)), [portfolio]);
@@ -72,6 +77,45 @@ export function AdminStarterContentPanel({
     () => DEFAULT_FAQS.filter((f) => !existingFaqIds.has(f.id)).length,
     [existingFaqIds],
   );
+
+  const totalPendingWrites = useMemo(() => {
+    let count = 0;
+    if (includeSettings && (overwriteExisting || !settingsExists)) count += 1;
+    if (includeServices) count += overwriteExisting ? DEFAULT_SERVICES.length : missingServicesCount;
+    if (includePortfolio) count += overwriteExisting ? DEFAULT_PORTFOLIO.length : missingPortfolioCount;
+    if (includeFaqs) count += overwriteExisting ? DEFAULT_FAQS.length : missingFaqsCount;
+    return count;
+  }, [
+    includeSettings,
+    includeServices,
+    includePortfolio,
+    includeFaqs,
+    overwriteExisting,
+    settingsExists,
+    missingServicesCount,
+    missingPortfolioCount,
+    missingFaqsCount,
+  ]);
+
+  const triggerAddInSection = (section: 'services' | 'portfolio' | 'faqs') => {
+    setActiveSection(section);
+    setAddTriggers((prev) => ({ ...prev, [section]: prev[section] + 1 }));
+  };
+
+  const handleSelectMissingOnly = () => {
+    setOverwriteExisting(false);
+    setIncludeSettings(!settingsExists);
+    setIncludeServices(missingServicesCount > 0);
+    setIncludePortfolio(missingPortfolioCount > 0);
+    setIncludeFaqs(missingFaqsCount > 0);
+  };
+
+  const handleSelectAll = () => {
+    setIncludeSettings(true);
+    setIncludeServices(true);
+    setIncludePortfolio(true);
+    setIncludeFaqs(true);
+  };
 
   const handlePublishSelected = async () => {
     setPublishing(true);
@@ -115,13 +159,15 @@ export function AdminStarterContentPanel({
     checked: boolean;
     onToggle: (v: boolean) => void;
     ready: boolean;
+    addLabel?: string;
+    onAdd?: () => void;
   }> = [
     {
       id: 'settings',
       label: 'Starter Settings',
       icon: Settings,
       stat: settingsExists ? 'Published' : 'Draft',
-      detail: settingsExists ? 'Live in Firestore' : 'Ready to publish',
+      detail: settingsExists ? 'Live in Firestore' : 'Ready to edit & publish',
       checked: includeSettings,
       onToggle: setIncludeSettings,
       ready: settingsExists,
@@ -135,6 +181,8 @@ export function AdminStarterContentPanel({
       checked: includeServices,
       onToggle: setIncludeServices,
       ready: missingServicesCount === 0,
+      addLabel: '+ Add',
+      onAdd: () => triggerAddInSection('services'),
     },
     {
       id: 'portfolio',
@@ -145,6 +193,8 @@ export function AdminStarterContentPanel({
       checked: includePortfolio,
       onToggle: setIncludePortfolio,
       ready: missingPortfolioCount === 0,
+      addLabel: '+ Add',
+      onAdd: () => triggerAddInSection('portfolio'),
     },
     {
       id: 'faqs',
@@ -155,6 +205,8 @@ export function AdminStarterContentPanel({
       checked: includeFaqs,
       onToggle: setIncludeFaqs,
       ready: missingFaqsCount === 0,
+      addLabel: '+ Add',
+      onAdd: () => triggerAddInSection('faqs'),
     },
   ];
 
@@ -167,10 +219,24 @@ export function AdminStarterContentPanel({
           <div className="space-y-1">
             <h2 className="text-xl font-semibold text-[#F4F7FA]">Database Starter Content Manager</h2>
             <p className="text-xs text-[#AABBC7] leading-relaxed max-w-2xl">
-              Review, add, edit, and selectively publish your approved starter settings, services, portfolio previews, and FAQs. By default, publishing only adds missing items so your custom edits are never overwritten.
+              Add new items, manage visibility, edit existing records, and selectively publish your approved starter settings, services, portfolio previews, and FAQs. By default, publishing only adds missing items so your custom edits are never overwritten.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={handleSelectMissingOnly}
+              className="px-2.5 py-1.5 text-[11px] font-medium rounded-lg border border-[#16404A] bg-[#091929] text-[#AABBC7] hover:text-[#00F6C5] hover:border-[#00F6C5]/50 cursor-pointer"
+            >
+              Missing Only
+            </button>
+            <button
+              type="button"
+              onClick={handleSelectAll}
+              className="px-2.5 py-1.5 text-[11px] font-medium rounded-lg border border-[#16404A] bg-[#091929] text-[#AABBC7] hover:text-[#00F6C5] hover:border-[#00F6C5]/50 cursor-pointer"
+            >
+              Select All
+            </button>
             <label className="flex items-center gap-2 text-xs text-[#AABBC7] cursor-pointer">
               <input
                 type="checkbox"
@@ -182,7 +248,7 @@ export function AdminStarterContentPanel({
             </label>
             <button
               type="button"
-              disabled={publishing || !anySelected}
+              disabled={publishing || !anySelected || totalPendingWrites === 0}
               onClick={() => void handlePublishSelected()}
               className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-[#091929] bg-[#00F6C5] hover:bg-[#00BFA5] rounded-lg cursor-pointer disabled:opacity-50"
             >
@@ -190,8 +256,10 @@ export function AdminStarterContentPanel({
               {publishing
                 ? 'Publishing…'
                 : overwriteExisting
-                  ? 'Republish Selected'
-                  : 'Publish Selected Missing'}
+                  ? `Republish Selected (${totalPendingWrites})`
+                  : totalPendingWrites > 0
+                    ? `Publish Selected Missing (${totalPendingWrites})`
+                    : 'All Selected Published'}
             </button>
           </div>
         </div>
@@ -203,40 +271,65 @@ export function AdminStarterContentPanel({
             return (
               <div
                 key={card.id}
-                className={`rounded-xl border p-4 transition-colors ${
+                className={`rounded-xl border p-4 transition-colors flex flex-col justify-between gap-3 ${
                   selected
                     ? 'bg-[#091929] border-[#00F6C5]'
                     : 'bg-[#091929]/55 border-[#16404A] hover:border-[#00BFA5]/60'
                 }`}
               >
-                <div className="flex items-center justify-between gap-2">
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setActiveSection(card.id)}
+                      className="flex items-center gap-2 text-left cursor-pointer"
+                    >
+                      <Icon className="w-4 h-4 text-[#00F6C5]" />
+                      <span className="text-xs font-semibold text-[#F4F7FA]">{card.label}</span>
+                    </button>
+                    <input
+                      type="checkbox"
+                      aria-label={`Include ${card.label} when publishing`}
+                      checked={card.checked}
+                      onChange={(e) => card.onToggle(e.target.checked)}
+                      className="accent-[#00F6C5] w-4 h-4 cursor-pointer"
+                    />
+                  </div>
                   <button
                     type="button"
                     onClick={() => setActiveSection(card.id)}
-                    className="flex items-center gap-2 text-left cursor-pointer"
+                    className="w-full text-left mt-3 cursor-pointer"
                   >
-                    <Icon className="w-4 h-4 text-[#00F6C5]" />
-                    <span className="text-xs font-semibold text-[#F4F7FA]">{card.label}</span>
+                    <p className="text-lg font-bold text-[#F4F7FA] tabular-nums flex items-center gap-1.5">
+                      {card.stat}
+                      {card.ready && <CheckCircle2 className="w-4 h-4 text-[#00F6C5]" aria-hidden="true" />}
+                    </p>
+                    <p className="text-[11px] text-[#AABBC7] mt-0.5">{card.detail}</p>
                   </button>
-                  <input
-                    type="checkbox"
-                    aria-label={`Include ${card.label} when publishing`}
-                    checked={card.checked}
-                    onChange={(e) => card.onToggle(e.target.checked)}
-                    className="accent-[#00F6C5] w-4 h-4 cursor-pointer"
-                  />
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setActiveSection(card.id)}
-                  className="w-full text-left mt-3 cursor-pointer"
-                >
-                  <p className="text-lg font-bold text-[#F4F7FA] tabular-nums flex items-center gap-1.5">
-                    {card.stat}
-                    {card.ready && <CheckCircle2 className="w-4 h-4 text-[#00F6C5]" aria-hidden="true" />}
-                  </p>
-                  <p className="text-[11px] text-[#AABBC7] mt-0.5">{card.detail}</p>
-                </button>
+
+                <div className="flex items-center gap-2 pt-2 border-t border-[#16404A]/80">
+                  <button
+                    type="button"
+                    onClick={() => setActiveSection(card.id)}
+                    className={`flex-1 py-1.5 px-2.5 text-[11px] font-semibold rounded-lg border cursor-pointer transition-colors ${
+                      selected
+                        ? 'border-[#00F6C5]/50 bg-[#00F6C5]/15 text-[#00F6C5]'
+                        : 'border-[#16404A] bg-[#0F2532] text-[#F4F7FA] hover:border-[#00F6C5]/50 hover:text-[#00F6C5]'
+                    }`}
+                  >
+                    {card.id === 'settings' ? 'Edit Settings' : 'Manage & Edit'}
+                  </button>
+                  {card.onAdd && card.addLabel && (
+                    <button
+                      type="button"
+                      onClick={card.onAdd}
+                      className="py-1.5 px-2.5 text-[11px] font-semibold rounded-lg bg-[#00F6C5] text-[#091929] hover:bg-[#00BFA5] cursor-pointer whitespace-nowrap"
+                    >
+                      {card.addLabel}
+                    </button>
+                  )}
+                </div>
               </div>
             );
           })}
@@ -267,13 +360,21 @@ export function AdminStarterContentPanel({
       </div>
 
       {activeSection === 'settings' && (
-        <SettingsAdminPanel settings={settings} onReload={onReload} onNotify={onNotify} />
+        <div className="space-y-4">
+          {!settingsExists && (
+            <div className="bg-[#0F2532] border border-[#00F6C5]/40 rounded-xl p-4 text-xs text-[#AABBC7]">
+              These starter settings are currently in <strong className="text-[#00F6C5]">draft</strong> mode. Review or edit your business info and social media handles below, then click <strong className="text-[#F4F7FA]">Save Settings</strong> to publish them live immediately.
+            </div>
+          )}
+          <SettingsAdminPanel settings={settings} onReload={onReload} onNotify={onNotify} />
+        </div>
       )}
 
       {activeSection === 'services' && (
         <ServicesAdminPanel
           services={services}
           mediaAssets={mediaAssets}
+          autoOpenNewTrigger={addTriggers.services}
           onAssetsChanged={onAssetsChanged}
           onReload={onReload}
           onNotify={onNotify}
@@ -284,6 +385,7 @@ export function AdminStarterContentPanel({
         <PortfolioAdminPanel
           portfolio={portfolio}
           mediaAssets={mediaAssets}
+          autoOpenNewTrigger={addTriggers.portfolio}
           onAssetsChanged={onAssetsChanged}
           onReload={onReload}
           onNotify={onNotify}
@@ -294,6 +396,7 @@ export function AdminStarterContentPanel({
         <ChatbotAdminPanel
           faqs={faqs}
           handoffs={handoffs}
+          autoOpenNewTrigger={addTriggers.faqs}
           onReload={onReload}
           onNotify={onNotify}
         />

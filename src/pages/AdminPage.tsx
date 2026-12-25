@@ -62,11 +62,12 @@ import {
   checkIsCurrentUserAdmin,
   createAdminQuoteRecord,
   fetchAdminDashboardData,
-  publishStarterContentToFirestore,
+  publishSelectedStarterContent,
   saveSiteSettings,
   updateEnquiryRecord,
   updateQuoteRecord,
 } from '../lib/repository';
+import { DEFAULT_SITE_SETTINGS } from '../data/defaults';
 import {
   buildMailtoUrl,
   buildWhatsAppUrl,
@@ -750,9 +751,29 @@ export function AdminPage({
   const handleSeed = async () => {
     setSeeding(true);
     try {
-      await publishStarterContentToFirestore();
+      const result = await publishSelectedStarterContent({
+        includeSettings: true,
+        includeServices: true,
+        includePortfolio: true,
+        includeFaqs: true,
+        overwriteExisting: false,
+        settingsDraft: settings || DEFAULT_SITE_SETTINGS,
+        settingsExists,
+        existingServiceIds: new Set(services.map((s) => s.id)),
+        existingPortfolioIds: new Set(portfolio.map((p) => p.id)),
+        existingFaqIds: new Set(faqs.map((f) => f.id)),
+      });
       await handleReloadAll();
-      notify('Published starter settings, all services, 4 portfolio previews, and FAQs to Firestore.');
+      const parts: string[] = [];
+      if (result.settingsSaved) parts.push('settings');
+      if (result.servicesWritten > 0) parts.push(`${result.servicesWritten} services`);
+      if (result.portfolioWritten > 0) parts.push(`${result.portfolioWritten} portfolio previews`);
+      if (result.faqsWritten > 0) parts.push(`${result.faqsWritten} FAQs`);
+      notify(
+        parts.length > 0
+          ? `Published missing starter ${parts.join(', ')} live to Firestore.`
+          : 'All starter content is already published live.',
+      );
     } catch {
       notify('Could not publish starter content.');
     } finally {
@@ -877,7 +898,7 @@ export function AdminPage({
             </div>
           )}
 
-          {(!settingsExists || services.length === 0) && !loading && (
+          {(!settingsExists || services.length === 0) && !loading && tab !== 'starter' && (
             <div className="bg-[#0F2532] border border-[#00BFA5]/50 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
                 <p className="text-sm font-semibold text-[#F4F7FA]">Database starter content ready</p>
@@ -891,7 +912,7 @@ export function AdminPage({
                   onClick={() => setTab('starter')}
                   className="px-4 py-2.5 text-sm font-semibold rounded-lg border border-[#00F6C5]/60 bg-[#091929] text-[#00F6C5] hover:bg-[#00F6C5] hover:text-[#091929] transition-colors whitespace-nowrap cursor-pointer"
                 >
-                  Manage &amp; Edit
+                  Add, Manage &amp; Edit
                 </button>
                 <button
                   type="button"
@@ -928,9 +949,9 @@ export function AdminPage({
                 />
               )}
 
-              {tab === 'starter' && settings && (
+              {tab === 'starter' && (
                 <AdminStarterContentPanel
-                  settings={settings}
+                  settings={settings || DEFAULT_SITE_SETTINGS}
                   settingsExists={settingsExists}
                   services={services}
                   portfolio={portfolio}

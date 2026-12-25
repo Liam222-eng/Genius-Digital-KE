@@ -177,7 +177,7 @@ export function AdminOverviewPanel({
               onClick={() => onJumpTab('starter')}
               className="px-4 py-2 text-xs font-semibold rounded-lg border border-[#00F6C5]/60 bg-[#091929] text-[#00F6C5] hover:bg-[#00F6C5] hover:text-[#091929] transition-colors cursor-pointer whitespace-nowrap"
             >
-              Manage &amp; Edit
+              Add, Manage &amp; Edit
             </button>
             <button
               type="button"

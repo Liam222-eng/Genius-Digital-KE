@@ -40,6 +40,7 @@ export function ServicesAdminPanel({
   services,
   mediaAssets = [],
   initialCategory = null,
+  autoOpenNewTrigger = 0,
   onClearInitialCategory,
   onAssetsChanged,
   onReload,
@@ -48,6 +49,7 @@ export function ServicesAdminPanel({
   services: ServiceItem[];
   mediaAssets?: MediaAssetRecord[];
   initialCategory?: string | null;
+  autoOpenNewTrigger?: number;
   onClearInitialCategory?: () => void;
   onAssetsChanged?: () => Promise<void>;
   onReload: () => Promise<void>;
@@ -62,9 +64,11 @@ export function ServicesAdminPanel({
   const [isNew, setIsNew] = useState(false);
   const [deliverablesText, setDeliverablesText] = useState('');
   const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState('');
   const [syncing, setSyncing] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement | null>(null);
+  const lastTriggerRef = useRef(0);
 
   useEffect(() => {
     if (initialCategory) {
@@ -132,6 +136,7 @@ export function ServicesAdminPanel({
 
   const openNew = () => {
     setIsNew(true);
+    setFormError('');
     setEditing({
       id: `service-${Date.now()}`,
       title: '',
@@ -154,6 +159,13 @@ export function ServicesAdminPanel({
       formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
   };
+
+  useEffect(() => {
+    if (autoOpenNewTrigger > 0 && autoOpenNewTrigger !== lastTriggerRef.current) {
+      lastTriggerRef.current = autoOpenNewTrigger;
+      openNew();
+    }
+  });
 
   const handleSyncMissing = async () => {
     setSyncing(true);
@@ -205,10 +217,17 @@ export function ServicesAdminPanel({
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editing || !editing.title.trim()) return;
+    if (!editing) return;
+    const cleanTitle = editing.title.trim();
+    if (cleanTitle.length < 2) {
+      setFormError('Service title must be at least 2 characters.');
+      return;
+    }
+    setFormError('');
     setSaving(true);
     try {
-      const slug = editing.slug.trim() || slugifyId(editing.title);
+      const rawSlug = editing.slug.trim() || slugifyId(cleanTitle);
+      const slug = rawSlug.length >= 2 ? rawSlug : `${rawSlug}-svc`;
       const id = isNew && !dbIds.has(editing.id) && editing.id.startsWith('service-')
         ? slug
         : editing.id;
@@ -218,6 +237,7 @@ export function ServicesAdminPanel({
       await saveServiceItem(
         {
           ...editing,
+          title: cleanTitle,
           id,
           slug,
           deliverables: deliverablesText
@@ -230,8 +250,9 @@ export function ServicesAdminPanel({
       );
       setEditing(null);
       await onReload();
-      onNotify(`Saved service "${editing.title}".`);
+      onNotify(`Saved service "${cleanTitle}".`);
     } catch {
+      setFormError('Could not save service. Please check your entries and admin permissions.');
       onNotify('Could not save service. Please check fields and permissions.');
     } finally {
       setSaving(false);
@@ -344,12 +365,18 @@ export function ServicesAdminPanel({
           <h3 className="text-base font-semibold text-[#F4F7FA]">
             {isNew ? 'New Service' : `Edit: ${editing.title}`}
           </h3>
+          {formError && (
+            <div role="alert" className="bg-red-950/60 border border-red-500/40 text-red-200 text-xs rounded-lg p-3">
+              {formError}
+            </div>
+          )}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <label className="block space-y-1">
               <span className="text-xs font-medium text-[#F4F7FA]">Title *</span>
               <input
                 type="text"
                 required
+                minLength={2}
                 value={editing.title}
                 onChange={(e) => setEditing({ ...editing, title: e.target.value })}
                 className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
@@ -709,12 +736,14 @@ export function ServicesAdminPanel({
 export function PortfolioAdminPanel({
   portfolio,
   mediaAssets = [],
+  autoOpenNewTrigger = 0,
   onAssetsChanged,
   onReload,
   onNotify,
 }: {
   portfolio: PortfolioItem[];
   mediaAssets?: MediaAssetRecord[];
+  autoOpenNewTrigger?: number;
   onAssetsChanged?: () => Promise<void>;
   onReload: () => Promise<void>;
   onNotify: (msg: string) => void;
@@ -723,9 +752,13 @@ export function PortfolioAdminPanel({
   const [isNew, setIsNew] = useState(false);
   const [galleryText, setGalleryText] = useState('');
   const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState('');
   const [syncing, setSyncing] = useState(false);
+  const [busyId, setBusyId] = useState<string | null>(null);
   const [pickerTarget, setPickerTarget] = useState<null | 'cover' | 'gallery'>(null);
   const [confirmDelete, setConfirmDelete] = useState<PortfolioItem | null>(null);
+  const formRef = useRef<HTMLFormElement | null>(null);
+  const lastTriggerRef = useRef(0);
 
   const dbPortfolioIds = useMemo(() => new Set(portfolio.map((p) => p.id)), [portfolio]);
   const missingPortfolio = useMemo(
@@ -743,14 +776,19 @@ export function PortfolioAdminPanel({
 
   const openEdit = (item: PortfolioItem & { isUnsyncedDefault?: boolean }) => {
     setIsNew(Boolean(item.isUnsyncedDefault));
+    setFormError('');
     const { isUnsyncedDefault: _omit, ...cleanItem } = item;
     void _omit;
     setEditing({ ...cleanItem });
     setGalleryText((cleanItem.galleryUrls || []).join('\n'));
+    requestAnimationFrame(() => {
+      formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
   };
 
   const openNew = () => {
     setIsNew(true);
+    setFormError('');
     setEditing({
       id: `project-${Date.now()}`,
       title: '',
@@ -764,21 +802,56 @@ export function PortfolioAdminPanel({
       documentLabel: '',
       deliverablesLabel: '',
       isSample: false,
-      sortOrder: portfolio.length + 1,
+      sortOrder: combinedPortfolio.length + 1,
       active: true,
     });
     setGalleryText('');
+    requestAnimationFrame(() => {
+      formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  };
+
+  useEffect(() => {
+    if (autoOpenNewTrigger > 0 && autoOpenNewTrigger !== lastTriggerRef.current) {
+      lastTriggerRef.current = autoOpenNewTrigger;
+      openNew();
+    }
+  });
+
+  const handleTogglePortfolioActive = async (item: PortfolioItem & { isUnsyncedDefault?: boolean }) => {
+    setBusyId(item.id);
+    try {
+      const { isUnsyncedDefault, ...cleanItem } = item;
+      const nextActive = !cleanItem.active;
+      if (portfolio.length === 0 && isUnsyncedDefault) {
+        await syncMissingPortfolioToFirestore(new Set([cleanItem.id]));
+      }
+      await savePortfolioItem({ ...cleanItem, active: nextActive }, Boolean(isUnsyncedDefault));
+      await onReload();
+      onNotify(`${nextActive ? 'Published' : 'Hidden'} "${cleanItem.title}".`);
+    } catch {
+      onNotify('Could not update portfolio visibility.');
+    } finally {
+      setBusyId(null);
+    }
   };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editing || !editing.title.trim()) return;
+    if (!editing) return;
+    const cleanTitle = editing.title.trim();
+    if (cleanTitle.length < 2) {
+      setFormError('Project title must be at least 2 characters.');
+      return;
+    }
+    setFormError('');
     setSaving(true);
     try {
-      const id =
+      const rawId =
         isNew && !dbPortfolioIds.has(editing.id) && editing.id.startsWith('project-')
-          ? slugifyId(editing.title)
+          ? slugifyId(cleanTitle)
           : editing.id;
+      const id = rawId.length >= 2 ? rawId : `${rawId}-prj`;
       const galleryUrls = galleryText
         .split('\n')
         .map((s) => s.trim())
@@ -790,11 +863,12 @@ export function PortfolioAdminPanel({
       if (portfolio.length === 0 && isNew) {
         await syncMissingPortfolioToFirestore(new Set([id]));
       }
-      await savePortfolioItem({ ...editing, id, galleryUrls }, isNew);
+      await savePortfolioItem({ ...editing, title: cleanTitle, id, galleryUrls }, isNew);
       setEditing(null);
       await onReload();
-      onNotify(`Saved portfolio entry "${editing.title}".`);
+      onNotify(`Saved portfolio entry "${cleanTitle}".`);
     } catch {
+      setFormError('Could not save portfolio entry. Check fields and permissions.');
       onNotify('Could not save portfolio entry.');
     } finally {
       setSaving(false);
@@ -853,12 +927,18 @@ export function PortfolioAdminPanel({
 
       {editing && (
         <form
+          ref={formRef}
           onSubmit={handleSave}
-          className="bg-[#0F2532] border border-[#00BFA5]/60 rounded-xl p-6 space-y-4"
+          className="bg-[#0F2532] border border-[#00BFA5]/60 rounded-xl p-6 space-y-4 scroll-mt-20"
         >
           <h3 className="text-base font-semibold text-[#F4F7FA]">
             {isNew ? 'New Portfolio Entry' : `Edit: ${editing.title}`}
           </h3>
+          {formError && (
+            <div role="alert" className="bg-red-950/60 border border-red-500/40 text-red-200 text-xs rounded-lg p-3">
+              {formError}
+            </div>
+          )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <label className="block space-y-1">
@@ -866,6 +946,7 @@ export function PortfolioAdminPanel({
               <input
                 type="text"
                 required
+                minLength={2}
                 value={editing.title}
                 onChange={(e) => setEditing({ ...editing, title: e.target.value })}
                 className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
@@ -1087,8 +1168,20 @@ export function PortfolioAdminPanel({
                     <td className="py-3 px-4 text-xs text-[#AABBC7]">
                       {item.isSample ? 'Sample' : 'Approved Client Work'}
                     </td>
-                    <td className="py-3 px-4 text-xs text-[#AABBC7]">
-                      {item.active ? 'Published' : 'Hidden'}
+                    <td className="py-3 px-4 text-xs">
+                      <button
+                        type="button"
+                        disabled={busyId === item.id}
+                        onClick={() => void handleTogglePortfolioActive(item)}
+                        className={`inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium border cursor-pointer disabled:opacity-50 ${
+                          item.active
+                            ? 'bg-[#091929] border-[#00BFA5]/50 text-[#00F6C5]'
+                            : 'bg-[#091929] border-[#16404A] text-[#AABBC7]'
+                        }`}
+                      >
+                        {item.active ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
+                        {item.active ? 'Published' : 'Hidden'}
+                      </button>
                     </td>
                     <td className="py-3 px-4 text-right whitespace-nowrap space-x-3">
                       <button
@@ -1164,18 +1257,26 @@ export function PortfolioAdminPanel({
 export function ChatbotAdminPanel({
   faqs,
   handoffs,
+  autoOpenNewTrigger = 0,
   onReload,
   onNotify,
 }: {
   faqs: FaqItem[];
   handoffs: ChatHandoffRecord[];
+  autoOpenNewTrigger?: number;
   onReload: () => Promise<void>;
   onNotify: (msg: string) => void;
 }) {
   const [editing, setEditing] = useState<FaqItem | null>(null);
   const [isNew, setIsNew] = useState(false);
   const [keywordsText, setKeywordsText] = useState('');
+  const [savingFaq, setSavingFaq] = useState(false);
+  const [faqError, setFaqError] = useState('');
   const [syncingFaqs, setSyncingFaqs] = useState(false);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [confirmDeleteFaq, setConfirmDeleteFaq] = useState<FaqItem | null>(null);
+  const formRef = useRef<HTMLFormElement | null>(null);
+  const lastTriggerRef = useRef(0);
 
   const dbFaqIds = useMemo(() => new Set(faqs.map((f) => f.id)), [faqs]);
   const missingFaqs = useMemo(
@@ -1191,31 +1292,88 @@ export function ChatbotAdminPanel({
     [faqs, missingFaqs],
   );
 
+  const openNewFaq = () => {
+    setIsNew(true);
+    setFaqError('');
+    setEditing({
+      id: `faq-${Date.now()}`,
+      question: '',
+      answer: '',
+      category: 'General',
+      keywords: [],
+      sortOrder: combinedFaqs.length + 1,
+      active: true,
+    });
+    setKeywordsText('');
+    requestAnimationFrame(() => {
+      formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  };
+
+  useEffect(() => {
+    if (autoOpenNewTrigger > 0 && autoOpenNewTrigger !== lastTriggerRef.current) {
+      lastTriggerRef.current = autoOpenNewTrigger;
+      openNewFaq();
+    }
+  });
+
+  const handleToggleFaqActive = async (faq: FaqItem & { isUnsyncedDefault?: boolean }) => {
+    setBusyId(faq.id);
+    try {
+      const { isUnsyncedDefault, ...cleanFaq } = faq;
+      const nextActive = !cleanFaq.active;
+      if (faqs.length === 0 && isUnsyncedDefault) {
+        await syncMissingFaqsToFirestore(new Set([cleanFaq.id]));
+      }
+      await saveFaqItem({ ...cleanFaq, active: nextActive }, Boolean(isUnsyncedDefault));
+      await onReload();
+      onNotify(`${nextActive ? 'Activated' : 'Hidden'} FAQ entry.`);
+    } catch {
+      onNotify('Could not update FAQ visibility.');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const handleSaveFaq = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editing) return;
-    const id =
-      isNew && !dbFaqIds.has(editing.id) && editing.id.startsWith('faq-')
-        ? slugifyId(editing.question.slice(0, 48))
-        : editing.id;
-    if (faqs.length === 0 && isNew) {
-      await syncMissingFaqsToFirestore(new Set([id]));
+    if (editing.question.trim().length < 4 || editing.answer.trim().length < 4) {
+      setFaqError('Enter a question and approved answer of at least 4 characters each.');
+      return;
     }
-    await saveFaqItem(
-      {
-        ...editing,
-        id,
-        keywords: keywordsText
-          .split(',')
-          .map((k) => k.trim().toLowerCase())
-          .filter(Boolean)
-          .slice(0, 8),
-      },
-      isNew,
-    );
-    setEditing(null);
-    await onReload();
-    onNotify('Saved FAQ entry.');
+    setFaqError('');
+    setSavingFaq(true);
+    try {
+      const rawId =
+        isNew && !dbFaqIds.has(editing.id) && editing.id.startsWith('faq-')
+          ? slugifyId(editing.question.slice(0, 48))
+          : editing.id;
+      const id = rawId.length >= 2 ? rawId : `${rawId}-faq`;
+      if (faqs.length === 0 && isNew) {
+        await syncMissingFaqsToFirestore(new Set([id]));
+      }
+      await saveFaqItem(
+        {
+          ...editing,
+          id,
+          keywords: keywordsText
+            .split(',')
+            .map((k) => k.trim().toLowerCase())
+            .filter(Boolean)
+            .slice(0, 8),
+        },
+        isNew,
+      );
+      setEditing(null);
+      await onReload();
+      onNotify('Saved FAQ entry.');
+    } catch {
+      setFaqError('Could not save FAQ entry. Please check fields and permissions.');
+      onNotify('Could not save FAQ entry.');
+    } finally {
+      setSavingFaq(false);
+    }
   };
 
   const handleSyncFaqs = async () => {
@@ -1260,19 +1418,7 @@ export function ChatbotAdminPanel({
             )}
             <button
               type="button"
-              onClick={() => {
-                setIsNew(true);
-                setEditing({
-                  id: `faq-${Date.now()}`,
-                  question: '',
-                  answer: '',
-                  category: 'General',
-                  keywords: [],
-                  sortOrder: combinedFaqs.length + 1,
-                  active: true,
-                });
-                setKeywordsText('');
-              }}
+              onClick={openNewFaq}
               className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-[#091929] font-semibold bg-[#00F6C5] hover:bg-[#00BFA5] rounded-lg cursor-pointer"
             >
               <Plus className="w-4 h-4" />
@@ -1283,9 +1429,18 @@ export function ChatbotAdminPanel({
 
         {editing && (
           <form
+            ref={formRef}
             onSubmit={handleSaveFaq}
-            className="bg-[#0F2532] border border-[#00BFA5]/60 rounded-xl p-6 space-y-4"
+            className="bg-[#0F2532] border border-[#00BFA5]/60 rounded-xl p-6 space-y-4 scroll-mt-20"
           >
+            <h3 className="text-base font-semibold text-[#F4F7FA]">
+              {isNew ? 'New FAQ Entry' : 'Edit FAQ Entry'}
+            </h3>
+            {faqError && (
+              <div role="alert" className="bg-red-950/60 border border-red-500/40 text-red-200 text-xs rounded-lg p-3">
+                {faqError}
+              </div>
+            )}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <label className="block space-y-1">
                 <span className="text-xs font-medium text-[#F4F7FA]">Category</span>
@@ -1343,9 +1498,10 @@ export function ChatbotAdminPanel({
             <div className="flex items-center gap-3">
               <button
                 type="submit"
-                className="px-4 py-2 text-sm font-medium text-[#091929] font-semibold bg-[#00F6C5] hover:bg-[#00BFA5] rounded-lg cursor-pointer"
+                disabled={savingFaq}
+                className="px-4 py-2 text-sm font-medium text-[#091929] font-semibold bg-[#00F6C5] hover:bg-[#00BFA5] rounded-lg cursor-pointer disabled:opacity-60"
               >
-                Save FAQ
+                {savingFaq ? 'Saving...' : 'Save FAQ'}
               </button>
               <button
                 type="button"
@@ -1381,12 +1537,29 @@ export function ChatbotAdminPanel({
                 <div className="flex items-center gap-3 shrink-0">
                   <button
                     type="button"
+                    disabled={busyId === faq.id}
+                    onClick={() => void handleToggleFaqActive(faq)}
+                    className={`inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium border cursor-pointer disabled:opacity-50 ${
+                      faq.active
+                        ? 'bg-[#091929] border-[#00BFA5]/50 text-[#00F6C5]'
+                        : 'bg-[#091929] border-[#16404A] text-[#AABBC7]'
+                    }`}
+                  >
+                    {faq.active ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
+                    {faq.active ? 'Active' : 'Hidden'}
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => {
                       setIsNew(Boolean(faq.isUnsyncedDefault));
+                      setFaqError('');
                       const { isUnsyncedDefault: _omit, ...cleanFaq } = faq;
                       void _omit;
                       setEditing({ ...cleanFaq });
                       setKeywordsText((cleanFaq.keywords || []).join(', '));
+                      requestAnimationFrame(() => {
+                        formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                      });
                     }}
                     className="text-xs font-medium text-[#00F6C5] hover:underline cursor-pointer"
                   >
@@ -1395,11 +1568,7 @@ export function ChatbotAdminPanel({
                   {!faq.isUnsyncedDefault && (
                     <button
                       type="button"
-                      onClick={async () => {
-                        await deleteFaqItem(faq.id, faq.question);
-                        await onReload();
-                        onNotify('Deleted FAQ.');
-                      }}
+                      onClick={() => setConfirmDeleteFaq(faq)}
                       className="text-xs font-medium text-[#AABBC7] hover:text-[#00F6C5] hover:underline cursor-pointer"
                     >
                       Delete
@@ -1410,6 +1579,35 @@ export function ChatbotAdminPanel({
             ))
           )}
         </div>
+
+        {confirmDeleteFaq && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4" role="dialog" aria-modal="true">
+            <div className="w-full max-w-md rounded-2xl border border-[#16404A] bg-[#0F2532] p-6 space-y-4">
+              <h3 className="text-base font-bold text-[#F4F7FA]">Delete FAQ?</h3>
+              <p className="text-sm text-[#AABBC7]">Permanently remove “{confirmDeleteFaq.question}” from the assistant knowledge base?</p>
+              <div className="flex justify-end gap-3">
+                <button type="button" onClick={() => setConfirmDeleteFaq(null)} className="px-4 py-2 text-sm gd-btn-secondary cursor-pointer">Cancel</button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const target = confirmDeleteFaq;
+                    setConfirmDeleteFaq(null);
+                    try {
+                      await deleteFaqItem(target.id, target.question);
+                      await onReload();
+                      onNotify('Deleted FAQ.');
+                    } catch {
+                      onNotify('Could not delete FAQ.');
+                    }
+                  }}
+                  className="px-4 py-2 rounded-lg text-sm font-semibold bg-[#00F6C5] text-[#091929] hover:bg-[#00BFA5] cursor-pointer"
+                >
+                  Confirm Delete
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Handoffs */}
@@ -1474,6 +1672,10 @@ export function SettingsAdminPanel({
 }) {
   const [form, setForm] = useState<SiteSettings>(settings);
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    setForm(settings);
+  }, [settings]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
