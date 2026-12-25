@@ -1271,11 +1271,13 @@ export function AdminCyberRequestsPanel({
   settings,
   onReload,
   onNotify,
+  onEditCyberServices,
 }: {
   requests: CyberServiceRequestRecord[];
   settings: SiteSettings;
   onReload: () => Promise<void>;
   onNotify: (msg: string) => void;
+  onEditCyberServices?: () => void;
 }) {
   const [statusFilter, setStatusFilter] = useState('All');
   const [editing, setEditing] = useState<CyberServiceRequestRecord | null>(null);
@@ -1313,14 +1315,25 @@ export function AdminCyberRequestsPanel({
             Track online application assistance requests with minimal personal data handling.
           </p>
         </div>
-        <select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          className="px-3 py-2 text-xs rounded-lg bg-[#0F2532] border border-[#16404A] text-[#F4F7FA]"
-        >
-          <option value="All">All statuses</option>
-          {CYBER_REQUEST_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
-        </select>
+        <div className="flex flex-wrap items-center gap-2.5">
+          {onEditCyberServices && (
+            <button
+              type="button"
+              onClick={onEditCyberServices}
+              className="px-3.5 py-2 text-xs font-semibold rounded-lg border border-[#00F6C5]/60 bg-[#0F2532] text-[#00F6C5] hover:bg-[#00F6C5] hover:text-[#091929] transition-colors cursor-pointer"
+            >
+              Edit Cyber Services &amp; Fees
+            </button>
+          )}
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="px-3 py-2 text-xs rounded-lg bg-[#0F2532] border border-[#16404A] text-[#F4F7FA]"
+          >
+            <option value="All">All statuses</option>
+            {CYBER_REQUEST_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
+          </select>
+        </div>
       </div>
 
       {editing && (

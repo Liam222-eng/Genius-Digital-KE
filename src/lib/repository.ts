@@ -73,7 +73,7 @@ export async function fetchPublicCatalog(): Promise<{
   try {
     const [settingsSnap, servicesSnap, portfolioSnap, faqsSnap] = await Promise.all([
       getDoc(doc(db, 'settings', 'site')),
-      getDocs(query(collection(db, 'services'), where('active', '==', true), limit(100))),
+      getDocs(query(collection(db, 'services'), where('active', '==', true), limit(200))),
       getDocs(query(collection(db, 'portfolio'), where('active', '==', true), limit(80))),
       getDocs(query(collection(db, 'faqs'), where('active', '==', true), limit(80))),
     ]);
@@ -333,7 +333,7 @@ export async function fetchAdminDashboardData(): Promise<{
       adminsSnap,
     ] = await Promise.all([
       getDoc(doc(db, 'settings', 'site')),
-      getDocs(query(collection(db, 'services'), limit(120))),
+      getDocs(query(collection(db, 'services'), limit(200))),
       getDocs(query(collection(db, 'portfolio'), limit(100))),
       getDocs(query(collection(db, 'faqs'), limit(100))),
       getDocs(query(collection(db, 'quotes'), orderBy('createdAt', 'desc'), limit(150))),
@@ -426,6 +426,30 @@ export async function publishStarterContentToFirestore(): Promise<void> {
     );
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, 'seed');
+  }
+}
+
+export async function syncMissingServicesToFirestore(existingIds: Set<string>): Promise<number> {
+  const missing = DEFAULT_SERVICES.filter((svc) => !existingIds.has(svc.id));
+  if (missing.length === 0) return 0;
+  try {
+    const batch = writeBatch(db);
+    for (const svc of missing) {
+      batch.set(
+        doc(db, 'services', svc.id),
+        cleanOptional({ ...svc, updatedAt: serverTimestamp() }),
+      );
+    }
+    await batch.commit();
+    await logAudit(
+      'sync_missing_services',
+      'service',
+      'bulk',
+      `Synced ${missing.length} website services to Firestore without overwriting existing services.`,
+    );
+    return missing.length;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, 'services');
   }
 }
 

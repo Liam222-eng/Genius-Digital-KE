@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Check, Plus, Search, Trash2, X } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Check, Eye, EyeOff, Plus, RefreshCw, Search, Star, Trash2, X } from 'lucide-react';
 import {
   ADMIN_PERMISSION_MODULES,
   HANDOFF_STATUSES,
@@ -15,7 +15,7 @@ import {
   type ServiceItem,
   type SiteSettings,
 } from '../../types/models';
-import { PORTFOLIO_CATEGORIES } from '../../data/defaults';
+import { DEFAULT_SERVICES, PORTFOLIO_CATEGORIES } from '../../data/defaults';
 import { buildWhatsAppUrl, formatDateTime, formatKes, normalizeSocialUrl, slugifyId } from '../../lib/format';
 import {
   addAdminMember,
@@ -27,6 +27,7 @@ import {
   savePortfolioItem,
   saveServiceItem,
   saveSiteSettings,
+  syncMissingServicesToFirestore,
   updateAdminMember,
   updateHandoffStatus,
 } from '../../lib/repository';
@@ -36,29 +37,95 @@ import { SocialIcon } from '../SocialLinksBar';
 export function ServicesAdminPanel({
   services,
   mediaAssets = [],
+  initialCategory = null,
+  onClearInitialCategory,
   onAssetsChanged,
   onReload,
   onNotify,
 }: {
   services: ServiceItem[];
   mediaAssets?: MediaAssetRecord[];
+  initialCategory?: string | null;
+  onClearInitialCategory?: () => void;
   onAssetsChanged?: () => Promise<void>;
   onReload: () => Promise<void>;
   onNotify: (msg: string) => void;
 }) {
   const [search, setSearch] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState('All');
+  const [categoryFilter, setCategoryFilter] = useState(initialCategory || 'All');
+  const [showUnsynced, setShowUnsynced] = useState(true);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<ServiceItem | null>(null);
   const [editing, setEditing] = useState<ServiceItem | null>(null);
   const [isNew, setIsNew] = useState(false);
   const [deliverablesText, setDeliverablesText] = useState('');
   const [saving, setSaving] = useState(false);
+  const [syncing, setSyncing] = useState(false);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const formRef = useRef<HTMLFormElement | null>(null);
 
-  const openEdit = (svc: ServiceItem) => {
-    setIsNew(false);
-    setEditing({ ...svc });
-    setDeliverablesText((svc.deliverables || []).join('\n'));
+  useEffect(() => {
+    if (initialCategory) {
+      setCategoryFilter(initialCategory);
+      onClearInitialCategory?.();
+    }
+  }, [initialCategory, onClearInitialCategory]);
+
+  const dbIds = useMemo(() => new Set(services.map((s) => s.id)), [services]);
+
+  const missingDefaults = useMemo(
+    () => DEFAULT_SERVICES.filter((d) => !dbIds.has(d.id)),
+    [dbIds],
+  );
+
+  const combinedServices = useMemo(() => {
+    const merged: Array<ServiceItem & { isUnsyncedDefault?: boolean }> = services.map((s) => ({
+      ...s,
+      isUnsyncedDefault: false,
+    }));
+    if (showUnsynced) {
+      for (const d of missingDefaults) {
+        merged.push({ ...d, isUnsyncedDefault: true });
+      }
+    }
+    return merged.sort((a, b) => a.sortOrder - b.sortOrder);
+  }, [services, missingDefaults, showUnsynced]);
+
+  const categoryCounts = useMemo(() => {
+    const counts: Record<string, { saved: number; unsynced: number }> = {};
+    for (const cat of SERVICE_CATEGORIES) {
+      counts[cat] = { saved: 0, unsynced: 0 };
+    }
+    for (const s of services) {
+      if (!counts[s.category]) counts[s.category] = { saved: 0, unsynced: 0 };
+      counts[s.category].saved += 1;
+    }
+    for (const d of missingDefaults) {
+      if (!counts[d.category]) counts[d.category] = { saved: 0, unsynced: 0 };
+      counts[d.category].unsynced += 1;
+    }
+    return counts;
+  }, [services, missingDefaults]);
+
+  const filteredServices = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return combinedServices.filter((s) => {
+      const okCat = categoryFilter === 'All' || s.category === categoryFilter;
+      if (!okCat) return false;
+      if (!q) return true;
+      return `${s.title} ${s.category} ${s.shortSummary}`.toLowerCase().includes(q);
+    });
+  }, [combinedServices, categoryFilter, search]);
+
+  const openEdit = (svc: ServiceItem & { isUnsyncedDefault?: boolean }) => {
+    setIsNew(Boolean(svc.isUnsyncedDefault));
+    const { isUnsyncedDefault: _omit, ...cleanSvc } = svc;
+    void _omit;
+    setEditing({ ...cleanSvc });
+    setDeliverablesText((cleanSvc.deliverables || []).join('\n'));
+    requestAnimationFrame(() => {
+      formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
   };
 
   const openNew = () => {
@@ -67,7 +134,7 @@ export function ServicesAdminPanel({
       id: `service-${Date.now()}`,
       title: '',
       slug: '',
-      category: SERVICE_CATEGORIES[0],
+      category: categoryFilter !== 'All' ? categoryFilter : SERVICE_CATEGORIES[0],
       shortSummary: '',
       description: '',
       deliverables: [],
@@ -77,10 +144,61 @@ export function ServicesAdminPanel({
       scopeNote: '',
       imageUrl: '',
       featuredOnHome: false,
-      sortOrder: services.length + 1,
+      sortOrder: services.length + missingDefaults.length + 1,
       active: true,
     });
     setDeliverablesText('');
+    requestAnimationFrame(() => {
+      formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  };
+
+  const handleSyncMissing = async () => {
+    setSyncing(true);
+    try {
+      const added = await syncMissingServicesToFirestore(dbIds);
+      await onReload();
+      if (added > 0) {
+        onNotify(`Synced ${added} website service${added === 1 ? '' : 's'} into the database.`);
+      } else {
+        onNotify('All website services are already synced.');
+      }
+    } catch {
+      onNotify('Could not sync missing website services. Please check permissions.');
+    } finally {
+      setSyncing(false);
+    }
+  };
+
+  const handleQuickToggle = async (
+    svc: ServiceItem & { isUnsyncedDefault?: boolean },
+    field: 'active' | 'featuredOnHome',
+  ) => {
+    setBusyId(svc.id);
+    try {
+      const { isUnsyncedDefault, ...cleanSvc } = svc;
+      const nextValue = !Boolean(cleanSvc[field]);
+      if (services.length === 0 && isUnsyncedDefault) {
+        await syncMissingServicesToFirestore(new Set([cleanSvc.id]));
+      }
+      await saveServiceItem(
+        {
+          ...cleanSvc,
+          [field]: nextValue,
+        },
+        Boolean(isUnsyncedDefault),
+      );
+      await onReload();
+      onNotify(
+        field === 'active'
+          ? `${nextValue ? 'Published' : 'Hidden'} "${cleanSvc.title}".`
+          : `${nextValue ? 'Featured' : 'Removed'} "${cleanSvc.title}" on homepage.`,
+      );
+    } catch {
+      onNotify('Could not update service status.');
+    } finally {
+      setBusyId(null);
+    }
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -89,7 +207,12 @@ export function ServicesAdminPanel({
     setSaving(true);
     try {
       const slug = editing.slug.trim() || slugifyId(editing.title);
-      const id = isNew ? slug : editing.id;
+      const id = isNew && !dbIds.has(editing.id) && editing.id.startsWith('service-')
+        ? slug
+        : editing.id;
+      if (services.length === 0 && isNew) {
+        await syncMissingServicesToFirestore(new Set([id]));
+      }
       await saveServiceItem(
         {
           ...editing,
@@ -123,29 +246,98 @@ export function ServicesAdminPanel({
     }
   };
 
+  const shortCategoryName = (cat: string) => {
+    if (cat === 'Software Development and Technology') return 'Software & Tech';
+    if (cat === 'Creative and Brand Design') return 'Creative & Brand';
+    if (cat === 'Data and Digital Solutions') return 'Data & Digital';
+    if (cat === 'Online Cyber and Government Services') return 'Cyber & Gov';
+    return cat;
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="text-xl font-semibold text-[#F4F7FA]">Services & Starting Prices</h2>
           <p className="text-xs text-[#AABBC7] mt-0.5">
-            Changes sync immediately to the Services, Pricing, Quote Builder, and Assistant pages.
+            {services.length} saved in database
+            {missingDefaults.length > 0 ? ` · ${missingDefaults.length} website defaults ready to sync` : ' · All website services synced'}. Changes reflect across Services, Pricing, Quote Builder, and Homepage.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={openNew}
-          className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-[#091929] font-semibold bg-[#00F6C5] hover:bg-[#00BFA5] rounded-lg cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          Add Service
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          {missingDefaults.length > 0 && (
+            <button
+              type="button"
+              disabled={syncing}
+              onClick={() => void handleSyncMissing()}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg border border-[#00F6C5]/60 bg-[#0F2532] text-[#00F6C5] hover:bg-[#00F6C5] hover:text-[#091929] transition-colors cursor-pointer disabled:opacity-60"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} />
+              {syncing ? 'Syncing…' : `Sync Missing (${missingDefaults.length})`}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={openNew}
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-[#091929] bg-[#00F6C5] hover:bg-[#00BFA5] rounded-lg cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            Add Service
+          </button>
+        </div>
+      </div>
+
+      {missingDefaults.length > 0 && (
+        <div className="bg-[#0F2532] border border-[#00BFA5]/50 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <p className="text-xs text-[#F4F7FA] leading-relaxed">
+            Showing <strong className="text-[#00F6C5]">{missingDefaults.length}</strong> additional website services below so you can edit every service right away. Clicking <strong>Sync Missing</strong> saves all of them to your database without overwriting your existing edits.
+          </p>
+          <label className="flex items-center gap-2 text-xs text-[#AABBC7] shrink-0 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={showUnsynced}
+              onChange={(e) => setShowUnsynced(e.target.checked)}
+              className="accent-[#00F6C5] w-4 h-4"
+            />
+            Show unsynced defaults
+          </label>
+        </div>
+      )}
+
+      {/* Quick Category Overview Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        {SERVICE_CATEGORIES.map((cat) => {
+          const stats = categoryCounts[cat] || { saved: 0, unsynced: 0 };
+          const total = stats.saved + stats.unsynced;
+          const active = categoryFilter === cat;
+          return (
+            <button
+              key={cat}
+              type="button"
+              onClick={() => setCategoryFilter(active ? 'All' : cat)}
+              className={`text-left p-4 rounded-xl border transition-colors cursor-pointer ${
+                active
+                  ? 'bg-[#091929] border-[#00F6C5]'
+                  : 'bg-[#0F2532] border-[#16404A] hover:border-[#00BFA5]/70'
+              }`}
+            >
+              <p className={`text-xs font-semibold ${active ? 'text-[#00F6C5]' : 'text-[#F4F7FA]'}`}>
+                {shortCategoryName(cat)}
+              </p>
+              <p className="text-xl font-bold text-[#F4F7FA] mt-1 tabular-nums">{total}</p>
+              <p className="text-[11px] text-[#AABBC7] mt-0.5 tabular-nums">
+                {stats.saved} saved{stats.unsynced > 0 ? ` · ${stats.unsynced} default` : ''}
+              </p>
+            </button>
+          );
+        })}
       </div>
 
       {editing && (
         <form
+          ref={formRef}
           onSubmit={handleSave}
-          className="bg-[#0F2532] border border-[#00BFA5]/60 rounded-xl p-6 space-y-4"
+          className="bg-[#0F2532] border border-[#00BFA5]/60 rounded-xl p-6 space-y-4 scroll-mt-20"
         >
           <h3 className="text-base font-semibold text-[#F4F7FA]">
             {isNew ? 'New Service' : `Edit: ${editing.title}`}
@@ -384,41 +576,70 @@ export function ServicesAdminPanel({
                 <th className="py-3 px-4">Service</th>
                 <th className="py-3 px-4">Category</th>
                 <th className="py-3 px-4 text-right">Starting KES</th>
-                <th className="py-3 px-4">Visibility</th>
+                <th className="py-3 px-4">Status &amp; Home</th>
                 <th className="py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#16404A]">
-              {services.filter((s) => {
-                const okCat = categoryFilter === 'All' || s.category === categoryFilter;
-                const q = search.trim().toLowerCase();
-                return okCat && (!q || s.title.toLowerCase().includes(q) || s.category.toLowerCase().includes(q));
-              }).length === 0 ? (
+              {filteredServices.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-8 px-4 text-center text-[#AABBC7]">
                     No matching services found.
                   </td>
                 </tr>
               ) : (
-                services
-                  .filter((s) => {
-                    const okCat = categoryFilter === 'All' || s.category === categoryFilter;
-                    const q = search.trim().toLowerCase();
-                    return okCat && (!q || s.title.toLowerCase().includes(q) || s.category.toLowerCase().includes(q));
-                  })
-                  .map((svc) => (
+                filteredServices.map((svc) => (
                   <tr key={svc.id} className="hover:bg-[#16404A]/60">
                     <td className="py-3 px-4 tabular-nums text-[#AABBC7]">{svc.sortOrder}</td>
                     <td className="py-3 px-4 font-medium text-[#F4F7FA]">
-                      {svc.title}
-                      {svc.featuredOnHome && <span className="ml-2 text-[10px] font-semibold text-[#00F6C5]">HOME</span>}
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span>{svc.title}</span>
+                        {svc.isUnsyncedDefault && (
+                          <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-[#091929] border border-[#16404A] text-[#AABBC7]">
+                            Default
+                          </span>
+                        )}
+                      </div>
                     </td>
-                    <td className="py-3 px-4 text-[#AABBC7]">{svc.category}</td>
+                    <td className="py-3 px-4 text-[#AABBC7]">{shortCategoryName(svc.category)}</td>
                     <td className="py-3 px-4 text-right tabular-nums font-medium text-[#F4F7FA]">
-                      {svc.quoteOnly ? <span className="text-[#00F6C5] text-xs">Quote Only</span> : formatKes(svc.startingPriceKes)}
+                      {svc.quoteOnly ? (
+                        <span className="text-[#00F6C5] text-xs">Quote Only</span>
+                      ) : (
+                        formatKes(svc.startingPriceKes)
+                      )}
                     </td>
-                    <td className="py-3 px-4 text-xs text-[#AABBC7]">
-                      {svc.active ? 'Published' : 'Hidden'}
+                    <td className="py-3 px-4 whitespace-nowrap">
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={busyId === svc.id}
+                          onClick={() => void handleQuickToggle(svc, 'active')}
+                          title={svc.active ? 'Hide from website' : 'Publish on website'}
+                          className={`inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium border cursor-pointer disabled:opacity-50 ${
+                            svc.active
+                              ? 'bg-[#091929] border-[#00BFA5]/50 text-[#00F6C5]'
+                              : 'bg-[#091929] border-[#16404A] text-[#AABBC7]'
+                          }`}
+                        >
+                          {svc.active ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
+                          {svc.active ? 'Live' : 'Hidden'}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busyId === svc.id}
+                          onClick={() => void handleQuickToggle(svc, 'featuredOnHome')}
+                          title={svc.featuredOnHome ? 'Remove from homepage' : 'Feature on homepage'}
+                          className={`inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium border cursor-pointer disabled:opacity-50 ${
+                            svc.featuredOnHome
+                              ? 'bg-[#00F6C5]/15 border-[#00F6C5]/60 text-[#00F6C5]'
+                              : 'bg-[#091929] border-[#16404A] text-[#AABBC7] hover:text-[#F4F7FA]'
+                          }`}
+                        >
+                          <Star className="w-3 h-3" />
+                          Home
+                        </button>
+                      </div>
                     </td>
                     <td className="py-3 px-4 text-right whitespace-nowrap space-x-3">
                       <button
@@ -428,13 +649,15 @@ export function ServicesAdminPanel({
                       >
                         Edit
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => setConfirmDelete(svc)}
-                        className="text-xs font-medium text-[#AABBC7] hover:text-[#00F6C5] hover:underline cursor-pointer"
-                      >
-                        Delete
-                      </button>
+                      {!svc.isUnsyncedDefault && (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDelete(svc)}
+                          className="text-xs font-medium text-[#AABBC7] hover:text-[#00F6C5] hover:underline cursor-pointer"
+                        >
+                          Delete
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ))

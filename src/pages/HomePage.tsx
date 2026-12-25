@@ -227,11 +227,15 @@ export function HomePage({
               </p>
             </div>
 
-            {/* Right Dual 3D Laptop + Smartphone Showcase */}
+            {/* Right Dual 3D Frosted Glass Gadget Showcase */}
             <div className="lg:col-span-7 flex items-center justify-center relative z-10">
               <HeroDeviceStage
                 laptopImageUrl={settings.heroLaptopImageUrl}
                 phoneImageUrl={settings.heroPhoneImageUrl}
+                businessName={settings.businessName}
+                email={settings.email}
+                whatsappDisplay={settings.whatsappDisplay}
+                location={settings.location}
               />
             </div>
           </div>

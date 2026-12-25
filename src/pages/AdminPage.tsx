@@ -228,6 +228,7 @@ export function AdminPage({
     url: string;
   } | null>(null);
   const [settingsSubTab, setSettingsSubTab] = useState<'general' | 'documents' | 'audit' | 'faqs'>('general');
+  const [servicesInitialCategory, setServicesInitialCategory] = useState<string | null>(null);
 
   const notify = (msg: string) => {
     setToast(msg);
@@ -1280,6 +1281,8 @@ export function AdminPage({
                 <ServicesAdminPanel
                   services={services}
                   mediaAssets={mediaAssets}
+                  initialCategory={servicesInitialCategory}
+                  onClearInitialCategory={() => setServicesInitialCategory(null)}
                   onAssetsChanged={loadData}
                   onReload={handleReloadAll}
                   onNotify={notify}
@@ -1320,6 +1323,10 @@ export function AdminPage({
                   settings={settings}
                   onReload={loadData}
                   onNotify={notify}
+                  onEditCyberServices={() => {
+                    setServicesInitialCategory('Online Cyber and Government Services');
+                    setTab('services');
+                  }}
                 />
               )}
 
