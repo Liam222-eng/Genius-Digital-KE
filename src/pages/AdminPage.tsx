@@ -2,24 +2,31 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
 import {
   BarChart3,
+  BookOpen,
   Briefcase,
   CreditCard,
   Download,
+  ExternalLink,
   FileText,
   FolderOpen,
   Globe,
+  Home,
+  Image as ImageIcon,
   Inbox,
   LayoutDashboard,
   Layers,
   Link2,
   LogOut,
+  Menu,
   MessageSquare,
   Plus,
   Receipt,
   Search,
   Settings,
   ShieldCheck,
+  Tag,
   Users,
+  X,
 } from 'lucide-react';
 import {
   ENQUIRY_PRIMARY_STATUSES,
@@ -27,6 +34,7 @@ import {
   QUOTE_STATUSES,
   type AdminMemberRecord,
   type AuditLogRecord,
+  type BlogPostRecord,
   type ChatHandoffRecord,
   type ClientRecord,
   type CrossProjectFileItem,
@@ -37,8 +45,11 @@ import {
   type EnquiryRecord,
   type EnquiryStatus,
   type FaqItem,
+  type MediaAssetRecord,
+  type PageRoute,
   type PortfolioItem,
   type PortalProjectRecord,
+  type PricingPackageRecord,
   type QuoteRecord,
   type QuoteStatus,
   type SelectedServiceLine,
@@ -86,6 +97,14 @@ import {
   AdminWebsiteContentPanel,
 } from '../components/admin/AdminBusinessPanels';
 import {
+  AdminBlogPanel,
+  AdminHomepagePanel,
+  AdminMediaLibraryPanel,
+  AdminPricingPanel,
+} from '../components/admin/AdminCmsPanels';
+import { fetchAllCmsAdminData } from '../lib/cmsRepository';
+import { BrandMark } from '../components/BrandMark';
+import {
   convertQuoteToPortalProject,
   fetchAdminPortalOverview,
   fetchCrossProjectAdminAggregates,
@@ -93,6 +112,12 @@ import {
 
 type AdminTab =
   | 'overview'
+  | 'homepage'
+  | 'services'
+  | 'media'
+  | 'portfolio'
+  | 'pricing'
+  | 'blog'
   | 'customers'
   | 'enquiries'
   | 'quotes'
@@ -100,8 +125,6 @@ type AdminTab =
   | 'links'
   | 'invoices'
   | 'payments'
-  | 'services'
-  | 'portfolio'
   | 'files'
   | 'messages'
   | 'cyber'
@@ -110,6 +133,9 @@ type AdminTab =
   | 'settings';
 
 interface AdminPageProps {
+  routeMode: 'login' | 'dashboard';
+  onNavigatePath: (path: string, replace?: boolean) => void;
+  onNavigatePublic: (route: PageRoute) => void;
   onCatalogUpdated: () => Promise<void>;
 }
 
@@ -131,8 +157,16 @@ async function parseJsonSafe(res: Response): Promise<Record<string, unknown> | n
   }
 }
 
-export function AdminPage({ onCatalogUpdated }: AdminPageProps) {
+export function AdminPage({
+  routeMode,
+  onNavigatePath,
+  onNavigatePublic,
+  onCatalogUpdated,
+}: AdminPageProps) {
   const [serverMode, setServerMode] = useState<ServerAuthMode>('loading');
+  const [mediaBlobConfigured, setMediaBlobConfigured] = useState(false);
+  const [passwordResetMode, setPasswordResetMode] = useState<'env-var' | 'google-account'>('google-account');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [adminToken, setAdminToken] = useState<string | null>(null);
   const [adminUsername, setAdminUsername] = useState<string | null>(null);
   const [loginUsername, setLoginUsername] = useState('');
@@ -156,6 +190,9 @@ export function AdminPage({ onCatalogUpdated }: AdminPageProps) {
   const [services, setServices] = useState<ServiceItem[]>([]);
   const [portfolio, setPortfolio] = useState<PortfolioItem[]>([]);
   const [faqs, setFaqs] = useState<FaqItem[]>([]);
+  const [mediaAssets, setMediaAssets] = useState<MediaAssetRecord[]>([]);
+  const [pricingPackages, setPricingPackages] = useState<PricingPackageRecord[]>([]);
+  const [blogPosts, setBlogPosts] = useState<BlogPostRecord[]>([]);
   const [quotes, setQuotes] = useState<QuoteRecord[]>([]);
   const [enquiries, setEnquiries] = useState<EnquiryRecord[]>([]);
   const [cyberRequests, setCyberRequests] = useState<CyberServiceRequestRecord[]>([]);
@@ -218,6 +255,10 @@ export function AdminPage({ onCatalogUpdated }: AdminPageProps) {
       } else {
         setServerMode('unreachable');
       }
+      setMediaBlobConfigured(Boolean(data.mediaBlobConfigured));
+      if (data.passwordResetMode === 'env-var' || data.passwordResetMode === 'google-account') {
+        setPasswordResetMode(data.passwordResetMode);
+      }
       if (data.authenticated && typeof data.username === 'string') {
         setAdminUsername(data.username);
       } else if (adminToken) {
@@ -236,15 +277,19 @@ export function AdminPage({ onCatalogUpdated }: AdminPageProps) {
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const [data, portalOverview] = await Promise.all([
+      const [data, portalOverview, cmsData] = await Promise.all([
         fetchAdminDashboardData(),
         fetchAdminPortalOverview(),
+        fetchAllCmsAdminData(),
       ]);
       setSettingsExists(data.settingsExists);
       setSettings(data.settings);
       setServices(data.services);
       setPortfolio(data.portfolio);
       setFaqs(data.faqs);
+      setMediaAssets(cmsData.mediaAssets);
+      setPricingPackages(cmsData.pricingPackages);
+      setBlogPosts(cmsData.blogPosts);
       setQuotes(data.quotes);
       setEnquiries(data.enquiries);
       setCyberRequests(data.cyberRequests);
@@ -432,10 +477,38 @@ export function AdminPage({ onCatalogUpdated }: AdminPageProps) {
   }, [enquiries, enquirySearch, enquiryStatusFilter]);
 
   const isOwner = Boolean(user?.emailVerified && user.email === OWNER_EMAIL);
+  const currentMember = useMemo(
+    () => (user ? admins.find((m) => m.id === user.uid || m.email === user.email) : undefined),
+    [admins, user],
+  );
+  const isSuperAdmin =
+    isOwner || currentMember?.role === 'super_admin' || currentMember?.role === 'owner';
+
+  const fullyAuthenticated = Boolean(adminToken && user && isAdmin);
+
+  // Enforce clean URL separation between /admin/login and /admin
+  useEffect(() => {
+    if (serverMode === 'loading' || !authReady) return;
+    if (!fullyAuthenticated && routeMode === 'dashboard') {
+      onNavigatePath('/admin/login', true);
+    } else if (fullyAuthenticated && routeMode === 'login') {
+      onNavigatePath('/admin', true);
+    }
+  }, [serverMode, authReady, fullyAuthenticated, routeMode, onNavigatePath]);
+
+  const canAccessModule = useCallback(
+    (moduleKey: AdminTab): boolean => {
+      if (isSuperAdmin) return true;
+      const perms = currentMember?.permissions;
+      if (!perms || perms.length === 0) return true;
+      return perms.includes(moduleKey);
+    },
+    [isSuperAdmin, currentMember],
+  );
 
   if (serverMode === 'loading' || !authReady) {
     return (
-      <div className="max-w-7xl mx-auto px-5 sm:px-8 py-20 text-center text-sm text-[#AABBC7]">
+      <div className="min-h-screen flex items-center justify-center bg-[#091929] px-5 text-sm text-[#AABBC7]">
         Checking admin session...
       </div>
     );
@@ -494,89 +567,107 @@ export function AdminPage({ onCatalogUpdated }: AdminPageProps) {
 
     const isSetup = serverMode === 'setup-required';
     return (
-      <div className="max-w-md mx-auto px-5 py-20">
-        <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-8 space-y-6">
-          <div className="space-y-2 text-center">
-            <p className="text-sm font-medium text-[#00F6C5]">Genius Digital</p>
-            <h1 className="text-2xl font-semibold text-[#F4F7FA]">
-              {isSetup ? 'Set Up Admin Login' : 'Admin Portal Sign In'}
-            </h1>
-            <p className="text-sm text-[#AABBC7] leading-relaxed">
-              {isSetup
-                ? 'Choose your admin username and password for this preview session. For permanent production login, set ADMIN_USERNAME and ADMIN_PASSWORD in your environment variables.'
-                : 'Enter your administrator username and password to access the Genius Digital workspace.'}
-            </p>
-          </div>
-
-          {loginError && (
-            <div
-              role="alert"
-              className="bg-red-950/60 border border-red-500/40 text-red-200 text-xs rounded-lg p-3"
-            >
-              {loginError}
-            </div>
-          )}
-
-          <form
-            onSubmit={isSetup ? handleFirstRunSetup : handleCredentialLogin}
-            className="space-y-4"
-            autoComplete="off"
+      <div className="min-h-screen flex flex-col bg-[#091929]">
+        <header className="border-b border-[#16404A] bg-[#0F2532] px-6 h-16 flex items-center justify-between">
+          <BrandMark inverted size="sm" />
+          <button
+            type="button"
+            onClick={() => onNavigatePublic('home')}
+            className="text-xs font-medium text-[#AABBC7] hover:text-[#00F6C5] inline-flex items-center gap-1.5 cursor-pointer"
           >
-            <label className="block space-y-1.5">
-              <span className="text-xs font-medium text-[#F4F7FA]">Username</span>
-              <input
-                type="text"
-                required
-                autoComplete="username"
-                value={loginUsername}
-                onChange={(e) => setLoginUsername(e.target.value)}
-                placeholder="Enter username"
-                className="w-full px-3.5 py-2.5 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg focus:bg-[#091929]"
-              />
-            </label>
+            <ExternalLink className="w-3.5 h-3.5" /> Return to website
+          </button>
+        </header>
+        <div className="flex-1 flex items-center justify-center px-5 py-14">
+          <div className="w-full max-w-md bg-[#0F2532] border border-[#16404A] rounded-2xl p-8 space-y-6">
+            <div className="space-y-2 text-center">
+              <p className="text-xs font-semibold uppercase tracking-widest text-[#00F6C5]">Administrator Access</p>
+              <h1 className="text-2xl font-bold text-[#F4F7FA]">
+                {isSetup ? 'Set Up Admin Login' : 'Admin Portal Sign In'}
+              </h1>
+              <p className="text-sm text-[#AABBC7] leading-relaxed">
+                {isSetup
+                  ? 'Choose your admin username and password for this preview session. For permanent production login, set ADMIN_USERNAME and ADMIN_PASSWORD in your environment variables.'
+                  : 'Enter your administrator credentials to manage Genius Digital.'}
+              </p>
+            </div>
 
-            <label className="block space-y-1.5">
-              <span className="text-xs font-medium text-[#F4F7FA]">Password</span>
-              <input
-                type="password"
-                required
-                autoComplete={isSetup ? 'new-password' : 'current-password'}
-                value={loginPassword}
-                onChange={(e) => setLoginPassword(e.target.value)}
-                placeholder="Enter password"
-                className="w-full px-3.5 py-2.5 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg focus:bg-[#091929]"
-              />
-            </label>
+            {loginError && (
+              <div
+                role="alert"
+                className="bg-[#091929] border border-[#00F6C5]/60 text-[#F4F7FA] text-xs rounded-lg p-3"
+              >
+                {loginError}
+              </div>
+            )}
 
-            {isSetup && (
+            <form
+              onSubmit={isSetup ? handleFirstRunSetup : handleCredentialLogin}
+              className="space-y-4"
+              autoComplete="off"
+            >
               <label className="block space-y-1.5">
-                <span className="text-xs font-medium text-[#F4F7FA]">Confirm password</span>
+                <span className="text-xs font-medium text-[#F4F7FA]">Username</span>
+                <input
+                  type="text"
+                  required
+                  autoComplete="username"
+                  value={loginUsername}
+                  onChange={(e) => setLoginUsername(e.target.value)}
+                  placeholder="Enter username"
+                  className="w-full px-3.5 py-2.5 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                />
+              </label>
+
+              <label className="block space-y-1.5">
+                <span className="text-xs font-medium text-[#F4F7FA]">Password</span>
                 <input
                   type="password"
                   required
-                  autoComplete="new-password"
-                  value={loginConfirmPassword}
-                  onChange={(e) => setLoginConfirmPassword(e.target.value)}
-                  placeholder="Re-enter password"
-                  className="w-full px-3.5 py-2.5 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg focus:bg-[#091929]"
+                  autoComplete={isSetup ? 'new-password' : 'current-password'}
+                  value={loginPassword}
+                  onChange={(e) => setLoginPassword(e.target.value)}
+                  placeholder="Enter password"
+                  className="w-full px-3.5 py-2.5 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
                 />
               </label>
-            )}
 
-            <button
-              type="submit"
-              disabled={loginSubmitting}
-              className="w-full py-3 px-4 text-sm font-medium text-[#091929] font-semibold bg-[#00F6C5] hover:bg-[#00BFA5] disabled:opacity-60 rounded-lg transition-colors cursor-pointer"
-            >
-              {loginSubmitting
-                ? isSetup
-                  ? 'Saving...'
-                  : 'Signing in...'
-                : isSetup
-                  ? 'Save & Enter Admin Portal'
-                  : 'Sign in'}
-            </button>
-          </form>
+              {isSetup && (
+                <label className="block space-y-1.5">
+                  <span className="text-xs font-medium text-[#F4F7FA]">Confirm password</span>
+                  <input
+                    type="password"
+                    required
+                    autoComplete="new-password"
+                    value={loginConfirmPassword}
+                    onChange={(e) => setLoginConfirmPassword(e.target.value)}
+                    placeholder="Re-enter password"
+                    className="w-full px-3.5 py-2.5 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                  />
+                </label>
+              )}
+
+              <button
+                type="submit"
+                disabled={loginSubmitting}
+                className="w-full py-3 px-4 text-sm font-semibold text-[#091929] bg-[#00F6C5] hover:bg-[#00BFA5] disabled:opacity-60 rounded-lg transition-colors cursor-pointer"
+              >
+                {loginSubmitting
+                  ? isSetup
+                    ? 'Saving...'
+                    : 'Signing in...'
+                  : isSetup
+                    ? 'Save & Enter Admin Portal'
+                    : 'Sign in'}
+              </button>
+            </form>
+
+            <p className="text-[11px] text-[#AABBC7] text-center leading-relaxed border-t border-[#16404A] pt-4">
+              {passwordResetMode === 'env-var'
+                ? 'Need to reset your password? Update ADMIN_PASSWORD in your hosting Environment Variables and redeploy.'
+                : 'Database access is verified with your authorised Google account after this step.'}
+            </p>
+          </div>
         </div>
       </div>
     );
@@ -629,8 +720,15 @@ export function AdminPage({ onCatalogUpdated }: AdminPageProps) {
     );
   }
 
-  const navItems: Array<{ id: AdminTab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
+  const allNavItems: Array<{ id: AdminTab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+    { id: 'homepage', label: 'Homepage CMS', icon: Home },
+    { id: 'services', label: 'Services', icon: Layers },
+    { id: 'media', label: 'Media Library', icon: ImageIcon },
+    { id: 'portfolio', label: 'Portfolio', icon: FolderOpen },
+    { id: 'pricing', label: 'Pricing Packages', icon: Tag },
+    { id: 'blog', label: 'Blog', icon: BookOpen },
+    { id: 'content', label: 'Website Info', icon: Globe },
     { id: 'customers', label: 'Customers', icon: Users },
     { id: 'enquiries', label: 'Enquiries', icon: Inbox },
     { id: 'quotes', label: 'Quotations', icon: FileText },
@@ -638,22 +736,20 @@ export function AdminPage({ onCatalogUpdated }: AdminPageProps) {
     { id: 'links', label: 'Client Access Links', icon: Link2 },
     { id: 'invoices', label: 'Invoices', icon: Receipt },
     { id: 'payments', label: 'Payments', icon: CreditCard },
-    { id: 'services', label: 'Services', icon: Layers },
-    { id: 'portfolio', label: 'Portfolio', icon: FolderOpen },
-    { id: 'files', label: 'Files and Deliverables', icon: Download },
+    { id: 'cyber', label: 'Cyber Services', icon: ShieldCheck },
+    { id: 'files', label: 'Files & Deliverables', icon: Download },
     { id: 'messages', label: 'Messages', icon: MessageSquare },
-    { id: 'cyber', label: 'Cyber Service Requests', icon: ShieldCheck },
-    { id: 'analytics', label: 'Analytics and Reports', icon: BarChart3 },
-    { id: 'content', label: 'Website Content', icon: Globe },
-    { id: 'settings', label: 'Settings', icon: Settings },
+    { id: 'analytics', label: 'Analytics & Reports', icon: BarChart3 },
+    { id: 'settings', label: 'Settings & Roles', icon: Settings },
   ];
+  const navItems = allNavItems.filter((item) => canAccessModule(item.id));
 
   const handleSeed = async () => {
     setSeeding(true);
     try {
       await publishStarterContentToFirestore();
       await handleReloadAll();
-      notify('Published starter settings, all 44 services, 4 portfolio previews, and 8 FAQs to Firestore.');
+      notify('Published starter settings, all services, 4 portfolio previews, and FAQs to Firestore.');
     } catch {
       notify('Could not publish starter content.');
     } finally {
@@ -662,60 +758,56 @@ export function AdminPage({ onCatalogUpdated }: AdminPageProps) {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-5 sm:px-8 py-10">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-[#16404A] mb-8">
-        <div>
-          <p className="text-xs text-[#00F6C5] font-medium">Admin Dashboard</p>
-          <h1 className="text-2xl sm:text-3xl font-semibold text-[#F4F7FA]">
-            Genius Digital Workspace
-          </h1>
-          <p className="text-xs text-[#AABBC7] mt-1">
-            Signed in as {adminUsername ? `${adminUsername} · ` : ''}{user.email}
-          </p>
+    <div className="min-h-screen flex flex-col bg-[#091929]">
+      {/* Standalone Admin Portal Header */}
+      <header className="sticky top-0 z-30 h-16 bg-[#0F2532] border-b border-[#16404A] px-4 sm:px-6 flex items-center justify-between gap-4">
+        <div className="flex items-center gap-3 min-w-0">
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen((v) => !v)}
+            className="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA] cursor-pointer"
+            aria-label="Toggle admin sidebar"
+          >
+            {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+          </button>
+          <BrandMark inverted size="sm" />
+          <span className="hidden sm:inline-block h-5 w-px bg-[#16404A]" />
+          <span className="hidden sm:inline-block text-xs font-semibold uppercase tracking-widest text-[#00F6C5]">
+            Admin Portal
+          </span>
         </div>
 
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
           {toast && (
-            <span className="text-xs font-medium text-[#F4F7FA] bg-[#091929] px-3 py-2 rounded-lg">
+            <span className="hidden md:inline-block text-xs font-medium text-[#00F6C5] bg-[#091929] border border-[#16404A] px-3 py-1.5 rounded-lg max-w-xs truncate">
               {toast}
             </span>
           )}
+          <span className="hidden md:inline-block text-xs text-[#AABBC7] truncate max-w-[200px]">
+            {adminUsername ? `${adminUsername} · ` : ''}{user.email}
+          </span>
+          <button
+            type="button"
+            onClick={() => onNavigatePublic('home')}
+            className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#AABBC7] border border-[#16404A] bg-[#091929] hover:text-[#00F6C5] rounded-lg cursor-pointer"
+          >
+            <ExternalLink className="w-3.5 h-3.5" />
+            Live Site
+          </button>
           <button
             type="button"
             onClick={() => void handleSignOutAll()}
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-[#F4F7FA] border border-[#16404A] bg-[#0F2532] hover:bg-[#091929] rounded-lg cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-[#F4F7FA] border border-[#16404A] bg-[#091929] hover:border-[#00F6C5] hover:text-[#00F6C5] rounded-lg cursor-pointer"
           >
-            <LogOut className="w-4 h-4" />
+            <LogOut className="w-3.5 h-3.5" />
             Sign out
           </button>
         </div>
-      </div>
+      </header>
 
-      {(!settingsExists || services.length === 0) && !loading && (
-        <div className="mb-8 bg-[#0F2532] border border-[#00BFA5]/50 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <p className="text-sm font-semibold text-[#F4F7FA]">Database starter content ready</p>
-            <p className="text-xs text-[#AABBC7] mt-0.5">
-              Your Firestore database is live and empty. Publish the approved starter settings, 8 services, 4 sample portfolio previews, and 6 FAQs so you can edit them online.
-            </p>
-          </div>
-          <button
-            type="button"
-            disabled={seeding}
-            onClick={() => void handleSeed()}
-            className="px-4 py-2.5 text-sm font-medium text-[#091929] font-semibold bg-[#00F6C5] hover:bg-[#00BFA5] rounded-lg whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
-          >
-            {seeding ? 'Publishing...' : 'Publish Starter Content'}
-          </button>
-        </div>
-      )}
-
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* 16-Item Business Sidebar Navigation */}
-        <nav
-          aria-label="Admin navigation"
-          className="lg:col-span-3 flex lg:flex-col gap-1 overflow-x-auto p-2.5 bg-[#0F2532] border border-[#16404A] rounded-2xl lg:sticky lg:top-24"
-        >
+      <div className="flex-1 flex relative">
+        {/* Desktop Sidebar */}
+        <aside className="hidden lg:flex flex-col w-64 shrink-0 border-r border-[#16404A] bg-[#0F2532] p-3 space-y-1 sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = tab === item.id;
@@ -735,10 +827,72 @@ export function AdminPage({ onCatalogUpdated }: AdminPageProps) {
               </button>
             );
           })}
-        </nav>
+        </aside>
 
-        {/* Main Content */}
-        <div className="lg:col-span-9 min-w-0 space-y-6">
+        {/* Mobile Drawer Sidebar */}
+        {mobileMenuOpen && (
+          <div className="lg:hidden fixed inset-0 z-40 flex">
+            <div className="w-64 bg-[#0F2532] border-r border-[#16404A] p-3 space-y-1 overflow-y-auto h-full">
+              <div className="flex items-center justify-between px-2 pb-2 mb-2 border-b border-[#16404A]">
+                <span className="text-xs font-semibold uppercase tracking-widest text-[#00F6C5]">Menu</span>
+                <button type="button" onClick={() => setMobileMenuOpen(false)} className="text-[#AABBC7] hover:text-[#F4F7FA] cursor-pointer">
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              {navItems.map((item) => {
+                const Icon = item.icon;
+                const active = tab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      setTab(item.id);
+                      setMobileMenuOpen(false);
+                    }}
+                    className={`w-full flex items-center gap-2.5 text-left px-3 py-2 rounded-xl text-[13px] cursor-pointer ${
+                      active
+                        ? 'bg-[#00F6C5] text-[#091929] font-semibold'
+                        : 'text-[#AABBC7] font-medium hover:bg-[#16404A] hover:text-[#F4F7FA]'
+                    }`}
+                  >
+                    <Icon className="w-4 h-4 shrink-0" />
+                    <span>{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="flex-1 bg-black/60" onClick={() => setMobileMenuOpen(false)} />
+          </div>
+        )}
+
+        {/* Main Workspace */}
+        <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 space-y-6">
+          {toast && (
+            <div className="md:hidden text-xs font-medium text-[#00F6C5] bg-[#0F2532] border border-[#16404A] px-3.5 py-2.5 rounded-lg">
+              {toast}
+            </div>
+          )}
+
+          {(!settingsExists || services.length === 0) && !loading && (
+            <div className="bg-[#0F2532] border border-[#00BFA5]/50 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <p className="text-sm font-semibold text-[#F4F7FA]">Database starter content ready</p>
+                <p className="text-xs text-[#AABBC7] mt-0.5">
+                  Publish the approved starter settings, services, portfolio previews, and FAQs to manage everything live.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={seeding}
+                onClick={() => void handleSeed()}
+                className="px-4 py-2.5 text-sm font-semibold text-[#091929] bg-[#00F6C5] hover:bg-[#00BFA5] rounded-lg whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
+              >
+                {seeding ? 'Publishing...' : 'Publish Starter Content'}
+              </button>
+            </div>
+          )}
+
           {loading ? (
             <div className="bg-[#0F2532] border border-[#16404A] rounded-xl p-10 text-center text-sm text-[#AABBC7]">
               Loading workspace records...
@@ -1087,9 +1241,46 @@ export function AdminPage({ onCatalogUpdated }: AdminPageProps) {
                 />
               )}
 
+              {tab === 'homepage' && settings && (
+                <AdminHomepagePanel
+                  settings={settings}
+                  mediaAssets={mediaAssets}
+                  onReload={handleReloadAll}
+                  onAssetsChanged={loadData}
+                />
+              )}
+
+              {tab === 'media' && (
+                <AdminMediaLibraryPanel
+                  assets={mediaAssets}
+                  mediaBlobConfigured={mediaBlobConfigured}
+                  onReload={loadData}
+                />
+              )}
+
+              {tab === 'pricing' && settings && (
+                <AdminPricingPanel
+                  settings={settings}
+                  services={services}
+                  packages={pricingPackages}
+                  onReload={handleReloadAll}
+                />
+              )}
+
+              {tab === 'blog' && (
+                <AdminBlogPanel
+                  posts={blogPosts}
+                  mediaAssets={mediaAssets}
+                  onReload={handleReloadAll}
+                  onAssetsChanged={loadData}
+                />
+              )}
+
               {tab === 'services' && (
                 <ServicesAdminPanel
                   services={services}
+                  mediaAssets={mediaAssets}
+                  onAssetsChanged={loadData}
                   onReload={handleReloadAll}
                   onNotify={notify}
                 />
@@ -1098,6 +1289,8 @@ export function AdminPage({ onCatalogUpdated }: AdminPageProps) {
               {tab === 'portfolio' && (
                 <PortfolioAdminPanel
                   portfolio={portfolio}
+                  mediaAssets={mediaAssets}
+                  onAssetsChanged={loadData}
                   onReload={handleReloadAll}
                   onNotify={notify}
                 />
@@ -1185,13 +1378,13 @@ export function AdminPage({ onCatalogUpdated }: AdminPageProps) {
                     <ChatbotAdminPanel faqs={faqs} handoffs={handoffs} onReload={handleReloadAll} onNotify={notify} />
                   )}
                   {settingsSubTab === 'audit' && (
-                    <AuditAndAdminsPanel auditLogs={auditLogs} admins={admins} isOwner={isOwner} onReload={loadData} onNotify={notify} />
+                    <AuditAndAdminsPanel auditLogs={auditLogs} admins={admins} isOwner={isSuperAdmin} onReload={loadData} onNotify={notify} />
                   )}
                 </div>
               )}
             </>
           )}
-        </div>
+        </main>
       </div>
     </div>
   );
@@ -1223,6 +1416,7 @@ function NewQuoteBuilderPanel({
   const [description, setDescription] = useState(prefill?.description || '');
   const [selectedIds, setSelectedIds] = useState<string[]>(services[0] ? [services[0].id] : []);
   const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState('');
 
   const lines: SelectedServiceLine[] = selectedIds
     .map((id) => services.find((s) => s.id === id))
@@ -1240,7 +1434,15 @@ function NewQuoteBuilderPanel({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!lines.length || !fullName.trim() || !email.trim() || !phone.trim() || !description.trim()) return;
+    setFormError('');
+    if (!lines.length) {
+      setFormError('Select at least one service.');
+      return;
+    }
+    if (fullName.trim().length < 2 || phone.trim().length < 6 || description.trim().length < 10) {
+      setFormError('Enter a customer name, phone number (min 6 chars), and scope description (min 10 chars).');
+      return;
+    }
     setSaving(true);
     try {
       const refId = makeReferenceId('GD');
@@ -1259,6 +1461,8 @@ function NewQuoteBuilderPanel({
         status: 'Quote Prepared',
       });
       await onCreated(refId);
+    } catch {
+      setFormError('Could not save quotation. Check customer email, phone, and scope details.');
     } finally {
       setSaving(false);
     }
@@ -1270,6 +1474,11 @@ function NewQuoteBuilderPanel({
         <h3 className="text-base font-semibold text-[#F4F7FA]">Create New Quotation</h3>
         <button type="button" onClick={onClose} className="text-xs text-[#AABBC7] cursor-pointer">Close</button>
       </div>
+      {formError && (
+        <div role="alert" className="bg-red-950/60 border border-red-500/40 text-red-200 text-xs rounded-lg p-3">
+          {formError}
+        </div>
+      )}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <input type="text" required placeholder="Customer name *" value={fullName} onChange={(e) => setFullName(e.target.value)} className="px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg" />
         <input type="email" required placeholder="Customer email *" value={email} onChange={(e) => setEmail(e.target.value)} className="px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg" />

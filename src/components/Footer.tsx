@@ -1,7 +1,8 @@
 import React from 'react';
 import type { PageRoute, SiteSettings } from '../types/models';
-import { buildMailtoUrl, buildWhatsAppUrl, isValidSafeUrl } from '../lib/format';
+import { buildMailtoUrl, buildWhatsAppUrl } from '../lib/format';
 import { BrandMark } from './BrandMark';
+import { SocialLinksBar } from './SocialLinksBar';
 import { StaticNetworkWatermark } from './StaticNetworkWatermark';
 
 interface FooterProps {
@@ -11,11 +12,6 @@ interface FooterProps {
 
 export function Footer({ settings, onNavigate }: FooterProps) {
   const year = new Date().getFullYear();
-  const socials = [
-    { label: 'Instagram', url: settings.instagramUrl },
-    { label: 'LinkedIn', url: settings.linkedinUrl },
-    { label: 'Facebook', url: settings.facebookUrl },
-  ].filter((s) => s.url && s.url.startsWith('http') && isValidSafeUrl(s.url));
 
   return (
     <footer className="relative overflow-hidden bg-[#091929] text-[#F4F7FA] border-t border-[#16404A] mt-24">
@@ -43,6 +39,7 @@ export function Footer({ settings, onNavigate }: FooterProps) {
                 { label: 'Services', route: 'services' as PageRoute },
                 { label: 'Portfolio', route: 'portfolio' as PageRoute },
                 { label: 'Pricing & Packages', route: 'pricing' as PageRoute },
+                { label: 'Blog & Insights', route: 'blog' as PageRoute },
                 { label: 'Request a Quote', route: 'quote' as PageRoute },
               ].map((item) => (
                 <li key={item.route}>
@@ -82,6 +79,9 @@ export function Footer({ settings, onNavigate }: FooterProps) {
                   WhatsApp: {settings.whatsappDisplay}
                 </a>
               </li>
+              {settings.phoneDisplay && (
+                <li>Phone: {settings.phoneDisplay}</li>
+              )}
               <li className="pt-2">
                 <button
                   type="button"
@@ -92,42 +92,27 @@ export function Footer({ settings, onNavigate }: FooterProps) {
                 </button>
               </li>
             </ul>
-            {socials.length > 0 && (
-              <div className="pt-3 flex items-center gap-4 text-xs text-[#AABBC7]">
-                {socials.map((s) => (
-                  <a
-                    key={s.label}
-                    href={s.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="hover:text-[#00F6C5] underline underline-offset-4 transition-colors"
-                  >
-                    {s.label}
-                  </a>
-                ))}
-              </div>
-            )}
+            <div className="pt-3 space-y-2">
+              <p className="text-xs font-medium text-[#AABBC7]">Follow us</p>
+              <SocialLinksBar settings={settings} />
+            </div>
           </div>
         </div>
 
         <div className="pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-[#AABBC7]">
-          <p>
-            © {year} {settings.businessName}. All rights reserved.
-          </p>
+          <div className="space-y-1">
+            <p>
+              © {year} {settings.businessName}. All rights reserved.
+            </p>
+            {settings.footerNote && <p className="text-[#AABBC7]/80">{settings.footerNote}</p>}
+          </div>
           <div className="flex items-center gap-5">
             <button
               type="button"
               onClick={() => onNavigate('privacy')}
               className="hover:text-[#00F6C5] transition-colors cursor-pointer"
             >
-              Privacy & Data Notice
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('admin')}
-              className="hover:text-[#00F6C5] transition-colors cursor-pointer"
-            >
-              Admin Portal
+              Privacy &amp; Data Notice
             </button>
           </div>
         </div>

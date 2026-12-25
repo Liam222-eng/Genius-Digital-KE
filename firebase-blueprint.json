@@ -17,6 +17,8 @@
         "taxRatePct": { "type": "number" },
         "quoteValidityDays": { "type": "number" },
         "quoteTerms": { "type": "string", "maxLength": 2500 },
+        "tiktokUrl": { "type": "string", "maxLength": 240 },
+        "xUrl": { "type": "string", "maxLength": 240 },
         "instagramUrl": { "type": "string", "maxLength": 240 },
         "linkedinUrl": { "type": "string", "maxLength": 240 },
         "facebookUrl": { "type": "string", "maxLength": 240 },
@@ -25,7 +27,31 @@
         "heroHeadline": { "type": "string", "maxLength": 180 },
         "heroDescription": { "type": "string", "maxLength": 600 },
         "heroPrimaryCta": { "type": "string", "maxLength": 60 },
+        "heroPrimaryCtaRoute": { "type": "string", "maxLength": 40 },
         "heroSecondaryCta": { "type": "string", "maxLength": 60 },
+        "heroSecondaryCtaRoute": { "type": "string", "maxLength": 40 },
+        "phoneDisplay": { "type": "string", "maxLength": 32 },
+        "footerNote": { "type": "string", "maxLength": 400 },
+        "documentPrefix": { "type": "string", "maxLength": 16 },
+        "showPricingPublic": { "type": "boolean" },
+        "heroBgImageUrl": { "type": "string", "maxLength": 400 },
+        "heroLaptopImageUrl": { "type": "string", "maxLength": 400 },
+        "heroPhoneImageUrl": { "type": "string", "maxLength": 400 },
+        "promoBannerActive": { "type": "boolean" },
+        "promoBannerText": { "type": "string", "maxLength": 240 },
+        "promoBannerCtaLabel": { "type": "string", "maxLength": 60 },
+        "promoBannerCtaRoute": { "type": "string", "maxLength": 40 },
+        "servicesSectionHeading": { "type": "string", "maxLength": 160 },
+        "servicesSectionDesc": { "type": "string", "maxLength": 400 },
+        "portfolioSectionHeading": { "type": "string", "maxLength": 160 },
+        "portfolioSectionDesc": { "type": "string", "maxLength": 400 },
+        "processSectionHeading": { "type": "string", "maxLength": 160 },
+        "ctaHeading": { "type": "string", "maxLength": 180 },
+        "ctaDescription": { "type": "string", "maxLength": 400 },
+        "homeSections": { "type": "object" },
+        "navLabels": { "type": "object" },
+        "metaTitle": { "type": "string", "maxLength": 120 },
+        "metaDescription": { "type": "string", "maxLength": 300 },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": [
@@ -57,6 +83,7 @@
         "startingPriceKes": { "type": "number" },
         "unitLabel": { "type": "string", "maxLength": 60 },
         "scopeNote": { "type": "string", "maxLength": 320 },
+        "quoteOnly": { "type": "boolean" },
         "imageUrl": { "type": "string", "maxLength": 400 },
         "featuredOnHome": { "type": "boolean" },
         "sortOrder": { "type": "number" },
@@ -275,10 +302,82 @@
         "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "email": { "type": "string", "maxLength": 160, "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$" },
         "displayName": { "type": "string", "maxLength": 120 },
-        "role": { "type": "string", "enum": ["owner", "editor"] },
+        "role": { "type": "string", "enum": ["super_admin", "owner", "editor", "staff"] },
+        "permissions": { "type": "array", "description": "Optional list of allowed admin module keys for staff accounts." },
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["uid", "email", "displayName", "role", "createdAt"]
+    },
+    "MediaAsset": {
+      "title": "MediaAsset",
+      "description": "Metadata for uploaded or linked website images organised by folder.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "folder": { "type": "string", "maxLength": 40 },
+        "fileName": { "type": "string", "maxLength": 180 },
+        "mimeType": { "type": "string", "maxLength": 80 },
+        "sizeBytes": { "type": "number" },
+        "storageType": { "type": "string", "enum": ["inline", "external"] },
+        "url": { "type": "string", "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "folder", "fileName", "mimeType", "sizeBytes", "storageType", "url", "createdAt", "updatedAt"]
+    },
+    "MediaAssetContent": {
+      "title": "MediaAssetContent",
+      "description": "Base64 data payload for inline uploaded images (<= 500 KB).",
+      "type": "object",
+      "properties": {
+        "assetId": { "type": "string", "maxLength": 128 },
+        "mimeType": { "type": "string", "maxLength": 80 },
+        "dataBase64": { "type": "string", "maxLength": 750000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["assetId", "mimeType", "dataBase64", "createdAt"]
+    },
+    "PricingPackage": {
+      "title": "PricingPackage",
+      "description": "Editable pricing package displayed on the public Pricing page.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "category": { "type": "string", "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 600 },
+        "priceKes": { "type": "number" },
+        "quoteOnly": { "type": "boolean" },
+        "billingLabel": { "type": "string", "maxLength": 60 },
+        "features": { "type": "array", "description": "Up to 12 concise feature bullets." },
+        "featured": { "type": "boolean" },
+        "active": { "type": "boolean" },
+        "sortOrder": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "category", "description", "priceKes", "quoteOnly", "billingLabel", "features", "featured", "active", "sortOrder", "updatedAt"]
+    },
+    "BlogPost": {
+      "title": "BlogPost",
+      "description": "Published blog articles managed through the independent Admin Portal.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 2, "maxLength": 180 },
+        "slug": { "type": "string", "minLength": 2, "maxLength": 120, "pattern": "^[a-z0-9\\-]+$" },
+        "category": { "type": "string", "maxLength": 60 },
+        "excerpt": { "type": "string", "maxLength": 400 },
+        "content": { "type": "string", "maxLength": 12000 },
+        "featuredImageUrl": { "type": "string", "maxLength": 500 },
+        "authorName": { "type": "string", "maxLength": 100 },
+        "publishedAt": { "type": "string", "maxLength": 32 },
+        "seoTitle": { "type": "string", "maxLength": 120 },
+        "seoDescription": { "type": "string", "maxLength": 300 },
+        "published": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "slug", "category", "excerpt", "content", "authorName", "publishedAt", "published", "updatedAt"]
     },
     "ClientRecord": {
       "title": "ClientRecord",
@@ -646,6 +745,22 @@
     "/admins/{adminUid}": {
       "schema": { "$ref": "#/entities/AdminMember" },
       "description": "Authorized admin/staff role records."
+    },
+    "/mediaAssets/{assetId}": {
+      "schema": { "$ref": "#/entities/MediaAsset" },
+      "description": "Website image library metadata; publicly readable for active site visuals, admin writable."
+    },
+    "/mediaAssets/{assetId}/content/{contentId}": {
+      "schema": { "$ref": "#/entities/MediaAssetContent" },
+      "description": "Base64 image data for inline media uploads (<= 500 KB); public read, admin write."
+    },
+    "/pricingPackages/{packageId}": {
+      "schema": { "$ref": "#/entities/PricingPackage" },
+      "description": "Editable pricing packages displayed on the public Pricing page."
+    },
+    "/blogPosts/{postId}": {
+      "schema": { "$ref": "#/entities/BlogPost" },
+      "description": "Blog articles; public reads published posts only, admin full access."
     },
     "/clients/{clientId}": {
       "schema": { "$ref": "#/entities/ClientRecord" },

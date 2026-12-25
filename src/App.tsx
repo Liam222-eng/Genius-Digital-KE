@@ -11,10 +11,13 @@ import {
   DEFAULT_SITE_SETTINGS,
 } from './data/defaults';
 import { fetchPublicCatalog } from './lib/repository';
+import { fetchPublicCmsData } from './lib/cmsRepository';
 import type {
+  BlogPostRecord,
   FaqItem,
   PageRoute,
   PortfolioItem,
+  PricingPackageRecord,
   ServiceItem,
   SiteSettings,
 } from './types/models';
@@ -29,81 +32,151 @@ import { AboutPage } from './pages/AboutPage';
 import { ServicesPage } from './pages/ServicesPage';
 import { PortfolioPage } from './pages/PortfolioPage';
 import { PricingPage } from './pages/PricingPage';
+import { BlogPage } from './pages/BlogPage';
 import { QuotePage } from './pages/QuotePage';
 import { ContactPage } from './pages/ContactPage';
 import { PrivacyPage } from './pages/PrivacyPage';
 import { AdminPage } from './pages/AdminPage';
 import { ClientPortalPage } from './pages/ClientPortalPage';
 
-const VALID_ROUTES: PageRoute[] = [
+const VALID_PUBLIC_ROUTES: PageRoute[] = [
   'home',
   'about',
   'services',
   'portfolio',
   'pricing',
+  'blog',
   'quote',
   'contact',
   'privacy',
-  'admin',
   'portal',
 ];
 
-function parseHashState(): { route: PageRoute; portalToken: string } {
-  const raw = window.location.hash.replace(/^#\/?/, '').trim();
-  const portalMatch = raw.match(/^portal\/([^/?#]+)/i);
+function parseLocationState(): { route: PageRoute; portalToken: string } {
+  const path = window.location.pathname.replace(/\/+$/, '').toLowerCase();
+  if (path === '/admin/login') {
+    return { route: 'admin-login', portalToken: '' };
+  }
+  if (path === '/admin' || path.startsWith('/admin/')) {
+    return { route: 'admin', portalToken: '' };
+  }
+
+  const rawHash = window.location.hash.replace(/^#\/?/, '').trim();
+  const portalMatch = rawHash.match(/^portal\/([^/?#]+)/i);
   if (portalMatch) {
     return { route: 'portal', portalToken: portalMatch[1] };
   }
-  const lower = raw.toLowerCase();
-  if (VALID_ROUTES.includes(lower as PageRoute) && lower !== 'portal') {
-    return { route: lower as PageRoute, portalToken: '' };
+
+  const lowerHash = rawHash.toLowerCase();
+  if (lowerHash === 'admin/login') {
+    return { route: 'admin-login', portalToken: '' };
   }
+  if (lowerHash === 'admin') {
+    return { route: 'admin', portalToken: '' };
+  }
+  if (VALID_PUBLIC_ROUTES.includes(lowerHash as PageRoute) && lowerHash !== 'portal') {
+    return { route: lowerHash as PageRoute, portalToken: '' };
+  }
+
+  // Allow direct pathname access for /blog as well
+  const cleanPath = path.replace(/^\/+/, '');
+  if (VALID_PUBLIC_ROUTES.includes(cleanPath as PageRoute) && cleanPath !== 'portal') {
+    return { route: cleanPath as PageRoute, portalToken: '' };
+  }
+
   return { route: 'home', portalToken: '' };
 }
 
 export default function App() {
-  const initialHash = parseHashState();
-  const [route, setRoute] = useState<PageRoute>(initialHash.route);
-  const [portalToken, setPortalToken] = useState<string>(initialHash.portalToken);
+  const initialState = parseLocationState();
+  const [route, setRoute] = useState<PageRoute>(initialState.route);
+  const [portalToken, setPortalToken] = useState<string>(initialState.portalToken);
   const [settings, setSettings] = useState<SiteSettings>(DEFAULT_SITE_SETTINGS);
   const [services, setServices] = useState<ServiceItem[]>(DEFAULT_SERVICES);
   const [portfolio, setPortfolio] = useState<PortfolioItem[]>(DEFAULT_PORTFOLIO);
   const [faqs, setFaqs] = useState<FaqItem[]>(DEFAULT_FAQS);
+  const [pricingPackages, setPricingPackages] = useState<PricingPackageRecord[]>([]);
+  const [blogPosts, setBlogPosts] = useState<BlogPostRecord[]>([]);
 
   const [preselectedServiceId, setPreselectedServiceId] = useState<string | null>(null);
   const [initialServiceCategory, setInitialServiceCategory] = useState<string | null>(null);
   const [activeProject, setActiveProject] = useState<PortfolioItem | null>(null);
 
   const loadCatalog = useCallback(async () => {
-    const data = await fetchPublicCatalog();
+    const [data, cms] = await Promise.all([fetchPublicCatalog(), fetchPublicCmsData()]);
     setSettings(data.settings);
     setServices(data.services);
     setPortfolio(data.portfolio);
     setFaqs(data.faqs);
+    setPricingPackages(cms.pricingPackages);
+    setBlogPosts(cms.blogPosts);
   }, []);
 
   useEffect(() => {
     void loadCatalog();
   }, [loadCatalog]);
 
+  // Keep document title and meta description synced with Admin SEO settings (public pages)
   useEffect(() => {
-    const onHash = () => {
-      const next = parseHashState();
+    if (route === 'admin' || route === 'admin-login') {
+      document.title = 'Admin Portal — Genius Digital';
+      return;
+    }
+    if (settings.metaTitle) {
+      document.title = settings.metaTitle;
+    }
+    if (settings.metaDescription) {
+      const metaDesc = document.querySelector('meta[name="description"]');
+      if (metaDesc) metaDesc.setAttribute('content', settings.metaDescription);
+    }
+  }, [route, settings.metaTitle, settings.metaDescription]);
+
+  useEffect(() => {
+    const sync = () => {
+      const next = parseLocationState();
       setRoute(next.route);
       setPortalToken(next.portalToken);
     };
-    window.addEventListener('hashchange', onHash);
-    return () => window.removeEventListener('hashchange', onHash);
+    window.addEventListener('hashchange', sync);
+    window.addEventListener('popstate', sync);
+    return () => {
+      window.removeEventListener('hashchange', sync);
+      window.removeEventListener('popstate', sync);
+    };
+  }, []);
+
+  const navigatePath = useCallback((path: string, replace = false) => {
+    if (replace) {
+      window.history.replaceState({}, '', path);
+    } else {
+      window.history.pushState({}, '', path);
+    }
+    const next = parseLocationState();
+    setRoute(next.route);
+    setPortalToken(next.portalToken);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
   const navigate = useCallback((next: PageRoute) => {
+    if (next === 'admin') {
+      navigatePath('/admin');
+      return;
+    }
+    if (next === 'admin-login') {
+      navigatePath('/admin/login');
+      return;
+    }
+    // Reset pathname to '/' when returning to public hash routes from /admin
+    if (window.location.pathname !== '/') {
+      window.history.pushState({}, '', '/');
+    }
     setRoute(next);
     if (next !== 'portal') {
       setPortalToken('');
       window.location.hash = next === 'home' ? '#/' : `#/${next}`;
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
+  }, [navigatePath]);
 
   const handleStartQuoteWithService = useCallback(
     (serviceId: string) => {
@@ -129,6 +202,22 @@ export default function App() {
     setInitialServiceCategory(null);
   }, []);
 
+  // Completely independent Admin Portal & Login shell (no public Navbar, Footer, or Chatbot)
+  if (route === 'admin' || route === 'admin-login') {
+    return (
+      <ErrorBoundary>
+        <div className="min-h-screen bg-[#091929] text-[#F4F7FA]">
+          <AdminPage
+            routeMode={route === 'admin-login' ? 'login' : 'dashboard'}
+            onNavigatePath={navigatePath}
+            onNavigatePublic={navigate}
+            onCatalogUpdated={loadCatalog}
+          />
+        </div>
+      </ErrorBoundary>
+    );
+  }
+
   return (
     <ErrorBoundary>
       <div className="relative min-h-screen flex flex-col bg-[#091929] text-[#F4F7FA]">
@@ -136,85 +225,96 @@ export default function App() {
         <NetworkBackground variant="global" />
 
         <div className="relative z-10 min-h-screen flex flex-col">
-          <Navbar activeRoute={route} onNavigate={navigate} />
+          <Navbar
+            activeRoute={route}
+            onNavigate={navigate}
+            navLabels={settings.navLabels}
+          />
 
           <main key={route} className="flex-1 gd-page-enter">
-          {route === 'home' && (
-            <HomePage
-              settings={settings}
-              services={services}
-              portfolio={portfolio}
-              onNavigate={navigate}
-              onStartQuoteWithService={handleStartQuoteWithService}
-              onOpenProject={setActiveProject}
-              onOpenServicesCategory={handleOpenServicesCategory}
-            />
-          )}
+            {route === 'home' && (
+              <HomePage
+                settings={settings}
+                services={services}
+                portfolio={portfolio}
+                onNavigate={navigate}
+                onStartQuoteWithService={handleStartQuoteWithService}
+                onOpenProject={setActiveProject}
+                onOpenServicesCategory={handleOpenServicesCategory}
+              />
+            )}
 
-          {route === 'about' && (
-            <AboutPage settings={settings} onNavigate={navigate} />
-          )}
+            {route === 'about' && (
+              <AboutPage settings={settings} onNavigate={navigate} />
+            )}
 
-          {route === 'services' && (
-            <ServicesPage
-              settings={settings}
-              services={services}
-              faqs={faqs}
-              initialCategory={initialServiceCategory}
-              onClearInitialCategory={clearInitialServiceCategory}
-              onStartQuoteWithService={handleStartQuoteWithService}
-              onNavigate={navigate}
-            />
-          )}
+            {route === 'services' && (
+              <ServicesPage
+                settings={settings}
+                services={services}
+                faqs={faqs}
+                initialCategory={initialServiceCategory}
+                onClearInitialCategory={clearInitialServiceCategory}
+                onStartQuoteWithService={handleStartQuoteWithService}
+                onNavigate={navigate}
+              />
+            )}
 
-          {route === 'portfolio' && (
-            <PortfolioPage
-              portfolio={portfolio}
-              onOpenProject={setActiveProject}
-            />
-          )}
+            {route === 'portfolio' && (
+              <PortfolioPage
+                portfolio={portfolio}
+                onOpenProject={setActiveProject}
+              />
+            )}
 
-          {route === 'pricing' && (
-            <PricingPage
-              settings={settings}
-              services={services}
-              onStartQuoteWithService={handleStartQuoteWithService}
-              onNavigate={navigate}
-            />
-          )}
+            {route === 'pricing' && (
+              <PricingPage
+                settings={settings}
+                services={services}
+                pricingPackages={pricingPackages}
+                onStartQuoteWithService={handleStartQuoteWithService}
+                onNavigate={navigate}
+              />
+            )}
 
-          {route === 'quote' && (
-            <QuotePage
-              settings={settings}
-              services={services}
-              preselectedServiceId={preselectedServiceId}
-              onClearPreselect={clearPreselect}
-              onNavigate={navigate}
-            />
-          )}
+            {route === 'blog' && (
+              <BlogPage
+                posts={blogPosts}
+                settings={settings}
+                onNavigate={navigate}
+              />
+            )}
 
-          {route === 'contact' && (
-            <ContactPage settings={settings} onNavigate={navigate} />
-          )}
+            {route === 'quote' && (
+              <QuotePage
+                settings={settings}
+                services={services}
+                preselectedServiceId={preselectedServiceId}
+                onClearPreselect={clearPreselect}
+                onNavigate={navigate}
+              />
+            )}
 
-          {route === 'privacy' && <PrivacyPage settings={settings} />}
+            {route === 'contact' && (
+              <ContactPage settings={settings} onNavigate={navigate} />
+            )}
 
-          {route === 'admin' && <AdminPage onCatalogUpdated={loadCatalog} />}
+            {route === 'privacy' && <PrivacyPage settings={settings} />}
 
-          {route === 'portal' && (
-            <ClientPortalPage rawToken={portalToken} settings={settings} />
-          )}
-        </main>
+            {route === 'portal' && (
+              <ClientPortalPage rawToken={portalToken} settings={settings} />
+            )}
+          </main>
 
-        <Footer settings={settings} onNavigate={navigate} />
+          <Footer settings={settings} onNavigate={navigate} />
 
-        <ProjectDetailModal
-          project={activeProject}
-          onClose={() => setActiveProject(null)}
-          onNavigate={navigate}
-        />
+          <ProjectDetailModal
+            project={activeProject}
+            onClose={() => setActiveProject(null)}
+            onNavigate={navigate}
+          />
 
-          {route !== 'admin' && route !== 'portal' && (
+          {route !== 'portal' && (
             <ChatbotWidget
               settings={settings}
               services={services}

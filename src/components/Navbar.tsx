@@ -1,24 +1,31 @@
 import React, { useState } from 'react';
 import { ArrowUpRight, Menu, X } from 'lucide-react';
-import type { PageRoute } from '../types/models';
+import type { NavLabelsConfig, PageRoute } from '../types/models';
 import { BrandMark } from './BrandMark';
 
 interface NavbarProps {
   activeRoute: PageRoute;
   onNavigate: (route: PageRoute) => void;
+  navLabels?: NavLabelsConfig;
 }
 
-const NAV_LINKS: Array<{ route: PageRoute; label: string }> = [
-  { route: 'home', label: 'Home' },
-  { route: 'about', label: 'About' },
-  { route: 'services', label: 'Services' },
-  { route: 'portfolio', label: 'Portfolio' },
-  { route: 'pricing', label: 'Pricing' },
-  { route: 'contact', label: 'Contact' },
+const DEFAULT_NAV_ITEMS: Array<{ route: PageRoute; key: keyof NavLabelsConfig; fallback: string }> = [
+  { route: 'home', key: 'home', fallback: 'Home' },
+  { route: 'about', key: 'about', fallback: 'About' },
+  { route: 'services', key: 'services', fallback: 'Services' },
+  { route: 'portfolio', key: 'portfolio', fallback: 'Portfolio' },
+  { route: 'pricing', key: 'pricing', fallback: 'Pricing' },
+  { route: 'blog', key: 'blog', fallback: 'Blog' },
+  { route: 'contact', key: 'contact', fallback: 'Contact' },
 ];
 
-export function Navbar({ activeRoute, onNavigate }: NavbarProps) {
+export function Navbar({ activeRoute, onNavigate, navLabels }: NavbarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+
+  const navLinks = DEFAULT_NAV_ITEMS.map((item) => ({
+    route: item.route,
+    label: navLabels?.[item.key]?.trim() || item.fallback,
+  }));
 
   const handleNav = (route: PageRoute) => {
     setMenuOpen(false);
@@ -40,10 +47,10 @@ export function Navbar({ activeRoute, onNavigate }: NavbarProps) {
 
         {/* Zone 2: Centered Navigation Links */}
         <nav
-          className="hidden md:flex items-center gap-7"
+          className="hidden md:flex items-center gap-6 lg:gap-7"
           aria-label="Primary navigation"
         >
-          {NAV_LINKS.map((link) => {
+          {navLinks.map((link) => {
             const isActive = activeRoute === link.route;
             return (
               <button
@@ -91,7 +98,7 @@ export function Navbar({ activeRoute, onNavigate }: NavbarProps) {
           className="md:hidden border-t border-[#16404A] bg-[#0F2532] px-5 py-4 space-y-1 shadow-2xl shadow-black/50"
           aria-label="Mobile navigation"
         >
-          {NAV_LINKS.map((link) => (
+          {navLinks.map((link) => (
             <button
               key={link.route}
               type="button"

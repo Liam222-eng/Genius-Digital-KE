@@ -41,6 +41,14 @@ service cloud.firestore {
       );
     }
 
+    function isSuperAdmin() {
+      return isOwnerEmail() || (
+        isVerified() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role in ['super_admin', 'owner']
+      );
+    }
+
     function portalIsActive(tokenHash) {
       return isValidTokenHash(tokenHash) &&
         exists(/databases/$(database)/documents/portalSpaces/$(tokenHash)) &&
@@ -98,39 +106,88 @@ service cloud.firestore {
     }
 
     // --- Existing Public Website Entity Validation Blueprints ---
+    function isValidHomeSectionsMap(data) {
+      return !('homeSections' in data) || (
+        data.homeSections is map &&
+        data.homeSections.keys().hasOnly([
+          'showHeroCards', 'showPromoBanner', 'showServices', 'showPortfolio', 'showProcess', 'showCta'
+        ])
+      );
+    }
+
+    function isValidNavLabelsMap(data) {
+      return !('navLabels' in data) || (
+        data.navLabels is map &&
+        data.navLabels.keys().hasOnly([
+          'home', 'about', 'services', 'portfolio', 'pricing', 'blog', 'contact'
+        ])
+      );
+    }
+
     function isValidSiteSettings(data) {
       return data.keys().hasAll([
           'businessName', 'location', 'email', 'whatsappDisplay', 'whatsappDigits',
           'currency', 'taxRatePct', 'quoteValidityDays', 'quoteTerms', 'updatedAt'
         ]) &&
         data.keys().hasOnly([
-          'businessName', 'location', 'email', 'whatsappDisplay', 'whatsappDigits',
-          'tagline', 'aboutOverview', 'missionStatement', 'currency', 'taxRatePct',
-          'quoteValidityDays', 'quoteTerms', 'instagramUrl', 'linkedinUrl',
-          'facebookUrl', 'privacyRetentionDays', 'heroEyebrow', 'heroHeadline',
-          'heroDescription', 'heroPrimaryCta', 'heroSecondaryCta', 'updatedAt'
+          'businessName', 'location', 'email', 'phoneDisplay', 'whatsappDisplay', 'whatsappDigits',
+          'tagline', 'aboutOverview', 'missionStatement', 'footerNote', 'currency', 'taxRatePct',
+          'quoteValidityDays', 'quoteTerms', 'documentPrefix', 'tiktokUrl', 'xUrl',
+          'instagramUrl', 'linkedinUrl', 'facebookUrl', 'privacyRetentionDays', 'showPricingPublic', 'heroEyebrow', 'heroHeadline',
+          'heroDescription', 'heroPrimaryCta', 'heroPrimaryCtaRoute', 'heroSecondaryCta',
+          'heroSecondaryCtaRoute', 'heroBgImageUrl', 'heroLaptopImageUrl', 'heroPhoneImageUrl',
+          'promoBannerActive', 'promoBannerText', 'promoBannerCtaLabel', 'promoBannerCtaRoute',
+          'servicesSectionHeading', 'servicesSectionDesc', 'portfolioSectionHeading',
+          'portfolioSectionDesc', 'processSectionHeading', 'ctaHeading', 'ctaDescription',
+          'homeSections', 'navLabels', 'metaTitle', 'metaDescription', 'updatedAt'
         ]) &&
         data.businessName is string && data.businessName.size() >= 2 && data.businessName.size() <= 100 &&
         data.location is string && data.location.size() >= 2 && data.location.size() <= 140 &&
         isValidEmail(data.email) &&
+        isOptionalString(data, 'phoneDisplay', 32) &&
         data.whatsappDisplay is string && data.whatsappDisplay.size() >= 6 && data.whatsappDisplay.size() <= 32 &&
         data.whatsappDigits is string && data.whatsappDigits.size() >= 6 && data.whatsappDigits.size() <= 20 && data.whatsappDigits.matches('^[0-9]+$') &&
         isOptionalString(data, 'tagline', 220) &&
         isOptionalString(data, 'aboutOverview', 2000) &&
         isOptionalString(data, 'missionStatement', 800) &&
+        isOptionalString(data, 'footerNote', 400) &&
         data.currency == 'KES' &&
         data.taxRatePct is number && data.taxRatePct >= 0 && data.taxRatePct <= 35 &&
         data.quoteValidityDays is number && data.quoteValidityDays >= 1 && data.quoteValidityDays <= 180 &&
         data.quoteTerms is string && data.quoteTerms.size() <= 2500 &&
+        isOptionalString(data, 'documentPrefix', 16) &&
+        isOptionalSafeUrl(data, 'tiktokUrl', 240) &&
+        isOptionalSafeUrl(data, 'xUrl', 240) &&
         isOptionalSafeUrl(data, 'instagramUrl', 240) &&
         isOptionalSafeUrl(data, 'linkedinUrl', 240) &&
         isOptionalSafeUrl(data, 'facebookUrl', 240) &&
         (!('privacyRetentionDays' in data) || (data.privacyRetentionDays is number && data.privacyRetentionDays >= 7 && data.privacyRetentionDays <= 3650)) &&
+        (!('showPricingPublic' in data) || data.showPricingPublic is bool) &&
         isOptionalString(data, 'heroEyebrow', 120) &&
         isOptionalString(data, 'heroHeadline', 180) &&
         isOptionalString(data, 'heroDescription', 600) &&
         isOptionalString(data, 'heroPrimaryCta', 60) &&
+        isOptionalString(data, 'heroPrimaryCtaRoute', 40) &&
         isOptionalString(data, 'heroSecondaryCta', 60) &&
+        isOptionalString(data, 'heroSecondaryCtaRoute', 40) &&
+        isOptionalSafeUrl(data, 'heroBgImageUrl', 400) &&
+        isOptionalSafeUrl(data, 'heroLaptopImageUrl', 400) &&
+        isOptionalSafeUrl(data, 'heroPhoneImageUrl', 400) &&
+        (!('promoBannerActive' in data) || data.promoBannerActive is bool) &&
+        isOptionalString(data, 'promoBannerText', 240) &&
+        isOptionalString(data, 'promoBannerCtaLabel', 60) &&
+        isOptionalString(data, 'promoBannerCtaRoute', 40) &&
+        isOptionalString(data, 'servicesSectionHeading', 160) &&
+        isOptionalString(data, 'servicesSectionDesc', 400) &&
+        isOptionalString(data, 'portfolioSectionHeading', 160) &&
+        isOptionalString(data, 'portfolioSectionDesc', 400) &&
+        isOptionalString(data, 'processSectionHeading', 160) &&
+        isOptionalString(data, 'ctaHeading', 180) &&
+        isOptionalString(data, 'ctaDescription', 400) &&
+        isValidHomeSectionsMap(data) &&
+        isValidNavLabelsMap(data) &&
+        isOptionalString(data, 'metaTitle', 120) &&
+        isOptionalString(data, 'metaDescription', 300) &&
         data.updatedAt is timestamp;
     }
 
@@ -142,7 +199,7 @@ service cloud.firestore {
         data.keys().hasOnly([
           'id', 'title', 'slug', 'category', 'shortSummary', 'description',
           'deliverables', 'processNote', 'startingPriceKes', 'unitLabel',
-          'scopeNote', 'imageUrl', 'featuredOnHome', 'sortOrder', 'active', 'updatedAt'
+          'scopeNote', 'quoteOnly', 'imageUrl', 'featuredOnHome', 'sortOrder', 'active', 'updatedAt'
         ]) &&
         isValidId(data.id) &&
         data.title is string && data.title.size() >= 2 && data.title.size() <= 120 &&
@@ -155,6 +212,7 @@ service cloud.firestore {
         data.startingPriceKes is number && data.startingPriceKes >= 0 && data.startingPriceKes <= 50000000 &&
         data.unitLabel is string && data.unitLabel.size() <= 60 &&
         isOptionalString(data, 'scopeNote', 320) &&
+        (!('quoteOnly' in data) || data.quoteOnly is bool) &&
         isOptionalSafeUrl(data, 'imageUrl', 400) &&
         (!('featuredOnHome' in data) || data.featuredOnHome is bool) &&
         data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 1000 &&
@@ -346,12 +404,87 @@ service cloud.firestore {
 
     function isValidAdminMember(data) {
       return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'createdAt']) &&
-        data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'permissions', 'createdAt']) &&
         isValidId(data.uid) &&
         isValidEmail(data.email) &&
         data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
-        data.role in ['owner', 'editor'] &&
+        data.role in ['super_admin', 'owner', 'editor', 'staff'] &&
+        (!('permissions' in data) || isValidStringList(data.permissions, 25)) &&
         data.createdAt is timestamp;
+    }
+
+    function isValidMediaAsset(data) {
+      return data.keys().hasAll([
+          'id', 'title', 'folder', 'fileName', 'mimeType', 'sizeBytes', 'storageType', 'url', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'title', 'folder', 'fileName', 'mimeType', 'sizeBytes', 'storageType', 'url', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+        data.folder is string && data.folder.size() >= 1 && data.folder.size() <= 40 &&
+        data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 180 &&
+        data.mimeType is string && data.mimeType.size() <= 80 &&
+        data.sizeBytes is number && data.sizeBytes >= 0 && data.sizeBytes <= 10485760 &&
+        data.storageType in ['inline', 'external'] &&
+        isSafeUrlOrEmpty(data.url, 600) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMediaAssetContent(data) {
+      return data.keys().hasAll(['assetId', 'mimeType', 'dataBase64', 'createdAt']) &&
+        data.keys().hasOnly(['assetId', 'mimeType', 'dataBase64', 'createdAt']) &&
+        isValidId(data.assetId) &&
+        data.mimeType in ['image/png', 'image/jpeg', 'image/webp', 'image/gif'] &&
+        data.dataBase64 is string && data.dataBase64.size() >= 1 && data.dataBase64.size() <= 750000 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidPricingPackage(data) {
+      return data.keys().hasAll([
+          'id', 'name', 'category', 'description', 'priceKes', 'quoteOnly', 'billingLabel',
+          'features', 'featured', 'active', 'sortOrder', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'name', 'category', 'description', 'priceKes', 'quoteOnly', 'billingLabel',
+          'features', 'featured', 'active', 'sortOrder', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+        data.category is string && data.category.size() <= 80 &&
+        data.description is string && data.description.size() <= 600 &&
+        data.priceKes is number && data.priceKes >= 0 && data.priceKes <= 100000000 &&
+        data.quoteOnly is bool &&
+        data.billingLabel is string && data.billingLabel.size() <= 60 &&
+        isValidStringList(data.features, 12) &&
+        data.featured is bool &&
+        data.active is bool &&
+        data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 1000 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidBlogPost(data) {
+      return data.keys().hasAll([
+          'id', 'title', 'slug', 'category', 'excerpt', 'content', 'authorName', 'publishedAt', 'published', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'title', 'slug', 'category', 'excerpt', 'content', 'featuredImageUrl',
+          'authorName', 'publishedAt', 'seoTitle', 'seoDescription', 'published', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 180 &&
+        data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 120 && data.slug.matches('^[a-z0-9\\-]+$') &&
+        data.category is string && data.category.size() <= 60 &&
+        data.excerpt is string && data.excerpt.size() <= 400 &&
+        data.content is string && data.content.size() <= 12000 &&
+        isOptionalSafeUrl(data, 'featuredImageUrl', 500) &&
+        data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 100 &&
+        data.publishedAt is string && data.publishedAt.size() <= 32 &&
+        isOptionalString(data, 'seoTitle', 120) &&
+        isOptionalString(data, 'seoDescription', 300) &&
+        data.published is bool &&
+        data.updatedAt is timestamp;
     }
 
     // --- Client Project Portal Validation Blueprints ---
@@ -623,11 +756,16 @@ service cloud.firestore {
       allow get: if isValidId(settingId) && settingId == 'site';
       allow create: if isValidId(settingId) && settingId == 'site' && isValidSiteSettings(incoming()) && incoming().updatedAt == request.time && isAdmin();
       allow update: if isValidId(settingId) && settingId == 'site' && isValidSiteSettings(incoming()) && incoming().updatedAt == request.time && isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
-        'businessName', 'location', 'email', 'whatsappDisplay', 'whatsappDigits',
-        'tagline', 'aboutOverview', 'missionStatement', 'currency', 'taxRatePct',
-        'quoteValidityDays', 'quoteTerms', 'instagramUrl', 'linkedinUrl',
-        'facebookUrl', 'privacyRetentionDays', 'heroEyebrow', 'heroHeadline',
-        'heroDescription', 'heroPrimaryCta', 'heroSecondaryCta', 'updatedAt'
+        'businessName', 'location', 'email', 'phoneDisplay', 'whatsappDisplay', 'whatsappDigits',
+        'tagline', 'aboutOverview', 'missionStatement', 'footerNote', 'currency', 'taxRatePct',
+        'quoteValidityDays', 'quoteTerms', 'documentPrefix', 'tiktokUrl', 'xUrl',
+        'instagramUrl', 'linkedinUrl', 'facebookUrl', 'privacyRetentionDays', 'showPricingPublic', 'heroEyebrow', 'heroHeadline',
+        'heroDescription', 'heroPrimaryCta', 'heroPrimaryCtaRoute', 'heroSecondaryCta',
+        'heroSecondaryCtaRoute', 'heroBgImageUrl', 'heroLaptopImageUrl', 'heroPhoneImageUrl',
+        'promoBannerActive', 'promoBannerText', 'promoBannerCtaLabel', 'promoBannerCtaRoute',
+        'servicesSectionHeading', 'servicesSectionDesc', 'portfolioSectionHeading',
+        'portfolioSectionDesc', 'processSectionHeading', 'ctaHeading', 'ctaDescription',
+        'homeSections', 'navLabels', 'metaTitle', 'metaDescription', 'updatedAt'
       ]);
       allow delete: if false;
     }
@@ -639,7 +777,7 @@ service cloud.firestore {
       allow update: if isValidId(serviceId) && isValidServiceItem(incoming()) && incoming().id == existing().id && incoming().updatedAt == request.time && isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
         'title', 'slug', 'category', 'shortSummary', 'description',
         'deliverables', 'processNote', 'startingPriceKes', 'unitLabel',
-        'scopeNote', 'imageUrl', 'featuredOnHome', 'sortOrder', 'active', 'updatedAt'
+        'scopeNote', 'quoteOnly', 'imageUrl', 'featuredOnHome', 'sortOrder', 'active', 'updatedAt'
       ]);
       allow delete: if isValidId(serviceId) && isAdmin();
     }
@@ -762,9 +900,40 @@ service cloud.firestore {
     match /admins/{adminUid} {
       allow get: if isValidId(adminUid) && isVerified() && (request.auth.uid == adminUid || isAdmin());
       allow list: if isAdmin();
-      allow create: if isValidId(adminUid) && isValidAdminMember(incoming()) && incoming().uid == adminUid && incoming().createdAt == request.time && isOwnerEmail();
-      allow update: if isValidId(adminUid) && isValidAdminMember(incoming()) && incoming().uid == existing().uid && incoming().createdAt == existing().createdAt && isOwnerEmail() && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role']);
-      allow delete: if isValidId(adminUid) && isOwnerEmail() && adminUid != request.auth.uid;
+      allow create: if isValidId(adminUid) && isValidAdminMember(incoming()) && incoming().uid == adminUid && incoming().createdAt == request.time && isSuperAdmin();
+      allow update: if isValidId(adminUid) && isValidAdminMember(incoming()) && incoming().uid == existing().uid && incoming().createdAt == existing().createdAt && isSuperAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'permissions']);
+      allow delete: if isValidId(adminUid) && isSuperAdmin() && adminUid != request.auth.uid;
+    }
+
+    match /mediaAssets/{assetId} {
+      allow get: if isValidId(assetId);
+      allow list: if resource.data.sizeBytes >= 0;
+      allow create: if isValidId(assetId) && isValidMediaAsset(incoming()) && incoming().id == assetId && incoming().createdAt == request.time && incoming().updatedAt == request.time && isAdmin();
+      allow update: if isValidId(assetId) && isValidMediaAsset(incoming()) && incoming().id == existing().id && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time && isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'folder', 'fileName', 'mimeType', 'sizeBytes', 'storageType', 'url', 'updatedAt']);
+      allow delete: if isValidId(assetId) && isAdmin();
+
+      match /content/{contentId} {
+        allow get: if isValidId(assetId) && contentId == 'data';
+        allow list: if false;
+        allow create, update: if isValidId(assetId) && contentId == 'data' && isValidMediaAssetContent(incoming()) && incoming().assetId == assetId && incoming().createdAt == request.time && isAdmin();
+        allow delete: if isValidId(assetId) && contentId == 'data' && isAdmin();
+      }
+    }
+
+    match /pricingPackages/{packageId} {
+      allow get: if isValidId(packageId) && (existing().active == true || isAdmin());
+      allow list: if resource.data.active == true || isAdmin();
+      allow create: if isValidId(packageId) && isValidPricingPackage(incoming()) && incoming().id == packageId && incoming().updatedAt == request.time && isAdmin();
+      allow update: if isValidId(packageId) && isValidPricingPackage(incoming()) && incoming().id == existing().id && incoming().updatedAt == request.time && isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'category', 'description', 'priceKes', 'quoteOnly', 'billingLabel', 'features', 'featured', 'active', 'sortOrder', 'updatedAt']);
+      allow delete: if isValidId(packageId) && isAdmin();
+    }
+
+    match /blogPosts/{postId} {
+      allow get: if isValidId(postId) && (existing().published == true || isAdmin());
+      allow list: if resource.data.published == true || isAdmin();
+      allow create: if isValidId(postId) && isValidBlogPost(incoming()) && incoming().id == postId && incoming().updatedAt == request.time && isAdmin();
+      allow update: if isValidId(postId) && isValidBlogPost(incoming()) && incoming().id == existing().id && incoming().updatedAt == request.time && isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'slug', 'category', 'excerpt', 'content', 'featuredImageUrl', 'authorName', 'publishedAt', 'seoTitle', 'seoDescription', 'published', 'updatedAt']);
+      allow delete: if isValidId(postId) && isAdmin();
     }
 
     // --- Client Project Portal Collections ---

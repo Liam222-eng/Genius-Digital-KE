@@ -290,6 +290,8 @@ export function createApiApp() {
       mode,
       authenticated: Boolean(session),
       username: session ? session.username : null,
+      mediaBlobConfigured: Boolean(process.env.BLOB_READ_WRITE_TOKEN),
+      passwordResetMode: envCreds ? 'env-var' : 'google-account',
     });
   });
 

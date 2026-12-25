@@ -1,6 +1,12 @@
 import React, { useRef, useState } from 'react';
 import { ArrowRight, Code2, Layers, LineChart, Palette, ShieldCheck, Smartphone } from 'lucide-react';
 import { OFFICIAL_LOGO_WHITE_URL } from './BrandMark';
+import { CmsImage } from './CmsImage';
+
+interface HeroDeviceStageProps {
+  laptopImageUrl?: string;
+  phoneImageUrl?: string;
+}
 
 /**
  * Layered 3D hero showcase featuring a floating laptop displaying the Genius Digital
@@ -8,7 +14,7 @@ import { OFFICIAL_LOGO_WHITE_URL } from './BrandMark';
  * glass podium with floating translucent glass rings and Electric Mint glass orbs.
  * Strictly styled with the official Midnight Ocean / Deep Teal / Electric Mint system.
  */
-export function HeroDeviceStage() {
+export function HeroDeviceStage({ laptopImageUrl, phoneImageUrl }: HeroDeviceStageProps) {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
 
@@ -128,7 +134,15 @@ export function HeroDeviceStage() {
               </div>
 
               {/* Realistic Genius Digital Website Screen */}
-              <div className="rounded-lg overflow-hidden bg-[#091929] border border-[#16404A] aspect-[16/10] flex flex-col">
+              <div className="rounded-lg overflow-hidden bg-[#091929] border border-[#16404A] aspect-[16/10] flex flex-col relative">
+                {laptopImageUrl ? (
+                  <CmsImage
+                    src={laptopImageUrl}
+                    alt="Genius Digital desktop showcase"
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <>
                 {/* Browser / Website Header */}
                 <div className="px-3 sm:px-4 py-2 bg-[#0F2532] border-b border-[#16404A] flex items-center justify-between gap-2">
                   <img
@@ -213,6 +227,8 @@ export function HeroDeviceStage() {
                     </div>
                   </div>
                 </div>
+                  </>
+                )}
               </div>
             </div>
 
@@ -238,7 +254,15 @@ export function HeroDeviceStage() {
               }}
             >
               {/* Screen */}
-              <div className="rounded-[14px] sm:rounded-[18px] overflow-hidden bg-[#091929] border border-[#16404A] aspect-[9/19] flex flex-col">
+              <div className="rounded-[14px] sm:rounded-[18px] overflow-hidden bg-[#091929] border border-[#16404A] aspect-[9/19] flex flex-col relative">
+                {phoneImageUrl ? (
+                  <CmsImage
+                    src={phoneImageUrl}
+                    alt="Genius Digital mobile showcase"
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <>
                 {/* Notch bar */}
                 <div className="pt-1.5 pb-1 px-3 flex justify-center bg-[#0F2532]">
                   <span className="w-8 sm:w-10 h-1 rounded-full bg-[#16404A]" />
@@ -291,6 +315,8 @@ export function HeroDeviceStage() {
                     ))}
                   </div>
                 </div>
+                  </>
+                )}
               </div>
             </div>
           </div>

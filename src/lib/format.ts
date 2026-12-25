@@ -68,6 +68,47 @@ export function isValidSafeUrl(url: string): boolean {
   }
 }
 
+export type SocialPlatform = 'tiktok' | 'facebook' | 'x' | 'linkedin' | 'instagram' | 'whatsapp';
+
+export function normalizeSocialUrl(
+  platform: Exclude<SocialPlatform, 'whatsapp'>,
+  raw?: string,
+): string {
+  const value = (raw || '').trim();
+  if (!value) return '';
+  if (/^https?:\/\//i.test(value)) {
+    return isValidSafeUrl(value) ? value.slice(0, 240) : '';
+  }
+  // Reject non-http schemes such as javascript: or data:
+  if (/^[a-z][a-z0-9+.-]*:/i.test(value)) return '';
+  const stripped = value.replace(/^@+/, '').replace(/^\/+|\/+$/g, '');
+  if (!stripped) return '';
+  if (
+    /^(www\.)?(tiktok\.com|facebook\.com|fb\.com|x\.com|twitter\.com|linkedin\.com|instagram\.com)\//i.test(
+      stripped,
+    )
+  ) {
+    const candidate = `https://${stripped}`;
+    return isValidSafeUrl(candidate) ? candidate.slice(0, 240) : '';
+  }
+  const cleanPath = stripped.replace(/[^a-zA-Z0-9._\-/]/g, '');
+  if (!cleanPath) return '';
+  switch (platform) {
+    case 'tiktok':
+      return `https://www.tiktok.com/@${cleanPath.split('/')[0]}`.slice(0, 240);
+    case 'facebook':
+      return `https://www.facebook.com/${cleanPath}`.slice(0, 240);
+    case 'x':
+      return `https://x.com/${cleanPath.split('/')[0]}`.slice(0, 240);
+    case 'linkedin':
+      return cleanPath.includes('/')
+        ? `https://www.linkedin.com/${cleanPath}`.slice(0, 240)
+        : `https://www.linkedin.com/in/${cleanPath}`.slice(0, 240);
+    case 'instagram':
+      return `https://www.instagram.com/${cleanPath.split('/')[0]}`.slice(0, 240);
+  }
+}
+
 export function buildWhatsAppUrl(digits: string, text: string): string {
   const cleanDigits = digits.replace(/[^0-9]/g, '');
   return `https://wa.me/${cleanDigits}?text=${encodeURIComponent(text)}`;

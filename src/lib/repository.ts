@@ -39,6 +39,7 @@ import type {
   SiteSettings,
 } from '../types/models';
 import { auth, db, handleFirestoreError, OperationType, OWNER_EMAIL } from './firebase';
+import { normalizeSocialUrl } from './format';
 
 function tsToIso(val: unknown): string | undefined {
   if (val instanceof Timestamp) {
@@ -436,28 +437,73 @@ export async function saveSiteSettings(settings: SiteSettings): Promise<void> {
       businessName: settings.businessName.trim().slice(0, 100),
       location: settings.location.trim().slice(0, 140),
       email: settings.email.trim().slice(0, 160),
+      phoneDisplay: settings.phoneDisplay?.trim().slice(0, 32) || undefined,
       whatsappDisplay: settings.whatsappDisplay.trim().slice(0, 32),
       whatsappDigits: settings.whatsappDigits.replace(/[^0-9]/g, '').slice(0, 20),
       tagline: settings.tagline.trim().slice(0, 220),
       aboutOverview: settings.aboutOverview.trim().slice(0, 2000),
       missionStatement: settings.missionStatement.trim().slice(0, 800),
+      footerNote: settings.footerNote?.trim().slice(0, 400) || undefined,
       currency: 'KES',
       taxRatePct: Math.max(0, Math.min(35, Number(settings.taxRatePct) || 0)),
       quoteValidityDays: Math.max(1, Math.min(180, Math.round(Number(settings.quoteValidityDays) || 30))),
       quoteTerms: settings.quoteTerms.slice(0, 2500),
-      instagramUrl: settings.instagramUrl.trim().slice(0, 240),
-      linkedinUrl: settings.linkedinUrl.trim().slice(0, 240),
-      facebookUrl: settings.facebookUrl.trim().slice(0, 240),
+      documentPrefix: settings.documentPrefix?.trim().toUpperCase().slice(0, 16) || undefined,
+      tiktokUrl: normalizeSocialUrl('tiktok', settings.tiktokUrl),
+      xUrl: normalizeSocialUrl('x', settings.xUrl),
+      instagramUrl: normalizeSocialUrl('instagram', settings.instagramUrl),
+      linkedinUrl: normalizeSocialUrl('linkedin', settings.linkedinUrl),
+      facebookUrl: normalizeSocialUrl('facebook', settings.facebookUrl),
       privacyRetentionDays: Math.max(7, Math.min(3650, Math.round(Number(settings.privacyRetentionDays) || 365))),
+      showPricingPublic: settings.showPricingPublic !== undefined ? Boolean(settings.showPricingPublic) : undefined,
       heroEyebrow: settings.heroEyebrow?.trim().slice(0, 120) || undefined,
       heroHeadline: settings.heroHeadline?.trim().slice(0, 180) || undefined,
       heroDescription: settings.heroDescription?.trim().slice(0, 600) || undefined,
       heroPrimaryCta: settings.heroPrimaryCta?.trim().slice(0, 60) || undefined,
+      heroPrimaryCtaRoute: settings.heroPrimaryCtaRoute?.trim().slice(0, 40) || undefined,
       heroSecondaryCta: settings.heroSecondaryCta?.trim().slice(0, 60) || undefined,
+      heroSecondaryCtaRoute: settings.heroSecondaryCtaRoute?.trim().slice(0, 40) || undefined,
+      heroBgImageUrl: settings.heroBgImageUrl?.trim().slice(0, 400) || undefined,
+      heroLaptopImageUrl: settings.heroLaptopImageUrl?.trim().slice(0, 400) || undefined,
+      heroPhoneImageUrl: settings.heroPhoneImageUrl?.trim().slice(0, 400) || undefined,
+      promoBannerActive: settings.promoBannerActive !== undefined ? Boolean(settings.promoBannerActive) : undefined,
+      promoBannerText: settings.promoBannerText?.trim().slice(0, 240) || undefined,
+      promoBannerCtaLabel: settings.promoBannerCtaLabel?.trim().slice(0, 60) || undefined,
+      promoBannerCtaRoute: settings.promoBannerCtaRoute?.trim().slice(0, 40) || undefined,
+      servicesSectionHeading: settings.servicesSectionHeading?.trim().slice(0, 160) || undefined,
+      servicesSectionDesc: settings.servicesSectionDesc?.trim().slice(0, 400) || undefined,
+      portfolioSectionHeading: settings.portfolioSectionHeading?.trim().slice(0, 160) || undefined,
+      portfolioSectionDesc: settings.portfolioSectionDesc?.trim().slice(0, 400) || undefined,
+      processSectionHeading: settings.processSectionHeading?.trim().slice(0, 160) || undefined,
+      ctaHeading: settings.ctaHeading?.trim().slice(0, 180) || undefined,
+      ctaDescription: settings.ctaDescription?.trim().slice(0, 400) || undefined,
+      homeSections: settings.homeSections
+        ? {
+            showHeroCards: Boolean(settings.homeSections.showHeroCards),
+            showPromoBanner: Boolean(settings.homeSections.showPromoBanner),
+            showServices: Boolean(settings.homeSections.showServices),
+            showPortfolio: Boolean(settings.homeSections.showPortfolio),
+            showProcess: Boolean(settings.homeSections.showProcess),
+            showCta: Boolean(settings.homeSections.showCta),
+          }
+        : undefined,
+      navLabels: settings.navLabels
+        ? cleanOptional({
+            home: settings.navLabels.home?.trim().slice(0, 32) || undefined,
+            about: settings.navLabels.about?.trim().slice(0, 32) || undefined,
+            services: settings.navLabels.services?.trim().slice(0, 32) || undefined,
+            portfolio: settings.navLabels.portfolio?.trim().slice(0, 32) || undefined,
+            pricing: settings.navLabels.pricing?.trim().slice(0, 32) || undefined,
+            blog: settings.navLabels.blog?.trim().slice(0, 32) || undefined,
+            contact: settings.navLabels.contact?.trim().slice(0, 32) || undefined,
+          })
+        : undefined,
+      metaTitle: settings.metaTitle?.trim().slice(0, 120) || undefined,
+      metaDescription: settings.metaDescription?.trim().slice(0, 300) || undefined,
       updatedAt: serverTimestamp(),
     });
     await setDoc(doc(db, 'settings', 'site'), data);
-    await logAudit('update_settings', 'settings', 'site', `Updated site settings (tax rate ${settings.taxRatePct}%, validity ${settings.quoteValidityDays} days).`);
+    await logAudit('update_settings', 'settings', 'site', `Updated site settings and CMS configuration.`);
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, 'settings/site');
   }
@@ -477,6 +523,7 @@ export async function saveServiceItem(item: ServiceItem, isNew: boolean): Promis
       startingPriceKes: Math.max(0, Math.round(Number(item.startingPriceKes) || 0)),
       unitLabel: item.unitLabel.trim().slice(0, 60),
       scopeNote: item.scopeNote?.trim().slice(0, 320) || '',
+      quoteOnly: Boolean(item.quoteOnly),
       imageUrl: item.imageUrl?.trim().slice(0, 400) || undefined,
       featuredOnHome: Boolean(item.featuredOnHome),
       sortOrder: Math.max(0, Math.round(Number(item.sortOrder) || 0)),
@@ -488,7 +535,7 @@ export async function saveServiceItem(item: ServiceItem, isNew: boolean): Promis
       isNew ? 'create_service' : 'update_service',
       'service',
       item.id,
-      `${isNew ? 'Created' : 'Updated'} service "${item.title}" (KES ${Math.round(item.startingPriceKes).toLocaleString('en-KE')}).`,
+      `${isNew ? 'Created' : 'Updated'} service "${item.title}" (${item.quoteOnly ? 'Quote Only' : `KES ${Math.round(item.startingPriceKes).toLocaleString('en-KE')}`}).`,
     );
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, `services/${item.id}`);
@@ -721,19 +768,43 @@ export async function addAdminMember(member: {
   uid: string;
   email: string;
   displayName: string;
-  role: 'owner' | 'editor';
+  role: 'super_admin' | 'owner' | 'editor' | 'staff';
+  permissions?: string[];
 }): Promise<void> {
   try {
-    await setDoc(doc(db, 'admins', member.uid.trim()), {
-      uid: member.uid.trim(),
-      email: member.email.trim().slice(0, 160),
-      displayName: member.displayName.trim().slice(0, 120),
-      role: member.role,
-      createdAt: serverTimestamp(),
-    });
+    const cleanPerms = member.permissions?.filter(Boolean).slice(0, 25);
+    await setDoc(
+      doc(db, 'admins', member.uid.trim()),
+      cleanOptional({
+        uid: member.uid.trim(),
+        email: member.email.trim().slice(0, 160),
+        displayName: member.displayName.trim().slice(0, 120),
+        role: member.role,
+        permissions: cleanPerms && cleanPerms.length > 0 ? cleanPerms : undefined,
+        createdAt: serverTimestamp(),
+      }),
+    );
     await logAudit('add_admin', 'admin', member.uid, `Added admin member ${member.email} (${member.role}).`);
   } catch (err) {
     handleFirestoreError(err, OperationType.CREATE, `admins/${member.uid}`);
+  }
+}
+
+export async function updateAdminMember(member: {
+  uid: string;
+  displayName: string;
+  role: 'super_admin' | 'owner' | 'editor' | 'staff';
+  permissions: string[];
+}): Promise<void> {
+  try {
+    await updateDoc(doc(db, 'admins', member.uid.trim()), {
+      displayName: member.displayName.trim().slice(0, 120),
+      role: member.role,
+      permissions: member.permissions.filter(Boolean).slice(0, 25),
+    });
+    await logAudit('update_admin', 'admin', member.uid, `Updated permissions for admin ${member.displayName} (${member.role}).`);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `admins/${member.uid}`);
   }
 }
 

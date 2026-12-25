@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ImageOff } from 'lucide-react';
+import { extractMediaAssetId, fetchMediaDataUrl } from '../lib/cmsRepository';
 
 interface SafeImageProps {
   src: string;
@@ -10,8 +11,33 @@ interface SafeImageProps {
 
 export function SafeImage({ src, alt, className = '', fallbackLabel }: SafeImageProps) {
   const [failed, setFailed] = useState(false);
+  const trimmed = (src || '').trim();
+  const assetId = extractMediaAssetId(trimmed);
+  const [resolvedSrc, setResolvedSrc] = useState<string>(() => (assetId ? '' : trimmed));
 
-  if (!src || failed) {
+  useEffect(() => {
+    setFailed(false);
+    if (!trimmed) {
+      setResolvedSrc('');
+      return undefined;
+    }
+    if (!assetId) {
+      setResolvedSrc(trimmed);
+      return undefined;
+    }
+    let active = true;
+    fetchMediaDataUrl(assetId).then((dataUrl) => {
+      if (active) {
+        if (dataUrl) setResolvedSrc(dataUrl);
+        else setFailed(true);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [trimmed, assetId]);
+
+  if (!trimmed || failed || (!resolvedSrc && !assetId)) {
     return (
       <div
         className={`flex flex-col items-center justify-center bg-[#0F2532] text-[#AABBC7] p-6 text-center ${className}`}
@@ -24,9 +50,13 @@ export function SafeImage({ src, alt, className = '', fallbackLabel }: SafeImage
     );
   }
 
+  if (!resolvedSrc) {
+    return <div className={`bg-[#0F2532] ${className}`} aria-label={alt} />;
+  }
+
   return (
     <img
-      src={src}
+      src={resolvedSrc}
       alt={alt}
       loading="lazy"
       referrerPolicy="no-referrer"

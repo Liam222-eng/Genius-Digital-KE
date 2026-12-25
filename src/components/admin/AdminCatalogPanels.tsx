@@ -1,19 +1,22 @@
 import React, { useState } from 'react';
-import { Check, Plus, Trash2 } from 'lucide-react';
+import { Check, Plus, Search, Trash2, X } from 'lucide-react';
 import {
+  ADMIN_PERMISSION_MODULES,
   HANDOFF_STATUSES,
   SERVICE_CATEGORIES,
   type AdminMemberRecord,
+  type AdminRole,
   type AuditLogRecord,
   type ChatHandoffRecord,
   type FaqItem,
   type HandoffStatus,
+  type MediaAssetRecord,
   type PortfolioItem,
   type ServiceItem,
   type SiteSettings,
 } from '../../types/models';
 import { PORTFOLIO_CATEGORIES } from '../../data/defaults';
-import { formatDateTime, formatKes, slugifyId } from '../../lib/format';
+import { buildWhatsAppUrl, formatDateTime, formatKes, normalizeSocialUrl, slugifyId } from '../../lib/format';
 import {
   addAdminMember,
   deleteFaqItem,
@@ -24,18 +27,29 @@ import {
   savePortfolioItem,
   saveServiceItem,
   saveSiteSettings,
+  updateAdminMember,
   updateHandoffStatus,
 } from '../../lib/repository';
+import { MediaPickerModal } from './AdminCmsPanels';
+import { SocialIcon } from '../SocialLinksBar';
 
 export function ServicesAdminPanel({
   services,
+  mediaAssets = [],
+  onAssetsChanged,
   onReload,
   onNotify,
 }: {
   services: ServiceItem[];
+  mediaAssets?: MediaAssetRecord[];
+  onAssetsChanged?: () => Promise<void>;
   onReload: () => Promise<void>;
   onNotify: (msg: string) => void;
 }) {
+  const [search, setSearch] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('All');
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState<ServiceItem | null>(null);
   const [editing, setEditing] = useState<ServiceItem | null>(null);
   const [isNew, setIsNew] = useState(false);
   const [deliverablesText, setDeliverablesText] = useState('');
@@ -209,26 +223,58 @@ export function ServicesAdminPanel({
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <label className="block space-y-1">
-              <span className="text-xs font-medium text-[#F4F7FA]">Service Image URL (optional)</span>
-              <input
-                type="text"
-                maxLength={400}
-                value={editing.imageUrl || ''}
-                onChange={(e) => setEditing({ ...editing, imageUrl: e.target.value })}
-                placeholder="/src/assets/... or https://..."
-                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
-              />
-            </label>
-            <label className="flex items-center gap-2 sm:pt-5 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={Boolean(editing.featuredOnHome)}
-                onChange={(e) => setEditing({ ...editing, featuredOnHome: e.target.checked })}
-                className="accent-[#00F6C5] w-4 h-4"
-              />
-              <span className="text-xs font-medium text-[#F4F7FA]">Feature on homepage hero cards</span>
-            </label>
+            <div className="space-y-1">
+              <span className="text-xs font-medium text-[#F4F7FA] block">Service Image (optional)</span>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  maxLength={400}
+                  value={editing.imageUrl || ''}
+                  onChange={(e) => setEditing({ ...editing, imageUrl: e.target.value })}
+                  placeholder="/media/... or https://..."
+                  className="flex-1 px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                />
+                {onAssetsChanged && (
+                  <button
+                    type="button"
+                    onClick={() => setPickerOpen(true)}
+                    className="px-3 py-2 text-xs font-medium rounded-lg border border-[#16404A] bg-[#091929] text-[#00F6C5] hover:border-[#00F6C5] cursor-pointer shrink-0"
+                  >
+                    Library
+                  </button>
+                )}
+                {editing.imageUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setEditing({ ...editing, imageUrl: '' })}
+                    className="px-2.5 py-2 text-xs rounded-lg border border-[#16404A] text-[#AABBC7] hover:text-[#F4F7FA] cursor-pointer"
+                    title="Remove image"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-5 sm:pt-5">
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={Boolean(editing.featuredOnHome)}
+                  onChange={(e) => setEditing({ ...editing, featuredOnHome: e.target.checked })}
+                  className="accent-[#00F6C5] w-4 h-4"
+                />
+                <span className="text-xs font-medium text-[#F4F7FA]">Feature on homepage</span>
+              </label>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={Boolean(editing.quoteOnly)}
+                  onChange={(e) => setEditing({ ...editing, quoteOnly: e.target.checked })}
+                  className="accent-[#00F6C5] w-4 h-4"
+                />
+                <span className="text-xs font-medium text-[#F4F7FA]">Quote-only service</span>
+              </label>
+            </div>
           </div>
 
           <label className="block space-y-1">
@@ -308,6 +354,27 @@ export function ServicesAdminPanel({
         </form>
       )}
 
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative flex-1 min-w-[200px]">
+          <Search className="w-4 h-4 text-[#AABBC7] absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search services…"
+            className="w-full pl-9 pr-3 py-2 text-sm bg-[#0F2532] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+          />
+        </div>
+        <select
+          value={categoryFilter}
+          onChange={(e) => setCategoryFilter(e.target.value)}
+          className="px-3 py-2 text-sm bg-[#0F2532] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+        >
+          <option value="All">All categories</option>
+          {SERVICE_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+        </select>
+      </div>
+
       <div className="bg-[#0F2532] border border-[#16404A] rounded-xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-left border-collapse">
@@ -322,20 +389,33 @@ export function ServicesAdminPanel({
               </tr>
             </thead>
             <tbody className="divide-y divide-[#16404A]">
-              {services.length === 0 ? (
+              {services.filter((s) => {
+                const okCat = categoryFilter === 'All' || s.category === categoryFilter;
+                const q = search.trim().toLowerCase();
+                return okCat && (!q || s.title.toLowerCase().includes(q) || s.category.toLowerCase().includes(q));
+              }).length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-8 px-4 text-center text-[#AABBC7]">
-                    No services saved in database yet. Publish starter content from Overview or click Add Service.
+                    No matching services found.
                   </td>
                 </tr>
               ) : (
-                services.map((svc) => (
+                services
+                  .filter((s) => {
+                    const okCat = categoryFilter === 'All' || s.category === categoryFilter;
+                    const q = search.trim().toLowerCase();
+                    return okCat && (!q || s.title.toLowerCase().includes(q) || s.category.toLowerCase().includes(q));
+                  })
+                  .map((svc) => (
                   <tr key={svc.id} className="hover:bg-[#16404A]/60">
                     <td className="py-3 px-4 tabular-nums text-[#AABBC7]">{svc.sortOrder}</td>
-                    <td className="py-3 px-4 font-medium text-[#F4F7FA]">{svc.title}</td>
+                    <td className="py-3 px-4 font-medium text-[#F4F7FA]">
+                      {svc.title}
+                      {svc.featuredOnHome && <span className="ml-2 text-[10px] font-semibold text-[#00F6C5]">HOME</span>}
+                    </td>
                     <td className="py-3 px-4 text-[#AABBC7]">{svc.category}</td>
                     <td className="py-3 px-4 text-right tabular-nums font-medium text-[#F4F7FA]">
-                      {formatKes(svc.startingPriceKes)}
+                      {svc.quoteOnly ? <span className="text-[#00F6C5] text-xs">Quote Only</span> : formatKes(svc.startingPriceKes)}
                     </td>
                     <td className="py-3 px-4 text-xs text-[#AABBC7]">
                       {svc.active ? 'Published' : 'Hidden'}
@@ -344,14 +424,14 @@ export function ServicesAdminPanel({
                       <button
                         type="button"
                         onClick={() => openEdit(svc)}
-                        className="text-xs font-medium text-[#00F6C5] hover:text-[#00F6C5] cursor-pointer"
+                        className="text-xs font-medium text-[#00F6C5] hover:underline cursor-pointer"
                       >
                         Edit
                       </button>
                       <button
                         type="button"
-                        onClick={() => void handleDelete(svc)}
-                        className="text-xs font-medium text-red-300 hover:text-red-200 hover:underline cursor-pointer"
+                        onClick={() => setConfirmDelete(svc)}
+                        className="text-xs font-medium text-[#AABBC7] hover:text-[#00F6C5] hover:underline cursor-pointer"
                       >
                         Delete
                       </button>
@@ -363,16 +443,54 @@ export function ServicesAdminPanel({
           </table>
         </div>
       </div>
+
+      {confirmDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4" role="dialog" aria-modal="true">
+          <div className="w-full max-w-md rounded-2xl border border-[#16404A] bg-[#0F2532] p-6 space-y-4">
+            <h3 className="text-base font-bold text-[#F4F7FA]">Delete service?</h3>
+            <p className="text-sm text-[#AABBC7]">Remove “{confirmDelete.title}” permanently from the public website and quote builder?</p>
+            <div className="flex justify-end gap-3">
+              <button type="button" onClick={() => setConfirmDelete(null)} className="px-4 py-2 text-sm gd-btn-secondary cursor-pointer">Cancel</button>
+              <button
+                type="button"
+                onClick={async () => {
+                  const target = confirmDelete;
+                  setConfirmDelete(null);
+                  await handleDelete(target);
+                }}
+                className="px-4 py-2 rounded-lg text-sm font-semibold bg-[#00F6C5] text-[#091929] hover:bg-[#00BFA5] cursor-pointer"
+              >
+                Confirm Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {onAssetsChanged && (
+        <MediaPickerModal
+          open={pickerOpen}
+          assets={mediaAssets}
+          defaultFolder="Services"
+          onClose={() => setPickerOpen(false)}
+          onAssetsChanged={onAssetsChanged}
+          onSelect={(url) => setEditing((prev) => (prev ? { ...prev, imageUrl: url } : null))}
+        />
+      )}
     </div>
   );
 }
 
 export function PortfolioAdminPanel({
   portfolio,
+  mediaAssets = [],
+  onAssetsChanged,
   onReload,
   onNotify,
 }: {
   portfolio: PortfolioItem[];
+  mediaAssets?: MediaAssetRecord[];
+  onAssetsChanged?: () => Promise<void>;
   onReload: () => Promise<void>;
   onNotify: (msg: string) => void;
 }) {
@@ -380,6 +498,8 @@ export function PortfolioAdminPanel({
   const [isNew, setIsNew] = useState(false);
   const [galleryText, setGalleryText] = useState('');
   const [saving, setSaving] = useState(false);
+  const [pickerTarget, setPickerTarget] = useState<null | 'cover' | 'gallery'>(null);
+  const [confirmDelete, setConfirmDelete] = useState<PortfolioItem | null>(null);
 
   const openEdit = (item: PortfolioItem) => {
     setIsNew(false);
@@ -521,16 +641,27 @@ export function PortfolioAdminPanel({
           </label>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <label className="block space-y-1">
-              <span className="text-xs font-medium text-[#F4F7FA]">Cover Image URL</span>
-              <input
-                type="text"
-                value={editing.coverImageUrl}
-                onChange={(e) => setEditing({ ...editing, coverImageUrl: e.target.value })}
-                placeholder="/src/assets/... or https://..."
-                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
-              />
-            </label>
+            <div className="space-y-1">
+              <span className="text-xs font-medium text-[#F4F7FA] block">Cover Image URL</span>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={editing.coverImageUrl}
+                  onChange={(e) => setEditing({ ...editing, coverImageUrl: e.target.value })}
+                  placeholder="/media/... or https://..."
+                  className="flex-1 px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                />
+                {onAssetsChanged && (
+                  <button
+                    type="button"
+                    onClick={() => setPickerTarget('cover')}
+                    className="px-3 py-2 text-xs font-medium rounded-lg border border-[#16404A] bg-[#091929] text-[#00F6C5] hover:border-[#00F6C5] cursor-pointer shrink-0"
+                  >
+                    Library
+                  </button>
+                )}
+              </div>
+            </div>
             <label className="block space-y-1">
               <span className="text-xs font-medium text-[#F4F7FA]">Deliverables Label</span>
               <input
@@ -541,17 +672,28 @@ export function PortfolioAdminPanel({
                 className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
               />
             </label>
-            <label className="block space-y-1">
-              <span className="text-xs font-medium text-[#F4F7FA]">
-                Gallery URLs (one per line, max 8)
-              </span>
+            <div className="space-y-1">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-[#F4F7FA]">
+                  Gallery URLs (one per line, max 8)
+                </span>
+                {onAssetsChanged && (
+                  <button
+                    type="button"
+                    onClick={() => setPickerTarget('gallery')}
+                    className="text-[11px] font-medium text-[#00F6C5] hover:underline cursor-pointer"
+                  >
+                    + Add from Library
+                  </button>
+                )}
+              </div>
               <textarea
                 rows={3}
                 value={galleryText}
                 onChange={(e) => setGalleryText(e.target.value)}
                 className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
               />
-            </label>
+            </div>
             <div className="space-y-3">
               <label className="block space-y-1">
                 <span className="text-xs font-medium text-[#F4F7FA]">
@@ -670,12 +812,8 @@ export function PortfolioAdminPanel({
                       </button>
                       <button
                         type="button"
-                        onClick={async () => {
-                          await deletePortfolioItem(item.id, item.title);
-                          await onReload();
-                          onNotify(`Deleted "${item.title}".`);
-                        }}
-                        className="text-xs font-medium text-red-300 hover:text-red-200 hover:underline cursor-pointer"
+                        onClick={() => setConfirmDelete(item)}
+                        className="text-xs font-medium text-[#AABBC7] hover:text-[#00F6C5] hover:underline cursor-pointer"
                       >
                         Delete
                       </button>
@@ -687,6 +825,48 @@ export function PortfolioAdminPanel({
           </table>
         </div>
       </div>
+
+      {confirmDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4" role="dialog" aria-modal="true">
+          <div className="w-full max-w-md rounded-2xl border border-[#16404A] bg-[#0F2532] p-6 space-y-4">
+            <h3 className="text-base font-bold text-[#F4F7FA]">Delete portfolio project?</h3>
+            <p className="text-sm text-[#AABBC7]">Permanently remove “{confirmDelete.title}” from the portfolio showcase?</p>
+            <div className="flex justify-end gap-3">
+              <button type="button" onClick={() => setConfirmDelete(null)} className="px-4 py-2 text-sm gd-btn-secondary cursor-pointer">Cancel</button>
+              <button
+                type="button"
+                onClick={async () => {
+                  const target = confirmDelete;
+                  setConfirmDelete(null);
+                  await deletePortfolioItem(target.id, target.title);
+                  await onReload();
+                  onNotify(`Deleted "${target.title}".`);
+                }}
+                className="px-4 py-2 rounded-lg text-sm font-semibold bg-[#00F6C5] text-[#091929] hover:bg-[#00BFA5] cursor-pointer"
+              >
+                Confirm Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {onAssetsChanged && (
+        <MediaPickerModal
+          open={Boolean(pickerTarget)}
+          assets={mediaAssets}
+          defaultFolder="Portfolio"
+          onClose={() => setPickerTarget(null)}
+          onAssetsChanged={onAssetsChanged}
+          onSelect={(url) => {
+            if (pickerTarget === 'cover') {
+              setEditing((prev) => (prev ? { ...prev, coverImageUrl: url } : null));
+            } else if (pickerTarget === 'gallery') {
+              setGalleryText((prev) => (prev.trim() ? `${prev.trim()}\n${url}` : url));
+            }
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -948,9 +1128,18 @@ export function SettingsAdminPanel({
     e.preventDefault();
     setSaving(true);
     try {
-      await saveSiteSettings(form);
+      const normalizedForm: SiteSettings = {
+        ...form,
+        tiktokUrl: normalizeSocialUrl('tiktok', form.tiktokUrl),
+        facebookUrl: normalizeSocialUrl('facebook', form.facebookUrl),
+        xUrl: normalizeSocialUrl('x', form.xUrl),
+        linkedinUrl: normalizeSocialUrl('linkedin', form.linkedinUrl),
+        instagramUrl: normalizeSocialUrl('instagram', form.instagramUrl),
+      };
+      await saveSiteSettings(normalizedForm);
+      setForm(normalizedForm);
       await onReload();
-      onNotify('Saved site settings and quotation defaults.');
+      onNotify('Saved site settings, social links, and quotation defaults.');
     } catch {
       onNotify('Could not save settings.');
     } finally {
@@ -1104,43 +1293,226 @@ export function SettingsAdminPanel({
         />
       </label>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t border-[#16404A]">
+      <div className="space-y-4 pt-4 border-t border-[#16404A]">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[#00F6C5]">
+              Social Media Handle Links
+            </h3>
+            <p className="text-xs text-[#AABBC7] mt-0.5">
+              Enter either a full profile link (https://...) or an @handle. Saved links automatically display as icons in the website footer and Contact page.
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <label className="block space-y-1.5 bg-[#091929]/50 border border-[#16404A] rounded-xl p-3.5">
+            <span className="flex items-center gap-2 text-xs font-medium text-[#F4F7FA]">
+              <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-[#0F2532] border border-[#16404A] text-[#00F6C5]">
+                <SocialIcon platform="tiktok" className="w-3.5 h-3.5" />
+              </span>
+              TikTok
+            </span>
+            <input
+              type="text"
+              maxLength={240}
+              value={form.tiktokUrl || ''}
+              onChange={(e) => setForm({ ...form, tiktokUrl: e.target.value })}
+              placeholder="@geniusdigital or https://tiktok.com/@..."
+              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+            />
+          </label>
+
+          <label className="block space-y-1.5 bg-[#091929]/50 border border-[#16404A] rounded-xl p-3.5">
+            <span className="flex items-center gap-2 text-xs font-medium text-[#F4F7FA]">
+              <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-[#0F2532] border border-[#16404A] text-[#00F6C5]">
+                <SocialIcon platform="facebook" className="w-3.5 h-3.5" />
+              </span>
+              Facebook
+            </span>
+            <input
+              type="text"
+              maxLength={240}
+              value={form.facebookUrl || ''}
+              onChange={(e) => setForm({ ...form, facebookUrl: e.target.value })}
+              placeholder="geniusdigital or https://facebook.com/..."
+              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+            />
+          </label>
+
+          <label className="block space-y-1.5 bg-[#091929]/50 border border-[#16404A] rounded-xl p-3.5">
+            <span className="flex items-center gap-2 text-xs font-medium text-[#F4F7FA]">
+              <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-[#0F2532] border border-[#16404A] text-[#00F6C5]">
+                <SocialIcon platform="x" className="w-3.5 h-3.5" />
+              </span>
+              X (Twitter)
+            </span>
+            <input
+              type="text"
+              maxLength={240}
+              value={form.xUrl || ''}
+              onChange={(e) => setForm({ ...form, xUrl: e.target.value })}
+              placeholder="@geniusdigital or https://x.com/..."
+              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+            />
+          </label>
+
+          <label className="block space-y-1.5 bg-[#091929]/50 border border-[#16404A] rounded-xl p-3.5">
+            <span className="flex items-center gap-2 text-xs font-medium text-[#F4F7FA]">
+              <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-[#0F2532] border border-[#16404A] text-[#00F6C5]">
+                <SocialIcon platform="linkedin" className="w-3.5 h-3.5" />
+              </span>
+              LinkedIn
+            </span>
+            <input
+              type="text"
+              maxLength={240}
+              value={form.linkedinUrl || ''}
+              onChange={(e) => setForm({ ...form, linkedinUrl: e.target.value })}
+              placeholder="company/geniusdigital or https://linkedin.com/..."
+              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+            />
+          </label>
+
+          <label className="block space-y-1.5 bg-[#091929]/50 border border-[#16404A] rounded-xl p-3.5">
+            <span className="flex items-center gap-2 text-xs font-medium text-[#F4F7FA]">
+              <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-[#0F2532] border border-[#16404A] text-[#00F6C5]">
+                <SocialIcon platform="whatsapp" className="w-3.5 h-3.5" />
+              </span>
+              WhatsApp Number (wa.me)
+            </span>
+            <input
+              type="text"
+              maxLength={20}
+              value={form.whatsappDigits || ''}
+              onChange={(e) =>
+                setForm({ ...form, whatsappDigits: e.target.value.replace(/[^0-9]/g, '') })
+              }
+              placeholder="254790774787"
+              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg font-mono"
+            />
+            {form.whatsappDigits && (
+              <span className="block text-[11px] text-[#AABBC7] truncate">
+                {buildWhatsAppUrl(form.whatsappDigits, 'Hello Genius Digital')}
+              </span>
+            )}
+          </label>
+
+          <label className="block space-y-1.5 bg-[#091929]/50 border border-[#16404A] rounded-xl p-3.5">
+            <span className="flex items-center gap-2 text-xs font-medium text-[#F4F7FA]">
+              <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-[#0F2532] border border-[#16404A] text-[#00F6C5]">
+                <SocialIcon platform="instagram" className="w-3.5 h-3.5" />
+              </span>
+              Instagram (optional)
+            </span>
+            <input
+              type="text"
+              maxLength={240}
+              value={form.instagramUrl || ''}
+              onChange={(e) => setForm({ ...form, instagramUrl: e.target.value })}
+              placeholder="@geniusdigital or https://instagram.com/..."
+              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+            />
+          </label>
+        </div>
+      </div>
+
+      {/* Extra Website Info, Document Prefix, Footer & SEO Metadata */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-[#16404A]">
         <label className="block space-y-1">
-          <span className="text-xs font-medium text-[#F4F7FA]">Instagram URL (optional)</span>
+          <span className="text-xs font-medium text-[#F4F7FA]">Direct Phone Number Display</span>
           <input
-            type="url"
-            value={form.instagramUrl}
-            onChange={(e) => setForm({ ...form, instagramUrl: e.target.value })}
-            placeholder="https://instagram.com/..."
+            type="text"
+            maxLength={32}
+            value={form.phoneDisplay || ''}
+            onChange={(e) => setForm({ ...form, phoneDisplay: e.target.value })}
+            placeholder="+254 790 774 787"
             className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
           />
         </label>
         <label className="block space-y-1">
-          <span className="text-xs font-medium text-[#F4F7FA]">LinkedIn URL (optional)</span>
+          <span className="text-xs font-medium text-[#F4F7FA]">Document Reference Prefix</span>
           <input
-            type="url"
-            value={form.linkedinUrl}
-            onChange={(e) => setForm({ ...form, linkedinUrl: e.target.value })}
-            placeholder="https://linkedin.com/..."
+            type="text"
+            maxLength={16}
+            value={form.documentPrefix || ''}
+            onChange={(e) => setForm({ ...form, documentPrefix: e.target.value.toUpperCase() })}
+            placeholder="GD"
+            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg font-mono"
+          />
+        </label>
+        <label className="block space-y-1 sm:col-span-2">
+          <span className="text-xs font-medium text-[#F4F7FA]">Footer Notice / Extra Information</span>
+          <input
+            type="text"
+            maxLength={400}
+            value={form.footerNote || ''}
+            onChange={(e) => setForm({ ...form, footerNote: e.target.value })}
+            placeholder="Serving businesses and individuals across Nairobi and Kenya."
             className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
           />
         </label>
         <label className="block space-y-1">
-          <span className="text-xs font-medium text-[#F4F7FA]">Facebook URL (optional)</span>
+          <span className="text-xs font-medium text-[#F4F7FA]">SEO Site Title</span>
           <input
-            type="url"
-            value={form.facebookUrl}
-            onChange={(e) => setForm({ ...form, facebookUrl: e.target.value })}
-            placeholder="https://facebook.com/..."
+            type="text"
+            maxLength={120}
+            value={form.metaTitle || ''}
+            onChange={(e) => setForm({ ...form, metaTitle: e.target.value })}
+            placeholder="Genius Digital — Digital Solutions & Brand Design"
+            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+          />
+        </label>
+        <label className="block space-y-1">
+          <span className="text-xs font-medium text-[#F4F7FA]">SEO Meta Description</span>
+          <input
+            type="text"
+            maxLength={300}
+            value={form.metaDescription || ''}
+            onChange={(e) => setForm({ ...form, metaDescription: e.target.value })}
+            placeholder="Web development, brand design, data solutions and online cyber services in Kenya."
             className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
           />
         </label>
       </div>
 
+      {/* Navigation Labels */}
+      <div className="space-y-3 pt-4 border-t border-[#16404A]">
+        <h3 className="text-xs font-bold uppercase tracking-wider text-[#00F6C5]">Public Navigation Labels</h3>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {([
+            ['home', 'Home'],
+            ['about', 'About'],
+            ['services', 'Services'],
+            ['portfolio', 'Portfolio'],
+            ['pricing', 'Pricing'],
+            ['blog', 'Blog'],
+            ['contact', 'Contact'],
+          ] as const).map(([key, fallback]) => (
+            <label key={key} className="block space-y-1">
+              <span className="text-[11px] text-[#AABBC7] capitalize">{fallback}</span>
+              <input
+                type="text"
+                maxLength={32}
+                value={form.navLabels?.[key] || ''}
+                onChange={(e) =>
+                  setForm({
+                    ...form,
+                    navLabels: { ...(form.navLabels || {}), [key]: e.target.value },
+                  })
+                }
+                placeholder={fallback}
+                className="w-full px-3 py-1.5 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+              />
+            </label>
+          ))}
+        </div>
+      </div>
+
       <button
         type="submit"
         disabled={saving}
-        className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-[#091929] font-semibold bg-[#00F6C5] hover:bg-[#00BFA5] rounded-lg cursor-pointer"
+        className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-[#091929] bg-[#00F6C5] hover:bg-[#00BFA5] rounded-lg cursor-pointer"
       >
         <Check className="w-4 h-4" />
         {saving ? 'Saving...' : 'Save Settings'}
@@ -1165,78 +1537,134 @@ export function AuditAndAdminsPanel({
   const [uid, setUid] = useState('');
   const [email, setEmail] = useState('');
   const [displayName, setDisplayName] = useState('');
-  const [role, setRole] = useState<'owner' | 'editor'>('editor');
+  const [role, setRole] = useState<AdminRole>('editor');
+  const [permissions, setPermissions] = useState<string[]>(['overview', 'homepage', 'services', 'media', 'portfolio', 'blog']);
+  const [editingMember, setEditingMember] = useState<AdminMemberRecord | null>(null);
+
+  const togglePerm = (list: string[], key: string): string[] =>
+    list.includes(key) ? list.filter((k) => k !== key) : [...list, key];
 
   const handleAddAdmin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!uid.trim() || !email.trim()) return;
     try {
-      await addAdminMember({ uid, email, displayName: displayName || email, role });
+      await addAdminMember({
+        uid,
+        email,
+        displayName: displayName || email,
+        role,
+        permissions: role === 'super_admin' || role === 'owner' ? undefined : permissions,
+      });
       setUid('');
       setEmail('');
       setDisplayName('');
       await onReload();
       onNotify('Added staff admin member.');
     } catch {
-      onNotify('Only the primary owner account can manage staff admins.');
+      onNotify('Only a Super Administrator can manage staff permissions.');
+    }
+  };
+
+  const handleSaveMemberPerms = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingMember) return;
+    try {
+      await updateAdminMember({
+        uid: editingMember.id,
+        displayName: editingMember.displayName,
+        role: editingMember.role,
+        permissions: editingMember.permissions || [],
+      });
+      setEditingMember(null);
+      await onReload();
+      onNotify(`Updated permissions for ${editingMember.displayName}.`);
+    } catch {
+      onNotify('Could not update member permissions.');
     }
   };
 
   return (
     <div className="space-y-10">
       <div className="space-y-4">
-        <h2 className="text-xl font-semibold text-[#F4F7FA]">Admin Users & Roles</h2>
+        <div>
+          <h2 className="text-xl font-semibold text-[#F4F7FA]">Admin Users &amp; Role Permissions</h2>
+          <p className="text-xs text-[#AABBC7] mt-0.5">
+            Super Administrators have full unrestricted access. Editors and Staff can be limited to specific modules.
+          </p>
+        </div>
         {isOwner && (
           <form
             onSubmit={handleAddAdmin}
-            className="bg-[#0F2532] border border-[#16404A] rounded-xl p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end"
+            className="bg-[#0F2532] border border-[#16404A] rounded-xl p-5 space-y-4"
           >
-            <label className="block space-y-1">
-              <span className="text-xs font-medium text-[#F4F7FA]">Firebase User UID</span>
-              <input
-                type="text"
-                required
-                value={uid}
-                onChange={(e) => setUid(e.target.value)}
-                className="w-full px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg font-mono"
-              />
-            </label>
-            <label className="block space-y-1">
-              <span className="text-xs font-medium text-[#F4F7FA]">Email</span>
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
-              />
-            </label>
-            <label className="block space-y-1">
-              <span className="text-xs font-medium text-[#F4F7FA]">Display Name</span>
-              <input
-                type="text"
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                className="w-full px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
-              />
-            </label>
-            <label className="block space-y-1">
-              <span className="text-xs font-medium text-[#F4F7FA]">Role</span>
-              <select
-                value={role}
-                onChange={(e) => setRole(e.target.value as 'owner' | 'editor')}
-                className="w-full px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+              <label className="block space-y-1">
+                <span className="text-xs font-medium text-[#F4F7FA]">Firebase User UID</span>
+                <input
+                  type="text"
+                  required
+                  value={uid}
+                  onChange={(e) => setUid(e.target.value)}
+                  className="w-full px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg font-mono"
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-xs font-medium text-[#F4F7FA]">Email</span>
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="w-full px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-xs font-medium text-[#F4F7FA]">Display Name</span>
+                <input
+                  type="text"
+                  value={displayName}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                  className="w-full px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-xs font-medium text-[#F4F7FA]">Role</span>
+                <select
+                  value={role}
+                  onChange={(e) => setRole(e.target.value as AdminRole)}
+                  className="w-full px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                >
+                  <option value="super_admin">Super Administrator</option>
+                  <option value="owner">Owner</option>
+                  <option value="editor">Editor</option>
+                  <option value="staff">Staff</option>
+                </select>
+              </label>
+              <button
+                type="submit"
+                className="py-2 px-4 text-xs font-semibold text-[#091929] bg-[#00F6C5] hover:bg-[#00BFA5] rounded-lg cursor-pointer"
               >
-                <option value="editor">Editor</option>
-                <option value="owner">Owner</option>
-              </select>
-            </label>
-            <button
-              type="submit"
-              className="py-2 px-4 text-xs font-medium text-[#091929] font-semibold bg-[#00F6C5] hover:bg-[#00BFA5] rounded-lg cursor-pointer"
-            >
-              Add Staff
-            </button>
+                Add Staff
+              </button>
+            </div>
+            {(role === 'editor' || role === 'staff') && (
+              <div className="pt-3 border-t border-[#16404A] space-y-2">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#00F6C5]">Allowed Modules</p>
+                <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-2">
+                  {ADMIN_PERMISSION_MODULES.map((mod) => (
+                    <label key={mod.key} className="flex items-center gap-1.5 text-xs text-[#AABBC7] cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={permissions.includes(mod.key)}
+                        onChange={() => setPermissions((p) => togglePerm(p, mod.key))}
+                        className="accent-[#00F6C5]"
+                      />
+                      <span>{mod.label}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+            )}
           </form>
         )}
 
@@ -1246,33 +1674,88 @@ export function AuditAndAdminsPanel({
               <p className="font-medium text-[#F4F7FA]">Primary Owner Account</p>
               <p className="text-xs text-[#AABBC7]">bonfacenyakundi222@gmail.com</p>
             </div>
-            <span className="text-xs font-medium text-[#00F6C5]">Owner</span>
+            <span className="text-xs font-medium text-[#00F6C5]">Super Administrator</span>
           </div>
           {admins.map((m) => (
-            <div key={m.id} className="p-4 flex items-center justify-between text-sm">
+            <div key={m.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm">
               <div>
                 <p className="font-medium text-[#F4F7FA]">{m.displayName}</p>
                 <p className="text-xs text-[#AABBC7]">
-                  {m.email} · {m.role}
+                  {m.email} · {m.role.replace('_', ' ')}
+                  {m.permissions && m.permissions.length > 0 && ` · ${m.permissions.length} modules`}
                 </p>
               </div>
               {isOwner && (
-                <button
-                  type="button"
-                  onClick={async () => {
-                    await removeAdminMember(m.id, m.email);
-                    await onReload();
-                    onNotify(`Removed ${m.email}.`);
-                  }}
-                  className="text-red-300 hover:bg-red-950/60 p-1.5 rounded-md cursor-pointer"
-                  aria-label={`Remove ${m.email}`}
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setEditingMember({ ...m, permissions: m.permissions || [] })}
+                    className="px-3 py-1 text-xs rounded-lg border border-[#16404A] text-[#00F6C5] hover:border-[#00F6C5] cursor-pointer"
+                  >
+                    Permissions
+                  </button>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await removeAdminMember(m.id, m.email);
+                      await onReload();
+                      onNotify(`Removed ${m.email}.`);
+                    }}
+                    className="text-[#AABBC7] hover:text-[#00F6C5] p-1.5 rounded-md cursor-pointer"
+                    aria-label={`Remove ${m.email}`}
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
               )}
             </div>
           ))}
         </div>
+
+        {editingMember && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" role="dialog" aria-modal="true">
+            <form onSubmit={handleSaveMemberPerms} className="w-full max-w-xl rounded-2xl border border-[#16404A] bg-[#0F2532] p-6 space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-base font-bold text-[#F4F7FA]">Edit Access: {editingMember.displayName}</h3>
+                <button type="button" onClick={() => setEditingMember(null)} className="text-[#AABBC7] hover:text-[#F4F7FA] cursor-pointer"><X className="w-5 h-5" /></button>
+              </div>
+              <select
+                value={editingMember.role}
+                onChange={(e) => setEditingMember({ ...editingMember, role: e.target.value as AdminRole })}
+                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+              >
+                <option value="super_admin">Super Administrator</option>
+                <option value="owner">Owner</option>
+                <option value="editor">Editor</option>
+                <option value="staff">Staff</option>
+              </select>
+              {(editingMember.role === 'editor' || editingMember.role === 'staff') && (
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-2">
+                  {ADMIN_PERMISSION_MODULES.map((mod) => (
+                    <label key={mod.key} className="flex items-center gap-1.5 text-xs text-[#AABBC7] cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={(editingMember.permissions || []).includes(mod.key)}
+                        onChange={() =>
+                          setEditingMember({
+                            ...editingMember,
+                            permissions: togglePerm(editingMember.permissions || [], mod.key),
+                          })
+                        }
+                        className="accent-[#00F6C5]"
+                      />
+                      <span>{mod.label}</span>
+                    </label>
+                  ))}
+                </div>
+              )}
+              <div className="flex justify-end gap-2 pt-2">
+                <button type="button" onClick={() => setEditingMember(null)} className="px-4 py-2 text-sm gd-btn-secondary cursor-pointer">Cancel</button>
+                <button type="submit" className="px-4 py-2 text-sm gd-btn-primary cursor-pointer">Save Access</button>
+              </div>
+            </form>
+          </div>
+        )}
       </div>
 
       <div className="space-y-4">

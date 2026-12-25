@@ -3,6 +3,7 @@ import { CheckCircle2, Mail, MapPin, MessageCircle } from 'lucide-react';
 import type { PageRoute, SiteSettings } from '../types/models';
 import { buildMailtoUrl, buildWhatsAppUrl, makeReferenceId } from '../lib/format';
 import { submitContactEnquiry } from '../lib/repository';
+import { SocialLinksBar } from '../components/SocialLinksBar';
 
 interface ContactPageProps {
   settings: SiteSettings;
@@ -139,6 +140,11 @@ export function ContactPage({ settings, onNavigate }: ContactPageProps) {
                     </p>
                   </div>
                 </div>
+              </div>
+
+              <div className="pt-5 border-t border-[#16404A] space-y-3">
+                <p className="text-xs font-medium text-[#00F6C5]">Connect on social media</p>
+                <SocialLinksBar settings={settings} showLabels />
               </div>
 
               <div className="pt-5 border-t border-[#16404A]">

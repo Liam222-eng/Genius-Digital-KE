@@ -4,10 +4,12 @@ export type PageRoute =
   | 'services'
   | 'portfolio'
   | 'pricing'
+  | 'blog'
   | 'quote'
   | 'contact'
   | 'privacy'
   | 'admin'
+  | 'admin-login'
   | 'portal';
 
 export const SERVICE_CATEGORIES = [
@@ -147,28 +149,82 @@ export const DEFAULT_PORTAL_VISIBILITY: PortalVisibilityConfig = {
   showMessages: true,
 };
 
+export interface HomeSectionsConfig {
+  showHeroCards: boolean;
+  showPromoBanner: boolean;
+  showServices: boolean;
+  showPortfolio: boolean;
+  showProcess: boolean;
+  showCta: boolean;
+}
+
+export const DEFAULT_HOME_SECTIONS: HomeSectionsConfig = {
+  showHeroCards: true,
+  showPromoBanner: false,
+  showServices: true,
+  showPortfolio: true,
+  showProcess: true,
+  showCta: true,
+};
+
+export interface NavLabelsConfig {
+  home?: string;
+  about?: string;
+  services?: string;
+  portfolio?: string;
+  pricing?: string;
+  blog?: string;
+  contact?: string;
+}
+
 export interface SiteSettings {
   businessName: string;
   location: string;
   email: string;
+  phoneDisplay?: string;
   whatsappDisplay: string;
   whatsappDigits: string;
   tagline: string;
   aboutOverview: string;
   missionStatement: string;
+  footerNote?: string;
   currency: 'KES';
   taxRatePct: number;
   quoteValidityDays: number;
   quoteTerms: string;
+  documentPrefix?: string;
+  tiktokUrl?: string;
+  xUrl?: string;
   instagramUrl: string;
   linkedinUrl: string;
   facebookUrl: string;
   privacyRetentionDays: number;
+  showPricingPublic?: boolean;
   heroEyebrow?: string;
   heroHeadline?: string;
   heroDescription?: string;
   heroPrimaryCta?: string;
+  heroPrimaryCtaRoute?: string;
   heroSecondaryCta?: string;
+  heroSecondaryCtaRoute?: string;
+  heroBgImageUrl?: string;
+  heroLaptopImageUrl?: string;
+  heroPhoneImageUrl?: string;
+  promoBannerActive?: boolean;
+  promoBannerText?: string;
+  promoBannerCtaLabel?: string;
+  promoBannerCtaRoute?: string;
+  servicesSectionHeading?: string;
+  servicesSectionDesc?: string;
+  portfolioSectionHeading?: string;
+  portfolioSectionDesc?: string;
+  processSectionHeading?: string;
+  ctaHeading?: string;
+  ctaDescription?: string;
+  homeSections?: HomeSectionsConfig;
+  navLabels?: NavLabelsConfig;
+  metaTitle?: string;
+  metaDescription?: string;
   updatedAt?: string;
 }
 
@@ -184,6 +240,7 @@ export interface ServiceItem {
   startingPriceKes: number;
   unitLabel: string;
   scopeNote: string;
+  quoteOnly?: boolean;
   imageUrl?: string;
   featuredOnHome?: boolean;
   sortOrder: number;
@@ -316,13 +373,94 @@ export interface AuditLogRecord {
   createdAt?: string;
 }
 
+export const ADMIN_PERMISSION_MODULES = [
+  { key: 'overview', label: 'Overview' },
+  { key: 'homepage', label: 'Homepage CMS' },
+  { key: 'services', label: 'Services' },
+  { key: 'media', label: 'Media Library' },
+  { key: 'portfolio', label: 'Portfolio' },
+  { key: 'pricing', label: 'Pricing Packages' },
+  { key: 'blog', label: 'Blog' },
+  { key: 'content', label: 'Website Info' },
+  { key: 'customers', label: 'Customers' },
+  { key: 'enquiries', label: 'Enquiries' },
+  { key: 'quotes', label: 'Quotations' },
+  { key: 'projects', label: 'Projects' },
+  { key: 'links', label: 'Client Access Links' },
+  { key: 'invoices', label: 'Invoices' },
+  { key: 'payments', label: 'Payments' },
+  { key: 'cyber', label: 'Cyber Services' },
+  { key: 'files', label: 'Files & Deliverables' },
+  { key: 'messages', label: 'Messages' },
+  { key: 'analytics', label: 'Analytics & Reports' },
+  { key: 'settings', label: 'Settings & Permissions' },
+] as const;
+
+export type AdminRole = 'super_admin' | 'owner' | 'editor' | 'staff';
+
 export interface AdminMemberRecord {
   id: string;
   uid: string;
   email: string;
   displayName: string;
-  role: 'owner' | 'editor';
+  role: AdminRole;
+  permissions?: string[];
   createdAt?: string;
+}
+
+export const MEDIA_FOLDERS = [
+  'General',
+  'Hero',
+  'Services',
+  'Portfolio',
+  'Blog',
+  'Banners',
+  'Illustrations',
+] as const;
+export type MediaFolder = (typeof MEDIA_FOLDERS)[number];
+
+export interface MediaAssetRecord {
+  id: string;
+  title: string;
+  folder: MediaFolder | string;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  storageType: 'inline' | 'external';
+  url: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface PricingPackageRecord {
+  id: string;
+  name: string;
+  category: string;
+  description: string;
+  priceKes: number;
+  quoteOnly: boolean;
+  billingLabel: string;
+  features: string[];
+  featured: boolean;
+  active: boolean;
+  sortOrder: number;
+  updatedAt?: string;
+}
+
+export interface BlogPostRecord {
+  id: string;
+  title: string;
+  slug: string;
+  category: string;
+  excerpt: string;
+  content: string;
+  featuredImageUrl?: string;
+  authorName: string;
+  publishedAt: string;
+  seoTitle?: string;
+  seoDescription?: string;
+  published: boolean;
+  updatedAt?: string;
 }
 
 // --- Client Project Portal Types ---

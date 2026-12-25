@@ -113,8 +113,20 @@ export function ServicesPage({
     e.preventDefault();
     if (!cyberTarget) return;
     setCyberError('');
-    if (!cyberName.trim() || !cyberEmail.trim() || !cyberPhone.trim() || !cyberDetails.trim()) {
-      setCyberError('Please complete your name, email, phone number, and brief request details.');
+    if (cyberName.trim().length < 2) {
+      setCyberError('Please enter your full name (at least 2 characters).');
+      return;
+    }
+    if (!cyberEmail.trim() || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(cyberEmail.trim())) {
+      setCyberError('Please enter a valid email address.');
+      return;
+    }
+    if (cyberPhone.trim().length < 6) {
+      setCyberError('Please enter a valid phone or WhatsApp number (at least 6 characters).');
+      return;
+    }
+    if (cyberDetails.trim().length < 5) {
+      setCyberError('Please provide brief request details (at least 5 characters).');
       return;
     }
     if (!cyberConsent) {
@@ -138,8 +150,8 @@ export function ServicesPage({
         privacyAccepted: true,
       });
       setCyberSubmittedRef(refId);
-    } catch (err) {
-      setCyberError(err instanceof Error ? err.message : 'Unable to submit request right now.');
+    } catch {
+      setCyberError('Unable to submit your request right now. Please check your details and try again.');
     } finally {
       setCyberSubmitting(false);
     }
@@ -287,10 +299,16 @@ export function ServicesPage({
                               {service.shortSummary}
                             </p>
                             <div className="pt-2 text-xs text-[#AABBC7]">
-                              <span>{service.unitLabel}: </span>
-                              <span className="font-semibold text-[#F4F7FA] tabular-nums">
-                                {formatKes(service.startingPriceKes)}
-                              </span>
+                              {service.quoteOnly || settings.showPricingPublic === false ? (
+                                <span className="font-semibold text-[#00F6C5]">Quote Only</span>
+                              ) : (
+                                <>
+                                  <span>{service.unitLabel}: </span>
+                                  <span className="font-semibold text-[#F4F7FA] tabular-nums">
+                                    {formatKes(service.startingPriceKes)}
+                                  </span>
+                                </>
+                              )}
                             </div>
                           </div>
 
@@ -452,7 +470,9 @@ export function ServicesPage({
                   <div>
                     <p className="text-xs text-[#AABBC7]">{detailService.unitLabel}</p>
                     <p className="text-2xl font-semibold text-[#F4F7FA] tabular-nums mt-0.5">
-                      {formatKes(detailService.startingPriceKes)}
+                      {detailService.quoteOnly || settings.showPricingPublic === false
+                        ? 'Quote Only'
+                        : formatKes(detailService.startingPriceKes)}
                     </p>
                     {detailService.scopeNote && (
                       <p className="text-xs text-[#AABBC7] mt-2 leading-relaxed">{detailService.scopeNote}</p>
@@ -501,7 +521,9 @@ export function ServicesPage({
                       >
                         <p className="text-sm font-semibold text-[#F4F7FA]">{rel.title}</p>
                         <p className="text-xs text-[#00BFA5] tabular-nums mt-1">
-                          From {formatKes(rel.startingPriceKes)}
+                          {rel.quoteOnly || settings.showPricingPublic === false
+                            ? 'Quote Only'
+                            : `From ${formatKes(rel.startingPriceKes)}`}
                         </p>
                       </button>
                     ))}

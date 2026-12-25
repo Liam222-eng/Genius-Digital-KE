@@ -111,6 +111,8 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   quoteValidityDays: 30,
   quoteTerms:
     '1. Figures shown on this estimate are in Kenyan Shillings (KES) and reflect current starting guides pending confirmed project scope.\n2. Current working estimate applies 0% tax until applicable tax treatment is confirmed by the owner.\n3. This quotation is valid for the stated period from issue date. A quotation is not accepted or confirmed as a booking until formally agreed in writing.\n4. Project timelines, milestones, revisions, and payment arrangements are confirmed in the written project agreement prior to kickoff.\n5. Final source files, deliverables, and handover notes are shared upon completion as outlined in the agreed scope.',
+  tiktokUrl: '',
+  xUrl: '',
   instagramUrl: '',
   linkedinUrl: '',
   facebookUrl: '',
@@ -1144,7 +1146,7 @@ export const DEFAULT_FAQS: FaqItem[] = [
     answer:
       'No. Genius Digital is an independent private studio providing online application and administrative assistance only. We do not officially issue government documents, cannot expedite official reviews, and cannot guarantee approval of any government application. Statutory portal fees are paid directly by applicants via official channels.',
     category: 'Cyber Services',
-    keywords: ['government', 'agency', 'kra', 'ecitizen', 'passport', 'ntsa', 'good conduct', 'cyber', 'approval'],
+    keywords: ['government', 'agency', 'kra', 'ecitizen', 'passport', 'ntsa', 'good conduct', 'cyber'],
     sortOrder: 2,
     active: true,
   },
