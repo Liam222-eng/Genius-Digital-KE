@@ -200,8 +200,10 @@ export function createApiApp() {
       })
     : null;
 
-  // --- Stateless HMAC-signed Admin Session Tokens (serverless-safe across Vercel instances) ---
-  const SESSION_TTL_MS = 4 * 60 * 60 * 1000;
+  // --- Persistent HMAC-signed HttpOnly Admin Session Cookies (serverless-safe across Vercel instances) ---
+  const SESSION_COOKIE_NAME = 'gd_admin_session';
+  const SESSION_TTL_SEC = 7 * 24 * 60 * 60; // 7 days
+  const SESSION_TTL_MS = SESSION_TTL_SEC * 1000;
   const fallbackBootSecret = crypto.randomBytes(32).toString('hex');
   const revokedDigests = new Set();
   let claimedAdminCredential = null;
@@ -229,24 +231,102 @@ export function createApiApp() {
     return fallbackBootSecret;
   }
 
+  function isHttpsRequest(req) {
+    const proto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
+    return Boolean(req.secure || proto === 'https');
+  }
+
+  function parseCookies(req) {
+    const header = req.headers.cookie;
+    if (!header || typeof header !== 'string') return {};
+    const out = {};
+    for (const pair of header.split(';')) {
+      const idx = pair.indexOf('=');
+      if (idx <= 0) continue;
+      const key = pair.slice(0, idx).trim();
+      const rawVal = pair.slice(idx + 1).trim();
+      try {
+        out[key] = decodeURIComponent(rawVal);
+      } catch {
+        out[key] = rawVal;
+      }
+    }
+    return out;
+  }
+
+  function setSessionCookie(req, res, token) {
+    const parts = [
+      `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}`,
+      'Path=/',
+      'HttpOnly',
+      `Max-Age=${SESSION_TTL_SEC}`,
+      `Expires=${new Date(Date.now() + SESSION_TTL_MS).toUTCString()}`,
+    ];
+    if (isHttpsRequest(req)) {
+      parts.push('Secure', 'SameSite=None', 'Partitioned');
+    } else {
+      parts.push('SameSite=Lax');
+    }
+    res.setHeader('Set-Cookie', parts.join('; '));
+  }
+
+  function clearSessionCookie(req, res) {
+    const parts = [
+      `${SESSION_COOKIE_NAME}=`,
+      'Path=/',
+      'HttpOnly',
+      'Max-Age=0',
+      'Expires=Thu, 01 Jan 1970 00:00:00 GMT',
+    ];
+    if (isHttpsRequest(req)) {
+      parts.push('Secure', 'SameSite=None', 'Partitioned');
+    } else {
+      parts.push('SameSite=Lax');
+    }
+    res.setHeader('Set-Cookie', parts.join('; '));
+  }
+
+  function hasValidCsrfGuard(req) {
+    const authHeader = req.headers.authorization || '';
+    if (authHeader.startsWith('Bearer ')) return true;
+    if (req.headers['x-requested-with']) return true;
+    const origin = req.headers.origin;
+    if (!origin) return false;
+    try {
+      const originHost = new URL(String(origin)).host.toLowerCase();
+      const expectedHost = String(req.headers['x-forwarded-host'] || req.headers.host || '')
+        .split(',')[0]
+        .trim()
+        .toLowerCase();
+      return Boolean(expectedHost && originHost === expectedHost);
+    } catch {
+      return false;
+    }
+  }
+
   function createAdminSession(username) {
+    const exp = Date.now() + SESSION_TTL_MS;
     const payload = Buffer.from(
-      JSON.stringify({ u: username, exp: Date.now() + SESSION_TTL_MS, n: crypto.randomBytes(8).toString('hex') }),
+      JSON.stringify({ u: username, exp, n: crypto.randomBytes(12).toString('hex') }),
       'utf8',
     ).toString('base64url');
     const sig = crypto.createHmac('sha256', getSigningSecret()).update(payload).digest('base64url');
-    return `${payload}.${sig}`;
+    return { token: `${payload}.${sig}`, exp };
   }
 
-  function extractBearerToken(req) {
+  function extractSessionToken(req) {
     const header = req.headers.authorization || '';
-    if (!header.startsWith('Bearer ')) return null;
-    const token = header.slice(7).trim();
-    return token.length > 20 ? token : null;
+    if (header.startsWith('Bearer ')) {
+      const bearer = header.slice(7).trim();
+      if (bearer.length > 20) return bearer;
+    }
+    const cookies = parseCookies(req);
+    const cookieToken = cookies[SESSION_COOKIE_NAME];
+    return typeof cookieToken === 'string' && cookieToken.length > 20 ? cookieToken : null;
   }
 
   function verifyAdminSession(req) {
-    const token = extractBearerToken(req);
+    const token = extractSessionToken(req);
     if (!token) return null;
     const digest = crypto.createHash('sha256').update(token).digest('hex');
     if (revokedDigests.has(digest)) return null;
@@ -266,11 +346,18 @@ export function createApiApp() {
       const parsed = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf8'));
       if (!parsed || typeof parsed.u !== 'string' || typeof parsed.exp !== 'number') return null;
       if (Date.now() > parsed.exp) return null;
-      return { username: parsed.u };
+      return { username: parsed.u, expiresAt: new Date(parsed.exp).toISOString() };
     } catch {
       return null;
     }
   }
+
+  // Prevent browser/CDN caching of admin session endpoints
+  app.use('/api/admin', (_req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store, private');
+    res.setHeader('Pragma', 'no-cache');
+    next();
+  });
 
   app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok', runtime: isVercel ? 'vercel-serverless' : 'node-express' });
@@ -290,12 +377,17 @@ export function createApiApp() {
       mode,
       authenticated: Boolean(session),
       username: session ? session.username : null,
+      expiresAt: session ? session.expiresAt : null,
       mediaBlobConfigured: Boolean(process.env.BLOB_READ_WRITE_TOKEN),
       passwordResetMode: envCreds ? 'env-var' : 'google-account',
     });
   });
 
   app.post('/api/admin/setup', (req, res) => {
+    if (!hasValidCsrfGuard(req)) {
+      res.status(403).json({ error: 'Invalid request origin.' });
+      return;
+    }
     const clientIp = req.ip || 'unknown';
     if (isRateLimited(`admin-setup:${clientIp}`, 10, 5 * 60_000)) {
       res.status(429).json({ error: 'Too many attempts. Please wait a few minutes and try again.' });
@@ -329,11 +421,21 @@ export function createApiApp() {
       hashHex,
     };
 
-    const token = createAdminSession(claimedAdminCredential.username);
-    res.json({ token, username: claimedAdminCredential.username, mode: 'claimed' });
+    const { token, exp } = createAdminSession(claimedAdminCredential.username);
+    setSessionCookie(req, res, token);
+    res.json({
+      authenticated: true,
+      username: claimedAdminCredential.username,
+      mode: 'claimed',
+      expiresAt: new Date(exp).toISOString(),
+    });
   });
 
   app.post('/api/admin/login', (req, res) => {
+    if (!hasValidCsrfGuard(req)) {
+      res.status(403).json({ error: 'Invalid request origin.' });
+      return;
+    }
     const clientIp = req.ip || 'unknown';
     if (isRateLimited(`admin-login:${clientIp}`, 10, 5 * 60_000)) {
       res.status(429).json({ error: 'Too many login attempts. Please wait 5 minutes and try again.' });
@@ -355,8 +457,14 @@ export function createApiApp() {
         res.status(401).json({ error: 'Invalid username or password.' });
         return;
       }
-      const token = createAdminSession(envCreds.username);
-      res.json({ token, username: envCreds.username, mode: 'env' });
+      const { token, exp } = createAdminSession(envCreds.username);
+      setSessionCookie(req, res, token);
+      res.json({
+        authenticated: true,
+        username: envCreds.username,
+        mode: 'env',
+        expiresAt: new Date(exp).toISOString(),
+      });
       return;
     }
 
@@ -381,18 +489,29 @@ export function createApiApp() {
       return;
     }
 
-    const token = createAdminSession(claimedAdminCredential.username);
-    res.json({ token, username: claimedAdminCredential.username, mode: 'claimed' });
+    const { token, exp } = createAdminSession(claimedAdminCredential.username);
+    setSessionCookie(req, res, token);
+    res.json({
+      authenticated: true,
+      username: claimedAdminCredential.username,
+      mode: 'claimed',
+      expiresAt: new Date(exp).toISOString(),
+    });
   });
 
   app.post('/api/admin/logout', (req, res) => {
-    const token = extractBearerToken(req);
+    if (!hasValidCsrfGuard(req)) {
+      res.status(403).json({ error: 'Invalid request origin.' });
+      return;
+    }
+    const token = extractSessionToken(req);
     if (token) {
       const digest = crypto.createHash('sha256').update(token).digest('hex');
       revokedDigests.add(digest);
       if (revokedDigests.size > 5000) revokedDigests.clear();
     }
-    res.json({ ok: true });
+    clearSessionCookie(req, res);
+    res.json({ ok: true, authenticated: false });
   });
 
   // Authoritative server-side quote calculation (KES)

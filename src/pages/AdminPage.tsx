@@ -131,6 +131,39 @@ type AdminTab =
   | 'content'
   | 'settings';
 
+const ADMIN_TABS: ReadonlySet<AdminTab> = new Set<AdminTab>([
+  'overview',
+  'starter',
+  'homepage',
+  'services',
+  'media',
+  'portfolio',
+  'pricing',
+  'blog',
+  'customers',
+  'enquiries',
+  'quotes',
+  'projects',
+  'links',
+  'invoices',
+  'payments',
+  'files',
+  'messages',
+  'cyber',
+  'analytics',
+  'content',
+  'settings',
+]);
+
+function readAdminTabFromPath(): AdminTab {
+  if (typeof window === 'undefined') return 'overview';
+  const parts = window.location.pathname.replace(/\/+$/, '').toLowerCase().split('/').filter(Boolean);
+  if (parts[0] === 'admin' && parts[1] && parts[1] !== 'login' && ADMIN_TABS.has(parts[1] as AdminTab)) {
+    return parts[1] as AdminTab;
+  }
+  return 'overview';
+}
+
 interface AdminPageProps {
   routeMode: 'login' | 'dashboard';
   onNavigatePath: (path: string, replace?: boolean) => void;
@@ -163,10 +196,11 @@ export function AdminPage({
   onCatalogUpdated,
 }: AdminPageProps) {
   const [serverMode, setServerMode] = useState<ServerAuthMode>('loading');
+  const [sessionChecked, setSessionChecked] = useState(false);
+  const [sessionAuthenticated, setSessionAuthenticated] = useState(false);
   const [mediaBlobConfigured, setMediaBlobConfigured] = useState(false);
   const [passwordResetMode, setPasswordResetMode] = useState<'env-var' | 'google-account'>('google-account');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [adminToken, setAdminToken] = useState<string | null>(null);
   const [adminUsername, setAdminUsername] = useState<string | null>(null);
   const [loginUsername, setLoginUsername] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
@@ -179,7 +213,26 @@ export function AdminPage({
   const [isAdmin, setIsAdmin] = useState(false);
   const [authError, setAuthError] = useState('');
 
-  const [tab, setTab] = useState<AdminTab>('overview');
+  const [tab, setTabState] = useState<AdminTab>(() => readAdminTabFromPath());
+  const setTab = useCallback((nextTab: AdminTab) => {
+    setTabState(nextTab);
+    if (typeof window !== 'undefined') {
+      const targetPath = nextTab === 'overview' ? '/admin' : `/admin/${nextTab}`;
+      if (window.location.pathname.replace(/\/+$/, '') !== targetPath) {
+        window.history.pushState({}, '', targetPath);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    const handlePop = () => {
+      const next = readAdminTabFromPath();
+      setTabState(next);
+    };
+    window.addEventListener('popstate', handlePop);
+    return () => window.removeEventListener('popstate', handlePop);
+  }, []);
+
   const [loading, setLoading] = useState(false);
   const [toast, setToast] = useState('');
   const [seeding, setSeeding] = useState(false);
@@ -237,11 +290,16 @@ export function AdminPage({
   const checkStatus = useCallback(async () => {
     try {
       const res = await fetch('/api/admin/status', {
-        headers: adminToken ? { Authorization: `Bearer ${adminToken}` } : {},
+        method: 'GET',
+        credentials: 'same-origin',
+        cache: 'no-store',
+        headers: { 'X-Requested-With': 'XMLHttpRequest' },
       });
       const data = await parseJsonSafe(res);
       if (!res.ok || !data) {
         setServerMode('unreachable');
+        setSessionAuthenticated(false);
+        setAdminUsername(null);
         return;
       }
       const mode = data.mode;
@@ -259,16 +317,21 @@ export function AdminPage({
       if (data.passwordResetMode === 'env-var' || data.passwordResetMode === 'google-account') {
         setPasswordResetMode(data.passwordResetMode);
       }
-      if (data.authenticated && typeof data.username === 'string') {
-        setAdminUsername(data.username);
-      } else if (adminToken) {
-        setAdminToken(null);
+      if (data.authenticated) {
+        setSessionAuthenticated(true);
+        setAdminUsername(typeof data.username === 'string' ? data.username : null);
+      } else {
+        setSessionAuthenticated(false);
         setAdminUsername(null);
       }
     } catch {
       setServerMode('unreachable');
+      setSessionAuthenticated(false);
+      setAdminUsername(null);
+    } finally {
+      setSessionChecked(true);
     }
-  }, [adminToken]);
+  }, []);
 
   useEffect(() => {
     void checkStatus();
@@ -323,16 +386,19 @@ export function AdminPage({
       if (nextUser) {
         const ok = await checkIsCurrentUserAdmin();
         setIsAdmin(ok);
-        if (ok) {
-          void loadData();
-        }
       } else {
         setIsAdmin(false);
       }
       setAuthReady(true);
     });
     return unsub;
-  }, [loadData]);
+  }, []);
+
+  useEffect(() => {
+    if (sessionAuthenticated && user && isAdmin) {
+      void loadData();
+    }
+  }, [sessionAuthenticated, user, isAdmin, loadData]);
 
   const handleCredentialLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -341,7 +407,11 @@ export function AdminPage({
     try {
       const res = await fetch('/api/admin/login', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest',
+        },
         body: JSON.stringify({
           username: loginUsername.trim(),
           password: loginPassword,
@@ -360,7 +430,7 @@ export function AdminPage({
         );
         return;
       }
-      setAdminToken(String(data.token || ''));
+      setSessionAuthenticated(Boolean(data.authenticated));
       setAdminUsername(typeof data.username === 'string' ? data.username : null);
       setServerMode((data.mode as ServerAuthMode) || 'env');
       setLoginPassword('');
@@ -391,7 +461,11 @@ export function AdminPage({
     try {
       const res = await fetch('/api/admin/setup', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest',
+        },
         body: JSON.stringify({
           username: loginUsername.trim(),
           password: loginPassword,
@@ -410,7 +484,7 @@ export function AdminPage({
         );
         return;
       }
-      setAdminToken(String(data.token || ''));
+      setSessionAuthenticated(Boolean(data.authenticated));
       setAdminUsername(typeof data.username === 'string' ? data.username : null);
       setServerMode((data.mode as ServerAuthMode) || 'claimed');
       setLoginPassword('');
@@ -424,20 +498,22 @@ export function AdminPage({
 
   const handleSignOutAll = async () => {
     try {
-      if (adminToken) {
-        await fetch('/api/admin/logout', {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${adminToken}` },
-        });
-      }
+      await fetch('/api/admin/logout', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+      });
     } catch {
       // Clear local session regardless
     }
-    setAdminToken(null);
+    setSessionAuthenticated(false);
     setAdminUsername(null);
+    setIsAdmin(false);
+    setTabState('overview');
     if (auth.currentUser) {
       await signOut(auth);
     }
+    onNavigatePath('/admin/login', true);
   };
 
   const handleSignInGoogle = async () => {
@@ -484,17 +560,17 @@ export function AdminPage({
   const isSuperAdmin =
     isOwner || currentMember?.role === 'super_admin' || currentMember?.role === 'owner';
 
-  const fullyAuthenticated = Boolean(adminToken && user && isAdmin);
+  const fullyAuthenticated = Boolean(sessionAuthenticated && user && isAdmin);
 
-  // Enforce clean URL separation between /admin/login and /admin
+  // Enforce clean URL separation between /admin/login and /admin ONLY after session checks complete
   useEffect(() => {
-    if (serverMode === 'loading' || !authReady) return;
+    if (!sessionChecked || serverMode === 'loading' || !authReady) return;
     if (!fullyAuthenticated && routeMode === 'dashboard') {
       onNavigatePath('/admin/login', true);
     } else if (fullyAuthenticated && routeMode === 'login') {
       onNavigatePath('/admin', true);
     }
-  }, [serverMode, authReady, fullyAuthenticated, routeMode, onNavigatePath]);
+  }, [sessionChecked, serverMode, authReady, fullyAuthenticated, routeMode, onNavigatePath]);
 
   const canAccessModule = useCallback(
     (moduleKey: AdminTab): boolean => {
@@ -509,7 +585,7 @@ export function AdminPage({
     [isSuperAdmin, currentMember],
   );
 
-  if (serverMode === 'loading' || !authReady) {
+  if (!sessionChecked || serverMode === 'loading' || !authReady) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#091929] px-5 text-sm text-[#AABBC7]">
         Checking admin session...
@@ -517,8 +593,8 @@ export function AdminPage({
     );
   }
 
-  // Step 1: Username & Password gate (verified strictly on server)
-  if (!adminToken) {
+  // Step 1: Username & Password gate (verified strictly on server via HttpOnly session cookie)
+  if (!sessionAuthenticated) {
     if (serverMode === 'env-missing' || serverMode === 'unreachable') {
       const isEnvMissing = serverMode === 'env-missing';
       return (
