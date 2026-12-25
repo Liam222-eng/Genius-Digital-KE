@@ -107,7 +107,8 @@ service cloud.firestore {
           'businessName', 'location', 'email', 'whatsappDisplay', 'whatsappDigits',
           'tagline', 'aboutOverview', 'missionStatement', 'currency', 'taxRatePct',
           'quoteValidityDays', 'quoteTerms', 'instagramUrl', 'linkedinUrl',
-          'facebookUrl', 'privacyRetentionDays', 'updatedAt'
+          'facebookUrl', 'privacyRetentionDays', 'heroEyebrow', 'heroHeadline',
+          'heroDescription', 'heroPrimaryCta', 'heroSecondaryCta', 'updatedAt'
         ]) &&
         data.businessName is string && data.businessName.size() >= 2 && data.businessName.size() <= 100 &&
         data.location is string && data.location.size() >= 2 && data.location.size() <= 140 &&
@@ -125,6 +126,11 @@ service cloud.firestore {
         isOptionalSafeUrl(data, 'linkedinUrl', 240) &&
         isOptionalSafeUrl(data, 'facebookUrl', 240) &&
         (!('privacyRetentionDays' in data) || (data.privacyRetentionDays is number && data.privacyRetentionDays >= 7 && data.privacyRetentionDays <= 3650)) &&
+        isOptionalString(data, 'heroEyebrow', 120) &&
+        isOptionalString(data, 'heroHeadline', 180) &&
+        isOptionalString(data, 'heroDescription', 600) &&
+        isOptionalString(data, 'heroPrimaryCta', 60) &&
+        isOptionalString(data, 'heroSecondaryCta', 60) &&
         data.updatedAt is timestamp;
     }
 
@@ -136,7 +142,7 @@ service cloud.firestore {
         data.keys().hasOnly([
           'id', 'title', 'slug', 'category', 'shortSummary', 'description',
           'deliverables', 'processNote', 'startingPriceKes', 'unitLabel',
-          'scopeNote', 'sortOrder', 'active', 'updatedAt'
+          'scopeNote', 'imageUrl', 'featuredOnHome', 'sortOrder', 'active', 'updatedAt'
         ]) &&
         isValidId(data.id) &&
         data.title is string && data.title.size() >= 2 && data.title.size() <= 120 &&
@@ -149,6 +155,8 @@ service cloud.firestore {
         data.startingPriceKes is number && data.startingPriceKes >= 0 && data.startingPriceKes <= 50000000 &&
         data.unitLabel is string && data.unitLabel.size() <= 60 &&
         isOptionalString(data, 'scopeNote', 320) &&
+        isOptionalSafeUrl(data, 'imageUrl', 400) &&
+        (!('featuredOnHome' in data) || data.featuredOnHome is bool) &&
         data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 1000 &&
         data.active is bool &&
         data.updatedAt is timestamp;
@@ -161,7 +169,7 @@ service cloud.firestore {
         ]) &&
         data.keys().hasOnly([
           'id', 'title', 'category', 'summary', 'description',
-          'coverImageUrl', 'galleryUrls', 'documentUrl', 'documentLabel',
+          'coverImageUrl', 'galleryUrls', 'videoUrl', 'documentUrl', 'documentLabel',
           'deliverablesLabel', 'isSample', 'sortOrder', 'active', 'updatedAt'
         ]) &&
         isValidId(data.id) &&
@@ -171,6 +179,7 @@ service cloud.firestore {
         data.description is string && data.description.size() <= 2000 &&
         isSafeUrlOrEmpty(data.coverImageUrl, 400) &&
         isValidStringList(data.galleryUrls, 8) &&
+        isOptionalSafeUrl(data, 'videoUrl', 500) &&
         isOptionalSafeUrl(data, 'documentUrl', 400) &&
         isOptionalString(data, 'documentLabel', 120) &&
         isOptionalString(data, 'deliverablesLabel', 200) &&
@@ -258,11 +267,51 @@ service cloud.firestore {
         isOptionalString(data, 'phone', 40) &&
         data.subject is string && data.subject.size() >= 2 && data.subject.size() <= 160 &&
         data.message is string && data.message.size() >= 10 && data.message.size() <= 2500 &&
-        data.status in ['New', 'Reviewed', 'Replied', 'Archived'] &&
+        data.status in ['New', 'Contacted', 'In Discussion', 'Converted', 'Closed', 'Reviewed', 'Replied', 'Archived'] &&
         isOptionalString(data, 'adminNotes', 1200) &&
         data.privacyAccepted == true &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
+    }
+
+    function isValidCyberRequest(data) {
+      return data.keys().hasAll([
+          'referenceId', 'serviceTitle', 'customerName', 'email', 'phone',
+          'preferredContact', 'requestDetails', 'serviceFeeKes', 'status',
+          'privacyAccepted', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'referenceId', 'serviceId', 'serviceTitle', 'customerName', 'email', 'phone',
+          'preferredContact', 'requestDetails', 'documentsNote', 'serviceFeeKes',
+          'status', 'clientStatusNote', 'adminNotes', 'privacyAccepted',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.referenceId is string && data.referenceId.size() <= 40 && data.referenceId.matches('^CYB-[0-9]{8}-[A-Z0-9]{4,6}$') &&
+        isOptionalString(data, 'serviceId', 80) &&
+        data.serviceTitle is string && data.serviceTitle.size() >= 2 && data.serviceTitle.size() <= 140 &&
+        data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 120 &&
+        isValidEmail(data.email) &&
+        data.phone is string && data.phone.size() >= 6 && data.phone.size() <= 40 &&
+        data.preferredContact in ['WhatsApp', 'Email', 'Phone'] &&
+        data.requestDetails is string && data.requestDetails.size() >= 5 && data.requestDetails.size() <= 2000 &&
+        isOptionalString(data, 'documentsNote', 500) &&
+        data.serviceFeeKes is number && data.serviceFeeKes >= 0 && data.serviceFeeKes <= 1000000 &&
+        data.status in ['Received', 'Awaiting Information', 'Processing', 'Awaiting Customer Action', 'Completed', 'Cancelled'] &&
+        isOptionalString(data, 'clientStatusNote', 1000) &&
+        isOptionalString(data, 'adminNotes', 1500) &&
+        data.privacyAccepted == true &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidVisibilityMap(data) {
+      return !('visibility' in data) || (
+        data.visibility is map &&
+        data.visibility.keys().hasOnly([
+          'showDescription', 'showProgress', 'showTimeline', 'showUpdates',
+          'showQuotations', 'showInvoices', 'showPayments', 'showFiles', 'showMessages'
+        ])
+      );
     }
 
     function isValidChatHandoff(data) {
@@ -329,7 +378,7 @@ service cloud.firestore {
           'id', 'projectRef', 'clientId', 'clientName', 'businessName', 'clientEmail',
           'title', 'serviceCategory', 'description', 'startDate', 'expectedCompletionDate',
           'progressPct', 'status', 'currentSpaceHash', 'linkStatus', 'tokenPrefix',
-          'sourceQuoteId', 'adminNotes', 'tokenCreatedAt', 'lastTokenRotatedAt',
+          'sourceQuoteId', 'adminNotes', 'visibility', 'tokenCreatedAt', 'lastTokenRotatedAt',
           'createdAt', 'updatedAt'
         ]) &&
         isValidId(data.id) &&
@@ -350,6 +399,7 @@ service cloud.firestore {
         isOptionalString(data, 'tokenPrefix', 16) &&
         isOptionalString(data, 'sourceQuoteId', 128) &&
         isOptionalString(data, 'adminNotes', 2000) &&
+        isValidVisibilityMap(data) &&
         (!('tokenCreatedAt' in data) || data.tokenCreatedAt is timestamp) &&
         (!('lastTokenRotatedAt' in data) || data.lastTokenRotatedAt is timestamp) &&
         data.createdAt is timestamp &&
@@ -374,7 +424,7 @@ service cloud.firestore {
         data.keys().hasOnly([
           'projectId', 'projectRef', 'clientName', 'businessName', 'title',
           'serviceCategory', 'description', 'startDate', 'expectedCompletionDate',
-          'progressPct', 'status', 'active', 'revokedAt', 'createdAt', 'updatedAt'
+          'progressPct', 'status', 'active', 'visibility', 'revokedAt', 'createdAt', 'updatedAt'
         ]) &&
         isValidId(data.projectId) &&
         data.projectRef is string && data.projectRef.size() <= 40 && data.projectRef.matches('^PRJ-[0-9]{8}-[A-Z0-9]{4,6}$') &&
@@ -388,6 +438,7 @@ service cloud.firestore {
         data.progressPct is number && data.progressPct >= 0 && data.progressPct <= 100 &&
         isValidProjectStatus(data.status) &&
         data.active is bool &&
+        isValidVisibilityMap(data) &&
         (!('revokedAt' in data) || data.revokedAt is timestamp) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
@@ -489,7 +540,7 @@ service cloud.firestore {
         data.balanceKes is number && data.balanceKes >= 0 && data.balanceKes <= data.totalKes + 1 &&
         data.issueDate is string && data.issueDate.size() <= 32 &&
         data.dueDate is string && data.dueDate.size() <= 32 &&
-        data.paymentStatus in ['Draft', 'Unpaid', 'Partially Paid', 'Paid', 'Overdue', 'Void'] &&
+        data.paymentStatus in ['Draft', 'Unpaid', 'Partially Paid', 'Paid', 'Overdue', 'Cancelled', 'Void'] &&
         isOptionalString(data, 'notes', 1500) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
@@ -575,7 +626,8 @@ service cloud.firestore {
         'businessName', 'location', 'email', 'whatsappDisplay', 'whatsappDigits',
         'tagline', 'aboutOverview', 'missionStatement', 'currency', 'taxRatePct',
         'quoteValidityDays', 'quoteTerms', 'instagramUrl', 'linkedinUrl',
-        'facebookUrl', 'privacyRetentionDays', 'updatedAt'
+        'facebookUrl', 'privacyRetentionDays', 'heroEyebrow', 'heroHeadline',
+        'heroDescription', 'heroPrimaryCta', 'heroSecondaryCta', 'updatedAt'
       ]);
       allow delete: if false;
     }
@@ -587,7 +639,7 @@ service cloud.firestore {
       allow update: if isValidId(serviceId) && isValidServiceItem(incoming()) && incoming().id == existing().id && incoming().updatedAt == request.time && isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
         'title', 'slug', 'category', 'shortSummary', 'description',
         'deliverables', 'processNote', 'startingPriceKes', 'unitLabel',
-        'scopeNote', 'sortOrder', 'active', 'updatedAt'
+        'scopeNote', 'imageUrl', 'featuredOnHome', 'sortOrder', 'active', 'updatedAt'
       ]);
       allow delete: if isValidId(serviceId) && isAdmin();
     }
@@ -598,7 +650,7 @@ service cloud.firestore {
       allow create: if isValidId(projectId) && isValidPortfolioItem(incoming()) && incoming().id == projectId && incoming().updatedAt == request.time && isAdmin();
       allow update: if isValidId(projectId) && isValidPortfolioItem(incoming()) && incoming().id == existing().id && incoming().updatedAt == request.time && isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
         'title', 'category', 'summary', 'description',
-        'coverImageUrl', 'galleryUrls', 'documentUrl', 'documentLabel',
+        'coverImageUrl', 'galleryUrls', 'videoUrl', 'documentUrl', 'documentLabel',
         'deliverablesLabel', 'isSample', 'sortOrder', 'active', 'updatedAt'
       ]);
       allow delete: if isValidId(projectId) && isAdmin();
@@ -619,11 +671,14 @@ service cloud.firestore {
       allow list: if isAdmin();
       allow create: if isValidId(quoteId) &&
         isValidQuoteRequest(incoming()) &&
-        incoming().status == 'New' &&
         incoming().createdAt == request.time &&
-        incoming().updatedAt == request.time &&
-        !('adminNotes' in incoming()) &&
-        matchesConfiguredTaxRate(incoming().taxRatePct, incoming().subtotalKes, incoming().taxAmountKes);
+        incoming().updatedAt == request.time && (
+          isAdmin() || (
+            incoming().status == 'New' &&
+            !('adminNotes' in incoming()) &&
+            matchesConfiguredTaxRate(incoming().taxRatePct, incoming().subtotalKes, incoming().taxAmountKes)
+          )
+        );
       allow update: if isValidId(quoteId) &&
         isValidQuoteRequest(incoming()) &&
         incoming().referenceId == existing().referenceId &&
@@ -654,6 +709,26 @@ service cloud.firestore {
         isAdmin() &&
         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNotes', 'updatedAt']);
       allow delete: if isValidId(enquiryId) && isAdmin();
+    }
+
+    match /cyberRequests/{requestId} {
+      allow get: if isValidId(requestId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(requestId) &&
+        isValidCyberRequest(incoming()) &&
+        incoming().status == 'Received' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        !('adminNotes' in incoming()) &&
+        !('clientStatusNote' in incoming());
+      allow update: if isValidId(requestId) &&
+        isValidCyberRequest(incoming()) &&
+        incoming().referenceId == existing().referenceId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'serviceFeeKes', 'clientStatusNote', 'adminNotes', 'updatedAt']);
+      allow delete: if isValidId(requestId) && isAdmin();
     }
 
     match /chatHandoffs/{handoffId} {
@@ -709,8 +784,8 @@ service cloud.firestore {
       allow update: if isValidId(projectId) && isValidPortalProject(incoming()) && incoming().id == existing().id && incoming().projectRef == existing().projectRef && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time && isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
         'clientId', 'clientName', 'businessName', 'clientEmail', 'title', 'serviceCategory',
         'description', 'startDate', 'expectedCompletionDate', 'progressPct', 'status',
-        'currentSpaceHash', 'linkStatus', 'tokenPrefix', 'adminNotes', 'tokenCreatedAt',
-        'lastTokenRotatedAt', 'updatedAt'
+        'currentSpaceHash', 'linkStatus', 'tokenPrefix', 'adminNotes', 'visibility',
+        'tokenCreatedAt', 'lastTokenRotatedAt', 'updatedAt'
       ]);
       allow delete: if isValidId(projectId) && isAdmin();
 
@@ -731,7 +806,7 @@ service cloud.firestore {
       allow update: if isValidTokenHash(tokenHash) && isValidPortalSpace(incoming()) && incoming().projectId == existing().projectId && incoming().projectRef == existing().projectRef && incoming().updatedAt == request.time && isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
         'clientName', 'businessName', 'title', 'serviceCategory', 'description',
         'startDate', 'expectedCompletionDate', 'progressPct', 'status',
-        'active', 'revokedAt', 'updatedAt'
+        'active', 'visibility', 'revokedAt', 'updatedAt'
       ]);
       allow delete: if isValidTokenHash(tokenHash) && isAdmin();
 

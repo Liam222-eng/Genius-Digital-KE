@@ -16,6 +16,10 @@ import {
 } from 'firebase/firestore';
 import type {
   ClientRecord,
+  CrossProjectFileItem,
+  CrossProjectInvoiceItem,
+  CrossProjectMessageItem,
+  CrossProjectPaymentItem,
   InvoiceLineItem,
   InvoicePaymentStatus,
   PaymentMethod,
@@ -33,10 +37,12 @@ import type {
   PortalSpaceRecord,
   PortalTokenHistoryRecord,
   PortalUpdateRecord,
+  PortalVisibilityConfig,
   ProjectStatus,
   QuoteRecord,
   SelectedServiceLine,
 } from '../types/models';
+import { DEFAULT_PORTAL_VISIBILITY } from '../types/models';
 import { auth, db, handleFirestoreError, OperationType } from './firebase';
 import {
   buildPortalAccessUrl,
@@ -103,6 +109,12 @@ export async function loadClientPortalByRawToken(rawToken: string): Promise<{
       return { status: 'revoked' };
     }
 
+    const rawVis = sd.visibility && typeof sd.visibility === 'object' ? (sd.visibility as Partial<PortalVisibilityConfig>) : {};
+    const visibility: PortalVisibilityConfig = {
+      ...DEFAULT_PORTAL_VISIBILITY,
+      ...rawVis,
+    };
+
     const space: PortalSpaceRecord = {
       projectId: String(sd.projectId),
       projectRef: String(sd.projectRef),
@@ -116,6 +128,7 @@ export async function loadClientPortalByRawToken(rawToken: string): Promise<{
       progressPct: Number(sd.progressPct || 0),
       status: sd.status as ProjectStatus,
       active: Boolean(sd.active),
+      visibility,
       revokedAt: tsToIso(sd.revokedAt),
       createdAt: tsToIso(sd.createdAt),
       updatedAt: tsToIso(sd.updatedAt),
@@ -334,6 +347,11 @@ export async function fetchAdminProjectDetail(project: PortalProjectRecord): Pro
     ]);
 
     const sd = spaceSnap.exists() ? spaceSnap.data() : {};
+    const rawVis = sd.visibility && typeof sd.visibility === 'object' ? (sd.visibility as Partial<PortalVisibilityConfig>) : project.visibility || {};
+    const visibility: PortalVisibilityConfig = {
+      ...DEFAULT_PORTAL_VISIBILITY,
+      ...rawVis,
+    };
     const space: PortalSpaceRecord = {
       projectId: project.id,
       projectRef: project.projectRef,
@@ -347,6 +365,7 @@ export async function fetchAdminProjectDetail(project: PortalProjectRecord): Pro
       progressPct: Number(sd.progressPct ?? project.progressPct ?? 0),
       status: (sd.status || project.status) as ProjectStatus,
       active: Boolean(sd.active),
+      visibility,
       revokedAt: tsToIso(sd.revokedAt),
       createdAt: tsToIso(sd.createdAt) || project.createdAt,
       updatedAt: tsToIso(sd.updatedAt) || project.updatedAt,
@@ -712,6 +731,7 @@ export async function regeneratePortalAccessLink(project: PortalProjectRecord): 
         expectedCompletionDate: oldSpaceData.expectedCompletionDate || project.expectedCompletionDate,
         progressPct: Number(oldSpaceData.progressPct ?? project.progressPct ?? 0),
         status: oldSpaceData.status || project.status,
+        visibility: oldSpaceData.visibility || project.visibility || DEFAULT_PORTAL_VISIBILITY,
         active: true,
         createdAt: oldSpaceData.createdAt || serverTimestamp(),
         updatedAt: serverTimestamp(),
@@ -1239,4 +1259,207 @@ export async function markClientMessageRead(spaceHash: string, messageId: string
   } catch (err) {
     handleFirestoreError(err, OperationType.UPDATE, `portalSpaces/${spaceHash}/messages/${messageId}`);
   }
+}
+
+export async function updateClientRecord(
+  id: string,
+  input: {
+    fullName: string;
+    businessName?: string;
+    email: string;
+    phone?: string;
+    notes?: string;
+  },
+): Promise<void> {
+  try {
+    await updateDoc(
+      doc(db, 'clients', id),
+      cleanOptional({
+        fullName: input.fullName.trim().slice(0, 120),
+        businessName: input.businessName?.trim().slice(0, 140) || '',
+        email: input.email.trim().slice(0, 160),
+        phone: input.phone?.trim().slice(0, 40) || '',
+        notes: input.notes?.trim().slice(0, 1500) || '',
+        updatedAt: serverTimestamp(),
+      }),
+    );
+    await logAudit('update_client', 'client', id, `Updated customer "${input.fullName.trim()}".`);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `clients/${id}`);
+  }
+}
+
+export async function deleteClientRecord(id: string, fullName: string): Promise<void> {
+  try {
+    await deleteDoc(doc(db, 'clients', id));
+    await logAudit('delete_client', 'client', id, `Deleted customer "${fullName}".`);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `clients/${id}`);
+  }
+}
+
+export async function updatePortalVisibility(
+  project: PortalProjectRecord,
+  visibility: PortalVisibilityConfig,
+): Promise<void> {
+  try {
+    const batch = writeBatch(db);
+    batch.update(doc(db, 'projects', project.id), {
+      visibility,
+      updatedAt: serverTimestamp(),
+    });
+    batch.update(doc(db, 'portalSpaces', project.currentSpaceHash), {
+      visibility,
+      updatedAt: serverTimestamp(),
+    });
+    await batch.commit();
+    await logAudit('update_portal_visibility', 'project', project.id, `Updated client view permissions for ${project.projectRef}.`);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `projects/${project.id}/visibility`);
+  }
+}
+
+export async function updatePortalInvoice(
+  spaceHash: string,
+  invoiceId: string,
+  existingAmountPaidKes: number,
+  input: {
+    projectName: string;
+    lineItems: InvoiceLineItem[];
+    taxRatePct: number;
+    dueDate: string;
+    paymentStatus: InvoicePaymentStatus;
+    notes?: string;
+  },
+): Promise<void> {
+  const normalizedLines = input.lineItems.slice(0, 20).map((l) => {
+    const unit = Math.max(0, Math.round(l.unitPriceKes));
+    const qty = Math.max(1, Math.round(l.quantity));
+    return {
+      description: l.description.trim().slice(0, 200),
+      unitLabel: l.unitLabel.trim().slice(0, 40) || 'Item',
+      unitPriceKes: unit,
+      quantity: qty,
+      lineAmountKes: unit * qty,
+    };
+  });
+  const subtotalKes = normalizedLines.reduce((sum, l) => sum + l.lineAmountKes, 0);
+  const taxRatePct = Math.max(0, Math.min(35, Number(input.taxRatePct) || 0));
+  const taxAmountKes = Math.round((subtotalKes * taxRatePct) / 100);
+  const totalKes = subtotalKes + taxAmountKes;
+  const amountPaidKes = Math.max(0, Math.min(totalKes, Math.round(existingAmountPaidKes)));
+  const balanceKes = Math.max(0, totalKes - amountPaidKes);
+
+  try {
+    await updateDoc(
+      doc(db, 'portalSpaces', spaceHash, 'invoices', invoiceId),
+      cleanOptional({
+        projectName: input.projectName.trim().slice(0, 160),
+        lineItems: normalizedLines,
+        subtotalKes,
+        taxRatePct,
+        taxAmountKes,
+        totalKes,
+        amountPaidKes,
+        balanceKes,
+        dueDate: input.dueDate,
+        paymentStatus: input.paymentStatus,
+        notes: input.notes?.trim().slice(0, 1500) || '',
+        updatedAt: serverTimestamp(),
+      }),
+    );
+    await logAudit('update_invoice', 'invoice', invoiceId, `Updated invoice ${invoiceId} (${input.paymentStatus}, KES ${totalKes.toLocaleString('en-KE')}).`);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `portalSpaces/${spaceHash}/invoices/${invoiceId}`);
+  }
+}
+
+export async function fetchCrossProjectAdminAggregates(projects: PortalProjectRecord[]): Promise<{
+  invoices: CrossProjectInvoiceItem[];
+  payments: CrossProjectPaymentItem[];
+  files: CrossProjectFileItem[];
+  messages: CrossProjectMessageItem[];
+}> {
+  const invoices: CrossProjectInvoiceItem[] = [];
+  const payments: CrossProjectPaymentItem[] = [];
+  const files: CrossProjectFileItem[] = [];
+  const messages: CrossProjectMessageItem[] = [];
+
+  await Promise.all(
+    projects.slice(0, 60).map(async (project) => {
+      const base = `portalSpaces/${project.currentSpaceHash}`;
+      try {
+        const [invSnap, paySnap, filSnap, msgSnap] = await Promise.all([
+          getDocs(query(collection(db, base, 'invoices'), limit(50))),
+          getDocs(query(collection(db, base, 'payments'), limit(100))),
+          getDocs(query(collection(db, base, 'files'), limit(80))),
+          getDocs(query(collection(db, base, 'messages'), limit(100))),
+        ]);
+        invSnap.docs.forEach((d) => {
+          invoices.push({
+            projectId: project.id,
+            projectRef: project.projectRef,
+            projectTitle: project.title,
+            spaceHash: project.currentSpaceHash,
+            invoice: {
+              ...(d.data() as PortalInvoiceRecord),
+              id: d.id,
+              createdAt: tsToIso(d.data().createdAt),
+              updatedAt: tsToIso(d.data().updatedAt),
+            },
+          });
+        });
+        paySnap.docs.forEach((d) => {
+          payments.push({
+            projectId: project.id,
+            projectRef: project.projectRef,
+            projectTitle: project.title,
+            spaceHash: project.currentSpaceHash,
+            payment: {
+              ...(d.data() as PortalPaymentRecord),
+              id: d.id,
+              createdAt: tsToIso(d.data().createdAt),
+            },
+          });
+        });
+        filSnap.docs.forEach((d) => {
+          files.push({
+            projectId: project.id,
+            projectRef: project.projectRef,
+            projectTitle: project.title,
+            spaceHash: project.currentSpaceHash,
+            file: {
+              ...(d.data() as PortalFileRecord),
+              id: d.id,
+              createdAt: tsToIso(d.data().createdAt),
+              updatedAt: tsToIso(d.data().updatedAt),
+            },
+          });
+        });
+        msgSnap.docs.forEach((d) => {
+          messages.push({
+            projectId: project.id,
+            projectRef: project.projectRef,
+            projectTitle: project.title,
+            clientName: project.clientName,
+            spaceHash: project.currentSpaceHash,
+            message: {
+              ...(d.data() as PortalMessageRecord),
+              id: d.id,
+              createdAt: tsToIso(d.data().createdAt),
+            },
+          });
+        });
+      } catch {
+        // Skip inaccessible project space gracefully
+      }
+    }),
+  );
+
+  invoices.sort((a, b) => (b.invoice.createdAt || '').localeCompare(a.invoice.createdAt || ''));
+  payments.sort((a, b) => (b.payment.createdAt || '').localeCompare(a.payment.createdAt || ''));
+  files.sort((a, b) => (b.file.createdAt || '').localeCompare(a.file.createdAt || ''));
+  messages.sort((a, b) => (b.message.createdAt || '').localeCompare(a.message.createdAt || ''));
+
+  return { invoices, payments, files, messages };
 }

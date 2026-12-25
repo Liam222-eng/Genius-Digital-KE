@@ -71,6 +71,7 @@ export default function App() {
   const [faqs, setFaqs] = useState<FaqItem[]>(DEFAULT_FAQS);
 
   const [preselectedServiceId, setPreselectedServiceId] = useState<string | null>(null);
+  const [initialServiceCategory, setInitialServiceCategory] = useState<string | null>(null);
   const [activeProject, setActiveProject] = useState<PortfolioItem | null>(null);
 
   const loadCatalog = useCallback(async () => {
@@ -116,9 +117,21 @@ export default function App() {
     setPreselectedServiceId(null);
   }, []);
 
+  const handleOpenServicesCategory = useCallback(
+    (category: string) => {
+      setInitialServiceCategory(category);
+      navigate('services');
+    },
+    [navigate],
+  );
+
+  const clearInitialServiceCategory = useCallback(() => {
+    setInitialServiceCategory(null);
+  }, []);
+
   return (
     <ErrorBoundary>
-      <div className="relative min-h-screen flex flex-col bg-[#091929] text-[#F5FAFC]">
+      <div className="relative min-h-screen flex flex-col bg-[#091929] text-[#F4F7FA]">
         {/* Global subtle animated Electric Cyan network mesh behind all pages */}
         <NetworkBackground variant="global" />
 
@@ -134,6 +147,7 @@ export default function App() {
               onNavigate={navigate}
               onStartQuoteWithService={handleStartQuoteWithService}
               onOpenProject={setActiveProject}
+              onOpenServicesCategory={handleOpenServicesCategory}
             />
           )}
 
@@ -143,7 +157,11 @@ export default function App() {
 
           {route === 'services' && (
             <ServicesPage
+              settings={settings}
               services={services}
+              faqs={faqs}
+              initialCategory={initialServiceCategory}
+              onClearInitialCategory={clearInitialServiceCategory}
               onStartQuoteWithService={handleStartQuoteWithService}
               onNavigate={navigate}
             />

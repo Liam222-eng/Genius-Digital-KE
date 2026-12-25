@@ -25,6 +25,8 @@ import type {
   AdminMemberRecord,
   AuditLogRecord,
   ChatHandoffRecord,
+  CyberRequestStatus,
+  CyberServiceRequestRecord,
   EnquiryRecord,
   EnquiryStatus,
   FaqItem,
@@ -70,9 +72,9 @@ export async function fetchPublicCatalog(): Promise<{
   try {
     const [settingsSnap, servicesSnap, portfolioSnap, faqsSnap] = await Promise.all([
       getDoc(doc(db, 'settings', 'site')),
-      getDocs(query(collection(db, 'services'), where('active', '==', true), limit(50))),
-      getDocs(query(collection(db, 'portfolio'), where('active', '==', true), limit(50))),
-      getDocs(query(collection(db, 'faqs'), where('active', '==', true), limit(50))),
+      getDocs(query(collection(db, 'services'), where('active', '==', true), limit(100))),
+      getDocs(query(collection(db, 'portfolio'), where('active', '==', true), limit(80))),
+      getDocs(query(collection(db, 'faqs'), where('active', '==', true), limit(80))),
     ]);
 
     if (settingsSnap.exists()) {
@@ -263,6 +265,44 @@ export async function submitChatHandoff(payload: {
   }
 }
 
+export async function submitCyberRequest(payload: {
+  referenceId: string;
+  serviceId?: string;
+  serviceTitle: string;
+  customerName: string;
+  email: string;
+  phone: string;
+  preferredContact: 'WhatsApp' | 'Email' | 'Phone';
+  requestDetails: string;
+  documentsNote?: string;
+  serviceFeeKes: number;
+  privacyAccepted: boolean;
+}): Promise<string> {
+  const docId = payload.referenceId;
+  try {
+    const data = cleanOptional({
+      referenceId: payload.referenceId,
+      serviceId: payload.serviceId?.trim().slice(0, 80) || undefined,
+      serviceTitle: payload.serviceTitle.trim().slice(0, 140),
+      customerName: payload.customerName.trim().slice(0, 120),
+      email: payload.email.trim().slice(0, 160),
+      phone: payload.phone.trim().slice(0, 40),
+      preferredContact: payload.preferredContact,
+      requestDetails: payload.requestDetails.trim().slice(0, 2000),
+      documentsNote: payload.documentsNote?.trim().slice(0, 500) || undefined,
+      serviceFeeKes: Math.max(0, Math.round(Number(payload.serviceFeeKes) || 0)),
+      status: 'Received',
+      privacyAccepted: true,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    await setDoc(doc(db, 'cyberRequests', docId), data);
+    return docId;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, `cyberRequests/${docId}`);
+  }
+}
+
 // --- Admin Queries ---
 
 export async function fetchAdminDashboardData(): Promise<{
@@ -273,6 +313,7 @@ export async function fetchAdminDashboardData(): Promise<{
   faqs: FaqItem[];
   quotes: QuoteRecord[];
   enquiries: EnquiryRecord[];
+  cyberRequests: CyberServiceRequestRecord[];
   handoffs: ChatHandoffRecord[];
   auditLogs: AuditLogRecord[];
   admins: AdminMemberRecord[];
@@ -285,17 +326,19 @@ export async function fetchAdminDashboardData(): Promise<{
       faqsSnap,
       quotesSnap,
       enquiriesSnap,
+      cyberSnap,
       handoffsSnap,
       auditSnap,
       adminsSnap,
     ] = await Promise.all([
       getDoc(doc(db, 'settings', 'site')),
-      getDocs(query(collection(db, 'services'), limit(100))),
+      getDocs(query(collection(db, 'services'), limit(120))),
       getDocs(query(collection(db, 'portfolio'), limit(100))),
       getDocs(query(collection(db, 'faqs'), limit(100))),
-      getDocs(query(collection(db, 'quotes'), orderBy('createdAt', 'desc'), limit(100))),
-      getDocs(query(collection(db, 'enquiries'), orderBy('createdAt', 'desc'), limit(100))),
-      getDocs(query(collection(db, 'chatHandoffs'), orderBy('createdAt', 'desc'), limit(100))),
+      getDocs(query(collection(db, 'quotes'), orderBy('createdAt', 'desc'), limit(150))),
+      getDocs(query(collection(db, 'enquiries'), orderBy('createdAt', 'desc'), limit(150))),
+      getDocs(query(collection(db, 'cyberRequests'), orderBy('createdAt', 'desc'), limit(150))),
+      getDocs(query(collection(db, 'chatHandoffs'), orderBy('createdAt', 'desc'), limit(150))),
       getDocs(query(collection(db, 'auditLogs'), orderBy('createdAt', 'desc'), limit(100))),
       getDocs(query(collection(db, 'admins'), limit(50))),
     ]);
@@ -322,6 +365,12 @@ export async function fetchAdminDashboardData(): Promise<{
       })),
       enquiries: enquiriesSnap.docs.map((d) => ({
         ...(d.data() as EnquiryRecord),
+        id: d.id,
+        createdAt: tsToIso(d.data().createdAt),
+        updatedAt: tsToIso(d.data().updatedAt),
+      })),
+      cyberRequests: cyberSnap.docs.map((d) => ({
+        ...(d.data() as CyberServiceRequestRecord),
         id: d.id,
         createdAt: tsToIso(d.data().createdAt),
         updatedAt: tsToIso(d.data().updatedAt),
@@ -368,7 +417,12 @@ export async function publishStarterContentToFirestore(): Promise<void> {
       batch.set(doc(db, 'faqs', faq.id), cleanOptional({ ...faq, updatedAt: serverTimestamp() }));
     }
     await batch.commit();
-    await logAudit('seed_starter_content', 'system', 'initial', 'Published starter settings, 8 services, 4 sample portfolio items, and 6 FAQs to Firestore.');
+    await logAudit(
+      'seed_starter_content',
+      'system',
+      'initial',
+      `Published starter settings, ${DEFAULT_SERVICES.length} services, ${DEFAULT_PORTFOLIO.length} sample portfolio items, and ${DEFAULT_FAQS.length} FAQs to Firestore.`,
+    );
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, 'seed');
   }
@@ -395,6 +449,11 @@ export async function saveSiteSettings(settings: SiteSettings): Promise<void> {
       linkedinUrl: settings.linkedinUrl.trim().slice(0, 240),
       facebookUrl: settings.facebookUrl.trim().slice(0, 240),
       privacyRetentionDays: Math.max(7, Math.min(3650, Math.round(Number(settings.privacyRetentionDays) || 365))),
+      heroEyebrow: settings.heroEyebrow?.trim().slice(0, 120) || undefined,
+      heroHeadline: settings.heroHeadline?.trim().slice(0, 180) || undefined,
+      heroDescription: settings.heroDescription?.trim().slice(0, 600) || undefined,
+      heroPrimaryCta: settings.heroPrimaryCta?.trim().slice(0, 60) || undefined,
+      heroSecondaryCta: settings.heroSecondaryCta?.trim().slice(0, 60) || undefined,
       updatedAt: serverTimestamp(),
     });
     await setDoc(doc(db, 'settings', 'site'), data);
@@ -418,6 +477,8 @@ export async function saveServiceItem(item: ServiceItem, isNew: boolean): Promis
       startingPriceKes: Math.max(0, Math.round(Number(item.startingPriceKes) || 0)),
       unitLabel: item.unitLabel.trim().slice(0, 60),
       scopeNote: item.scopeNote?.trim().slice(0, 320) || '',
+      imageUrl: item.imageUrl?.trim().slice(0, 400) || undefined,
+      featuredOnHome: Boolean(item.featuredOnHome),
       sortOrder: Math.max(0, Math.round(Number(item.sortOrder) || 0)),
       active: Boolean(item.active),
       updatedAt: serverTimestamp(),
@@ -453,6 +514,7 @@ export async function savePortfolioItem(item: PortfolioItem, isNew: boolean): Pr
       description: item.description.trim().slice(0, 2000),
       coverImageUrl: item.coverImageUrl.trim().slice(0, 400),
       galleryUrls: item.galleryUrls.map((u) => u.trim()).filter(Boolean).slice(0, 8),
+      videoUrl: item.videoUrl?.trim().slice(0, 500) || undefined,
       documentUrl: item.documentUrl?.trim().slice(0, 400) || undefined,
       documentLabel: item.documentLabel?.trim().slice(0, 120) || undefined,
       deliverablesLabel: item.deliverablesLabel?.trim().slice(0, 200) || undefined,
@@ -581,6 +643,77 @@ export async function updateHandoffStatus(id: string, status: HandoffStatus): Pr
     await logAudit('update_handoff', 'chatHandoff', id, `Updated chatbot handoff to "${status}".`);
   } catch (err) {
     handleFirestoreError(err, OperationType.UPDATE, `chatHandoffs/${id}`);
+  }
+}
+
+export async function updateCyberRequest(
+  id: string,
+  referenceId: string,
+  patch: {
+    status: CyberRequestStatus;
+    serviceFeeKes: number;
+    clientStatusNote: string;
+    adminNotes: string;
+  },
+): Promise<void> {
+  try {
+    await updateDoc(doc(db, 'cyberRequests', id), {
+      status: patch.status,
+      serviceFeeKes: Math.max(0, Math.round(Number(patch.serviceFeeKes) || 0)),
+      clientStatusNote: patch.clientStatusNote.trim().slice(0, 1000),
+      adminNotes: patch.adminNotes.trim().slice(0, 1500),
+      updatedAt: serverTimestamp(),
+    });
+    await logAudit('update_cyber_request', 'cyberRequest', id, `Updated cyber request ${referenceId} to "${patch.status}".`);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `cyberRequests/${id}`);
+  }
+}
+
+export async function deleteCyberRequest(id: string, referenceId: string): Promise<void> {
+  try {
+    await deleteDoc(doc(db, 'cyberRequests', id));
+    await logAudit('delete_cyber_request', 'cyberRequest', id, `Deleted cyber request ${referenceId}.`);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `cyberRequests/${id}`);
+  }
+}
+
+export async function createAdminQuoteRecord(payload: NewQuotePayload & { status?: QuoteStatus }): Promise<string> {
+  const docId = payload.referenceId;
+  try {
+    const sub = Math.round(payload.subtotalKes);
+    const tax = Math.round(payload.taxAmountKes);
+    const data = cleanOptional({
+      referenceId: payload.referenceId,
+      fullName: payload.fullName.trim().slice(0, 120),
+      organisation: payload.organisation?.trim().slice(0, 140) || undefined,
+      email: payload.email.trim().slice(0, 160),
+      phone: payload.phone.trim().slice(0, 40),
+      projectTitle: payload.projectTitle?.trim().slice(0, 160) || undefined,
+      projectType: payload.projectType?.trim().slice(0, 80) || undefined,
+      description: payload.description.trim().slice(0, 3000),
+      estimatedBudget: payload.estimatedBudget?.trim().slice(0, 80) || undefined,
+      referenceLink: payload.referenceLink?.trim().slice(0, 400) || undefined,
+      preferredContact: payload.preferredContact,
+      additionalNotes: payload.additionalNotes?.trim().slice(0, 1200) || undefined,
+      selectedServices: payload.selectedServices.slice(0, 12),
+      currency: 'KES',
+      subtotalKes: sub,
+      taxRatePct: payload.taxRatePct,
+      taxAmountKes: tax,
+      totalKes: sub + tax,
+      validityDays: payload.validityDays,
+      status: payload.status || 'Quote Prepared',
+      privacyAccepted: true,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    await setDoc(doc(db, 'quotes', docId), data);
+    await logAudit('create_quote', 'quote', docId, `Created quotation ${docId} for "${payload.fullName}" (KES ${(sub + tax).toLocaleString('en-KE')}).`);
+    return docId;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, `quotes/${docId}`);
   }
 }
 

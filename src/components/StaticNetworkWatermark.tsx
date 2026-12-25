@@ -37,7 +37,7 @@ export function StaticNetworkWatermark({
           <line x1="314" y1="62" x2="342" y2="144" />
           <line x1="286" y1="196" x2="342" y2="144" />
         </g>
-        <g fill="#00F6D5" opacity="0.28">
+        <g fill="#00F6C5" opacity="0.28">
           <circle cx="22" cy="196" r="2.6" />
           <circle cx="96" cy="148" r="3.4" />
           <circle cx="178" cy="176" r="2.8" />
@@ -62,7 +62,7 @@ export function StaticNetworkWatermark({
         aria-hidden="true"
         className={`pointer-events-none select-none ${className}`}
       >
-        <g stroke="#00F6D5" strokeWidth="0.7" opacity="0.18">
+        <g stroke="#00F6C5" strokeWidth="0.7" opacity="0.18">
           <line x1="34" y1="68" x2="128" y2="24" />
           <line x1="128" y1="24" x2="246" y2="58" />
           <line x1="246" y1="58" x2="352" y2="20" />
@@ -74,7 +74,7 @@ export function StaticNetworkWatermark({
           <line x1="246" y1="58" x2="468" y2="62" />
           <line x1="584" y1="22" x2="778" y2="18" />
         </g>
-        <g fill="#00F6D5" opacity="0.28">
+        <g fill="#00F6C5" opacity="0.28">
           <circle cx="34" cy="68" r="2.2" />
           <circle cx="128" cy="24" r="2.8" />
           <circle cx="246" cy="58" r="2.4" />
@@ -97,7 +97,7 @@ export function StaticNetworkWatermark({
       aria-hidden="true"
       className={`pointer-events-none select-none ${className}`}
     >
-      <g stroke="#00F6D5" strokeWidth="0.9" opacity="0.28">
+      <g stroke="#00F6C5" strokeWidth="0.9" opacity="0.28">
         <line x1="260" y1="142" x2="338" y2="86" />
         <line x1="338" y1="86" x2="424" y2="122" />
         <line x1="338" y1="86" x2="404" y2="30" />
@@ -112,7 +112,7 @@ export function StaticNetworkWatermark({
         <line x1="210" y1="52" x2="338" y2="86" />
         <line x1="210" y1="52" x2="404" y2="30" />
       </g>
-      <g fill="#00F6D5" opacity="0.46">
+      <g fill="#00F6C5" opacity="0.46">
         <circle cx="260" cy="142" r="2.2" />
         <circle cx="338" cy="86" r="3.4" />
         <circle cx="424" cy="122" r="2.8" />
@@ -124,7 +124,7 @@ export function StaticNetworkWatermark({
         <circle cx="626" cy="72" r="2.2" />
         <circle cx="210" cy="52" r="2" />
       </g>
-      <g fill="#F5FAFC" opacity="0.65">
+      <g fill="#F4F7FA" opacity="0.65">
         <circle cx="338" cy="86" r="1.4" />
         <circle cx="496" cy="54" r="1.6" />
         <circle cx="606" cy="108" r="1.3" />

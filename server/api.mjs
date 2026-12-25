@@ -74,7 +74,7 @@ const chatRequestSchema = z.object({
             unitLabel: z.string().max(60),
           }),
         )
-        .max(20)
+        .max(60)
         .optional(),
       faqs: z
         .array(

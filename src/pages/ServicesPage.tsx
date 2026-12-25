@@ -1,160 +1,703 @@
-import React, { useMemo, useState } from 'react';
-import { ArrowRight, Check } from 'lucide-react';
-import type { PageRoute, ServiceItem } from '../types/models';
-import { getServiceImage } from '../data/defaults';
-import { formatKes } from '../lib/format';
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  ArrowRight,
+  Check,
+  ChevronDown,
+  FileCheck2,
+  Search,
+  ShieldAlert,
+  X,
+} from 'lucide-react';
+import type { FaqItem, PageRoute, ServiceItem, SiteSettings } from '../types/models';
+import { SERVICE_CATEGORIES } from '../types/models';
+import { CATEGORY_DESCRIPTIONS, CYBER_SERVICES_DISCLAIMER, getServiceImage } from '../data/defaults';
+import { buildWhatsAppUrl, formatKes, makeReferenceId } from '../lib/format';
 import { BrandedMedia } from '../components/BrandedMedia';
+import { submitCyberRequest } from '../lib/repository';
+
+const CYBER_CATEGORY = 'Online Cyber and Government Services';
 
 interface ServicesPageProps {
+  settings: SiteSettings;
   services: ServiceItem[];
+  faqs: FaqItem[];
+  initialCategory?: string | null;
+  onClearInitialCategory?: () => void;
   onStartQuoteWithService: (serviceId: string) => void;
   onNavigate: (route: PageRoute) => void;
 }
 
 export function ServicesPage({
+  settings,
   services,
+  faqs,
+  initialCategory,
+  onClearInitialCategory,
   onStartQuoteWithService,
   onNavigate,
 }: ServicesPageProps) {
-  const categories = useMemo(() => {
-    const uniq = Array.from(new Set(services.map((s) => s.category)));
-    return ['All', ...uniq];
+  const [selectedCategory, setSelectedCategory] = useState<string>(initialCategory || 'All');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [detailService, setDetailService] = useState<ServiceItem | null>(null);
+  const [openFaqId, setOpenFaqId] = useState<string | null>(null);
+
+  // Cyber Service Request modal state
+  const [cyberTarget, setCyberTarget] = useState<ServiceItem | null>(null);
+  const [cyberName, setCyberName] = useState('');
+  const [cyberEmail, setCyberEmail] = useState('');
+  const [cyberPhone, setCyberPhone] = useState('');
+  const [cyberPreferred, setCyberPreferred] = useState<'WhatsApp' | 'Email' | 'Phone'>('WhatsApp');
+  const [cyberDetails, setCyberDetails] = useState('');
+  const [cyberDocsNote, setCyberDocsNote] = useState('');
+  const [cyberConsent, setCyberConsent] = useState(false);
+  const [cyberSubmitting, setCyberSubmitting] = useState(false);
+  const [cyberError, setCyberError] = useState('');
+  const [cyberSubmittedRef, setCyberSubmittedRef] = useState('');
+
+  useEffect(() => {
+    if (initialCategory) {
+      setSelectedCategory(initialCategory);
+      onClearInitialCategory?.();
+    }
+  }, [initialCategory, onClearInitialCategory]);
+
+  const orderedCategories = useMemo(() => {
+    const known = new Set<string>(SERVICE_CATEGORIES);
+    const extra = Array.from(new Set(services.map((s) => s.category))).filter((c) => !known.has(c));
+    return [...SERVICE_CATEGORIES.filter((c) => services.some((s) => s.category === c)), ...extra];
   }, [services]);
 
-  const [selectedCategory, setSelectedCategory] = useState('All');
+  const filtered = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return services.filter((svc) => {
+      if (selectedCategory !== 'All' && svc.category !== selectedCategory) return false;
+      if (!q) return true;
+      return `${svc.title} ${svc.category} ${svc.shortSummary} ${svc.description} ${svc.deliverables.join(' ')}`
+        .toLowerCase()
+        .includes(q);
+    });
+  }, [services, selectedCategory, searchQuery]);
 
-  const visible = useMemo(() => {
-    if (selectedCategory === 'All') return services;
-    return services.filter((s) => s.category === selectedCategory);
-  }, [services, selectedCategory]);
+  const grouped = useMemo(() => {
+    const map = new Map<string, ServiceItem[]>();
+    for (const svc of filtered) {
+      const list = map.get(svc.category) || [];
+      list.push(svc);
+      map.set(svc.category, list);
+    }
+    return orderedCategories
+      .filter((c) => map.has(c))
+      .map((category) => ({
+        category,
+        items: map.get(category) || [],
+      }));
+  }, [filtered, orderedCategories]);
+
+  const relatedServices = useMemo(() => {
+    if (!detailService) return [];
+    return services
+      .filter((s) => s.category === detailService.category && s.id !== detailService.id)
+      .slice(0, 3);
+  }, [detailService, services]);
+
+  const openCyberModal = (svc: ServiceItem) => {
+    setCyberTarget(svc);
+    setCyberSubmittedRef('');
+    setCyberError('');
+    setCyberDetails('');
+    setCyberDocsNote('');
+    setCyberConsent(false);
+  };
+
+  const handleCyberSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!cyberTarget) return;
+    setCyberError('');
+    if (!cyberName.trim() || !cyberEmail.trim() || !cyberPhone.trim() || !cyberDetails.trim()) {
+      setCyberError('Please complete your name, email, phone number, and brief request details.');
+      return;
+    }
+    if (!cyberConsent) {
+      setCyberError('Please confirm the assistance disclaimer and privacy acknowledgement to submit.');
+      return;
+    }
+    setCyberSubmitting(true);
+    try {
+      const refId = makeReferenceId('CYB');
+      await submitCyberRequest({
+        referenceId: refId,
+        serviceId: cyberTarget.id,
+        serviceTitle: cyberTarget.title,
+        customerName: cyberName,
+        email: cyberEmail,
+        phone: cyberPhone,
+        preferredContact: cyberPreferred,
+        requestDetails: cyberDetails,
+        documentsNote: cyberDocsNote,
+        serviceFeeKes: cyberTarget.startingPriceKes,
+        privacyAccepted: true,
+      });
+      setCyberSubmittedRef(refId);
+    } catch (err) {
+      setCyberError(err instanceof Error ? err.message : 'Unable to submit request right now.');
+    } finally {
+      setCyberSubmitting(false);
+    }
+  };
 
   return (
-    <div className="space-y-12 pb-6">
-      <section className="gd-ambient-hero border-b border-[#1B3B49]/60">
-        <div className="max-w-7xl mx-auto px-5 sm:px-8 py-14 space-y-4">
-          <p className="text-sm font-medium text-[#00F6D5]">Services</p>
+    <div className="space-y-14 pb-12">
+      {/* Header */}
+      <section className="gd-ambient-hero border-b border-[#16404A]/60">
+        <div className="max-w-7xl mx-auto px-5 sm:px-8 py-14 space-y-5">
+          <p className="text-sm font-medium text-[#00F6C5]">Services Directory</p>
           <h1
-            className="font-semibold tracking-tight leading-[1.08] text-[#F5FAFC] max-w-3xl"
+            className="font-semibold tracking-tight leading-[1.08] text-[#F4F7FA] max-w-4xl"
             style={{ fontSize: 'clamp(2.15rem, 3.8vw, 3.35rem)' }}
           >
-            Digital, design, and <span className="gd-mint-text-glow">technology services</span> tailored to your scope
+            Four service divisions for <span className="gd-mint-text-glow">digital growth</span> and everyday online tasks
           </h1>
-          <p className="text-base text-[#A8BBC5] leading-relaxed max-w-3xl">
-            Select one or more services below to build an itemised working estimate in Kenyan Shillings (KES). Displayed prices are starting guides pending confirmed scope.
+          <p className="text-base text-[#AABBC7] leading-relaxed max-w-3xl">
+            Browse all {services.length} services by category or search directly below. View full deliverables, compare guide fees in KES, request an itemised quotation, or submit an online cyber assistance request.
           </p>
         </div>
       </section>
 
       <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-10">
-        {/* Category Filter */}
-        <div className="flex flex-wrap items-center gap-1.5 p-1 bg-[#102C38] border border-[#1B3B49] rounded-lg w-fit">
-          {categories.map((cat) => {
-            const active = selectedCategory === cat;
-            return (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setSelectedCategory(cat)}
-                className={`px-3.5 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  active
-                    ? 'bg-[#00F6D5] text-[#091929]'
-                    : 'text-[#A8BBC5] hover:text-[#F5FAFC]'
-                }`}
-              >
-                {cat}
-              </button>
-            );
-          })}
-        </div>
+        {/* Search + Category Filters */}
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="relative w-full lg:max-w-md">
+            <Search
+              className="w-4 h-4 text-[#AABBC7] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search websites, logos, dashboards, KRA, CV..."
+              aria-label="Search services"
+              className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#0F2532] border border-[#16404A] text-sm text-[#F4F7FA] placeholder:text-[#AABBC7]/60 focus:outline-none focus:border-[#00F6C5]"
+            />
+          </div>
 
-        {/* Service Cards */}
-        <div className="space-y-6">
-          {visible.map((service, idx) => (
-            <section
-              key={service.id}
-              className="group bg-[#102C38] border border-[#1B3B49] rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 gd-card-hover"
-            >
-              <div className="lg:col-span-4">
-                <BrandedMedia
-                  src={getServiceImage(service)}
-                  alt={`${service.title} — Genius Digital service preview`}
-                  fallbackLabel={service.title}
-                  className="aspect-[4/3] lg:h-full lg:aspect-auto min-h-[230px] border-b lg:border-b-0 lg:border-r border-[#1B3B49]"
-                />
-              </div>
-
-              <div className="lg:col-span-5 p-6 sm:p-8 flex flex-col justify-between gap-5">
-                <div className="space-y-2.5">
-                  <p className="text-xs font-mono tabular-nums text-[#00BFA5]">
-                    {String(idx + 1).padStart(2, '0')} · {service.category}
-                  </p>
-                  <h2 className="text-2xl font-semibold text-[#F5FAFC] group-hover:text-[#00F6D5] transition-colors">
-                    {service.title}
-                  </h2>
-                  <p className="text-sm text-[#A8BBC5] leading-relaxed">{service.description}</p>
-                </div>
-
-                <div className="space-y-2.5 pt-3 border-t border-[#1B3B49]">
-                  <h3 className="text-xs font-semibold text-[#00F6D5]">Typical deliverables</h3>
-                  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2">
-                    {service.deliverables.map((d) => (
-                      <li key={d} className="flex items-start gap-2 text-xs text-[#A8BBC5] leading-relaxed">
-                        <Check
-                          className="w-3.5 h-3.5 text-[#00F6D5] shrink-0 mt-0.5"
-                          aria-hidden="true"
-                        />
-                        <span>{d}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  {service.processNote && (
-                    <p className="text-xs text-[#A8BBC5]/80 pt-1 leading-relaxed">
-                      Process: {service.processNote}
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              <div className="lg:col-span-3 p-6 sm:p-8 lg:border-l border-t lg:border-t-0 border-[#1B3B49] bg-[#091929]/35 flex flex-col lg:items-end lg:text-right justify-between gap-5">
-                <div>
-                  <p className="text-xs text-[#A8BBC5]">Starting estimate</p>
-                  <p className="text-2xl font-semibold text-[#F5FAFC] tabular-nums mt-0.5">
-                    {formatKes(service.startingPriceKes)}
-                  </p>
-                  <p className="text-xs text-[#00BFA5] mt-1">{service.unitLabel}</p>
-                  {service.scopeNote && (
-                    <p className="text-xs text-[#A8BBC5]/85 mt-3 leading-relaxed lg:max-w-[230px]">
-                      {service.scopeNote}
-                    </p>
-                  )}
-                </div>
-
+          <div className="flex flex-wrap items-center gap-1.5 p-1 bg-[#0F2532] border border-[#16404A] rounded-xl">
+            {['All', ...orderedCategories].map((cat) => {
+              const active = selectedCategory === cat;
+              const shortLabel =
+                cat === 'Software Development and Technology'
+                  ? 'Software & Tech'
+                  : cat === 'Creative and Brand Design'
+                    ? 'Creative & Brand'
+                    : cat === 'Data and Digital Solutions'
+                      ? 'Data & Digital'
+                      : cat === 'Online Cyber and Government Services'
+                        ? 'Cyber & Gov Assistance'
+                        : cat;
+              return (
                 <button
+                  key={cat}
                   type="button"
-                  onClick={() => onStartQuoteWithService(service.id)}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 text-sm gd-btn-primary whitespace-nowrap shrink-0 cursor-pointer w-fit"
+                  onClick={() => setSelectedCategory(cat)}
+                  className={`px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    active
+                      ? 'bg-[#00F6C5] text-[#091929]'
+                      : 'text-[#AABBC7] hover:text-[#F4F7FA]'
+                  }`}
                 >
-                  Request This Service
-                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                  {shortLabel}
                 </button>
-              </div>
-            </section>
-          ))}
+              );
+            })}
+          </div>
         </div>
 
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-[#1B3B49]">
-          <p className="text-sm text-[#A8BBC5]">
-            Need a combination of services? Select multiple items together in one quotation request.
+        {/* Grouped Service Categories */}
+        {grouped.length === 0 ? (
+          <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-10 text-center space-y-3">
+            <p className="text-base font-semibold text-[#F4F7FA]">No matching services found</p>
+            <p className="text-sm text-[#AABBC7]">Try clearing your search or selecting All categories.</p>
+            <button
+              type="button"
+              onClick={() => {
+                setSearchQuery('');
+                setSelectedCategory('All');
+              }}
+              className="px-4 py-2 text-xs gd-btn-secondary cursor-pointer"
+            >
+              Reset filters
+            </button>
+          </div>
+        ) : (
+          <div className="space-y-16">
+            {grouped.map((group) => {
+              const isCyber = group.category === CYBER_CATEGORY;
+              return (
+                <section key={group.category} className="space-y-6">
+                  <div className="border-b border-[#16404A] pb-4 flex flex-col md:flex-row md:items-end justify-between gap-4">
+                    <div className="space-y-1.5 max-w-3xl">
+                      <p className="text-xs font-mono tabular-nums text-[#00F6C5]">
+                        {group.items.length} service{group.items.length === 1 ? '' : 's'}
+                      </p>
+                      <h2 className="text-2xl sm:text-3xl font-semibold text-[#F4F7FA]">
+                        {group.category}
+                      </h2>
+                      {CATEGORY_DESCRIPTIONS[group.category] && (
+                        <p className="text-sm text-[#AABBC7] leading-relaxed">
+                          {CATEGORY_DESCRIPTIONS[group.category]}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Required independent-assistance compliance notice for Cyber & Government Services */}
+                  {isCyber && (
+                    <div className="bg-[#0F2532] border border-[#00BFA5]/50 rounded-2xl p-5 flex items-start gap-3.5">
+                      <ShieldAlert className="w-5 h-5 text-[#00F6C5] shrink-0 mt-0.5" aria-hidden="true" />
+                      <div className="space-y-1">
+                        <p className="text-sm font-semibold text-[#F4F7FA]">
+                          Important Assistance Notice
+                        </p>
+                        <p className="text-xs sm:text-sm text-[#AABBC7] leading-relaxed">
+                          {CYBER_SERVICES_DISCLAIMER}
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {group.items.map((service) => (
+                      <article
+                        key={service.id}
+                        className="group bg-[#0F2532] border border-[#16404A] rounded-2xl overflow-hidden flex flex-col h-full gd-card-hover"
+                      >
+                        <BrandedMedia
+                          src={getServiceImage(service)}
+                          alt={`${service.title} — Genius Digital`}
+                          fallbackLabel={service.title}
+                          className="aspect-[16/10] border-b border-[#16404A]"
+                        />
+
+                        <div className="p-6 flex flex-col flex-1 justify-between gap-5">
+                          <div className="space-y-2.5">
+                            <h3 className="text-lg font-semibold text-[#F4F7FA] group-hover:text-[#00F6C5] transition-colors">
+                              {service.title}
+                            </h3>
+                            <p className="text-sm text-[#AABBC7] leading-relaxed">
+                              {service.shortSummary}
+                            </p>
+                            <div className="pt-2 text-xs text-[#AABBC7]">
+                              <span>{service.unitLabel}: </span>
+                              <span className="font-semibold text-[#F4F7FA] tabular-nums">
+                                {formatKes(service.startingPriceKes)}
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="pt-4 border-t border-[#16404A] flex flex-wrap items-center gap-2.5">
+                            <button
+                              type="button"
+                              onClick={() => setDetailService(service)}
+                              className="px-3.5 py-2 text-xs gd-btn-secondary whitespace-nowrap shrink-0 cursor-pointer"
+                            >
+                              View Details
+                            </button>
+                            {isCyber ? (
+                              <button
+                                type="button"
+                                onClick={() => openCyberModal(service)}
+                                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs gd-btn-primary whitespace-nowrap shrink-0 cursor-pointer"
+                              >
+                                Request Assistance
+                                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => onStartQuoteWithService(service.id)}
+                                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs gd-btn-primary whitespace-nowrap shrink-0 cursor-pointer"
+                              >
+                                Request a Quote
+                                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                </section>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Services FAQs */}
+        {faqs.length > 0 && (
+          <section className="pt-10 border-t border-[#16404A] space-y-6">
+            <div className="max-w-2xl space-y-2">
+              <p className="text-sm font-medium text-[#00F6C5]">Frequently Asked Questions</p>
+              <h2 className="text-2xl sm:text-3xl font-semibold text-[#F4F7FA]">
+                Common questions about our services and process
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {faqs.map((faq) => {
+                const open = openFaqId === faq.id;
+                return (
+                  <div
+                    key={faq.id}
+                    className="bg-[#0F2532] border border-[#16404A] rounded-2xl overflow-hidden"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setOpenFaqId(open ? null : faq.id)}
+                      className="w-full px-5 py-4 flex items-center justify-between gap-4 text-left cursor-pointer"
+                      aria-expanded={open}
+                    >
+                      <span className="text-sm font-semibold text-[#F4F7FA]">{faq.question}</span>
+                      <ChevronDown
+                        className={`w-4 h-4 text-[#00F6C5] shrink-0 transition-transform ${open ? 'rotate-180' : ''}`}
+                        aria-hidden="true"
+                      />
+                    </button>
+                    {open && (
+                      <div className="px-5 pb-4 text-xs sm:text-sm text-[#AABBC7] leading-relaxed border-t border-[#16404A] pt-3">
+                        {faq.answer}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-[#16404A]">
+          <p className="text-sm text-[#AABBC7]">
+            Need multiple services in one proposal? Combine them inside a single quotation request.
           </p>
           <button
             type="button"
             onClick={() => onNavigate('pricing')}
-            className="text-sm font-semibold text-[#00F6D5] hover:text-[#22FBE0] underline underline-offset-4 cursor-pointer whitespace-nowrap shrink-0"
+            className="text-sm font-semibold text-[#00F6C5] hover:text-[#00BFA5] underline underline-offset-4 cursor-pointer whitespace-nowrap shrink-0"
           >
             View full pricing guide
           </button>
         </div>
       </div>
+
+      {/* Service Details Modal */}
+      {detailService && (
+        <div
+          className="fixed inset-0 z-50 bg-[#091929]/85 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="service-detail-title"
+          onClick={() => setDetailService(null)}
+        >
+          <div
+            className="bg-[#0F2532] border border-[#16404A] rounded-2xl w-full max-w-3xl overflow-hidden shadow-2xl shadow-black/60 my-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-6 py-4 border-b border-[#16404A] flex items-start justify-between gap-4">
+              <div>
+                <p className="text-xs text-[#00F6C5]">{detailService.category}</p>
+                <h2 id="service-detail-title" className="text-xl sm:text-2xl font-semibold text-[#F4F7FA] mt-0.5">
+                  {detailService.title}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDetailService(null)}
+                className="w-9 h-9 rounded-lg border border-[#16404A] bg-[#091929] flex items-center justify-center text-[#AABBC7] hover:text-[#00F6C5] cursor-pointer shrink-0"
+                aria-label="Close service details"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-6 max-h-[80vh] overflow-y-auto">
+              <p className="text-sm text-[#AABBC7] leading-relaxed">{detailService.description}</p>
+
+              {detailService.category === CYBER_CATEGORY && (
+                <div className="bg-[#091929]/70 border border-[#00BFA5]/40 rounded-xl p-4 text-xs text-[#AABBC7] leading-relaxed">
+                  {CYBER_SERVICES_DISCLAIMER}
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
+                <div className="md:col-span-7 space-y-3">
+                  <h3 className="text-xs font-semibold text-[#00F6C5] uppercase tracking-wider">
+                    Typical Deliverables
+                  </h3>
+                  <ul className="space-y-2">
+                    {detailService.deliverables.map((d) => (
+                      <li key={d} className="flex items-start gap-2 text-sm text-[#F4F7FA]/90">
+                        <Check className="w-4 h-4 text-[#00F6C5] shrink-0 mt-0.5" aria-hidden="true" />
+                        <span>{d}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  {detailService.processNote && (
+                    <p className="text-xs text-[#AABBC7] pt-2 leading-relaxed">
+                      <span className="text-[#F4F7FA] font-medium">Process: </span>
+                      {detailService.processNote}
+                    </p>
+                  )}
+                </div>
+
+                <div className="md:col-span-5 bg-[#091929]/60 border border-[#16404A] rounded-xl p-5 space-y-4 h-fit">
+                  <div>
+                    <p className="text-xs text-[#AABBC7]">{detailService.unitLabel}</p>
+                    <p className="text-2xl font-semibold text-[#F4F7FA] tabular-nums mt-0.5">
+                      {formatKes(detailService.startingPriceKes)}
+                    </p>
+                    {detailService.scopeNote && (
+                      <p className="text-xs text-[#AABBC7] mt-2 leading-relaxed">{detailService.scopeNote}</p>
+                    )}
+                  </div>
+                  {detailService.category === CYBER_CATEGORY ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const target = detailService;
+                        setDetailService(null);
+                        openCyberModal(target);
+                      }}
+                      className="w-full px-4 py-2.5 text-sm gd-btn-primary cursor-pointer"
+                    >
+                      Request Assistance
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const id = detailService.id;
+                        setDetailService(null);
+                        onStartQuoteWithService(id);
+                      }}
+                      className="w-full px-4 py-2.5 text-sm gd-btn-primary cursor-pointer"
+                    >
+                      Request a Quote
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {relatedServices.length > 0 && (
+                <div className="pt-5 border-t border-[#16404A] space-y-3">
+                  <h3 className="text-xs font-semibold text-[#00F6C5] uppercase tracking-wider">
+                    Related Services
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    {relatedServices.map((rel) => (
+                      <button
+                        key={rel.id}
+                        type="button"
+                        onClick={() => setDetailService(rel)}
+                        className="text-left p-3.5 rounded-xl bg-[#091929]/70 border border-[#16404A] hover:border-[#00F6C5]/60 transition-colors cursor-pointer"
+                      >
+                        <p className="text-sm font-semibold text-[#F4F7FA]">{rel.title}</p>
+                        <p className="text-xs text-[#00BFA5] tabular-nums mt-1">
+                          From {formatKes(rel.startingPriceKes)}
+                        </p>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Dedicated Online Cyber Service Request Modal */}
+      {cyberTarget && (
+        <div
+          className="fixed inset-0 z-50 bg-[#091929]/85 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="cyber-modal-title"
+          onClick={() => setCyberTarget(null)}
+        >
+          <div
+            className="bg-[#0F2532] border border-[#16404A] rounded-2xl w-full max-w-xl overflow-hidden shadow-2xl shadow-black/60 my-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-6 py-4 border-b border-[#16404A] flex items-start justify-between gap-4">
+              <div>
+                <p className="text-xs text-[#00F6C5]">Online Cyber Assistance Request</p>
+                <h2 id="cyber-modal-title" className="text-lg font-semibold text-[#F4F7FA] mt-0.5">
+                  {cyberTarget.title}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCyberTarget(null)}
+                className="w-8 h-8 rounded-lg border border-[#16404A] bg-[#091929] flex items-center justify-center text-[#AABBC7] hover:text-[#00F6C5] cursor-pointer"
+                aria-label="Close cyber request form"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-6">
+              {cyberSubmittedRef ? (
+                <div className="space-y-5 text-center py-4">
+                  <div className="w-12 h-12 rounded-2xl bg-[#00F6C5]/15 border border-[#00F6C5]/40 flex items-center justify-center mx-auto">
+                    <FileCheck2 className="w-6 h-6 text-[#00F6C5]" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <h3 className="text-xl font-semibold text-[#F4F7FA]">Request Received</h3>
+                    <p className="text-xs text-[#AABBC7]">Reference Number</p>
+                    <p className="text-lg font-mono font-semibold text-[#00F6C5] tabular-nums">
+                      {cyberSubmittedRef}
+                    </p>
+                  </div>
+                  <p className="text-xs sm:text-sm text-[#AABBC7] leading-relaxed">
+                    Thank you, {cyberName}. We will contact you via {cyberPreferred} to confirm the steps needed for {cyberTarget.title}. Please do not share passwords in public messages.
+                  </p>
+                  <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+                    <a
+                      href={buildWhatsAppUrl(
+                        settings.whatsappDigits,
+                        `Hello Genius Digital, my cyber assistance request reference is ${cyberSubmittedRef} for ${cyberTarget.title}.`,
+                      )}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-5 py-2.5 text-sm gd-btn-primary"
+                    >
+                      Follow up on WhatsApp
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => setCyberTarget(null)}
+                      className="px-5 py-2.5 text-sm gd-btn-secondary cursor-pointer"
+                    >
+                      Close
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <form onSubmit={handleCyberSubmit} className="space-y-4">
+                  <div className="bg-[#091929]/70 border border-[#00BFA5]/40 rounded-xl p-3.5 text-xs text-[#AABBC7] leading-relaxed">
+                    Assistance fee guide: <strong className="text-[#F4F7FA]">{formatKes(cyberTarget.startingPriceKes)}</strong> (excludes statutory portal fees). Do not paste passwords, eCitizen/iTax PINs, or ID scans here.
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <label className="block space-y-1">
+                      <span className="text-xs text-[#AABBC7]">Full Name *</span>
+                      <input
+                        type="text"
+                        required
+                        value={cyberName}
+                        onChange={(e) => setCyberName(e.target.value)}
+                        className="w-full px-3.5 py-2 rounded-lg bg-[#091929] border border-[#16404A] text-sm text-[#F4F7FA] focus:outline-none focus:border-[#00F6C5]"
+                      />
+                    </label>
+                    <label className="block space-y-1">
+                      <span className="text-xs text-[#AABBC7]">Phone / WhatsApp *</span>
+                      <input
+                        type="tel"
+                        required
+                        value={cyberPhone}
+                        onChange={(e) => setCyberPhone(e.target.value)}
+                        placeholder="+254 7..."
+                        className="w-full px-3.5 py-2 rounded-lg bg-[#091929] border border-[#16404A] text-sm text-[#F4F7FA] focus:outline-none focus:border-[#00F6C5]"
+                      />
+                    </label>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <label className="block space-y-1">
+                      <span className="text-xs text-[#AABBC7]">Email Address *</span>
+                      <input
+                        type="email"
+                        required
+                        value={cyberEmail}
+                        onChange={(e) => setCyberEmail(e.target.value)}
+                        className="w-full px-3.5 py-2 rounded-lg bg-[#091929] border border-[#16404A] text-sm text-[#F4F7FA] focus:outline-none focus:border-[#00F6C5]"
+                      />
+                    </label>
+                    <label className="block space-y-1">
+                      <span className="text-xs text-[#AABBC7]">Preferred Contact</span>
+                      <select
+                        value={cyberPreferred}
+                        onChange={(e) => setCyberPreferred(e.target.value as 'WhatsApp' | 'Email' | 'Phone')}
+                        className="w-full px-3.5 py-2 rounded-lg bg-[#091929] border border-[#16404A] text-sm text-[#F4F7FA] focus:outline-none focus:border-[#00F6C5]"
+                      >
+                        <option value="WhatsApp">WhatsApp</option>
+                        <option value="Email">Email</option>
+                        <option value="Phone">Phone</option>
+                      </select>
+                    </label>
+                  </div>
+
+                  <label className="block space-y-1">
+                    <span className="text-xs text-[#AABBC7]">What assistance do you need? *</span>
+                    <textarea
+                      required
+                      rows={3}
+                      value={cyberDetails}
+                      onChange={(e) => setCyberDetails(e.target.value)}
+                      placeholder="Briefly describe the online application or document task (no passwords or sensitive PINs)."
+                      className="w-full px-3.5 py-2 rounded-lg bg-[#091929] border border-[#16404A] text-sm text-[#F4F7FA] focus:outline-none focus:border-[#00F6C5]"
+                    />
+                  </label>
+
+                  <label className="block space-y-1">
+                    <span className="text-xs text-[#AABBC7]">Documents already available (optional note)</span>
+                    <input
+                      type="text"
+                      value={cyberDocsNote}
+                      onChange={(e) => setCyberDocsNote(e.target.value)}
+                      placeholder="e.g., Current CV in Word format, school details ready"
+                      className="w-full px-3.5 py-2 rounded-lg bg-[#091929] border border-[#16404A] text-sm text-[#F4F7FA] focus:outline-none focus:border-[#00F6C5]"
+                    />
+                  </label>
+
+                  <label className="flex items-start gap-2.5 text-xs text-[#AABBC7] leading-relaxed cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={cyberConsent}
+                      onChange={(e) => setCyberConsent(e.target.checked)}
+                      className="mt-0.5 accent-[#00F6C5]"
+                    />
+                    <span>
+                      I understand Genius Digital provides administrative assistance only (not a government agency, no guaranteed approvals) and I consent to minimal contact info being stored to respond to this request.
+                    </span>
+                  </label>
+
+                  {cyberError && (
+                    <p className="text-xs text-[#F4F7FA] bg-[#091929] border border-red-400/50 rounded-lg px-3 py-2">
+                      {cyberError}
+                    </p>
+                  )}
+
+                  <div className="flex items-center justify-end gap-3 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setCyberTarget(null)}
+                      className="px-4 py-2 text-xs gd-btn-secondary cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={cyberSubmitting}
+                      className="px-5 py-2.5 text-xs gd-btn-primary disabled:opacity-50 cursor-pointer"
+                    >
+                      {cyberSubmitting ? 'Submitting...' : 'Submit Assistance Request'}
+                    </button>
+                  </div>
+                </form>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

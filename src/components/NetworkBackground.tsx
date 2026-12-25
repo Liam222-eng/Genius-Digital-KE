@@ -97,7 +97,7 @@ export function NetworkBackground({ variant = 'global', className = '' }: Networ
       // Subtle perspective mesh grid lines in hero mode
       if (isHero) {
         const gridSpacing = 88;
-        ctx.strokeStyle = 'rgba(27, 59, 73, 0.28)';
+        ctx.strokeStyle = 'rgba(22, 64, 74, 0.28)';
         ctx.lineWidth = 0.7;
         ctx.beginPath();
         for (let gx = (timeSec * 4) % gridSpacing; gx < width; gx += gridSpacing) {
@@ -146,7 +146,7 @@ export function NetworkBackground({ variant = 'global', className = '' }: Networ
             const alpha = strength * depthWeight * lineAlphaScale;
             ctx.strokeStyle =
               i % 3 === 0
-                ? `rgba(0, 246, 213, ${alpha.toFixed(3)})`
+                ? `rgba(0, 246, 197, ${alpha.toFixed(3)})`
                 : `rgba(0, 191, 165, ${alpha.toFixed(3)})`;
             ctx.beginPath();
             ctx.moveTo(a.x, a.y);
@@ -198,8 +198,8 @@ export function NetworkBackground({ variant = 'global', className = '' }: Networ
         const pulseAlpha = fade * (isHero ? 0.9 : 0.28);
         const grad = ctx.createRadialGradient(px, py, 0, px, py, isHero ? 8 : 5);
         grad.addColorStop(0, `rgba(245, 250, 252, ${pulseAlpha.toFixed(3)})`);
-        grad.addColorStop(0.35, `rgba(0, 246, 213, ${(pulseAlpha * 0.85).toFixed(3)})`);
-        grad.addColorStop(1, 'rgba(0, 246, 213, 0)');
+        grad.addColorStop(0.35, `rgba(0, 246, 197, ${(pulseAlpha * 0.85).toFixed(3)})`);
+        grad.addColorStop(1, 'rgba(0, 246, 197, 0)');
         ctx.fillStyle = grad;
         ctx.beginPath();
         ctx.arc(px, py, isHero ? 8 : 5, 0, Math.PI * 2);
@@ -214,9 +214,9 @@ export function NetworkBackground({ variant = 'global', className = '' }: Networ
         const glowRadius = node.radius * (isHero ? 4.2 : 3.0);
 
         const grad = ctx.createRadialGradient(node.x, node.y, 0, node.x, node.y, glowRadius);
-        grad.addColorStop(0, `rgba(0, 246, 213, ${(alpha * 0.65).toFixed(3)})`);
+        grad.addColorStop(0, `rgba(0, 246, 197, ${(alpha * 0.65).toFixed(3)})`);
         grad.addColorStop(0.5, `rgba(0, 191, 165, ${(alpha * 0.2).toFixed(3)})`);
-        grad.addColorStop(1, 'rgba(0, 246, 213, 0)');
+        grad.addColorStop(1, 'rgba(0, 246, 197, 0)');
         ctx.fillStyle = grad;
         ctx.beginPath();
         ctx.arc(node.x, node.y, glowRadius, 0, Math.PI * 2);

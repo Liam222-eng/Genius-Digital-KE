@@ -10,6 +10,14 @@ export type PageRoute =
   | 'admin'
   | 'portal';
 
+export const SERVICE_CATEGORIES = [
+  'Software Development and Technology',
+  'Creative and Brand Design',
+  'Data and Digital Solutions',
+  'Online Cyber and Government Services',
+] as const;
+export type ServiceCategory = (typeof SERVICE_CATEGORIES)[number];
+
 export const QUOTE_STATUSES = [
   'New',
   'Reviewing',
@@ -21,11 +29,27 @@ export const QUOTE_STATUSES = [
   'Completed',
   'Archived',
 ] as const;
-
 export type QuoteStatus = (typeof QUOTE_STATUSES)[number];
 
-export const ENQUIRY_STATUSES = ['New', 'Reviewed', 'Replied', 'Archived'] as const;
+export const ENQUIRY_STATUSES = [
+  'New',
+  'Contacted',
+  'In Discussion',
+  'Converted',
+  'Closed',
+  'Reviewed',
+  'Replied',
+  'Archived',
+] as const;
 export type EnquiryStatus = (typeof ENQUIRY_STATUSES)[number];
+
+export const ENQUIRY_PRIMARY_STATUSES = [
+  'New',
+  'Contacted',
+  'In Discussion',
+  'Converted',
+  'Closed',
+] as const;
 
 export const HANDOFF_STATUSES = ['New', 'Followed Up', 'Resolved'] as const;
 export type HandoffStatus = (typeof HANDOFF_STATUSES)[number];
@@ -56,6 +80,7 @@ export const INVOICE_STATUSES = [
   'Partially Paid',
   'Paid',
   'Overdue',
+  'Cancelled',
   'Void',
 ] as const;
 export type InvoicePaymentStatus = (typeof INVOICE_STATUSES)[number];
@@ -88,6 +113,40 @@ export const PORTAL_FILE_CATEGORIES = [
 ] as const;
 export type PortalFileCategory = (typeof PORTAL_FILE_CATEGORIES)[number];
 
+export const CYBER_REQUEST_STATUSES = [
+  'Received',
+  'Awaiting Information',
+  'Processing',
+  'Awaiting Customer Action',
+  'Completed',
+  'Cancelled',
+] as const;
+export type CyberRequestStatus = (typeof CYBER_REQUEST_STATUSES)[number];
+
+export interface PortalVisibilityConfig {
+  showDescription: boolean;
+  showProgress: boolean;
+  showTimeline: boolean;
+  showUpdates: boolean;
+  showQuotations: boolean;
+  showInvoices: boolean;
+  showPayments: boolean;
+  showFiles: boolean;
+  showMessages: boolean;
+}
+
+export const DEFAULT_PORTAL_VISIBILITY: PortalVisibilityConfig = {
+  showDescription: true,
+  showProgress: true,
+  showTimeline: true,
+  showUpdates: true,
+  showQuotations: true,
+  showInvoices: true,
+  showPayments: true,
+  showFiles: true,
+  showMessages: true,
+};
+
 export interface SiteSettings {
   businessName: string;
   location: string;
@@ -105,6 +164,11 @@ export interface SiteSettings {
   linkedinUrl: string;
   facebookUrl: string;
   privacyRetentionDays: number;
+  heroEyebrow?: string;
+  heroHeadline?: string;
+  heroDescription?: string;
+  heroPrimaryCta?: string;
+  heroSecondaryCta?: string;
   updatedAt?: string;
 }
 
@@ -120,6 +184,8 @@ export interface ServiceItem {
   startingPriceKes: number;
   unitLabel: string;
   scopeNote: string;
+  imageUrl?: string;
+  featuredOnHome?: boolean;
   sortOrder: number;
   active: boolean;
   updatedAt?: string;
@@ -133,6 +199,7 @@ export interface PortfolioItem {
   description: string;
   coverImageUrl: string;
   galleryUrls: string[];
+  videoUrl?: string;
   documentUrl?: string;
   documentLabel?: string;
   deliverablesLabel?: string;
@@ -205,6 +272,26 @@ export interface EnquiryRecord {
   updatedAt?: string;
 }
 
+export interface CyberServiceRequestRecord {
+  id: string;
+  referenceId: string;
+  serviceId?: string;
+  serviceTitle: string;
+  customerName: string;
+  email: string;
+  phone: string;
+  preferredContact: 'WhatsApp' | 'Email' | 'Phone';
+  requestDetails: string;
+  documentsNote?: string;
+  serviceFeeKes: number;
+  status: CyberRequestStatus;
+  clientStatusNote?: string;
+  adminNotes?: string;
+  privacyAccepted: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
 export interface ChatHandoffRecord {
   id: string;
   kind: 'handoff' | 'unresolved';
@@ -270,6 +357,7 @@ export interface PortalProjectRecord {
   tokenPrefix?: string;
   sourceQuoteId?: string;
   adminNotes?: string;
+  visibility?: PortalVisibilityConfig;
   tokenCreatedAt?: string;
   lastTokenRotatedAt?: string;
   createdAt?: string;
@@ -298,6 +386,7 @@ export interface PortalSpaceRecord {
   progressPct: number;
   status: ProjectStatus;
   active: boolean;
+  visibility?: PortalVisibilityConfig;
   revokedAt?: string;
   createdAt?: string;
   updatedAt?: string;
@@ -431,4 +520,37 @@ export interface PortalDashboardBundle {
   payments: PortalPaymentRecord[];
   files: PortalFileRecord[];
   messages: PortalMessageRecord[];
+}
+
+export interface CrossProjectInvoiceItem {
+  projectId: string;
+  projectRef: string;
+  projectTitle: string;
+  spaceHash: string;
+  invoice: PortalInvoiceRecord;
+}
+
+export interface CrossProjectPaymentItem {
+  projectId: string;
+  projectRef: string;
+  projectTitle: string;
+  spaceHash: string;
+  payment: PortalPaymentRecord;
+}
+
+export interface CrossProjectFileItem {
+  projectId: string;
+  projectRef: string;
+  projectTitle: string;
+  spaceHash: string;
+  file: PortalFileRecord;
+}
+
+export interface CrossProjectMessageItem {
+  projectId: string;
+  projectRef: string;
+  projectTitle: string;
+  clientName: string;
+  spaceHash: string;
+  message: PortalMessageRecord;
 }

@@ -56,11 +56,11 @@ export function AdminDocumentStudioPanel({
 
   return (
     <div className="space-y-6">
-      <div className="bg-[#102C38] border border-[#1B3B49] rounded-2xl p-6 space-y-5 no-print">
-        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#1B3B49] pb-4">
+      <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-6 space-y-5 no-print">
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#16404A] pb-4">
           <div>
-            <h2 className="text-lg font-bold text-[#F5FAFC]">Branded Documents & Letterhead</h2>
-            <p className="text-xs text-[#A8BBC5] mt-1">
+            <h2 className="text-lg font-bold text-[#F4F7FA]">Branded Documents & Letterhead</h2>
+            <p className="text-xs text-[#AABBC7] mt-1">
               Preview, print, or export standardized A4 PDFs with your official logo, Poppins identity, and subtle static network watermark.
             </p>
           </div>
@@ -87,7 +87,7 @@ export function AdminDocumentStudioPanel({
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <label className="block space-y-1.5">
-            <span className="text-xs font-medium text-[#A8BBC5]">Document Type</span>
+            <span className="text-xs font-medium text-[#AABBC7]">Document Type</span>
             <select
               value={documentType}
               onChange={(e) => setDocumentType(e.target.value as BrandedDocumentType)}
@@ -102,7 +102,7 @@ export function AdminDocumentStudioPanel({
           </label>
 
           <label className="block space-y-1.5">
-            <span className="text-xs font-medium text-[#A8BBC5]">Reference No.</span>
+            <span className="text-xs font-medium text-[#AABBC7]">Reference No.</span>
             <input
               type="text"
               value={reference}
@@ -113,7 +113,7 @@ export function AdminDocumentStudioPanel({
           </label>
 
           <label className="block space-y-1.5">
-            <span className="text-xs font-medium text-[#A8BBC5]">Recipient (optional)</span>
+            <span className="text-xs font-medium text-[#AABBC7]">Recipient (optional)</span>
             <input
               type="text"
               value={recipient}
@@ -126,7 +126,7 @@ export function AdminDocumentStudioPanel({
         </div>
 
         <label className="block space-y-1.5">
-          <span className="text-xs font-medium text-[#A8BBC5]">Subject / Heading</span>
+          <span className="text-xs font-medium text-[#AABBC7]">Subject / Heading</span>
           <input
             type="text"
             value={subject}
@@ -138,7 +138,7 @@ export function AdminDocumentStudioPanel({
         </label>
 
         <label className="block space-y-1.5">
-          <span className="text-xs font-medium text-[#A8BBC5]">Document Body</span>
+          <span className="text-xs font-medium text-[#AABBC7]">Document Body</span>
           <textarea
             rows={5}
             value={bodyText}
@@ -147,12 +147,12 @@ export function AdminDocumentStudioPanel({
           />
         </label>
 
-        <label className="inline-flex items-center gap-2 text-xs text-[#A8BBC5] cursor-pointer">
+        <label className="inline-flex items-center gap-2 text-xs text-[#AABBC7] cursor-pointer">
           <input
             type="checkbox"
             checked={includeSignature}
             onChange={(e) => setIncludeSignature(e.target.checked)}
-            className="accent-[#00F6D5] w-4 h-4 rounded"
+            className="accent-[#00F6C5] w-4 h-4 rounded"
           />
           Include authorized signature lines
         </label>
@@ -177,7 +177,7 @@ export function AdminDocumentStudioPanel({
           {subject.trim() && (
             <div className="space-y-1.5">
               <h3 className="text-lg font-bold text-[#091929]">{subject}</h3>
-              <div className="w-12 h-[3px] rounded-full bg-[#00F6D5]" aria-hidden="true" />
+              <div className="w-12 h-[3px] rounded-full bg-[#00F6C5]" aria-hidden="true" />
             </div>
           )}
 

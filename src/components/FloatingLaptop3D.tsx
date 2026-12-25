@@ -13,21 +13,21 @@ function LaptopFallback() {
   return (
     <div className="relative w-full max-w-[600px] mx-auto px-2 py-4">
       <div
-        className="relative rounded-t-2xl p-2.5 sm:p-3 border border-[#3B5966]/80 shadow-[0_24px_65px_-20px_rgba(0,0,0,0.85),0_0_48px_-14px_rgba(0,246,213,0.3)]"
+        className="relative rounded-t-2xl p-2.5 sm:p-3 border border-[#3B5966]/80 shadow-[0_24px_65px_-20px_rgba(0,0,0,0.85),0_0_48px_-14px_rgba(0, 246, 197,0.3)]"
         style={{
           background:
             'linear-gradient(145deg, #2C414E 0%, #10202D 45%, #071420 100%)',
         }}
       >
-        <div className="rounded-lg bg-[#061421] border border-[#1B3B49] overflow-hidden">
-          <div className="px-4 py-2.5 bg-[#091929] border-b border-[#1B3B49] flex items-center justify-between gap-2">
+        <div className="rounded-lg bg-[#091929] border border-[#16404A] overflow-hidden">
+          <div className="px-4 py-2.5 bg-[#091929] border-b border-[#16404A] flex items-center justify-between gap-2">
             <img
               src={OFFICIAL_LOGO_WHITE_URL}
               alt="Genius Digital"
               className="h-4 w-auto object-contain"
               draggable={false}
             />
-            <span className="text-[10px] font-mono text-[#A8BBC5]">
+            <span className="text-[10px] font-mono text-[#AABBC7]">
               DEMONSTRATION DATA
             </span>
           </div>
@@ -42,22 +42,22 @@ function LaptopFallback() {
               ].map((stat) => (
                 <div
                   key={stat.label}
-                  className="p-2.5 rounded-lg bg-[#0E2433] border border-[#1B3B49]"
+                  className="p-2.5 rounded-lg bg-[#0F2532] border border-[#16404A]"
                 >
-                  <p className="text-[10px] text-[#A8BBC5]">{stat.label}</p>
-                  <p className="text-sm font-bold text-[#F5FAFC] tabular-nums mt-0.5">
+                  <p className="text-[10px] text-[#AABBC7]">{stat.label}</p>
+                  <p className="text-sm font-bold text-[#F4F7FA] tabular-nums mt-0.5">
                     {stat.value}
                   </p>
                 </div>
               ))}
             </div>
 
-            <div className="p-3 rounded-lg bg-[#0E2433] border border-[#1B3B49]">
+            <div className="p-3 rounded-lg bg-[#0F2532] border border-[#16404A]">
               <div className="flex items-center justify-between mb-2">
-                <p className="text-xs font-semibold text-[#F5FAFC]">
+                <p className="text-xs font-semibold text-[#F4F7FA]">
                   Revenue &amp; Quotations (Sample)
                 </p>
-                <span className="text-[10px] font-mono text-[#00F6D5]">
+                <span className="text-[10px] font-mono text-[#00F6C5]">
                   Jul – Dec 2026
                 </span>
               </div>
@@ -69,8 +69,8 @@ function LaptopFallback() {
               >
                 <defs>
                   <linearGradient id="gdFallbackArea" x1="0" y1="0" x2="0" y2="74">
-                    <stop offset="0%" stopColor="#00F6D5" stopOpacity="0.32" />
-                    <stop offset="100%" stopColor="#00F6D5" stopOpacity="0" />
+                    <stop offset="0%" stopColor="#00F6C5" stopOpacity="0.32" />
+                    <stop offset="100%" stopColor="#00F6C5" stopOpacity="0" />
                   </linearGradient>
                 </defs>
                 {[18, 38, 58].map((y) => (
@@ -80,7 +80,7 @@ function LaptopFallback() {
                     y1={y}
                     x2="320"
                     y2={y}
-                    stroke="#1B3B49"
+                    stroke="#16404A"
                     strokeDasharray="3 4"
                   />
                 ))}
@@ -90,11 +90,11 @@ function LaptopFallback() {
                 />
                 <path
                   d="M8 58 C48 48, 72 44, 112 46 C152 48, 178 28, 224 24 C264 20, 290 12, 312 10"
-                  stroke="#00F6D5"
+                  stroke="#00F6C5"
                   strokeWidth="2.2"
                   strokeLinecap="round"
                 />
-                <circle cx="312" cy="10" r="3.5" fill="#061421" stroke="#00F6D5" strokeWidth="2" />
+                <circle cx="312" cy="10" r="3.5" fill="#091929" stroke="#00F6C5" strokeWidth="2" />
               </svg>
             </div>
 
@@ -106,15 +106,15 @@ function LaptopFallback() {
               ].map((tx) => (
                 <div
                   key={tx.ref}
-                  className="flex items-center justify-between gap-2 py-1.5 border-b border-[#1B3B49]/70 last:border-b-0"
+                  className="flex items-center justify-between gap-2 py-1.5 border-b border-[#16404A]/70 last:border-b-0"
                 >
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className="font-mono text-[#00F6D5]">{tx.ref}</span>
-                    <span className="text-[#F5FAFC] truncate">{tx.client}</span>
+                    <span className="font-mono text-[#00F6C5]">{tx.ref}</span>
+                    <span className="text-[#F4F7FA] truncate">{tx.client}</span>
                   </div>
                   <div className="flex items-center gap-3 shrink-0">
-                    <span className="font-mono tabular-nums text-[#F5FAFC]">{tx.amount}</span>
-                    <span className="text-[#A8BBC5]">{tx.status}</span>
+                    <span className="font-mono tabular-nums text-[#F4F7FA]">{tx.amount}</span>
+                    <span className="text-[#AABBC7]">{tx.status}</span>
                   </div>
                 </div>
               ))}
@@ -524,7 +524,7 @@ export function FloatingLaptop3D() {
         className="pointer-events-none absolute inset-4 sm:inset-8 rounded-full blur-3xl opacity-75"
         style={{
           background:
-            'radial-gradient(ellipse at 54% 48%, rgba(0, 246, 213, 0.24) 0%, rgba(0, 191, 165, 0.11) 42%, transparent 72%)',
+            'radial-gradient(ellipse at 54% 48%, rgba(0, 246, 197, 0.24) 0%, rgba(0, 191, 165, 0.11) 42%, transparent 72%)',
         }}
         aria-hidden="true"
       />

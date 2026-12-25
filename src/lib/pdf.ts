@@ -12,13 +12,13 @@ let cachedLogo: { dataUrl: string; aspect: number } | null = null;
 let cachedPoppins: { regular: string; bold: string } | null | 'unavailable' = null;
 
 // Brand palette RGB tuples
-const DEEP_NAVY: [number, number, number] = [6, 20, 33]; // #061421
+const DEEP_NAVY: [number, number, number] = [9, 25, 41]; // #091929
 const MIDNIGHT_NAVY: [number, number, number] = [9, 25, 41]; // #091929
-const DARK_TEAL: [number, number, number] = [16, 44, 56]; // #102C38
-const ELECTRIC_CYAN: [number, number, number] = [0, 246, 213]; // #00F6D5
+const DARK_TEAL: [number, number, number] = [15, 37, 50]; // #0F2532
+const ELECTRIC_CYAN: [number, number, number] = [0, 246, 197]; // #00F6C5
 const SECONDARY_TEAL: [number, number, number] = [0, 191, 165]; // #00BFA5
-const TEXT_WHITE: [number, number, number] = [245, 250, 252]; // #F5FAFC
-const MUTED_LIGHT: [number, number, number] = [168, 187, 197]; // #A8BBC5
+const TEXT_WHITE: [number, number, number] = [244, 247, 250]; // #F4F7FA
+const MUTED_LIGHT: [number, number, number] = [170, 187, 199]; // #AABBC7
 const SURFACE_PRINT: [number, number, number] = [238, 246, 248]; // soft light print surface
 const ROW_ALT: [number, number, number] = [246, 250, 251]; // alternating row tint
 const MUTED_DARK: [number, number, number] = [78, 100, 114]; // legible slate for body copy
@@ -29,7 +29,7 @@ const WM_NODE_LIGHT: [number, number, number] = [194, 236, 230];
 // Subtle dark-mode network tones inside Navy headers
 const WM_LINE_DARK: [number, number, number] = [18, 72, 82];
 const WM_NODE_DARK: [number, number, number] = [0, 166, 152];
-const WM_CORE_DARK: [number, number, number] = [0, 246, 213];
+const WM_CORE_DARK: [number, number, number] = [0, 246, 197];
 
 const PAGE_WIDTH = 210;
 const PAGE_HEIGHT = 297;

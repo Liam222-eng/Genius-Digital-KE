@@ -21,6 +21,11 @@
         "linkedinUrl": { "type": "string", "maxLength": 240 },
         "facebookUrl": { "type": "string", "maxLength": 240 },
         "privacyRetentionDays": { "type": "number" },
+        "heroEyebrow": { "type": "string", "maxLength": 120 },
+        "heroHeadline": { "type": "string", "maxLength": 180 },
+        "heroDescription": { "type": "string", "maxLength": 600 },
+        "heroPrimaryCta": { "type": "string", "maxLength": 60 },
+        "heroSecondaryCta": { "type": "string", "maxLength": 60 },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": [
@@ -52,6 +57,8 @@
         "startingPriceKes": { "type": "number" },
         "unitLabel": { "type": "string", "maxLength": 60 },
         "scopeNote": { "type": "string", "maxLength": 320 },
+        "imageUrl": { "type": "string", "maxLength": 400 },
+        "featuredOnHome": { "type": "boolean" },
         "sortOrder": { "type": "number" },
         "active": { "type": "boolean" },
         "updatedAt": { "type": "string", "format": "date-time" }
@@ -83,6 +90,7 @@
         "description": { "type": "string", "maxLength": 2000 },
         "coverImageUrl": { "type": "string", "maxLength": 400 },
         "galleryUrls": { "type": "array", "description": "Up to 8 gallery image URLs." },
+        "videoUrl": { "type": "string", "maxLength": 500 },
         "documentUrl": { "type": "string", "maxLength": 400 },
         "documentLabel": { "type": "string", "maxLength": 120 },
         "deliverablesLabel": { "type": "string", "maxLength": 200 },
@@ -195,13 +203,37 @@
         "phone": { "type": "string", "maxLength": 40 },
         "subject": { "type": "string", "minLength": 2, "maxLength": 160 },
         "message": { "type": "string", "minLength": 10, "maxLength": 2500 },
-        "status": { "type": "string", "enum": ["New", "Reviewed", "Replied", "Archived"] },
+        "status": { "type": "string", "enum": ["New", "Contacted", "In Discussion", "Converted", "Closed", "Reviewed", "Replied", "Archived"] },
         "adminNotes": { "type": "string", "maxLength": 1200 },
         "privacyAccepted": { "type": "boolean" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["referenceId", "fullName", "email", "subject", "message", "status", "privacyAccepted", "createdAt", "updatedAt"]
+    },
+    "CyberServiceRequest": {
+      "title": "CyberServiceRequest",
+      "description": "Online cyber and government administrative assistance request (minimal info, privacy protected).",
+      "type": "object",
+      "properties": {
+        "referenceId": { "type": "string", "maxLength": 40, "pattern": "^CYB-[0-9]{8}-[A-Z0-9]{4,6}$" },
+        "serviceId": { "type": "string", "maxLength": 80 },
+        "serviceTitle": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 160, "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$" },
+        "phone": { "type": "string", "minLength": 6, "maxLength": 40 },
+        "preferredContact": { "type": "string", "enum": ["WhatsApp", "Email", "Phone"] },
+        "requestDetails": { "type": "string", "minLength": 5, "maxLength": 2000 },
+        "documentsNote": { "type": "string", "maxLength": 500 },
+        "serviceFeeKes": { "type": "number" },
+        "status": { "type": "string", "enum": ["Received", "Awaiting Information", "Processing", "Awaiting Customer Action", "Completed", "Cancelled"] },
+        "clientStatusNote": { "type": "string", "maxLength": 1000 },
+        "adminNotes": { "type": "string", "maxLength": 1500 },
+        "privacyAccepted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["referenceId", "serviceTitle", "customerName", "email", "phone", "preferredContact", "requestDetails", "serviceFeeKes", "status", "privacyAccepted", "createdAt", "updatedAt"]
     },
     "ChatHandoff": {
       "title": "ChatHandoff",
@@ -290,6 +322,7 @@
         "tokenPrefix": { "type": "string", "maxLength": 16 },
         "sourceQuoteId": { "type": "string", "maxLength": 128 },
         "adminNotes": { "type": "string", "maxLength": 2000 },
+        "visibility": { "type": "object", "description": "Granular section visibility toggles for client portal view." },
         "tokenCreatedAt": { "type": "string", "format": "date-time" },
         "lastTokenRotatedAt": { "type": "string", "format": "date-time" },
         "createdAt": { "type": "string", "format": "date-time" },
@@ -344,6 +377,7 @@
           "enum": ["Pending", "Confirmed", "In Progress", "Under Review", "Awaiting Client Feedback", "Completed", "On Hold"]
         },
         "active": { "type": "boolean" },
+        "visibility": { "type": "object", "description": "Granular section visibility toggles controlling which sections clients view." },
         "revokedAt": { "type": "string", "format": "date-time" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
@@ -465,7 +499,7 @@
         "balanceKes": { "type": "number" },
         "issueDate": { "type": "string", "maxLength": 32 },
         "dueDate": { "type": "string", "maxLength": 32 },
-        "paymentStatus": { "type": "string", "enum": ["Draft", "Unpaid", "Partially Paid", "Paid", "Overdue", "Void"] },
+        "paymentStatus": { "type": "string", "enum": ["Draft", "Unpaid", "Partially Paid", "Paid", "Overdue", "Cancelled", "Void"] },
         "notes": { "type": "string", "maxLength": 1500 },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
@@ -596,6 +630,10 @@
     "/enquiries/{enquiryId}": {
       "schema": { "$ref": "#/entities/ContactEnquiry" },
       "description": "General contact form enquiries (public create, admin-only read/list/update/delete)."
+    },
+    "/cyberRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/CyberServiceRequest" },
+      "description": "Online cyber and government administrative assistance requests (public create, admin-only read/list/update/delete)."
     },
     "/chatHandoffs/{handoffId}": {
       "schema": { "$ref": "#/entities/ChatHandoff" },

@@ -27,16 +27,16 @@ export function DocumentLetterhead({
 }: DocumentLetterheadProps) {
   return (
     <div
-      className={`gd-print-sheet relative overflow-hidden rounded-2xl bg-[#FFFFFF] text-[#091929] border border-[#1B3B49]/30 shadow-2xl shadow-black/45 ${className}`}
+      className={`gd-print-sheet relative overflow-hidden rounded-2xl bg-[#FFFFFF] text-[#091929] border border-[#16404A]/30 shadow-2xl shadow-black/45 ${className}`}
     >
       {/* Header Band with Deep Navy / Midnight Navy + static vector network */}
-      <div className="relative overflow-hidden bg-gradient-to-r from-[#061421] via-[#091929] to-[#102C38] px-6 sm:px-8 py-6 text-[#F5FAFC]">
+      <div className="relative overflow-hidden bg-gradient-to-r from-[#091929] via-[#091929] to-[#0F2532] px-6 sm:px-8 py-6 text-[#F4F7FA]">
         <StaticNetworkWatermark
           variant="header"
           className="absolute inset-0 w-full h-full opacity-90"
         />
         <div
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] bg-gradient-to-r from-[#00F6D5] via-[#00BFA5] to-transparent"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] bg-gradient-to-r from-[#00F6C5] via-[#00BFA5] to-transparent"
           aria-hidden="true"
         />
 
@@ -48,18 +48,18 @@ export function DocumentLetterhead({
               draggable={false}
               className="h-9 sm:h-10 w-auto object-contain block"
             />
-            <p className="text-[11px] font-medium text-[#00F6D5]">
+            <p className="text-[11px] font-medium text-[#00F6C5]">
               {settings.location || 'Nairobi, Kenya'}
             </p>
           </div>
 
           <div className="text-left sm:text-right">
-            <p className="text-lg sm:text-xl font-bold tracking-wide text-[#F5FAFC]">
+            <p className="text-lg sm:text-xl font-bold tracking-wide text-[#F4F7FA]">
               {title}
             </p>
-            <p className="text-xs font-mono text-[#A8BBC5] mt-0.5">Ref: {reference}</p>
+            <p className="text-xs font-mono text-[#AABBC7] mt-0.5">Ref: {reference}</p>
             {statusLabel && (
-              <p className="inline-block mt-1.5 px-2.5 py-0.5 rounded bg-[#00F6D5]/15 border border-[#00F6D5]/45 text-[11px] font-semibold text-[#00F6D5]">
+              <p className="inline-block mt-1.5 px-2.5 py-0.5 rounded bg-[#00F6C5]/15 border border-[#00F6C5]/45 text-[11px] font-semibold text-[#00F6C5]">
                 {statusLabel}
               </p>
             )}

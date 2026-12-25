@@ -192,7 +192,7 @@ export function createKeyboardLegendTexture(
     cCtx.arc(w / 2, h / 2, 34, 0, Math.PI * 2);
     cCtx.stroke();
 
-    eCtx.strokeStyle = 'rgba(0, 246, 213, 0.35)';
+    eCtx.strokeStyle = 'rgba(0, 246, 197, 0.35)';
     eCtx.lineWidth = 2.5;
     eCtx.beginPath();
     eCtx.arc(w / 2, h / 2, 34, 0, Math.PI * 2);
@@ -263,7 +263,7 @@ export function createContactShadowTexture(maxAnisotropy: number): THREE.CanvasT
 
   // Soft Electric Cyan glow pool cast beneath the laptop edges
   const cyanGrad = ctx.createRadialGradient(w / 2, h, 10, w / 2, h, 245);
-  cyanGrad.addColorStop(0, 'rgba(0, 246, 213, 0.30)');
+  cyanGrad.addColorStop(0, 'rgba(0, 246, 197, 0.30)');
   cyanGrad.addColorStop(0.45, 'rgba(0, 191, 165, 0.14)');
   cyanGrad.addColorStop(1, 'rgba(0, 191, 165, 0)');
   ctx.fillStyle = cyanGrad;
@@ -293,7 +293,7 @@ export function createScreenGlareTexture(maxAnisotropy: number): THREE.CanvasTex
   g1.addColorStop(0, 'rgba(220, 248, 255, 0.24)');
   g1.addColorStop(0.28, 'rgba(200, 240, 252, 0.08)');
   g1.addColorStop(0.5, 'rgba(255, 255, 255, 0.0)');
-  g1.addColorStop(1, 'rgba(0, 246, 213, 0.05)');
+  g1.addColorStop(1, 'rgba(0, 246, 197, 0.05)');
   ctx.fillStyle = g1;
   ctx.fillRect(0, 0, w, h);
 
@@ -339,12 +339,12 @@ export function drawDashboardCanvas(
   const fontMono = '"IBM Plex Mono", ui-monospace, monospace';
 
   // Background deep navy canvas
-  ctx.fillStyle = '#061421';
+  ctx.fillStyle = '#091929';
   ctx.fillRect(0, 0, W, H);
 
   // Subtle ambient radial glows matching Genius Digital hero palette
   const topGlow = ctx.createRadialGradient(1320, 120, 20, 1320, 120, 620);
-  topGlow.addColorStop(0, 'rgba(0, 246, 213, 0.13)');
+  topGlow.addColorStop(0, 'rgba(0, 246, 197, 0.13)');
   topGlow.addColorStop(0.55, 'rgba(0, 191, 165, 0.05)');
   topGlow.addColorStop(1, 'rgba(6, 20, 33, 0)');
   ctx.fillStyle = topGlow;
@@ -358,7 +358,7 @@ export function drawDashboardCanvas(
 
   // Faint background network lines inside dashboard
   ctx.save();
-  ctx.strokeStyle = 'rgba(0, 246, 213, 0.06)';
+  ctx.strokeStyle = 'rgba(0, 246, 197, 0.06)';
   ctx.lineWidth = 1;
   const bgPts: Array<[number, number]> = [
     [100, 140], [320, 90], [580, 180], [920, 100], [1220, 190], [1480, 130],
@@ -370,7 +370,7 @@ export function drawDashboardCanvas(
     ctx.lineTo(bgPts[i + 1][0], bgPts[i + 1][1]);
     ctx.stroke();
   }
-  ctx.fillStyle = 'rgba(0, 246, 213, 0.16)';
+  ctx.fillStyle = 'rgba(0, 246, 197, 0.16)';
   for (const [x, y] of bgPts) {
     ctx.beginPath();
     ctx.arc(x, y, 2.5, 0, Math.PI * 2);
@@ -382,7 +382,7 @@ export function drawDashboardCanvas(
   const navH = 82;
   ctx.fillStyle = '#091929';
   ctx.fillRect(0, 0, W, navH);
-  ctx.fillStyle = '#1B3B49';
+  ctx.fillStyle = '#16404A';
   ctx.fillRect(0, navH - 1, W, 1);
 
   // Genius Digital Logo (left)
@@ -393,11 +393,11 @@ export function drawDashboardCanvas(
     ctx.drawImage(logoImg, 44, (navH - targetH) / 2, targetW, targetH);
   } else {
     ctx.font = `700 26px ${fontDisplay}`;
-    ctx.fillStyle = '#F5FAFC';
+    ctx.fillStyle = '#F4F7FA';
     ctx.textBaseline = 'middle';
     ctx.fillText('GENIUS', 44, navH / 2);
     const gw = ctx.measureText('GENIUS ').width;
-    ctx.fillStyle = '#00F6D5';
+    ctx.fillStyle = '#00F6C5';
     ctx.fillText('DIGITAL', 44 + gw, navH / 2);
   }
 
@@ -408,11 +408,11 @@ export function drawDashboardCanvas(
   let navX = 430;
   navLinks.forEach((label, idx) => {
     const isActive = idx === 0;
-    ctx.fillStyle = isActive ? '#00F6D5' : '#A8BBC5';
+    ctx.fillStyle = isActive ? '#00F6C5' : '#AABBC7';
     ctx.fillText(label, navX, navH / 2);
     const lw = ctx.measureText(label).width;
     if (isActive) {
-      ctx.fillStyle = '#00F6D5';
+      ctx.fillStyle = '#00F6C5';
       ctx.fillRect(navX, navH - 3, lw, 3);
     }
     navX += lw + 44;
@@ -420,15 +420,15 @@ export function drawDashboardCanvas(
 
   // Right nav actions: Clear demo label + Request Quote button
   ctx.font = `500 14px ${fontMono}`;
-  ctx.fillStyle = '#A8BBC5';
+  ctx.fillStyle = '#AABBC7';
   ctx.textAlign = 'right';
   ctx.fillText('DEMONSTRATION DATA', 1358, navH / 2);
 
   roundRect(ctx, 1384, 21, 172, 40, 8);
-  ctx.fillStyle = '#00F6D5';
+  ctx.fillStyle = '#00F6C5';
   ctx.fill();
   ctx.font = `600 15px ${fontDisplay}`;
-  ctx.fillStyle = '#061421';
+  ctx.fillStyle = '#091929';
   ctx.textAlign = 'center';
   ctx.fillText('New Quotation', 1470, navH / 2);
   ctx.textAlign = 'left';
@@ -436,12 +436,12 @@ export function drawDashboardCanvas(
   // ---- DASHBOARD HEADER ----
   const padX = 44;
   ctx.font = `700 30px ${fontDisplay}`;
-  ctx.fillStyle = '#F5FAFC';
+  ctx.fillStyle = '#F4F7FA';
   ctx.textBaseline = 'top';
   ctx.fillText('Business Operations Overview', padX, 106);
 
   ctx.font = `400 16px ${fontDisplay}`;
-  ctx.fillStyle = '#A8BBC5';
+  ctx.fillStyle = '#AABBC7';
   ctx.fillText(
     'Nairobi Studio · Illustrative sample dashboard preview (not live company performance)',
     padX,
@@ -450,7 +450,7 @@ export function drawDashboardCanvas(
 
   // Subtle period label on right
   ctx.font = `500 15px ${fontMono}`;
-  ctx.fillStyle = '#00F6D5';
+  ctx.fillStyle = '#00F6C5';
   ctx.textAlign = 'right';
   ctx.fillText('Jul – Dec 2026 · Sample View', W - padX, 118);
   ctx.textAlign = 'left';
@@ -461,7 +461,7 @@ export function drawDashboardCanvas(
       label: 'Revenue Overview (Sample)',
       value: 'KES 1,840,000',
       sub: '+18.4% vs prior half',
-      accent: '#00F6D5',
+      accent: '#00F6C5',
     },
     {
       label: 'Projects Completed',
@@ -473,13 +473,13 @@ export function drawDashboardCanvas(
       label: 'Active Projects',
       value: '7',
       sub: '4 in design · 3 in build',
-      accent: '#00F6D5',
+      accent: '#00F6C5',
     },
     {
       label: 'Pending Quotations',
       value: '5',
       sub: 'KES 412,500 est. value',
-      accent: '#A8BBC5',
+      accent: '#AABBC7',
     },
   ];
 
@@ -491,18 +491,18 @@ export function drawDashboardCanvas(
   kpis.forEach((k, i) => {
     const x = padX + i * (kpiW + kpiGap);
     roundRect(ctx, x, kpiY, kpiW, kpiH, 14);
-    ctx.fillStyle = '#0E2433';
+    ctx.fillStyle = '#0F2532';
     ctx.fill();
-    ctx.strokeStyle = i === 0 ? 'rgba(0, 246, 213, 0.48)' : '#1B3B49';
+    ctx.strokeStyle = i === 0 ? 'rgba(0, 246, 197, 0.48)' : '#16404A';
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
     ctx.font = `500 14px ${fontDisplay}`;
-    ctx.fillStyle = '#A8BBC5';
+    ctx.fillStyle = '#AABBC7';
     ctx.fillText(k.label, x + 22, kpiY + 22);
 
     ctx.font = `700 32px ${fontDisplay}`;
-    ctx.fillStyle = '#F5FAFC';
+    ctx.fillStyle = '#F4F7FA';
     ctx.fillText(k.value, x + 22, kpiY + 50);
 
     ctx.font = `500 13px ${fontMono}`;
@@ -519,30 +519,30 @@ export function drawDashboardCanvas(
 
   // Chart panel
   roundRect(ctx, padX, midY, chartW, midH, 14);
-  ctx.fillStyle = '#0E2433';
+  ctx.fillStyle = '#0F2532';
   ctx.fill();
-  ctx.strokeStyle = '#1B3B49';
+  ctx.strokeStyle = '#16404A';
   ctx.lineWidth = 1.5;
   ctx.stroke();
 
   ctx.font = `600 19px ${fontDisplay}`;
-  ctx.fillStyle = '#F5FAFC';
+  ctx.fillStyle = '#F4F7FA';
   ctx.fillText('Revenue & Quotations Analytics', padX + 26, midY + 24);
 
   ctx.font = `400 13px ${fontMono}`;
-  ctx.fillStyle = '#A8BBC5';
+  ctx.fillStyle = '#AABBC7';
   ctx.fillText('Monthly sample figures (KES thousands)', padX + 26, midY + 50);
 
   // Legend
-  ctx.fillStyle = '#00F6D5';
+  ctx.fillStyle = '#00F6C5';
   ctx.fillRect(padX + chartW - 260, midY + 34, 16, 4);
   ctx.font = `500 13px ${fontDisplay}`;
-  ctx.fillStyle = '#F5FAFC';
+  ctx.fillStyle = '#F4F7FA';
   ctx.fillText('Invoiced', padX + chartW - 236, midY + 27);
 
   ctx.fillStyle = 'rgba(0, 191, 165, 0.55)';
   ctx.fillRect(padX + chartW - 144, midY + 31, 14, 10);
-  ctx.fillStyle = '#A8BBC5';
+  ctx.fillStyle = '#AABBC7';
   ctx.fillText('Quoted', padX + chartW - 122, midY + 27);
 
   // Chart plot area
@@ -591,7 +591,7 @@ export function drawDashboardCanvas(
     ctx.stroke();
 
     ctx.font = `500 13px ${fontDisplay}`;
-    ctx.fillStyle = '#A8BBC5';
+    ctx.fillStyle = '#AABBC7';
     ctx.textAlign = 'center';
     ctx.fillText(m, cx, pBot + 14);
   });
@@ -617,14 +617,14 @@ export function drawDashboardCanvas(
   ctx.lineTo(pts[0].x, pBot);
   ctx.closePath();
   const areaGrad = ctx.createLinearGradient(0, pTop, 0, pBot);
-  areaGrad.addColorStop(0, 'rgba(0, 246, 213, 0.32)');
-  areaGrad.addColorStop(1, 'rgba(0, 246, 213, 0.0)');
+  areaGrad.addColorStop(0, 'rgba(0, 246, 197, 0.32)');
+  areaGrad.addColorStop(1, 'rgba(0, 246, 197, 0.0)');
   ctx.fillStyle = areaGrad;
   ctx.fill();
 
   ctx.beginPath();
   drawSmoothPath();
-  ctx.strokeStyle = '#00F6D5';
+  ctx.strokeStyle = '#00F6C5';
   ctx.lineWidth = 3.5;
   ctx.stroke();
 
@@ -632,9 +632,9 @@ export function drawDashboardCanvas(
   pts.forEach((p, idx) => {
     ctx.beginPath();
     ctx.arc(p.x, p.y, idx === pts.length - 1 ? 8 : 5, 0, Math.PI * 2);
-    ctx.fillStyle = '#061421';
+    ctx.fillStyle = '#091929';
     ctx.fill();
-    ctx.strokeStyle = '#00F6D5';
+    ctx.strokeStyle = '#00F6C5';
     ctx.lineWidth = 3;
     ctx.stroke();
   });
@@ -642,27 +642,27 @@ export function drawDashboardCanvas(
   // Clean tooltip callout for final point
   const lastPt = pts[pts.length - 1];
   roundRect(ctx, lastPt.x - 118, lastPt.y - 46, 114, 34, 7);
-  ctx.fillStyle = '#143645';
+  ctx.fillStyle = '#16404A';
   ctx.fill();
-  ctx.strokeStyle = 'rgba(0, 246, 213, 0.65)';
+  ctx.strokeStyle = 'rgba(0, 246, 197, 0.65)';
   ctx.lineWidth = 1.2;
   ctx.stroke();
   ctx.font = `600 13px ${fontMono}`;
-  ctx.fillStyle = '#F5FAFC';
+  ctx.fillStyle = '#F4F7FA';
   ctx.textAlign = 'center';
   ctx.fillText('Dec · 362k', lastPt.x - 61, lastPt.y - 36);
   ctx.textAlign = 'left';
 
   // ---- RIGHT PANEL: RECENT PROJECT ACTIVITY ----
   roundRect(ctx, actX, midY, actW, midH, 14);
-  ctx.fillStyle = '#0E2433';
+  ctx.fillStyle = '#0F2532';
   ctx.fill();
-  ctx.strokeStyle = '#1B3B49';
+  ctx.strokeStyle = '#16404A';
   ctx.lineWidth = 1.5;
   ctx.stroke();
 
   ctx.font = `600 19px ${fontDisplay}`;
-  ctx.fillStyle = '#F5FAFC';
+  ctx.fillStyle = '#F4F7FA';
   ctx.fillText('Recent Project Activity', actX + 24, midY + 24);
 
   const activities = [
@@ -675,20 +675,20 @@ export function drawDashboardCanvas(
   activities.forEach((item, idx) => {
     const ry = midY + 76 + idx * 62;
     if (idx > 0) {
-      ctx.fillStyle = '#1B3B49';
+      ctx.fillStyle = '#16404A';
       ctx.fillRect(actX + 24, ry - 10, actW - 48, 1);
     }
 
     ctx.font = `600 15px ${fontDisplay}`;
-    ctx.fillStyle = '#F5FAFC';
+    ctx.fillStyle = '#F4F7FA';
     ctx.fillText(item.project, actX + 24, ry + 2);
 
     ctx.font = `400 13.5px ${fontDisplay}`;
-    ctx.fillStyle = '#A8BBC5';
+    ctx.fillStyle = '#AABBC7';
     ctx.fillText(item.note, actX + 24, ry + 24);
 
     ctx.font = `500 12px ${fontMono}`;
-    ctx.fillStyle = idx === 0 ? '#00F6D5' : '#00BFA5';
+    ctx.fillStyle = idx === 0 ? '#00F6C5' : '#00BFA5';
     ctx.textAlign = 'right';
     ctx.fillText(item.tag, actX + actW - 24, ry + 3);
     ctx.fillStyle = '#7E98A6';
@@ -700,14 +700,14 @@ export function drawDashboardCanvas(
   const txY = 694;
   const txH = 246;
   roundRect(ctx, padX, txY, W - padX * 2, txH, 14);
-  ctx.fillStyle = '#0E2433';
+  ctx.fillStyle = '#0F2532';
   ctx.fill();
-  ctx.strokeStyle = '#1B3B49';
+  ctx.strokeStyle = '#16404A';
   ctx.lineWidth = 1.5;
   ctx.stroke();
 
   ctx.font = `600 19px ${fontDisplay}`;
-  ctx.fillStyle = '#F5FAFC';
+  ctx.fillStyle = '#F4F7FA';
   ctx.fillText('Recent Transactions', padX + 26, txY + 20);
 
   ctx.font = `400 13px ${fontMono}`;
@@ -738,33 +738,33 @@ export function drawDashboardCanvas(
   ctx.fillText('STATUS', colX.status, hdrY);
   ctx.textAlign = 'left';
 
-  ctx.fillStyle = '#1B3B49';
+  ctx.fillStyle = '#16404A';
   ctx.fillRect(padX + 26, hdrY + 22, W - padX * 2 - 52, 1);
 
   const txRows = [
-    { ref: 'INV-2041', client: 'Kilimani Bistro', service: 'Website Design & Build', date: '18 Dec 2026', amount: '145,000', status: 'Paid', color: '#00F6D5' },
-    { ref: 'INV-2040', client: 'Amani Health Clinic', service: 'UI/UX & Client Portal', date: '12 Dec 2026', amount: '92,000', status: 'Paid', color: '#00F6D5' },
+    { ref: 'INV-2041', client: 'Kilimani Bistro', service: 'Website Design & Build', date: '18 Dec 2026', amount: '145,000', status: 'Paid', color: '#00F6C5' },
+    { ref: 'INV-2040', client: 'Amani Health Clinic', service: 'UI/UX & Client Portal', date: '12 Dec 2026', amount: '92,000', status: 'Paid', color: '#00F6C5' },
     { ref: 'INV-2039', client: 'Horizon Logistics', service: 'Brand Identity System', date: '04 Dec 2026', amount: '210,000', status: 'Partial', color: '#F59E0B' },
-    { ref: 'QT-1182', client: 'Grace Chapel Nairobi', service: 'Event Graphics & Print', date: '01 Dec 2026', amount: '68,500', status: 'Pending', color: '#A8BBC5' },
+    { ref: 'QT-1182', client: 'Grace Chapel Nairobi', service: 'Event Graphics & Print', date: '01 Dec 2026', amount: '68,500', status: 'Pending', color: '#AABBC7' },
   ];
 
   txRows.forEach((row, idx) => {
     const ry = hdrY + 34 + idx * 38;
     if (idx > 0) {
-      ctx.fillStyle = 'rgba(27, 59, 73, 0.55)';
+      ctx.fillStyle = 'rgba(22, 64, 74, 0.55)';
       ctx.fillRect(padX + 26, ry - 9, W - padX * 2 - 52, 1);
     }
 
     ctx.font = `500 14.5px ${fontMono}`;
-    ctx.fillStyle = '#00F6D5';
+    ctx.fillStyle = '#00F6C5';
     ctx.fillText(row.ref, colX.ref, ry);
 
     ctx.font = `500 15px ${fontDisplay}`;
-    ctx.fillStyle = '#F5FAFC';
+    ctx.fillStyle = '#F4F7FA';
     ctx.fillText(row.client, colX.client, ry);
 
     ctx.font = `400 14.5px ${fontDisplay}`;
-    ctx.fillStyle = '#A8BBC5';
+    ctx.fillStyle = '#AABBC7';
     ctx.fillText(row.service, colX.service, ry);
 
     ctx.font = `400 13.5px ${fontMono}`;
@@ -772,7 +772,7 @@ export function drawDashboardCanvas(
     ctx.fillText(row.date, colX.date, ry);
 
     ctx.font = `600 15px ${fontMono}`;
-    ctx.fillStyle = '#F5FAFC';
+    ctx.fillStyle = '#F4F7FA';
     ctx.textAlign = 'right';
     ctx.fillText(row.amount, colX.amount, ry);
 
