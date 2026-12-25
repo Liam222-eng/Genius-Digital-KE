@@ -15,7 +15,7 @@ import {
   type ServiceItem,
   type SiteSettings,
 } from '../../types/models';
-import { DEFAULT_SERVICES, PORTFOLIO_CATEGORIES } from '../../data/defaults';
+import { DEFAULT_FAQS, DEFAULT_PORTFOLIO, DEFAULT_SERVICES, PORTFOLIO_CATEGORIES } from '../../data/defaults';
 import { buildWhatsAppUrl, formatDateTime, formatKes, normalizeSocialUrl, slugifyId } from '../../lib/format';
 import {
   addAdminMember,
@@ -27,6 +27,8 @@ import {
   savePortfolioItem,
   saveServiceItem,
   saveSiteSettings,
+  syncMissingFaqsToFirestore,
+  syncMissingPortfolioToFirestore,
   syncMissingServicesToFirestore,
   updateAdminMember,
   updateHandoffStatus,
@@ -721,13 +723,30 @@ export function PortfolioAdminPanel({
   const [isNew, setIsNew] = useState(false);
   const [galleryText, setGalleryText] = useState('');
   const [saving, setSaving] = useState(false);
+  const [syncing, setSyncing] = useState(false);
   const [pickerTarget, setPickerTarget] = useState<null | 'cover' | 'gallery'>(null);
   const [confirmDelete, setConfirmDelete] = useState<PortfolioItem | null>(null);
 
-  const openEdit = (item: PortfolioItem) => {
-    setIsNew(false);
-    setEditing({ ...item });
-    setGalleryText((item.galleryUrls || []).join('\n'));
+  const dbPortfolioIds = useMemo(() => new Set(portfolio.map((p) => p.id)), [portfolio]);
+  const missingPortfolio = useMemo(
+    () => DEFAULT_PORTFOLIO.filter((d) => !dbPortfolioIds.has(d.id)),
+    [dbPortfolioIds],
+  );
+  const combinedPortfolio = useMemo(
+    () =>
+      [
+        ...portfolio.map((p) => ({ ...p, isUnsyncedDefault: false })),
+        ...missingPortfolio.map((p) => ({ ...p, isUnsyncedDefault: true })),
+      ].sort((a, b) => a.sortOrder - b.sortOrder),
+    [portfolio, missingPortfolio],
+  );
+
+  const openEdit = (item: PortfolioItem & { isUnsyncedDefault?: boolean }) => {
+    setIsNew(Boolean(item.isUnsyncedDefault));
+    const { isUnsyncedDefault: _omit, ...cleanItem } = item;
+    void _omit;
+    setEditing({ ...cleanItem });
+    setGalleryText((cleanItem.galleryUrls || []).join('\n'));
   };
 
   const openNew = () => {
@@ -756,7 +775,10 @@ export function PortfolioAdminPanel({
     if (!editing || !editing.title.trim()) return;
     setSaving(true);
     try {
-      const id = isNew ? slugifyId(editing.title) : editing.id;
+      const id =
+        isNew && !dbPortfolioIds.has(editing.id) && editing.id.startsWith('project-')
+          ? slugifyId(editing.title)
+          : editing.id;
       const galleryUrls = galleryText
         .split('\n')
         .map((s) => s.trim())
@@ -764,6 +786,9 @@ export function PortfolioAdminPanel({
         .slice(0, 8);
       if (galleryUrls.length === 0 && editing.coverImageUrl.trim()) {
         galleryUrls.push(editing.coverImageUrl.trim());
+      }
+      if (portfolio.length === 0 && isNew) {
+        await syncMissingPortfolioToFirestore(new Set([id]));
       }
       await savePortfolioItem({ ...editing, id, galleryUrls }, isNew);
       setEditing(null);
@@ -776,23 +801,54 @@ export function PortfolioAdminPanel({
     }
   };
 
+  const handleSyncPortfolio = async () => {
+    setSyncing(true);
+    try {
+      const added = await syncMissingPortfolioToFirestore(dbPortfolioIds);
+      await onReload();
+      onNotify(
+        added > 0
+          ? `Synced ${added} starter portfolio preview${added === 1 ? '' : 's'}.`
+          : 'All starter portfolio previews are already synced.',
+      );
+    } catch {
+      onNotify('Could not sync starter portfolio previews.');
+    } finally {
+      setSyncing(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="text-xl font-semibold text-[#F4F7FA]">Portfolio Projects</h2>
           <p className="text-xs text-[#AABBC7] mt-0.5">
-            Add, edit, reorder, hide, or replace sample entries with owner-approved client imagery.
+            {portfolio.length} saved in database
+            {missingPortfolio.length > 0 ? ` · ${missingPortfolio.length} starter previews ready to edit or sync` : ''}.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={openNew}
-          className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-[#091929] font-semibold bg-[#00F6C5] hover:bg-[#00BFA5] rounded-lg cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          Add Project
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          {missingPortfolio.length > 0 && (
+            <button
+              type="button"
+              disabled={syncing}
+              onClick={() => void handleSyncPortfolio()}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg border border-[#00F6C5]/60 bg-[#0F2532] text-[#00F6C5] hover:bg-[#00F6C5] hover:text-[#091929] transition-colors cursor-pointer disabled:opacity-60"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} />
+              {syncing ? 'Syncing…' : `Sync Missing (${missingPortfolio.length})`}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={openNew}
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-[#091929] font-semibold bg-[#00F6C5] hover:bg-[#00BFA5] rounded-lg cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            Add Project
+          </button>
+        </div>
       </div>
 
       {editing && (
@@ -1007,17 +1063,26 @@ export function PortfolioAdminPanel({
               </tr>
             </thead>
             <tbody className="divide-y divide-[#16404A]">
-              {portfolio.length === 0 ? (
+              {combinedPortfolio.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-8 px-4 text-center text-[#AABBC7]">
-                    No portfolio items stored yet. Publish starter content or click Add Project.
+                    No portfolio items stored yet. Click Sync Missing or Add Project.
                   </td>
                 </tr>
               ) : (
-                portfolio.map((item) => (
+                combinedPortfolio.map((item) => (
                   <tr key={item.id} className="hover:bg-[#16404A]/60">
                     <td className="py-3 px-4 tabular-nums text-[#AABBC7]">{item.sortOrder}</td>
-                    <td className="py-3 px-4 font-medium text-[#F4F7FA]">{item.title}</td>
+                    <td className="py-3 px-4 font-medium text-[#F4F7FA]">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span>{item.title}</span>
+                        {item.isUnsyncedDefault && (
+                          <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-[#091929] border border-[#16404A] text-[#AABBC7]">
+                            Default
+                          </span>
+                        )}
+                      </div>
+                    </td>
                     <td className="py-3 px-4 text-[#AABBC7]">{item.category}</td>
                     <td className="py-3 px-4 text-xs text-[#AABBC7]">
                       {item.isSample ? 'Sample' : 'Approved Client Work'}
@@ -1029,17 +1094,19 @@ export function PortfolioAdminPanel({
                       <button
                         type="button"
                         onClick={() => openEdit(item)}
-                        className="text-xs font-medium text-[#00F6C5] hover:text-[#00F6C5] cursor-pointer"
+                        className="text-xs font-medium text-[#00F6C5] hover:underline cursor-pointer"
                       >
                         Edit
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => setConfirmDelete(item)}
-                        className="text-xs font-medium text-[#AABBC7] hover:text-[#00F6C5] hover:underline cursor-pointer"
-                      >
-                        Delete
-                      </button>
+                      {!item.isUnsyncedDefault && (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDelete(item)}
+                          className="text-xs font-medium text-[#AABBC7] hover:text-[#00F6C5] hover:underline cursor-pointer"
+                        >
+                          Delete
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ))
@@ -1108,11 +1175,32 @@ export function ChatbotAdminPanel({
   const [editing, setEditing] = useState<FaqItem | null>(null);
   const [isNew, setIsNew] = useState(false);
   const [keywordsText, setKeywordsText] = useState('');
+  const [syncingFaqs, setSyncingFaqs] = useState(false);
+
+  const dbFaqIds = useMemo(() => new Set(faqs.map((f) => f.id)), [faqs]);
+  const missingFaqs = useMemo(
+    () => DEFAULT_FAQS.filter((d) => !dbFaqIds.has(d.id)),
+    [dbFaqIds],
+  );
+  const combinedFaqs = useMemo(
+    () =>
+      [
+        ...faqs.map((f) => ({ ...f, isUnsyncedDefault: false })),
+        ...missingFaqs.map((f) => ({ ...f, isUnsyncedDefault: true })),
+      ].sort((a, b) => a.sortOrder - b.sortOrder),
+    [faqs, missingFaqs],
+  );
 
   const handleSaveFaq = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editing) return;
-    const id = isNew ? slugifyId(editing.question.slice(0, 48)) : editing.id;
+    const id =
+      isNew && !dbFaqIds.has(editing.id) && editing.id.startsWith('faq-')
+        ? slugifyId(editing.question.slice(0, 48))
+        : editing.id;
+    if (faqs.length === 0 && isNew) {
+      await syncMissingFaqsToFirestore(new Set([id]));
+    }
     await saveFaqItem(
       {
         ...editing,
@@ -1130,6 +1218,23 @@ export function ChatbotAdminPanel({
     onNotify('Saved FAQ entry.');
   };
 
+  const handleSyncFaqs = async () => {
+    setSyncingFaqs(true);
+    try {
+      const added = await syncMissingFaqsToFirestore(dbFaqIds);
+      await onReload();
+      onNotify(
+        added > 0
+          ? `Synced ${added} starter FAQ${added === 1 ? '' : 's'} to Firestore.`
+          : 'All starter FAQs are already synced.',
+      );
+    } catch {
+      onNotify('Could not sync starter FAQs.');
+    } finally {
+      setSyncingFaqs(false);
+    }
+  };
+
   return (
     <div className="space-y-10">
       <div className="space-y-5">
@@ -1137,29 +1242,43 @@ export function ChatbotAdminPanel({
           <div>
             <h2 className="text-xl font-semibold text-[#F4F7FA]">Approved Chatbot FAQs</h2>
             <p className="text-xs text-[#AABBC7] mt-0.5">
-              The assistant answers strictly using these entries and your active services catalog.
+              {faqs.length} saved in database
+              {missingFaqs.length > 0 ? ` · ${missingFaqs.length} starter FAQs ready to edit or sync` : ''}.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              setIsNew(true);
-              setEditing({
-                id: `faq-${Date.now()}`,
-                question: '',
-                answer: '',
-                category: 'General',
-                keywords: [],
-                sortOrder: faqs.length + 1,
-                active: true,
-              });
-              setKeywordsText('');
-            }}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-[#091929] font-semibold bg-[#00F6C5] hover:bg-[#00BFA5] rounded-lg cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            Add FAQ
-          </button>
+          <div className="flex flex-wrap items-center gap-2.5">
+            {missingFaqs.length > 0 && (
+              <button
+                type="button"
+                disabled={syncingFaqs}
+                onClick={() => void handleSyncFaqs()}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg border border-[#00F6C5]/60 bg-[#0F2532] text-[#00F6C5] hover:bg-[#00F6C5] hover:text-[#091929] transition-colors cursor-pointer disabled:opacity-60"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${syncingFaqs ? 'animate-spin' : ''}`} />
+                {syncingFaqs ? 'Syncing…' : `Sync Missing (${missingFaqs.length})`}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setIsNew(true);
+                setEditing({
+                  id: `faq-${Date.now()}`,
+                  question: '',
+                  answer: '',
+                  category: 'General',
+                  keywords: [],
+                  sortOrder: combinedFaqs.length + 1,
+                  active: true,
+                });
+                setKeywordsText('');
+              }}
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-[#091929] font-semibold bg-[#00F6C5] hover:bg-[#00BFA5] rounded-lg cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              Add FAQ
+            </button>
+          </div>
         </div>
 
         {editing && (
@@ -1240,16 +1359,21 @@ export function ChatbotAdminPanel({
         )}
 
         <div className="bg-[#0F2532] border border-[#16404A] rounded-xl divide-y divide-[#16404A]">
-          {faqs.length === 0 ? (
+          {combinedFaqs.length === 0 ? (
             <p className="py-8 px-5 text-center text-sm text-[#AABBC7]">
-              No FAQs stored yet. Publish starter content or add an approved FAQ.
+              No FAQs stored yet. Click Sync Missing or Add FAQ.
             </p>
           ) : (
-            faqs.map((faq) => (
+            combinedFaqs.map((faq) => (
               <div key={faq.id} className="p-5 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                 <div className="space-y-1">
-                  <p className="text-xs text-[#00F6C5]">
-                    {faq.category} · {faq.active ? 'Active' : 'Hidden'}
+                  <p className="text-xs text-[#00F6C5] flex flex-wrap items-center gap-2">
+                    <span>{faq.category} · {faq.active ? 'Active' : 'Hidden'}</span>
+                    {faq.isUnsyncedDefault && (
+                      <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-[#091929] border border-[#16404A] text-[#AABBC7]">
+                        Default
+                      </span>
+                    )}
                   </p>
                   <p className="text-sm font-semibold text-[#F4F7FA]">{faq.question}</p>
                   <p className="text-xs text-[#AABBC7] leading-relaxed max-w-2xl">{faq.answer}</p>
@@ -1258,25 +1382,29 @@ export function ChatbotAdminPanel({
                   <button
                     type="button"
                     onClick={() => {
-                      setIsNew(false);
-                      setEditing({ ...faq });
-                      setKeywordsText((faq.keywords || []).join(', '));
+                      setIsNew(Boolean(faq.isUnsyncedDefault));
+                      const { isUnsyncedDefault: _omit, ...cleanFaq } = faq;
+                      void _omit;
+                      setEditing({ ...cleanFaq });
+                      setKeywordsText((cleanFaq.keywords || []).join(', '));
                     }}
-                    className="text-xs font-medium text-[#00F6C5] hover:text-[#00F6C5] cursor-pointer"
+                    className="text-xs font-medium text-[#00F6C5] hover:underline cursor-pointer"
                   >
                     Edit
                   </button>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      await deleteFaqItem(faq.id, faq.question);
-                      await onReload();
-                      onNotify('Deleted FAQ.');
-                    }}
-                    className="text-xs font-medium text-red-300 hover:text-red-200 hover:underline cursor-pointer"
-                  >
-                    Delete
-                  </button>
+                  {!faq.isUnsyncedDefault && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await deleteFaqItem(faq.id, faq.question);
+                        await onReload();
+                        onNotify('Deleted FAQ.');
+                      }}
+                      className="text-xs font-medium text-[#AABBC7] hover:text-[#00F6C5] hover:underline cursor-pointer"
+                    >
+                      Delete
+                    </button>
+                  )}
                 </div>
               </div>
             ))

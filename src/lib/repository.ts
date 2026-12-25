@@ -453,6 +453,144 @@ export async function syncMissingServicesToFirestore(existingIds: Set<string>): 
   }
 }
 
+export async function syncMissingPortfolioToFirestore(existingIds: Set<string>): Promise<number> {
+  const missing = DEFAULT_PORTFOLIO.filter((item) => !existingIds.has(item.id));
+  if (missing.length === 0) return 0;
+  try {
+    const batch = writeBatch(db);
+    for (const item of missing) {
+      batch.set(
+        doc(db, 'portfolio', item.id),
+        cleanOptional({ ...item, updatedAt: serverTimestamp() }),
+      );
+    }
+    await batch.commit();
+    await logAudit(
+      'sync_missing_portfolio',
+      'portfolio',
+      'bulk',
+      `Synced ${missing.length} starter portfolio previews to Firestore.`,
+    );
+    return missing.length;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, 'portfolio');
+  }
+}
+
+export async function syncMissingFaqsToFirestore(existingIds: Set<string>): Promise<number> {
+  const missing = DEFAULT_FAQS.filter((faq) => !existingIds.has(faq.id));
+  if (missing.length === 0) return 0;
+  try {
+    const batch = writeBatch(db);
+    for (const faq of missing) {
+      batch.set(
+        doc(db, 'faqs', faq.id),
+        cleanOptional({ ...faq, updatedAt: serverTimestamp() }),
+      );
+    }
+    await batch.commit();
+    await logAudit(
+      'sync_missing_faqs',
+      'faq',
+      'bulk',
+      `Synced ${missing.length} starter FAQs to Firestore.`,
+    );
+    return missing.length;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, 'faqs');
+  }
+}
+
+export async function publishSelectedStarterContent(options: {
+  includeSettings: boolean;
+  includeServices: boolean;
+  includePortfolio: boolean;
+  includeFaqs: boolean;
+  overwriteExisting: boolean;
+  settingsDraft?: SiteSettings;
+  settingsExists: boolean;
+  existingServiceIds: Set<string>;
+  existingPortfolioIds: Set<string>;
+  existingFaqIds: Set<string>;
+}): Promise<{
+  settingsSaved: boolean;
+  servicesWritten: number;
+  portfolioWritten: number;
+  faqsWritten: number;
+}> {
+  const batch = writeBatch(db);
+  let settingsSaved = false;
+  let servicesWritten = 0;
+  let portfolioWritten = 0;
+  let faqsWritten = 0;
+
+  if (options.includeSettings && (options.overwriteExisting || !options.settingsExists)) {
+    const source = options.settingsDraft || DEFAULT_SITE_SETTINGS;
+    batch.set(
+      doc(db, 'settings', 'site'),
+      cleanOptional({
+        ...DEFAULT_SITE_SETTINGS,
+        ...source,
+        tiktokUrl: normalizeSocialUrl('tiktok', source.tiktokUrl),
+        xUrl: normalizeSocialUrl('x', source.xUrl),
+        instagramUrl: normalizeSocialUrl('instagram', source.instagramUrl),
+        linkedinUrl: normalizeSocialUrl('linkedin', source.linkedinUrl),
+        facebookUrl: normalizeSocialUrl('facebook', source.facebookUrl),
+        whatsappDigits: source.whatsappDigits.replace(/[^0-9]/g, '').slice(0, 20),
+        updatedAt: serverTimestamp(),
+      }),
+    );
+    settingsSaved = true;
+  }
+
+  if (options.includeServices) {
+    const targets = options.overwriteExisting
+      ? DEFAULT_SERVICES
+      : DEFAULT_SERVICES.filter((svc) => !options.existingServiceIds.has(svc.id));
+    for (const svc of targets) {
+      batch.set(doc(db, 'services', svc.id), cleanOptional({ ...svc, updatedAt: serverTimestamp() }));
+    }
+    servicesWritten = targets.length;
+  }
+
+  if (options.includePortfolio) {
+    const targets = options.overwriteExisting
+      ? DEFAULT_PORTFOLIO
+      : DEFAULT_PORTFOLIO.filter((item) => !options.existingPortfolioIds.has(item.id));
+    for (const item of targets) {
+      batch.set(doc(db, 'portfolio', item.id), cleanOptional({ ...item, updatedAt: serverTimestamp() }));
+    }
+    portfolioWritten = targets.length;
+  }
+
+  if (options.includeFaqs) {
+    const targets = options.overwriteExisting
+      ? DEFAULT_FAQS
+      : DEFAULT_FAQS.filter((faq) => !options.existingFaqIds.has(faq.id));
+    for (const faq of targets) {
+      batch.set(doc(db, 'faqs', faq.id), cleanOptional({ ...faq, updatedAt: serverTimestamp() }));
+    }
+    faqsWritten = targets.length;
+  }
+
+  if (!settingsSaved && servicesWritten === 0 && portfolioWritten === 0 && faqsWritten === 0) {
+    return { settingsSaved, servicesWritten, portfolioWritten, faqsWritten };
+  }
+
+  try {
+    await batch.commit();
+    await logAudit(
+      'publish_starter_selected',
+      'system',
+      'starter',
+      `Published starter content (settings: ${settingsSaved ? 'yes' : 'no'}, services: ${servicesWritten}, portfolio: ${portfolioWritten}, FAQs: ${faqsWritten}, overwrite: ${options.overwriteExisting ? 'yes' : 'no'}).`,
+    );
+    return { settingsSaved, servicesWritten, portfolioWritten, faqsWritten };
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, 'starter-content');
+  }
+}
+
 // --- Admin Mutations ---
 
 export async function saveSiteSettings(settings: SiteSettings): Promise<void> {

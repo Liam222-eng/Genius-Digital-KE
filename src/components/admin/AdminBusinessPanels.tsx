@@ -168,17 +168,26 @@ export function AdminOverviewPanel({
               Publish Starter 44-Service Catalogue to Firestore
             </p>
             <p className="text-xs text-[#AABBC7]">
-              Seed the 4 official service divisions, sample portfolio previews, FAQs, and hero copy into your live database.
+              Review, edit, or publish the 4 official service divisions, sample portfolio previews, FAQs, and hero copy into your live database.
             </p>
           </div>
-          <button
-            type="button"
-            disabled={seeding}
-            onClick={() => void onSeed()}
-            className="px-4 py-2 text-xs gd-btn-primary cursor-pointer whitespace-nowrap shrink-0"
-          >
-            {seeding ? 'Publishing...' : 'Publish Starter Content'}
-          </button>
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => onJumpTab('starter')}
+              className="px-4 py-2 text-xs font-semibold rounded-lg border border-[#00F6C5]/60 bg-[#091929] text-[#00F6C5] hover:bg-[#00F6C5] hover:text-[#091929] transition-colors cursor-pointer whitespace-nowrap"
+            >
+              Manage &amp; Edit
+            </button>
+            <button
+              type="button"
+              disabled={seeding}
+              onClick={() => void onSeed()}
+              className="px-4 py-2 text-xs gd-btn-primary cursor-pointer whitespace-nowrap"
+            >
+              {seeding ? 'Publishing...' : 'Publish Starter Content'}
+            </button>
+          </div>
         </div>
       )}
 

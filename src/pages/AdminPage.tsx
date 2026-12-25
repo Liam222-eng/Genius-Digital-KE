@@ -5,6 +5,7 @@ import {
   BookOpen,
   Briefcase,
   CreditCard,
+  Database,
   Download,
   ExternalLink,
   FileText,
@@ -96,12 +97,8 @@ import {
   AdminPaymentsPanel,
   AdminWebsiteContentPanel,
 } from '../components/admin/AdminBusinessPanels';
-import {
-  AdminBlogPanel,
-  AdminHomepagePanel,
-  AdminMediaLibraryPanel,
-  AdminPricingPanel,
-} from '../components/admin/AdminCmsPanels';
+import { AdminBlogPanel, AdminHomepagePanel, AdminMediaLibraryPanel, AdminPricingPanel } from '../components/admin/AdminCmsPanels';
+import { AdminStarterContentPanel } from '../components/admin/AdminStarterContentPanel';
 import { fetchAllCmsAdminData } from '../lib/cmsRepository';
 import { BrandMark } from '../components/BrandMark';
 import {
@@ -112,6 +109,7 @@ import {
 
 type AdminTab =
   | 'overview'
+  | 'starter'
   | 'homepage'
   | 'services'
   | 'media'
@@ -502,6 +500,9 @@ export function AdminPage({
       if (isSuperAdmin) return true;
       const perms = currentMember?.permissions;
       if (!perms || perms.length === 0) return true;
+      if (moduleKey === 'starter') {
+        return perms.includes('settings') || perms.includes('services') || perms.includes('portfolio');
+      }
       return perms.includes(moduleKey);
     },
     [isSuperAdmin, currentMember],
@@ -723,6 +724,7 @@ export function AdminPage({
 
   const allNavItems: Array<{ id: AdminTab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+    { id: 'starter', label: 'Starter Content', icon: Database },
     { id: 'homepage', label: 'Homepage CMS', icon: Home },
     { id: 'services', label: 'Services', icon: Layers },
     { id: 'media', label: 'Media Library', icon: ImageIcon },
@@ -880,17 +882,26 @@ export function AdminPage({
               <div>
                 <p className="text-sm font-semibold text-[#F4F7FA]">Database starter content ready</p>
                 <p className="text-xs text-[#AABBC7] mt-0.5">
-                  Publish the approved starter settings, services, portfolio previews, and FAQs to manage everything live.
+                  Add, manage, edit, or publish the approved starter settings, services, portfolio previews, and FAQs live.
                 </p>
               </div>
-              <button
-                type="button"
-                disabled={seeding}
-                onClick={() => void handleSeed()}
-                className="px-4 py-2.5 text-sm font-semibold text-[#091929] bg-[#00F6C5] hover:bg-[#00BFA5] rounded-lg whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
-              >
-                {seeding ? 'Publishing...' : 'Publish Starter Content'}
-              </button>
+              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setTab('starter')}
+                  className="px-4 py-2.5 text-sm font-semibold rounded-lg border border-[#00F6C5]/60 bg-[#091929] text-[#00F6C5] hover:bg-[#00F6C5] hover:text-[#091929] transition-colors whitespace-nowrap cursor-pointer"
+                >
+                  Manage &amp; Edit
+                </button>
+                <button
+                  type="button"
+                  disabled={seeding}
+                  onClick={() => void handleSeed()}
+                  className="px-4 py-2.5 text-sm font-semibold text-[#091929] bg-[#00F6C5] hover:bg-[#00BFA5] rounded-lg whitespace-nowrap cursor-pointer disabled:opacity-60"
+                >
+                  {seeding ? 'Publishing...' : 'Publish Starter Content'}
+                </button>
+              </div>
             </div>
           )}
 
@@ -914,6 +925,21 @@ export function AdminPage({
                   seeding={seeding}
                   onSeed={handleSeed}
                   onJumpTab={(next) => setTab(next as AdminTab)}
+                />
+              )}
+
+              {tab === 'starter' && settings && (
+                <AdminStarterContentPanel
+                  settings={settings}
+                  settingsExists={settingsExists}
+                  services={services}
+                  portfolio={portfolio}
+                  faqs={faqs}
+                  handoffs={handoffs}
+                  mediaAssets={mediaAssets}
+                  onAssetsChanged={loadData}
+                  onReload={handleReloadAll}
+                  onNotify={notify}
                 />
               )}
 
