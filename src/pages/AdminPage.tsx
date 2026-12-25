@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
 import {
   BarChart3,
@@ -207,6 +207,13 @@ export function AdminPage({
   const [loginConfirmPassword, setLoginConfirmPassword] = useState('');
   const [loginSubmitting, setLoginSubmitting] = useState(false);
   const [loginError, setLoginError] = useState('');
+  const [idleNotice, setIdleNotice] = useState('');
+  const [idleWarningSeconds, setIdleWarningSeconds] = useState<number | null>(null);
+  const idleTimeoutMsRef = useRef<number>(10 * 60 * 1000);
+  const lastActivityRef = useRef<number>(Date.now());
+  const lastTouchSentRef = useRef<number>(0);
+  const serverExpiresAtRef = useRef<number | null>(null);
+  const idleLoggingOutRef = useRef<boolean>(false);
 
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
@@ -317,12 +324,38 @@ export function AdminPage({
       if (data.passwordResetMode === 'env-var' || data.passwordResetMode === 'google-account') {
         setPasswordResetMode(data.passwordResetMode);
       }
+      if (typeof data.idleTimeoutSeconds === 'number' && data.idleTimeoutSeconds > 0) {
+        idleTimeoutMsRef.current = data.idleTimeoutSeconds * 1000;
+      }
       if (data.authenticated) {
+        const expMs =
+          typeof data.expiresAt === 'string' ? Date.parse(data.expiresAt) : Number.NaN;
+        if (!Number.isNaN(expMs)) {
+          serverExpiresAtRef.current = expMs;
+          lastActivityRef.current = Math.min(
+            Date.now(),
+            expMs - idleTimeoutMsRef.current,
+          );
+        } else {
+          lastActivityRef.current = Date.now();
+        }
+        setIdleNotice('');
+        setIdleWarningSeconds(null);
         setSessionAuthenticated(true);
         setAdminUsername(typeof data.username === 'string' ? data.username : null);
       } else {
+        serverExpiresAtRef.current = null;
+        setIdleWarningSeconds(null);
         setSessionAuthenticated(false);
         setAdminUsername(null);
+        if (data.reason === 'idle-timeout') {
+          setIdleNotice(
+            'Your session expired after 10 minutes of inactivity. Please sign in again.',
+          );
+          if (auth.currentUser) {
+            void signOut(auth);
+          }
+        }
       }
     } catch {
       setServerMode('unreachable');
@@ -430,6 +463,15 @@ export function AdminPage({
         );
         return;
       }
+      if (typeof data.idleTimeoutSeconds === 'number' && data.idleTimeoutSeconds > 0) {
+        idleTimeoutMsRef.current = data.idleTimeoutSeconds * 1000;
+      }
+      const expMs = typeof data.expiresAt === 'string' ? Date.parse(data.expiresAt) : Number.NaN;
+      serverExpiresAtRef.current = !Number.isNaN(expMs) ? expMs : null;
+      lastActivityRef.current = Date.now();
+      lastTouchSentRef.current = Date.now();
+      setIdleNotice('');
+      setIdleWarningSeconds(null);
       setSessionAuthenticated(Boolean(data.authenticated));
       setAdminUsername(typeof data.username === 'string' ? data.username : null);
       setServerMode((data.mode as ServerAuthMode) || 'env');
@@ -484,6 +526,15 @@ export function AdminPage({
         );
         return;
       }
+      if (typeof data.idleTimeoutSeconds === 'number' && data.idleTimeoutSeconds > 0) {
+        idleTimeoutMsRef.current = data.idleTimeoutSeconds * 1000;
+      }
+      const expMs = typeof data.expiresAt === 'string' ? Date.parse(data.expiresAt) : Number.NaN;
+      serverExpiresAtRef.current = !Number.isNaN(expMs) ? expMs : null;
+      lastActivityRef.current = Date.now();
+      lastTouchSentRef.current = Date.now();
+      setIdleNotice('');
+      setIdleWarningSeconds(null);
       setSessionAuthenticated(Boolean(data.authenticated));
       setAdminUsername(typeof data.username === 'string' ? data.username : null);
       setServerMode((data.mode as ServerAuthMode) || 'claimed');
@@ -496,25 +547,158 @@ export function AdminPage({
     }
   };
 
-  const handleSignOutAll = async () => {
+  const performSignOut = useCallback(
+    async (noticeMessage = '') => {
+      try {
+        await fetch('/api/admin/logout', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'X-Requested-With': 'XMLHttpRequest' },
+        });
+      } catch {
+        // Clear local session regardless
+      }
+      serverExpiresAtRef.current = null;
+      setIdleWarningSeconds(null);
+      setIdleNotice(noticeMessage);
+      setSessionAuthenticated(false);
+      setAdminUsername(null);
+      setIsAdmin(false);
+      setTabState('overview');
+      if (auth.currentUser) {
+        await signOut(auth);
+      }
+      onNavigatePath('/admin/login', true);
+    },
+    [onNavigatePath],
+  );
+
+  const handleSignOutAll = useCallback(async () => {
+    await performSignOut('');
+  }, [performSignOut]);
+
+  const touchSession = useCallback(async () => {
+    lastActivityRef.current = Date.now();
+    lastTouchSentRef.current = Date.now();
+    setIdleWarningSeconds(null);
     try {
-      await fetch('/api/admin/logout', {
+      const res = await fetch('/api/admin/touch', {
         method: 'POST',
         credentials: 'same-origin',
+        cache: 'no-store',
         headers: { 'X-Requested-With': 'XMLHttpRequest' },
       });
+      const data = await parseJsonSafe(res);
+      if (res.status === 401 || (data && data.authenticated === false)) {
+        if (!idleLoggingOutRef.current) {
+          idleLoggingOutRef.current = true;
+          await performSignOut(
+            'Your session expired after 10 minutes of inactivity. Please sign in again.',
+          );
+          idleLoggingOutRef.current = false;
+        }
+        return;
+      }
+      if (res.ok && data && typeof data.expiresAt === 'string') {
+        const expMs = Date.parse(data.expiresAt);
+        if (!Number.isNaN(expMs)) {
+          serverExpiresAtRef.current = expMs;
+        }
+      }
     } catch {
-      // Clear local session regardless
+      // Transient network hiccup; watcher will re-check on next interaction or server expiry
     }
-    setSessionAuthenticated(false);
-    setAdminUsername(null);
-    setIsAdmin(false);
-    setTabState('overview');
-    if (auth.currentUser) {
-      await signOut(auth);
+  }, [performSignOut]);
+
+  // Enforce 10-minute inactivity auto-logout & sliding session renewal on real activity
+  useEffect(() => {
+    if (!sessionAuthenticated) {
+      setIdleWarningSeconds(null);
+      return;
     }
-    onNavigatePath('/admin/login', true);
-  };
+
+    const TOUCH_THROTTLE_MS = 60_000;
+    const WARNING_THRESHOLD_MS = 60_000;
+
+    const handleActivity = () => {
+      const now = Date.now();
+      const elapsedSinceActivity = now - lastActivityRef.current;
+      const serverExpired =
+        serverExpiresAtRef.current !== null && now >= serverExpiresAtRef.current;
+
+      if (elapsedSinceActivity >= idleTimeoutMsRef.current || serverExpired) {
+        if (!idleLoggingOutRef.current) {
+          idleLoggingOutRef.current = true;
+          void performSignOut(
+            'Your session expired after 10 minutes of inactivity. Please sign in again.',
+          ).finally(() => {
+            idleLoggingOutRef.current = false;
+          });
+        }
+        return;
+      }
+
+      lastActivityRef.current = now;
+      setIdleWarningSeconds((prev) => (prev !== null ? null : prev));
+      if (now - lastTouchSentRef.current >= TOUCH_THROTTLE_MS) {
+        void touchSession();
+      }
+    };
+
+    const checkInactivity = () => {
+      const now = Date.now();
+      const remainingLocal = idleTimeoutMsRef.current - (now - lastActivityRef.current);
+      const remainingServer =
+        serverExpiresAtRef.current !== null ? serverExpiresAtRef.current - now : remainingLocal;
+      const remaining = Math.min(remainingLocal, remainingServer);
+
+      if (remaining <= 0) {
+        if (!idleLoggingOutRef.current) {
+          idleLoggingOutRef.current = true;
+          void performSignOut(
+            'Your session expired after 10 minutes of inactivity. Please sign in again.',
+          ).finally(() => {
+            idleLoggingOutRef.current = false;
+          });
+        }
+        return;
+      }
+
+      if (remaining <= WARNING_THRESHOLD_MS) {
+        setIdleWarningSeconds(Math.max(1, Math.ceil(remaining / 1000)));
+      } else {
+        setIdleWarningSeconds((prev) => (prev !== null ? null : prev));
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        checkInactivity();
+      }
+    };
+
+    const events: Array<keyof WindowEventMap> = [
+      'pointerdown',
+      'keydown',
+      'scroll',
+      'touchstart',
+      'mousemove',
+    ];
+    for (const ev of events) {
+      window.addEventListener(ev, handleActivity, { passive: true });
+    }
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    const timer = window.setInterval(checkInactivity, 5_000);
+    checkInactivity();
+
+    return () => {
+      for (const ev of events) {
+        window.removeEventListener(ev, handleActivity);
+      }
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.clearInterval(timer);
+    };
+  }, [sessionAuthenticated, performSignOut, touchSession]);
 
   const handleSignInGoogle = async () => {
     setAuthError('');
@@ -671,6 +855,15 @@ export function AdminPage({
               </p>
             </div>
 
+            {idleNotice && !loginError && (
+              <div
+                role="status"
+                className="bg-[#091929] border border-[#00BFA5]/60 text-[#00F6C5] text-xs rounded-lg p-3"
+              >
+                {idleNotice}
+              </div>
+            )}
+
             {loginError && (
               <div
                 role="alert"
@@ -771,6 +964,23 @@ export function AdminPage({
           {user && !isAdmin && (
             <div className="bg-red-950/60 border border-red-500/40 text-red-200 text-xs rounded-lg p-3 text-left">
               The account <strong>{user.email}</strong> is not authorised to read protected admin records.
+            </div>
+          )}
+          {idleWarningSeconds !== null && (
+            <div
+              role="status"
+              className="bg-[#091929] border border-[#00F6C5]/60 text-[#F4F7FA] text-xs rounded-lg p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-left"
+            >
+              <span>
+                Signing out in <strong>{idleWarningSeconds}s</strong> due to inactivity.
+              </span>
+              <button
+                type="button"
+                onClick={() => void touchSession()}
+                className="px-3 py-1.5 rounded-md bg-[#00F6C5] text-[#091929] font-semibold cursor-pointer shrink-0"
+              >
+                Stay Signed In
+              </button>
             </div>
           )}
           {authError && (
@@ -968,6 +1178,25 @@ export function AdminPage({
 
         {/* Main Workspace */}
         <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 space-y-6">
+          {idleWarningSeconds !== null && (
+            <div
+              role="status"
+              className="bg-[#0F2532] border border-[#00F6C5]/60 rounded-xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-[#F4F7FA]"
+            >
+              <span>
+                Inactive session detected — you will be asked to sign in again in{' '}
+                <strong className="text-[#00F6C5]">{idleWarningSeconds}s</strong>.
+              </span>
+              <button
+                type="button"
+                onClick={() => void touchSession()}
+                className="px-3.5 py-1.5 rounded-lg bg-[#00F6C5] hover:bg-[#00BFA5] text-[#091929] font-semibold cursor-pointer shrink-0"
+              >
+                Stay Signed In
+              </button>
+            </div>
+          )}
+
           {toast && (
             <div className="md:hidden text-xs font-medium text-[#00F6C5] bg-[#0F2532] border border-[#16404A] px-3.5 py-2.5 rounded-lg">
               {toast}

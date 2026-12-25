@@ -200,12 +200,14 @@ export function createApiApp() {
       })
     : null;
 
-  // --- Persistent HMAC-signed HttpOnly Admin Session Cookies (serverless-safe across Vercel instances) ---
+  // --- Persistent HMAC-signed HttpOnly Admin Session Cookies (10-min inactivity timeout, 7-day absolute cap) ---
   const SESSION_COOKIE_NAME = 'gd_admin_session';
-  const SESSION_TTL_SEC = 7 * 24 * 60 * 60; // 7 days
-  const SESSION_TTL_MS = SESSION_TTL_SEC * 1000;
+  const IDLE_TIMEOUT_SEC = 10 * 60; // 10 minutes of inactivity expires the session
+  const IDLE_TIMEOUT_MS = IDLE_TIMEOUT_SEC * 1000;
+  const MAX_SESSION_SEC = 7 * 24 * 60 * 60; // 7-day absolute session lifetime while active
+  const MAX_SESSION_MS = MAX_SESSION_SEC * 1000;
   const fallbackBootSecret = crypto.randomBytes(32).toString('hex');
-  const revokedDigests = new Set();
+  const revokedSessionIds = new Set();
   let claimedAdminCredential = null;
 
   function getEnvAdminCreds() {
@@ -254,13 +256,14 @@ export function createApiApp() {
     return out;
   }
 
-  function setSessionCookie(req, res, token) {
+  function setSessionCookie(req, res, token, maxAgeSec = IDLE_TIMEOUT_SEC) {
+    const safeMaxAge = Math.max(1, Math.min(MAX_SESSION_SEC, Math.floor(maxAgeSec)));
     const parts = [
       `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}`,
       'Path=/',
       'HttpOnly',
-      `Max-Age=${SESSION_TTL_SEC}`,
-      `Expires=${new Date(Date.now() + SESSION_TTL_MS).toUTCString()}`,
+      `Max-Age=${safeMaxAge}`,
+      `Expires=${new Date(Date.now() + safeMaxAge * 1000).toUTCString()}`,
     ];
     if (isHttpsRequest(req)) {
       parts.push('Secure', 'SameSite=None', 'Partitioned');
@@ -304,14 +307,29 @@ export function createApiApp() {
     }
   }
 
-  function createAdminSession(username) {
-    const exp = Date.now() + SESSION_TTL_MS;
+  function createAdminSession(username, existingSid = null, existingAbsExp = null) {
+    const now = Date.now();
+    const sid = existingSid || crypto.randomBytes(16).toString('hex');
+    const absExp = existingAbsExp && existingAbsExp > now ? existingAbsExp : now + MAX_SESSION_MS;
+    const idleExp = Math.min(absExp, now + IDLE_TIMEOUT_MS);
     const payload = Buffer.from(
-      JSON.stringify({ u: username, exp, n: crypto.randomBytes(12).toString('hex') }),
+      JSON.stringify({
+        u: username,
+        sid,
+        la: now,
+        exp: absExp,
+      }),
       'utf8',
     ).toString('base64url');
     const sig = crypto.createHmac('sha256', getSigningSecret()).update(payload).digest('base64url');
-    return { token: `${payload}.${sig}`, exp };
+    const maxAgeSec = Math.max(1, Math.floor((idleExp - now) / 1000));
+    return {
+      token: `${payload}.${sig}`,
+      expiresAt: idleExp,
+      absExpiresAt: absExp,
+      maxAgeSec,
+      lastActive: now,
+    };
   }
 
   function extractSessionToken(req) {
@@ -325,30 +343,62 @@ export function createApiApp() {
     return typeof cookieToken === 'string' && cookieToken.length > 20 ? cookieToken : null;
   }
 
-  function verifyAdminSession(req) {
+  function inspectAdminSession(req) {
     const token = extractSessionToken(req);
-    if (!token) return null;
-    const digest = crypto.createHash('sha256').update(token).digest('hex');
-    if (revokedDigests.has(digest)) return null;
+    if (!token) return { session: null, reason: 'missing', hasCookie: false };
 
     const parts = token.split('.');
-    if (parts.length !== 2) return null;
+    if (parts.length !== 2) return { session: null, reason: 'invalid', hasCookie: true };
     const [payloadB64, sigB64] = parts;
-    if (!payloadB64 || !sigB64) return null;
+    if (!payloadB64 || !sigB64) return { session: null, reason: 'invalid', hasCookie: true };
 
     const expectedSig = crypto
       .createHmac('sha256', getSigningSecret())
       .update(payloadB64)
       .digest('base64url');
-    if (!safeCompareStrings(sigB64, expectedSig)) return null;
+    if (!safeCompareStrings(sigB64, expectedSig)) {
+      return { session: null, reason: 'invalid', hasCookie: true };
+    }
 
     try {
       const parsed = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf8'));
-      if (!parsed || typeof parsed.u !== 'string' || typeof parsed.exp !== 'number') return null;
-      if (Date.now() > parsed.exp) return null;
-      return { username: parsed.u, expiresAt: new Date(parsed.exp).toISOString() };
+      if (
+        !parsed ||
+        typeof parsed.u !== 'string' ||
+        typeof parsed.exp !== 'number' ||
+        typeof parsed.la !== 'number' ||
+        typeof parsed.sid !== 'string'
+      ) {
+        return { session: null, reason: 'invalid', hasCookie: true };
+      }
+
+      if (revokedSessionIds.has(parsed.sid)) {
+        return { session: null, reason: 'revoked', hasCookie: true };
+      }
+
+      const now = Date.now();
+      if (now >= parsed.exp) {
+        return { session: null, reason: 'expired', hasCookie: true };
+      }
+      if (now - parsed.la >= IDLE_TIMEOUT_MS) {
+        return { session: null, reason: 'idle-timeout', hasCookie: true };
+      }
+
+      const idleExp = Math.min(parsed.exp, parsed.la + IDLE_TIMEOUT_MS);
+      return {
+        session: {
+          username: parsed.u,
+          sid: parsed.sid,
+          lastActive: parsed.la,
+          absExp: parsed.exp,
+          expiresAt: new Date(idleExp).toISOString(),
+          absExpiresAt: new Date(parsed.exp).toISOString(),
+        },
+        reason: null,
+        hasCookie: true,
+      };
     } catch {
-      return null;
+      return { session: null, reason: 'invalid', hasCookie: true };
     }
   }
 
@@ -372,14 +422,53 @@ export function createApiApp() {
         : isVercel
           ? 'env-missing'
           : 'setup-required';
-    const session = verifyAdminSession(req);
+    const { session, reason, hasCookie } = inspectAdminSession(req);
+    if (!session && hasCookie) {
+      clearSessionCookie(req, res);
+    }
     res.json({
       mode,
       authenticated: Boolean(session),
+      reason: session ? null : reason === 'missing' ? null : reason,
       username: session ? session.username : null,
       expiresAt: session ? session.expiresAt : null,
+      idleTimeoutSeconds: IDLE_TIMEOUT_SEC,
       mediaBlobConfigured: Boolean(process.env.BLOB_READ_WRITE_TOKEN),
       passwordResetMode: envCreds ? 'env-var' : 'google-account',
+    });
+  });
+
+  app.post('/api/admin/touch', (req, res) => {
+    if (!hasValidCsrfGuard(req)) {
+      res.status(403).json({ error: 'Invalid request origin.' });
+      return;
+    }
+    const clientIp = req.ip || 'unknown';
+    if (isRateLimited(`admin-touch:${clientIp}`, 30, 60_000)) {
+      res.status(429).json({ error: 'Too many session renewal requests.' });
+      return;
+    }
+    const { session, reason } = inspectAdminSession(req);
+    if (!session) {
+      clearSessionCookie(req, res);
+      res.status(401).json({
+        authenticated: false,
+        reason: reason || 'expired',
+        error:
+          reason === 'idle-timeout'
+            ? 'Session expired after 10 minutes of inactivity.'
+            : 'Your admin session is no longer valid.',
+      });
+      return;
+    }
+
+    const renewed = createAdminSession(session.username, session.sid, session.absExp);
+    setSessionCookie(req, res, renewed.token, renewed.maxAgeSec);
+    res.json({
+      authenticated: true,
+      username: session.username,
+      expiresAt: new Date(renewed.expiresAt).toISOString(),
+      idleTimeoutSeconds: IDLE_TIMEOUT_SEC,
     });
   });
 
@@ -421,13 +510,14 @@ export function createApiApp() {
       hashHex,
     };
 
-    const { token, exp } = createAdminSession(claimedAdminCredential.username);
-    setSessionCookie(req, res, token);
+    const created = createAdminSession(claimedAdminCredential.username);
+    setSessionCookie(req, res, created.token, created.maxAgeSec);
     res.json({
       authenticated: true,
       username: claimedAdminCredential.username,
       mode: 'claimed',
-      expiresAt: new Date(exp).toISOString(),
+      expiresAt: new Date(created.expiresAt).toISOString(),
+      idleTimeoutSeconds: IDLE_TIMEOUT_SEC,
     });
   });
 
@@ -457,13 +547,14 @@ export function createApiApp() {
         res.status(401).json({ error: 'Invalid username or password.' });
         return;
       }
-      const { token, exp } = createAdminSession(envCreds.username);
-      setSessionCookie(req, res, token);
+      const created = createAdminSession(envCreds.username);
+      setSessionCookie(req, res, created.token, created.maxAgeSec);
       res.json({
         authenticated: true,
         username: envCreds.username,
         mode: 'env',
-        expiresAt: new Date(exp).toISOString(),
+        expiresAt: new Date(created.expiresAt).toISOString(),
+        idleTimeoutSeconds: IDLE_TIMEOUT_SEC,
       });
       return;
     }
@@ -489,13 +580,14 @@ export function createApiApp() {
       return;
     }
 
-    const { token, exp } = createAdminSession(claimedAdminCredential.username);
-    setSessionCookie(req, res, token);
+    const created = createAdminSession(claimedAdminCredential.username);
+    setSessionCookie(req, res, created.token, created.maxAgeSec);
     res.json({
       authenticated: true,
       username: claimedAdminCredential.username,
       mode: 'claimed',
-      expiresAt: new Date(exp).toISOString(),
+      expiresAt: new Date(created.expiresAt).toISOString(),
+      idleTimeoutSeconds: IDLE_TIMEOUT_SEC,
     });
   });
 
@@ -504,11 +596,10 @@ export function createApiApp() {
       res.status(403).json({ error: 'Invalid request origin.' });
       return;
     }
-    const token = extractSessionToken(req);
-    if (token) {
-      const digest = crypto.createHash('sha256').update(token).digest('hex');
-      revokedDigests.add(digest);
-      if (revokedDigests.size > 5000) revokedDigests.clear();
+    const { session } = inspectAdminSession(req);
+    if (session?.sid) {
+      revokedSessionIds.add(session.sid);
+      if (revokedSessionIds.size > 5000) revokedSessionIds.clear();
     }
     clearSessionCookie(req, res);
     res.json({ ok: true, authenticated: false });
