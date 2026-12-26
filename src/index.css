@@ -376,6 +376,36 @@
   animation: gdScrollWheel 1.9s ease-in-out infinite;
 }
 
+.gd-float-paused .gd-hero-laptop-float,
+.gd-float-paused .gd-hero-phone-float,
+.gd-float-paused .gd-glass-card-float,
+.gd-float-paused .gd-glass-qr-float,
+.gd-float-paused .gd-glass-disc-float,
+.gd-float-paused .gd-orb-drift-a,
+.gd-float-paused .gd-orb-drift-b {
+  animation-play-state: paused;
+}
+
+.gd-float-slow .gd-hero-laptop-float,
+.gd-float-slow .gd-hero-phone-float,
+.gd-float-slow .gd-glass-card-float,
+.gd-float-slow .gd-glass-qr-float,
+.gd-float-slow .gd-glass-disc-float,
+.gd-float-slow .gd-orb-drift-a,
+.gd-float-slow .gd-orb-drift-b {
+  animation-duration: 12s;
+}
+
+.gd-float-fast .gd-hero-laptop-float,
+.gd-float-fast .gd-hero-phone-float,
+.gd-float-fast .gd-glass-card-float,
+.gd-float-fast .gd-glass-qr-float,
+.gd-float-fast .gd-glass-disc-float,
+.gd-float-fast .gd-orb-drift-a,
+.gd-float-fast .gd-orb-drift-b {
+  animation-duration: 3.4s;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .gd-hero-laptop-float,
   .gd-hero-phone-float,

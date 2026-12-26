@@ -750,3 +750,225 @@ export interface CrossProjectMessageItem {
   spaceHash: string;
   message: PortalMessageRecord;
 }
+
+// --- MODULE 03: Homepage CMS Types ---
+
+export const HOMEPAGE_SECTION_TYPES = [
+  'promo_banner',
+  'hero',
+  'about',
+  'services',
+  'portfolio',
+  'why_choose_us',
+  'process',
+  'testimonials',
+  'statistics',
+  'blog',
+  'cta',
+] as const;
+export type HomepageSectionType = (typeof HOMEPAGE_SECTION_TYPES)[number];
+
+export const HOMEPAGE_SECTION_STATUSES = [
+  'draft',
+  'published',
+  'unpublished',
+  'archived',
+] as const;
+export type HomepageSectionStatus = (typeof HOMEPAGE_SECTION_STATUSES)[number];
+
+export type HomepageAnimationSpeed = 'slow' | 'normal' | 'fast';
+
+export interface HomepageSectionConfig {
+  id: string;
+  type: HomepageSectionType;
+  label: string;
+  enabled: boolean;
+  status: HomepageSectionStatus;
+  order: number;
+}
+
+export interface HomepagePromoBannerConfig {
+  text: string;
+  ctaLabel: string;
+  ctaRoute: string;
+}
+
+export interface HomepageAnimationConfig {
+  enableFloating: boolean;
+  speed: HomepageAnimationSpeed;
+  enableMovement: boolean;
+  enableGlows: boolean;
+  networkOpacity: number; // 0 to 1
+  bgOverlayOpacity: number; // 0 to 1
+}
+
+export interface HomepageHeroConfig {
+  eyebrow: string;
+  headline: string;
+  description: string;
+  primaryCtaText: string;
+  primaryCtaRoute: string;
+  secondaryCtaText: string;
+  secondaryCtaRoute: string;
+  bgImageUrl: string;
+  mobileBgImageUrl: string;
+  laptopImageUrl: string;
+  phoneImageUrl: string;
+  locationNote: string;
+  showHeroCards: boolean;
+  featuredHeroServiceIds: string[];
+  animation: HomepageAnimationConfig;
+}
+
+export interface HomepageAboutConfig {
+  eyebrow: string;
+  heading: string;
+  description: string;
+  supportingContent: string;
+  imageUrl: string;
+  ctaText: string;
+  ctaRoute: string;
+}
+
+export interface HomepageServicesPreviewConfig {
+  eyebrow: string;
+  heading: string;
+  description: string;
+  featuredServiceIds: string[];
+  maxCount: number;
+}
+
+export interface HomepagePortfolioPreviewConfig {
+  eyebrow: string;
+  heading: string;
+  description: string;
+  featuredPortfolioIds: string[];
+  maxCount: number;
+}
+
+export interface HomepageWhyItem {
+  id: string;
+  title: string;
+  description: string;
+  imageUrl: string;
+  order: number;
+}
+
+export interface HomepageWhyChooseUsConfig {
+  eyebrow: string;
+  heading: string;
+  description: string;
+  items: HomepageWhyItem[];
+}
+
+export interface HomepageProcessStep {
+  id: string;
+  numberLabel: string;
+  title: string;
+  description: string;
+  imageUrl: string;
+  order: number;
+}
+
+export interface HomepageProcessConfig {
+  eyebrow: string;
+  heading: string;
+  steps: HomepageProcessStep[];
+}
+
+export interface HomepageTestimonialItem {
+  id: string;
+  quote: string;
+  clientName: string;
+  clientRole: string;
+  company: string;
+  imageUrl: string;
+  permissionVerified: boolean;
+  published: boolean;
+  order: number;
+}
+
+export interface HomepageTestimonialsConfig {
+  eyebrow: string;
+  heading: string;
+  description: string;
+  items: HomepageTestimonialItem[];
+}
+
+export interface HomepageStatItem {
+  id: string;
+  value: string;
+  label: string;
+  note: string;
+  verifiedByAdmin: boolean;
+  order: number;
+}
+
+export interface HomepageStatisticsConfig {
+  eyebrow: string;
+  heading: string;
+  description: string;
+  items: HomepageStatItem[];
+}
+
+export interface HomepageBlogPreviewConfig {
+  eyebrow: string;
+  heading: string;
+  description: string;
+  featuredBlogIds: string[];
+  maxCount: number;
+}
+
+export interface HomepageCtaConfig {
+  heading: string;
+  description: string;
+  primaryButtonText: string;
+  primaryButtonRoute: string;
+  showWhatsAppButton: boolean;
+  whatsAppLabel: string;
+  bgImageUrl: string;
+}
+
+export interface HomepageSeoConfig {
+  seoTitle: string;
+  metaDescription: string;
+  canonicalUrl: string;
+  ogTitle: string;
+  ogDescription: string;
+  ogImageUrl: string;
+  twitterImageUrl: string;
+}
+
+export interface HomepageConfigRecord {
+  versionNumber: number;
+  status: 'draft' | 'published';
+  sections: HomepageSectionConfig[];
+  promoBanner: HomepagePromoBannerConfig;
+  hero: HomepageHeroConfig;
+  about: HomepageAboutConfig;
+  servicesPreview: HomepageServicesPreviewConfig;
+  portfolioPreview: HomepagePortfolioPreviewConfig;
+  whyChooseUs: HomepageWhyChooseUsConfig;
+  process: HomepageProcessConfig;
+  testimonials: HomepageTestimonialsConfig;
+  statistics: HomepageStatisticsConfig;
+  blogPreview: HomepageBlogPreviewConfig;
+  cta: HomepageCtaConfig;
+  seo: HomepageSeoConfig;
+  updatedByUid?: string;
+  updatedByEmail?: string;
+  updatedAt?: string;
+}
+
+export interface HomepageRevisionRecord {
+  id: string;
+  versionNumber: number;
+  status: 'draft' | 'published' | 'restored';
+  actorUid: string;
+  actorEmail: string;
+  changedSections: string[];
+  note: string;
+  snapshot: HomepageConfigRecord;
+  createdAt?: string;
+}
+

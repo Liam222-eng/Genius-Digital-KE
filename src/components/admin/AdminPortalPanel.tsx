@@ -70,6 +70,8 @@ interface AdminPortalPanelProps {
   onNotify: (msg: string) => void;
   initialIssuedLink?: { projectRef: string; url: string } | null;
   onClearInitialLink?: () => void;
+  initialOpenCreate?: boolean;
+  onClearInitialCreate?: () => void;
 }
 
 type ProjectSubTab = 'details' | 'timeline' | 'quotations' | 'billing' | 'files' | 'messages';
@@ -79,6 +81,8 @@ export function AdminPortalPanel({
   onNotify,
   initialIssuedLink,
   onClearInitialLink,
+  initialOpenCreate,
+  onClearInitialCreate,
 }: AdminPortalPanelProps) {
   const [clients, setClients] = useState<ClientRecord[]>([]);
   const [projects, setProjects] = useState<PortalProjectRecord[]>([]);
@@ -122,6 +126,14 @@ export function AdminPortalPanel({
       onClearInitialLink?.();
     }
   }, [initialIssuedLink, onClearInitialLink]);
+
+  useEffect(() => {
+    if (initialOpenCreate) {
+      setSelectedProject(null);
+      setShowCreateForm(true);
+      onClearInitialCreate?.();
+    }
+  }, [initialOpenCreate, onClearInitialCreate]);
 
   const loadOverview = useCallback(async () => {
     setLoading(true);

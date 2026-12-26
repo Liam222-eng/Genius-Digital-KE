@@ -22,6 +22,10 @@ interface HeroDeviceStageProps {
   email?: string;
   whatsappDisplay?: string;
   location?: string;
+  enableFloating?: boolean;
+  animationSpeed?: 'slow' | 'normal' | 'fast';
+  enableMovement?: boolean;
+  enableGlows?: boolean;
 }
 
 function GlassChevronMark({ className = '' }: { className?: string }) {
@@ -114,11 +118,24 @@ export function HeroDeviceStage({
   email = 'geniusdigitalcreatives@gmail.com',
   whatsappDisplay = '+254 790 774 787',
   location = 'Nairobi, Kenya',
+  enableFloating = true,
+  animationSpeed = 'normal',
+  enableMovement = true,
+  enableGlows = true,
 }: HeroDeviceStageProps) {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
+  const floatSpeedClass =
+    !enableFloating
+      ? 'gd-float-paused'
+      : animationSpeed === 'slow'
+        ? 'gd-float-slow'
+        : animationSpeed === 'fast'
+          ? 'gd-float-fast'
+          : '';
 
   const handleMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!enableMovement) return;
     const el = stageRef.current;
     if (!el) return;
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
@@ -140,25 +157,29 @@ export function HeroDeviceStage({
       ref={stageRef}
       onPointerMove={handleMove}
       onPointerLeave={handleLeave}
-      className="relative w-full min-h-[360px] sm:min-h-[450px] lg:min-h-[500px] flex items-center justify-center select-none"
+      className={`relative w-full min-h-[360px] sm:min-h-[450px] lg:min-h-[500px] flex items-center justify-center select-none ${floatSpeedClass}`}
       role="img"
       aria-label="3D frosted glass tablet, smartphone, business card, and QR tile showcasing Genius Digital"
     >
       {/* Layered Electric Mint ambient aura behind the glass gadgets */}
-      <div
-        className="pointer-events-none absolute inset-0 rounded-full blur-3xl opacity-85"
-        style={{
-          background:
-            'radial-gradient(ellipse at 56% 48%, rgba(0, 246, 197, 0.28) 0%, rgba(0, 191, 165, 0.16) 38%, transparent 74%)',
-        }}
-        aria-hidden="true"
-      />
+      {enableGlows && (
+        <div
+          className="pointer-events-none absolute inset-0 rounded-full blur-3xl opacity-85"
+          style={{
+            background:
+              'radial-gradient(ellipse at 56% 48%, rgba(0, 246, 197, 0.28) 0%, rgba(0, 191, 165, 0.16) 38%, transparent 74%)',
+          }}
+          aria-hidden="true"
+        />
+      )}
 
       {/* Interactive 3D Perspective Stage */}
       <div
         className="relative z-10 w-full max-w-[700px] h-[340px] sm:h-[420px] lg:h-[470px] transition-transform duration-300 ease-out"
         style={{
-          transform: `perspective(1800px) rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)`,
+          transform: enableMovement
+            ? `perspective(1800px) rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)`
+            : 'perspective(1800px)',
           transformStyle: 'preserve-3d',
         }}
       >

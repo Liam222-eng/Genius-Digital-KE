@@ -1,4 +1,12 @@
-import type { FaqItem, PortfolioItem, ServiceItem, SiteSettings } from '../types/models';
+import type {
+  BlogPostRecord,
+  FaqItem,
+  HomepageConfigRecord,
+  PortfolioItem,
+  PricingPackageRecord,
+  ServiceItem,
+  SiteSettings,
+} from '../types/models';
 
 export const HERO_STUDIO_IMAGE = '/src/assets/images/hero_genius_studio_1798025863407.jpg';
 export const PORTFOLIO_WEB_IMAGE = '/src/assets/images/portfolio_web_platform_1798025863058.jpg';
@@ -122,7 +130,24 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   heroDescription:
     'We build powerful digital experiences, develop innovative software, create compelling visual identities and provide reliable online business services that help individuals and organisations move forward.',
   heroPrimaryCta: 'Explore Our Work',
+  heroPrimaryCtaRoute: 'portfolio',
   heroSecondaryCta: 'Get a Quote',
+  heroSecondaryCtaRoute: 'quote',
+  footerNote:
+    'Genius Digital — Nairobi, Kenya. Creative design, dependable web development, data solutions, and independent online application assistance.',
+  servicesSectionHeading: 'Capabilities & Services',
+  servicesSectionDesc:
+    'Four focused divisions built to help individuals, startups, SMEs, churches, and organisations move forward online.',
+  portfolioSectionHeading: 'Selected Work & Concepts',
+  portfolioSectionDesc:
+    'Preview our layout architecture, visual identity direction, and UI studies. Concept entries are clearly labelled until replaced with approved client projects.',
+  processSectionHeading: 'How We Work',
+  ctaHeading: 'Have a project or online request in mind?',
+  ctaDescription:
+    'Share your goals to receive a clear scope, working estimate, and practical next steps from our Nairobi studio.',
+  metaTitle: 'Genius Digital | Digital Solutions, Software Development & Creative Design',
+  metaDescription:
+    'Digital Solutions, Software Development, Creative Design, Data Solutions, and independent Online Cyber & Government application assistance in Nairobi, Kenya.',
 };
 
 const CAT_TECH = 'Software Development and Technology';
@@ -1226,3 +1251,452 @@ export const PORTFOLIO_CATEGORIES = [
   'Data Analysis',
   'Technology Solutions',
 ] as const;
+
+export const STARTER_BRAND_COLORS: Array<{ name: string; hex: string; role: string }> = [
+  { name: 'Midnight Ocean', hex: '#091929', role: 'Primary dark canvas & backgrounds' },
+  { name: 'Deep Teal', hex: '#0F2532', role: 'Cards, panels & elevated surfaces' },
+  { name: 'Electric Mint', hex: '#00F6C5', role: 'Primary actions & active highlights' },
+  { name: 'Teal Green', hex: '#00BFA5', role: 'Secondary accent & hover states' },
+  { name: 'Soft White', hex: '#F4F7FA', role: 'Primary readable text' },
+  { name: 'Muted Blue Grey', hex: '#AABBC7', role: 'Secondary labels & metadata' },
+  { name: 'Border Teal', hex: '#16404A', role: 'Subtle borders & dividers' },
+];
+
+export const STARTER_BRAND_ASSETS = {
+  logoPath: '/assets/aistudio/Genius_Digital_Brand_Logo_1b5039c6.png',
+  ogImagePath: '/og-image.png',
+  faviconPath: '/assets/aistudio/Genius_Digital_Brand_Logo_1b5039c6.png',
+  websiteUrl: 'https://www.geniusdigital.co.ke/',
+} as const;
+
+/**
+ * Returns a starter service copy with pricing intentionally left configurable
+ * (KES 0 / Custom Quote) so initialization never invents live prices.
+ */
+export function makeConfigurableStarterService(service: ServiceItem): ServiceItem {
+  return {
+    ...service,
+    startingPriceKes: 0,
+    pricingType: 'Custom Quote',
+    quoteOnly: true,
+    unitLabel: 'Custom quote',
+    scopeNote:
+      service.category === 'Online Cyber and Government Services'
+        ? 'Configure your administrative assistance fee before publishing. Excludes statutory government fees paid directly by applicants.'
+        : 'Configure pricing in Services or Starter Content before publishing.',
+  };
+}
+
+/**
+ * Configurable starter pricing package templates (no fabricated prices or discounts).
+ * Created as drafts (active: false, quoteOnly: true) until an admin sets final pricing.
+ */
+export const DEFAULT_PRICING_PACKAGES: PricingPackageRecord[] = [
+  {
+    id: 'pkg-web-starter-template',
+    name: 'Business Website Starter',
+    category: CAT_TECH,
+    description:
+      'Template package for organisations needing a clean, responsive multi-page website with enquiry and quotation workflows. Configure pricing and included scope before publishing.',
+    priceKes: 0,
+    quoteOnly: true,
+    billingLabel: 'Custom quote',
+    features: [
+      'Responsive desktop and mobile layouts',
+      'Contact and quotation request forms',
+      'Basic search metadata setup',
+      'Admin content handover walkthrough',
+    ],
+    featured: false,
+    active: false,
+    sortOrder: 1,
+  },
+  {
+    id: 'pkg-brand-identity-template',
+    name: 'Brand Identity Kit',
+    category: CAT_DESIGN,
+    description:
+      'Template package covering logo directions, colour palette, typography rules, and starter business stationery. Set final price and deliverables before publishing.',
+    priceKes: 0,
+    quoteOnly: true,
+    billingLabel: 'Custom quote',
+    features: [
+      'Primary logo and icon lockups',
+      'Brand colour and typography sheet',
+      'Starter stationery layouts',
+      'Final PNG, PDF, and vector exports',
+    ],
+    featured: false,
+    active: false,
+    sortOrder: 2,
+  },
+  {
+    id: 'pkg-data-digital-template',
+    name: 'Data & Digital Support Plan',
+    category: CAT_DATA,
+    description:
+      'Template package for spreadsheet cleanup, visual reporting, executive dashboards, or monthly digital support. Configure billing cycle and rate before publishing.',
+    priceKes: 0,
+    quoteOnly: true,
+    billingLabel: 'Custom quote',
+    features: [
+      'Source data audit and structure review',
+      'Clean reporting template or dashboard',
+      'Plain-language findings summary',
+      'Optional ongoing monthly review',
+    ],
+    featured: false,
+    active: false,
+    sortOrder: 3,
+  },
+  {
+    id: 'pkg-cyber-assistance-template',
+    name: 'Online Application Assistance',
+    category: CAT_CYBER,
+    description:
+      'Template listing for independent online administrative and portal form assistance. Not an official government service; statutory portal fees are paid directly by applicants.',
+    priceKes: 0,
+    quoteOnly: true,
+    billingLabel: 'Per request (configure fee)',
+    features: [
+      'Guided online form preparation',
+      'Document formatting and upload checks',
+      'Application reference summary copy',
+      'Confidential minimal-data handling',
+    ],
+    featured: false,
+    active: false,
+    sortOrder: 4,
+  },
+];
+
+/**
+ * Educational draft blog guides (no fake news, achievements, or testimonials).
+ * Created as drafts (published: false) for administrator review before publishing.
+ */
+export const DEFAULT_BLOG_POSTS: BlogPostRecord[] = [
+  {
+    id: 'guide-planning-business-website',
+    title: 'How to Plan a Clear Business Website Before Development Starts',
+    slug: 'plan-business-website-before-development',
+    category: 'Website Planning',
+    excerpt:
+      'A practical checklist covering goals, page structure, content readiness, and contact workflows before building a company website.',
+    content:
+      'Starting a website project with a clear plan saves time and avoids costly rework.\n\n1. Define your primary goal\nDecide whether visitors should request a quotation, browse services, book a consultation, or read educational resources.\n\n2. Map essential pages\nMost organisations benefit from Home, About, Services, Portfolio, Contact, and a straightforward Quotation page.\n\n3. Prepare verified details early\nGather your logo files, accurate service descriptions, approved contact details, and high-resolution images before layout begins.\n\n4. Keep maintenance simple\nChoose a structure that lets your team update services, prices, and announcements without relying on manual code edits.',
+    authorName: 'Genius Digital',
+    publishedAt: '2026-01-01',
+    seoTitle: 'Planning a Business Website | Genius Digital Guide',
+    seoDescription:
+      'Practical steps for organising pages, content, and enquiry flows before launching a business website.',
+    published: false,
+  },
+  {
+    id: 'guide-preparing-brand-assets',
+    title: 'Preparing Your Brand Assets for Design and Print Projects',
+    slug: 'preparing-brand-assets-design-print',
+    category: 'Brand Design',
+    excerpt:
+      'Tips on organising logos, colours, written copy, and photo dimensions so design projects stay consistent across screens and print.',
+    content:
+      'Consistent branding starts with well-organised source assets.\n\n- Logos: Keep high-resolution PNG exports with transparent backgrounds alongside vector files (PDF or SVG) where available.\n- Colours: Record exact hex colour codes for primary, accent, and neutral tones so web pages and printed flyers match.\n- Typography: Limit documents and websites to one or two readable fonts with clear size hierarchy.\n- Proofreading: Double-check phone numbers, email addresses, dates, and service names before approving final print files.',
+    authorName: 'Genius Digital',
+    publishedAt: '2026-01-01',
+    seoTitle: 'Preparing Brand Assets | Genius Digital Guide',
+    seoDescription:
+      'How to organise logos, colour codes, and copy for cohesive digital and print design.',
+    published: false,
+  },
+  {
+    id: 'guide-online-portal-assistance',
+    title: 'What to Expect From Independent Online Application Assistance',
+    slug: 'independent-online-application-assistance-guide',
+    category: 'Digital Guidance',
+    excerpt:
+      'A clear overview of how independent administrative assistance works for online portals, data privacy, and statutory fee payments.',
+    content:
+      'When using an independent digital studio for online application assistance, clarity and privacy matter.\n\nIndependent assistance only\nGenius Digital provides administrative form guidance and document formatting support. We are not a government agency, do not issue official documents, and cannot guarantee approval timelines.\n\nDirect statutory payments\nOfficial portal fees are paid directly by the applicant through official government payment channels.\n\nMinimal data handling\nShare only information strictly required for the requested assistance, and avoid sending passwords or sensitive PINs over public web forms.',
+    authorName: 'Genius Digital',
+    publishedAt: '2026-01-01',
+    seoTitle: 'Online Application Assistance Guide | Genius Digital',
+    seoDescription:
+      'Understand how independent online application assistance handles form guidance, privacy, and official portal fees.',
+    published: false,
+  },
+];
+
+/**
+ * Default Homepage CMS configuration matching Genius Digital's existing live homepage.
+ * Note: Testimonials and Statistics intentionally start EMPTY so zero fake quotes,
+ * customer identities, or unverified metrics ever appear on the public website.
+ */
+export function buildHomepageConfigFromSettings(
+  settings: SiteSettings = DEFAULT_SITE_SETTINGS,
+): HomepageConfigRecord {
+  const hs = settings.homeSections;
+  return {
+    versionNumber: 1,
+    status: 'published',
+    sections: [
+      {
+        id: 'promo_banner',
+        type: 'promo_banner',
+        label: 'Announcement Banner',
+        enabled: Boolean(hs?.showPromoBanner && settings.promoBannerActive),
+        status: hs?.showPromoBanner && settings.promoBannerActive ? 'published' : 'unpublished',
+        order: 0,
+      },
+      {
+        id: 'hero',
+        type: 'hero',
+        label: 'Hero Section',
+        enabled: true,
+        status: 'published',
+        order: 1,
+      },
+      {
+        id: 'about',
+        type: 'about',
+        label: 'About Preview',
+        enabled: false,
+        status: 'draft',
+        order: 2,
+      },
+      {
+        id: 'services',
+        type: 'services',
+        label: 'Services Preview',
+        enabled: hs?.showServices !== false,
+        status: hs?.showServices !== false ? 'published' : 'unpublished',
+        order: 3,
+      },
+      {
+        id: 'portfolio',
+        type: 'portfolio',
+        label: 'Portfolio Preview',
+        enabled: hs?.showPortfolio !== false,
+        status: hs?.showPortfolio !== false ? 'published' : 'unpublished',
+        order: 4,
+      },
+      {
+        id: 'why_choose_us',
+        type: 'why_choose_us',
+        label: 'Why Choose Us',
+        enabled: false,
+        status: 'draft',
+        order: 5,
+      },
+      {
+        id: 'process',
+        type: 'process',
+        label: 'Our Process',
+        enabled: hs?.showProcess !== false,
+        status: hs?.showProcess !== false ? 'published' : 'unpublished',
+        order: 6,
+      },
+      {
+        id: 'statistics',
+        type: 'statistics',
+        label: 'Verified Statistics',
+        enabled: false,
+        status: 'draft',
+        order: 7,
+      },
+      {
+        id: 'testimonials',
+        type: 'testimonials',
+        label: 'Client Testimonials',
+        enabled: false,
+        status: 'draft',
+        order: 8,
+      },
+      {
+        id: 'blog',
+        type: 'blog',
+        label: 'Blog Preview',
+        enabled: false,
+        status: 'draft',
+        order: 9,
+      },
+      {
+        id: 'cta',
+        type: 'cta',
+        label: 'Call to Action',
+        enabled: hs?.showCta !== false,
+        status: hs?.showCta !== false ? 'published' : 'unpublished',
+        order: 10,
+      },
+    ],
+    promoBanner: {
+      text: settings.promoBannerText || '',
+      ctaLabel: settings.promoBannerCtaLabel || '',
+      ctaRoute: settings.promoBannerCtaRoute || 'quote',
+    },
+    hero: {
+      eyebrow: settings.heroEyebrow || 'CREATIVE · STRATEGIC · IMPACTFUL',
+      headline: settings.heroHeadline || 'Digital Solutions. Creative Thinking. Business Growth.',
+      description:
+        settings.heroDescription ||
+        'We build powerful digital experiences, develop innovative software, create compelling visual identities and provide reliable online business services that help individuals and organisations move forward.',
+      primaryCtaText: settings.heroPrimaryCta || 'Explore Our Work',
+      primaryCtaRoute: settings.heroPrimaryCtaRoute || 'portfolio',
+      secondaryCtaText: settings.heroSecondaryCta || 'Get a Quote',
+      secondaryCtaRoute: settings.heroSecondaryCtaRoute || 'quote',
+      bgImageUrl: settings.heroBgImageUrl || '',
+      mobileBgImageUrl: '',
+      laptopImageUrl: settings.heroLaptopImageUrl || '',
+      phoneImageUrl: settings.heroPhoneImageUrl || '',
+      locationNote: `${settings.location || 'Nairobi, Kenya'} · Serving individuals, startups, SMEs, churches, and organisations.`,
+      showHeroCards: hs?.showHeroCards !== false,
+      featuredHeroServiceIds: [],
+      animation: {
+        enableFloating: true,
+        speed: 'normal',
+        enableMovement: true,
+        enableGlows: true,
+        networkOpacity: 1,
+        bgOverlayOpacity: 0.2,
+      },
+    },
+    about: {
+      eyebrow: 'About Genius Digital',
+      heading: 'Practical digital engineering and creative direction',
+      description: settings.aboutOverview || DEFAULT_SITE_SETTINGS.aboutOverview,
+      supportingContent: settings.missionStatement || DEFAULT_SITE_SETTINGS.missionStatement,
+      imageUrl: '',
+      ctaText: 'Learn More About Us',
+      ctaRoute: 'about',
+    },
+    servicesPreview: {
+      eyebrow: 'Service Divisions',
+      heading: settings.servicesSectionHeading || 'Four core divisions built for real progress',
+      description:
+        settings.servicesSectionDesc ||
+        'Explore structured services across software engineering, brand design, data & digital growth, and online cyber assistance.',
+      featuredServiceIds: [],
+      maxCount: 6,
+    },
+    portfolioPreview: {
+      eyebrow: 'Portfolio Showcase',
+      heading: settings.portfolioSectionHeading || 'Selected design direction and system previews',
+      description:
+        settings.portfolioSectionDesc ||
+        'Concept showcases preview layout direction, design craft, and real deliverables across web, brand, and digital systems.',
+      featuredPortfolioIds: [],
+      maxCount: 4,
+    },
+    whyChooseUs: {
+      eyebrow: 'Why Work With Us',
+      heading: 'Clear scope, structured delivery, and direct communication',
+      description: 'Every project follows transparent quotations, defined deliverables, and accessible handover documentation.',
+      items: [
+        {
+          id: 'why-clear-scope',
+          title: 'Itemised KES Quotations',
+          description: 'Review clear scope, deliverables, validity periods, and working terms before any project begins.',
+          imageUrl: '',
+          order: 0,
+        },
+        {
+          id: 'why-private-tracking',
+          title: 'Private Client Progress Links',
+          description: 'Track project milestones, updates, quotations, invoices, and approved deliverables through a private link.',
+          imageUrl: '',
+          order: 1,
+        },
+        {
+          id: 'why-multi-discipline',
+          title: 'Integrated Digital Studio',
+          description: 'Coordinate software, design, data reporting, and online administrative assistance under one roof.',
+          imageUrl: '',
+          order: 2,
+        },
+      ],
+    },
+    process: {
+      eyebrow: 'How We Work',
+      heading: settings.processSectionHeading || 'From brief to handover without guesswork',
+      steps: [
+        {
+          id: 'step-1',
+          numberLabel: '01.',
+          title: 'Share Your Brief',
+          description: 'Tell us what you need via the quote form, cyber request form, email, or WhatsApp so we can review scope.',
+          imageUrl: '',
+          order: 0,
+        },
+        {
+          id: 'step-2',
+          numberLabel: '02.',
+          title: 'Receive a Clear Estimate',
+          description: 'We prepare an itemised KES quotation with deliverables, working terms, and validity period.',
+          imageUrl: '',
+          order: 1,
+        },
+        {
+          id: 'step-3',
+          numberLabel: '03.',
+          title: 'Design & Build',
+          description: 'Once agreed in writing, we move through structured layout reviews and implementation milestones.',
+          imageUrl: '',
+          order: 2,
+        },
+        {
+          id: 'step-4',
+          numberLabel: '04.',
+          title: 'Track & Handover',
+          description: 'Follow live progress through your private client access link—no account or password required.',
+          imageUrl: '',
+          order: 3,
+        },
+      ],
+    },
+    testimonials: {
+      eyebrow: 'Client Testimonials',
+      heading: 'What our clients say',
+      description: 'Only approved client feedback shared with explicit customer permission appears here.',
+      items: [],
+    },
+    statistics: {
+      eyebrow: 'Verified Highlights',
+      heading: 'Our work at a glance',
+      description: 'Administrator-verified figures only. Hidden automatically until verified metrics are added.',
+      items: [],
+    },
+    blogPreview: {
+      eyebrow: 'Insights & Guides',
+      heading: 'Practical articles from our studio',
+      description: 'Read published guides on website planning, brand design, data clarity, and digital operations.',
+      featuredBlogIds: [],
+      maxCount: 3,
+    },
+    cta: {
+      heading: settings.ctaHeading || 'Ready to build your next website, brand identity, or business system?',
+      description:
+        settings.ctaDescription ||
+        'Build an itemised KES estimate online and receive a unique reference ID with an instant downloadable A4 PDF, or message us directly on WhatsApp.',
+      primaryButtonText: 'Get a Quote',
+      primaryButtonRoute: 'quote',
+      showWhatsAppButton: true,
+      whatsAppLabel: `WhatsApp ${settings.whatsappDisplay || '+254 790 774 787'}`,
+      bgImageUrl: '',
+    },
+    seo: {
+      seoTitle: settings.metaTitle || 'Genius Digital — Creative, Tech & Digital Solutions in Kenya',
+      metaDescription:
+        settings.metaDescription ||
+        'Genius Digital provides web development, graphic design, data solutions, and online cyber services in Nairobi, Kenya.',
+      canonicalUrl: 'https://www.geniusdigital.co.ke/',
+      ogTitle: settings.metaTitle || 'Genius Digital — Creative, Tech & Digital Solutions in Kenya',
+      ogDescription:
+        settings.metaDescription ||
+        'Genius Digital provides web development, graphic design, data solutions, and online cyber services in Nairobi, Kenya.',
+      ogImageUrl: 'https://www.geniusdigital.co.ke/og-image.png',
+      twitterImageUrl: 'https://www.geniusdigital.co.ke/og-image.png',
+    },
+  };
+}
+
+export const DEFAULT_HOMEPAGE_CONFIG: HomepageConfigRecord =
+  buildHomepageConfigFromSettings(DEFAULT_SITE_SETTINGS);
+

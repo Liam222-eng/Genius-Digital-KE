@@ -970,7 +970,7 @@ service cloud.firestore {
 
     match /mediaAssets/{assetId} {
       allow get: if isValidId(assetId);
-      allow list: if resource.data.sizeBytes >= 0;
+      allow list: if isAdmin();
       allow create: if isValidId(assetId) && isValidMediaAsset(incoming()) && incoming().id == assetId && incoming().createdAt == request.time && incoming().updatedAt == request.time && isAdmin();
       allow update: if isValidId(assetId) && isValidMediaAsset(incoming()) && incoming().id == existing().id && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time && isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'folder', 'fileName', 'mimeType', 'sizeBytes', 'storageType', 'url', 'updatedAt']);
       allow delete: if isValidId(assetId) && isAdmin();
@@ -997,6 +997,137 @@ service cloud.firestore {
       allow create: if isValidId(postId) && isValidBlogPost(incoming()) && incoming().id == postId && incoming().updatedAt == request.time && isAdmin();
       allow update: if isValidId(postId) && isValidBlogPost(incoming()) && incoming().id == existing().id && incoming().updatedAt == request.time && isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'slug', 'category', 'excerpt', 'content', 'featuredImageUrl', 'authorName', 'publishedAt', 'seoTitle', 'seoDescription', 'published', 'updatedAt']);
       allow delete: if isValidId(postId) && isAdmin();
+    }
+
+    // --- Homepage CMS (MODULE 03): strict draft/published separation ---
+    function isHttpsUrlOrEmpty(val, maxLen) {
+      return val is string && val.size() <= maxLen && (
+        val == '' || val.matches('^https://.*')
+      );
+    }
+
+    function isValidHomepageConfigCore(data) {
+      return data.keys().hasAll([
+          'versionNumber', 'status', 'sections', 'promoBanner', 'hero', 'about',
+          'servicesPreview', 'portfolioPreview', 'whyChooseUs', 'process',
+          'testimonials', 'statistics', 'blogPreview', 'cta', 'seo'
+        ]) &&
+        data.keys().hasOnly([
+          'versionNumber', 'status', 'sections', 'promoBanner', 'hero', 'about',
+          'servicesPreview', 'portfolioPreview', 'whyChooseUs', 'process',
+          'testimonials', 'statistics', 'blogPreview', 'cta', 'seo',
+          'updatedByUid', 'updatedByEmail', 'updatedAt'
+        ]) &&
+        data.versionNumber is number && data.versionNumber >= 1 && data.versionNumber <= 100000 &&
+        data.status in ['draft', 'published'] &&
+        data.sections is list && data.sections.size() <= 15 &&
+        data.promoBanner is map &&
+        data.promoBanner.keys().hasOnly(['text', 'ctaLabel', 'ctaRoute']) &&
+        data.hero is map &&
+        data.hero.keys().hasOnly([
+          'eyebrow', 'headline', 'description', 'primaryCtaText', 'primaryCtaRoute',
+          'secondaryCtaText', 'secondaryCtaRoute', 'bgImageUrl', 'mobileBgImageUrl',
+          'laptopImageUrl', 'phoneImageUrl', 'locationNote', 'showHeroCards',
+          'featuredHeroServiceIds', 'animation'
+        ]) &&
+        isOptionalSafeUrl(data.hero, 'bgImageUrl', 1000) &&
+        isOptionalSafeUrl(data.hero, 'mobileBgImageUrl', 1000) &&
+        isOptionalSafeUrl(data.hero, 'laptopImageUrl', 1000) &&
+        isOptionalSafeUrl(data.hero, 'phoneImageUrl', 1000) &&
+        data.hero.animation is map &&
+        data.hero.animation.keys().hasOnly([
+          'enableFloating', 'speed', 'enableMovement', 'enableGlows',
+          'networkOpacity', 'bgOverlayOpacity'
+        ]) &&
+        data.about is map &&
+        data.about.keys().hasOnly([
+          'eyebrow', 'heading', 'description', 'supportingContent',
+          'imageUrl', 'ctaText', 'ctaRoute'
+        ]) &&
+        isOptionalSafeUrl(data.about, 'imageUrl', 1000) &&
+        data.servicesPreview is map &&
+        data.servicesPreview.keys().hasOnly([
+          'eyebrow', 'heading', 'description', 'featuredServiceIds', 'maxCount'
+        ]) &&
+        data.portfolioPreview is map &&
+        data.portfolioPreview.keys().hasOnly([
+          'eyebrow', 'heading', 'description', 'featuredPortfolioIds', 'maxCount'
+        ]) &&
+        data.whyChooseUs is map &&
+        data.whyChooseUs.keys().hasOnly(['eyebrow', 'heading', 'description', 'items']) &&
+        data.whyChooseUs.items is list && data.whyChooseUs.items.size() <= 12 &&
+        data.process is map &&
+        data.process.keys().hasOnly(['eyebrow', 'heading', 'steps']) &&
+        data.process.steps is list && data.process.steps.size() <= 12 &&
+        data.testimonials is map &&
+        data.testimonials.keys().hasOnly(['eyebrow', 'heading', 'description', 'items']) &&
+        data.testimonials.items is list && data.testimonials.items.size() <= 20 &&
+        data.statistics is map &&
+        data.statistics.keys().hasOnly(['eyebrow', 'heading', 'description', 'items']) &&
+        data.statistics.items is list && data.statistics.items.size() <= 12 &&
+        data.blogPreview is map &&
+        data.blogPreview.keys().hasOnly([
+          'eyebrow', 'heading', 'description', 'featuredBlogIds', 'maxCount'
+        ]) &&
+        data.cta is map &&
+        data.cta.keys().hasOnly([
+          'heading', 'description', 'primaryButtonText', 'primaryButtonRoute',
+          'showWhatsAppButton', 'whatsAppLabel', 'bgImageUrl'
+        ]) &&
+        isOptionalSafeUrl(data.cta, 'bgImageUrl', 1000) &&
+        data.seo is map &&
+        data.seo.keys().hasOnly([
+          'seoTitle', 'metaDescription', 'canonicalUrl',
+          'ogTitle', 'ogDescription', 'ogImageUrl', 'twitterImageUrl'
+        ]) &&
+        (!('canonicalUrl' in data.seo) || isHttpsUrlOrEmpty(data.seo.canonicalUrl, 300)) &&
+        (!('ogImageUrl' in data.seo) || isHttpsUrlOrEmpty(data.seo.ogImageUrl, 1000)) &&
+        (!('twitterImageUrl' in data.seo) || isHttpsUrlOrEmpty(data.seo.twitterImageUrl, 1000)) &&
+        isOptionalString(data, 'updatedByUid', 128) &&
+        isOptionalString(data, 'updatedByEmail', 160);
+    }
+
+    function isValidHomepageRevision(data) {
+      return data.keys().hasAll([
+          'id', 'versionNumber', 'status', 'actorUid', 'actorEmail',
+          'changedSections', 'note', 'snapshot', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'versionNumber', 'status', 'actorUid', 'actorEmail',
+          'changedSections', 'note', 'snapshot', 'createdAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.versionNumber is number && data.versionNumber >= 1 && data.versionNumber <= 100000 &&
+        data.status in ['draft', 'published', 'restored'] &&
+        data.actorUid is string && data.actorUid.size() >= 1 && data.actorUid.size() <= 128 &&
+        data.actorEmail is string && data.actorEmail.size() <= 160 &&
+        isValidStringList(data.changedSections, 20) &&
+        data.note is string && data.note.size() <= 300 &&
+        data.snapshot is map &&
+        isValidHomepageConfigCore(data.snapshot);
+    }
+
+    match /homepageConfigs/{configId} {
+      // Strictly isolate drafts: ONLY 'published' is readable publicly; 'draft' is strictly admin-only.
+      allow get: if configId == 'published' || (configId == 'draft' && isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if configId in ['published', 'draft'] &&
+        isValidHomepageConfigCore(incoming()) &&
+        incoming().status == configId &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow delete: if false;
+    }
+
+    match /homepageRevisions/{revId} {
+      allow get: if isValidId(revId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(revId) &&
+        isValidHomepageRevision(incoming()) &&
+        incoming().id == revId &&
+        incoming().createdAt == request.time &&
+        isAdmin();
+      allow update, delete: if false;
     }
 
     // --- Client Project Portal Collections ---

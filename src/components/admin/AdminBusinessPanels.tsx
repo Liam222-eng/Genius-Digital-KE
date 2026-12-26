@@ -1,6 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
-  Bell,
   Check,
   Copy,
   Download,
@@ -97,226 +96,10 @@ const VISIBILITY_LABELS: Array<{ key: keyof PortalVisibilityConfig; label: strin
 ];
 
 // =========================================================================
-// 1. OVERVIEW PANEL (10 Real DB KPIs + Live Charts + Recent Activities)
+// 1. OVERVIEW PANEL (MODULE 01 — delegated to AdminOverviewModule.tsx)
 // =========================================================================
 
-export function AdminOverviewPanel({
-  clients,
-  enquiries,
-  quotes,
-  projects,
-  invoices,
-  payments,
-  cyberRequests,
-  auditLogs,
-  publishedServicesCount = 0,
-  websiteVisits30d = 0,
-  unreadClientMessages = 0,
-  settingsExists,
-  seeding,
-  onSeed,
-  onJumpTab,
-}: {
-  clients: ClientRecord[];
-  enquiries: EnquiryRecord[];
-  quotes: QuoteRecord[];
-  projects: PortalProjectRecord[];
-  invoices: CrossProjectInvoiceItem[];
-  payments: CrossProjectPaymentItem[];
-  cyberRequests: CyberServiceRequestRecord[];
-  auditLogs: AuditLogRecord[];
-  publishedServicesCount?: number;
-  websiteVisits30d?: number;
-  unreadClientMessages?: number;
-  settingsExists: boolean;
-  seeding: boolean;
-  onSeed: () => Promise<void>;
-  onJumpTab: (tab: string) => void;
-}) {
-  const newEnquiries = enquiries.filter((e) => e.status === 'New').length;
-  const newQuotes = quotes.filter((q) => q.status === 'New').length;
-  const pendingQuotes = quotes.filter((q) => ['New', 'Reviewing', 'Quote Prepared', 'Sent to Customer'].includes(q.status)).length;
-  const approvedQuotes = quotes.filter((q) => q.status === 'Accepted').length;
-  const activeProjects = projects.filter((p) => p.status !== 'Completed').length;
-  const completedProjects = projects.filter((p) => p.status === 'Completed').length;
-  const activeInvoices = invoices.filter((x) => !['Draft', 'Void', 'Cancelled'].includes(x.invoice.paymentStatus));
-  const unpaidInvoicesCount = activeInvoices.filter((x) => ['Unpaid', 'Partially Paid', 'Overdue'].includes(x.invoice.paymentStatus)).length;
-  const overdueInvoicesCount = activeInvoices.filter((x) => x.invoice.paymentStatus === 'Overdue').length;
-  const outstandingBalanceKes = activeInvoices.reduce((sum, x) => sum + (x.invoice.balanceKes || 0), 0);
-  const paymentsReceivedKes = payments
-    .filter((p) => p.payment.status === 'Verified')
-    .reduce((sum, p) => sum + (p.payment.amountKes || 0), 0);
-  const openCyberCount = cyberRequests.filter((r) => !['Completed', 'Cancelled'].includes(r.status)).length;
-
-  const kpis = [
-    { label: 'Published Services', value: String(publishedServicesCount), tab: 'services' },
-    { label: 'Website Visits (30d)', value: String(websiteVisits30d), tab: 'analytics' },
-    { label: 'Total Customers', value: String(clients.length), tab: 'customers' },
-    { label: 'New Enquiries', value: String(newEnquiries), tab: 'enquiries' },
-    { label: 'Pending Quotations', value: String(pendingQuotes), tab: 'quotes' },
-    { label: 'Approved Quotations', value: String(approvedQuotes), tab: 'quotes' },
-    { label: 'Active Projects', value: String(activeProjects), tab: 'projects' },
-    { label: 'Completed Projects', value: String(completedProjects), tab: 'projects' },
-    { label: 'Unpaid Invoices', value: String(unpaidInvoicesCount), tab: 'invoices' },
-    { label: 'Outstanding Balances', value: formatKes(outstandingBalanceKes), tab: 'invoices' },
-    { label: 'Payments Received', value: formatKes(paymentsReceivedKes), tab: 'payments' },
-    { label: 'Cyber Requests Open', value: String(openCyberCount), tab: 'cyber' },
-  ];
-
-  const notifications = [
-    newQuotes > 0 ? { label: `${newQuotes} new quotation request${newQuotes === 1 ? '' : 's'} awaiting review`, tab: 'quotes', tone: 'mint' } : null,
-    newEnquiries > 0 ? { label: `${newEnquiries} new contact enquir${newEnquiries === 1 ? 'y' : 'ies'} waiting for response`, tab: 'enquiries', tone: 'mint' } : null,
-    unreadClientMessages > 0 ? { label: `${unreadClientMessages} unread client portal message${unreadClientMessages === 1 ? '' : 's'}`, tab: 'messages', tone: 'mint' } : null,
-    openCyberCount > 0 ? { label: `${openCyberCount} open cyber/government service request${openCyberCount === 1 ? '' : 's'}`, tab: 'cyber', tone: 'neutral' } : null,
-    overdueInvoicesCount > 0 ? { label: `${overdueInvoicesCount} overdue invoice${overdueInvoicesCount === 1 ? '' : 's'} requiring follow-up`, tab: 'invoices', tone: 'warn' } : null,
-  ].filter((x): x is { label: string; tab: string; tone: string } => Boolean(x));
-
-  const statusBars = [
-    { label: 'Quotes', count: quotes.length },
-    { label: 'Enquiries', count: enquiries.length },
-    { label: 'Projects', count: projects.length },
-    { label: 'Invoices', count: invoices.length },
-    { label: 'Cyber', count: cyberRequests.length },
-  ];
-  const maxBar = Math.max(1, ...statusBars.map((b) => b.count));
-
-  return (
-    <div className="space-y-6">
-      {!settingsExists && (
-        <div className="bg-[#0F2532] border border-[#00F6C5]/40 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
-          <div className="space-y-1">
-            <p className="text-sm font-semibold text-[#F4F7FA]">
-              Publish Starter 44-Service Catalogue to Firestore
-            </p>
-            <p className="text-xs text-[#AABBC7]">
-              Review, edit, or publish the 4 official service divisions, sample portfolio previews, FAQs, and hero copy into your live database.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            <button
-              type="button"
-              onClick={() => onJumpTab('starter')}
-              className="px-4 py-2 text-xs font-semibold rounded-lg border border-[#00F6C5]/60 bg-[#091929] text-[#00F6C5] hover:bg-[#00F6C5] hover:text-[#091929] transition-colors cursor-pointer whitespace-nowrap"
-            >
-              Add, Manage &amp; Edit
-            </button>
-            <button
-              type="button"
-              disabled={seeding}
-              onClick={() => void onSeed()}
-              className="px-4 py-2 text-xs gd-btn-primary cursor-pointer whitespace-nowrap"
-            >
-              {seeding ? 'Publishing...' : 'Publish Starter Content'}
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Important Notifications */}
-      <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-5 space-y-3">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="text-sm font-semibold text-[#F4F7FA] inline-flex items-center gap-2">
-            <Bell className="w-4 h-4 text-[#00F6C5]" />
-            Important Notifications
-          </h2>
-          <span className="text-[11px] text-[#AABBC7]">
-            {notifications.length === 0 ? 'All caught up' : `${notifications.length} action item${notifications.length === 1 ? '' : 's'}`}
-          </span>
-        </div>
-        {notifications.length === 0 ? (
-          <p className="text-xs text-[#AABBC7]">No urgent alerts right now. New quotes, enquiries, messages, and overdue invoices appear here automatically.</p>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-            {notifications.map((n) => (
-              <button
-                key={n.label}
-                type="button"
-                onClick={() => onJumpTab(n.tab)}
-                className={`text-left rounded-xl border px-3.5 py-2.5 text-xs font-medium transition-colors cursor-pointer ${
-                  n.tone === 'warn'
-                    ? 'border-amber-500/40 bg-amber-950/30 text-amber-200 hover:border-amber-400'
-                    : n.tone === 'mint'
-                    ? 'border-[#00BFA5]/50 bg-[#091929] text-[#00F6C5] hover:border-[#00F6C5]'
-                    : 'border-[#16404A] bg-[#091929] text-[#F4F7FA] hover:border-[#00BFA5]/60'
-                }`}
-              >
-                {n.label} →
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* 12 Real KPI Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-        {kpis.map((kpi) => (
-          <button
-            key={kpi.label}
-            type="button"
-            onClick={() => onJumpTab(kpi.tab)}
-            className="text-left bg-[#0F2532] border border-[#16404A] hover:border-[#00F6C5]/60 rounded-2xl p-4 space-y-2 transition-colors cursor-pointer"
-          >
-            <p className="text-xs text-[#AABBC7]">{kpi.label}</p>
-            <p className="text-xl font-semibold text-[#F4F7FA] tabular-nums">{kpi.value}</p>
-          </button>
-        ))}
-      </div>
-
-      {/* Charts & Recent Activity */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-6 bg-[#0F2532] border border-[#16404A] rounded-2xl p-6 space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-semibold text-[#F4F7FA]">Live Records Overview</h2>
-            <span className="text-xs text-[#AABBC7]">Real database counts</span>
-          </div>
-          <div className="space-y-3 pt-2">
-            {statusBars.map((bar) => (
-              <div key={bar.label} className="space-y-1.5">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-[#AABBC7]">{bar.label}</span>
-                  <span className="font-semibold text-[#F4F7FA] tabular-nums">{bar.count}</span>
-                </div>
-                <div className="h-2.5 rounded-full bg-[#091929] border border-[#16404A] overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-[#00F6C5] transition-all duration-500"
-                    style={{ width: `${Math.max(bar.count > 0 ? 6 : 0, (bar.count / maxBar) * 100)}%` }}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="lg:col-span-6 bg-[#0F2532] border border-[#16404A] rounded-2xl p-6 space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-semibold text-[#F4F7FA]">Recent Activity</h2>
-            <button
-              type="button"
-              onClick={() => onJumpTab('settings')}
-              className="text-xs font-semibold text-[#00F6C5] hover:text-[#00BFA5] cursor-pointer"
-            >
-              Audit log
-            </button>
-          </div>
-          {auditLogs.length === 0 ? (
-            <p className="text-xs text-[#AABBC7] py-6 text-center">No administrative actions recorded yet.</p>
-          ) : (
-            <ul className="divide-y divide-[#16404A] max-h-60 overflow-y-auto">
-              {auditLogs.slice(0, 8).map((log) => (
-                <li key={log.id} className="py-2.5 space-y-0.5">
-                  <p className="text-xs text-[#F4F7FA]">{log.summary}</p>
-                  <p className="text-[11px] text-[#AABBC7]">
-                    {log.actorEmail} · {formatDateTime(log.createdAt)}
-                  </p>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
+export { AdminOverviewPanel, type AdminOverviewPanelProps, type OverviewQuickAction } from './AdminOverviewModule';
 
 // =========================================================================
 // 2. CUSTOMERS PANEL (CRUD + Full History + Create Private Link)
@@ -329,6 +112,8 @@ export function AdminCustomersPanel({
   projects,
   invoices,
   files,
+  initialOpenAdd,
+  onClearInitialAdd,
   onReload,
   onNotify,
   onProjectCreated,
@@ -339,6 +124,8 @@ export function AdminCustomersPanel({
   projects: PortalProjectRecord[];
   invoices: CrossProjectInvoiceItem[];
   files: CrossProjectFileItem[];
+  initialOpenAdd?: boolean;
+  onClearInitialAdd?: () => void;
   onReload: () => Promise<void>;
   onNotify: (msg: string) => void;
   onProjectCreated: (projectRef: string, url: string) => void;
@@ -347,6 +134,14 @@ export function AdminCustomersPanel({
   const [editing, setEditing] = useState<Partial<ClientRecord> | null>(null);
   const [selectedClient, setSelectedClient] = useState<ClientRecord | null>(null);
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (initialOpenAdd) {
+      setEditing({ fullName: '', businessName: '', email: '', phone: '', notes: '' });
+      setSelectedClient(null);
+      onClearInitialAdd?.();
+    }
+  }, [initialOpenAdd, onClearInitialAdd]);
 
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();

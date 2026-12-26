@@ -744,6 +744,76 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "sender", "senderName", "kind", "body", "createdAt"]
+    },
+    "HomepageConfig": {
+      "title": "HomepageConfig",
+      "description": "Homepage CMS configuration supporting strict draft/published isolation (published doc is public; draft doc is admin-only).",
+      "type": "object",
+      "properties": {
+        "versionNumber": { "type": "number" },
+        "status": { "type": "string", "enum": ["draft", "published"] },
+        "sections": { "type": "array", "description": "Ordered homepage section metadata with enable/status flags." },
+        "promoBanner": { "type": "object" },
+        "hero": { "type": "object" },
+        "about": { "type": "object" },
+        "servicesPreview": { "type": "object" },
+        "portfolioPreview": { "type": "object" },
+        "whyChooseUs": { "type": "object" },
+        "process": { "type": "object" },
+        "testimonials": { "type": "object" },
+        "statistics": { "type": "object" },
+        "blogPreview": { "type": "object" },
+        "cta": { "type": "object" },
+        "seo": { "type": "object" },
+        "updatedByUid": { "type": "string", "maxLength": 128 },
+        "updatedByEmail": { "type": "string", "maxLength": 160 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "versionNumber",
+        "status",
+        "sections",
+        "promoBanner",
+        "hero",
+        "about",
+        "servicesPreview",
+        "portfolioPreview",
+        "whyChooseUs",
+        "process",
+        "testimonials",
+        "statistics",
+        "blogPreview",
+        "cta",
+        "seo",
+        "updatedAt"
+      ]
+    },
+    "HomepageRevision": {
+      "title": "HomepageRevision",
+      "description": "Immutable admin-only version history record for Homepage CMS drafts, publishes, and restores.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "versionNumber": { "type": "number" },
+        "status": { "type": "string", "enum": ["draft", "published", "restored"] },
+        "actorUid": { "type": "string", "maxLength": 128 },
+        "actorEmail": { "type": "string", "maxLength": 160 },
+        "changedSections": { "type": "array" },
+        "note": { "type": "string", "maxLength": 300 },
+        "snapshot": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "versionNumber",
+        "status",
+        "actorUid",
+        "actorEmail",
+        "changedSections",
+        "note",
+        "snapshot",
+        "createdAt"
+      ]
     }
   },
   "firestore": {
@@ -810,6 +880,14 @@
     "/blogPosts/{postId}": {
       "schema": { "$ref": "#/entities/BlogPost" },
       "description": "Blog articles; public reads published posts only, admin full access."
+    },
+    "/homepageConfigs/{configId}": {
+      "schema": { "$ref": "#/entities/HomepageConfig" },
+      "description": "Homepage CMS documents ('published' is publicly readable; 'draft' is strictly admin-only)."
+    },
+    "/homepageRevisions/{revId}": {
+      "schema": { "$ref": "#/entities/HomepageRevision" },
+      "description": "Immutable admin-only Homepage CMS version history."
     },
     "/clients/{clientId}": {
       "schema": { "$ref": "#/entities/ClientRecord" },

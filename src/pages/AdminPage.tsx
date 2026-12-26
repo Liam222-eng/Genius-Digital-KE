@@ -109,8 +109,10 @@ import {
   AdminOverviewPanel,
   AdminPaymentsPanel,
   AdminWebsiteContentPanel,
+  type OverviewQuickAction,
 } from '../components/admin/AdminBusinessPanels';
-import { AdminBlogPanel, AdminHomepagePanel, AdminMediaLibraryPanel, AdminPricingPanel } from '../components/admin/AdminCmsPanels';
+import { AdminBlogPanel, AdminMediaLibraryPanel, AdminPricingPanel } from '../components/admin/AdminCmsPanels';
+import { AdminHomepageCmsModule } from '../components/admin/AdminHomepageCmsModule';
 import { AdminStarterContentPanel } from '../components/admin/AdminStarterContentPanel';
 import { fetchAllCmsAdminData } from '../lib/cmsRepository';
 import { BrandMark } from '../components/BrandMark';
@@ -253,6 +255,8 @@ export function AdminPage({
   }, []);
 
   const [loading, setLoading] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState('');
   const [toast, setToast] = useState('');
   const [seeding, setSeeding] = useState(false);
 
@@ -301,6 +305,9 @@ export function AdminPage({
   } | null>(null);
   const [settingsSubTab, setSettingsSubTab] = useState<'general' | 'documents' | 'audit' | 'faqs'>('general');
   const [servicesInitialCategory, setServicesInitialCategory] = useState<string | null>(null);
+  const [focusedEnquiryId, setFocusedEnquiryId] = useState<string | null>(null);
+  const [customersOpenAdd, setCustomersOpenAdd] = useState(false);
+  const [projectsOpenCreate, setProjectsOpenCreate] = useState(false);
 
   const notify = (msg: string) => {
     setToast(msg);
@@ -396,12 +403,14 @@ export function AdminPage({
 
   const loadData = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
+    else setRefreshing(true);
+    setLoadError('');
     try {
       const [data, portalOverview, cmsData, events] = await Promise.all([
         fetchAdminDashboardData(),
         fetchAdminPortalOverview(),
         fetchAllCmsAdminData(),
-        fetchAnalyticsEvents(90),
+        fetchAnalyticsEvents(365),
       ]);
       setSettingsExists(data.settingsExists);
       setSettings(data.settings);
@@ -427,9 +436,12 @@ export function AdminPage({
       setCrossMessages(aggs.messages);
     } catch (err) {
       console.error(err);
-      notify('Could not load dashboard data. Verify your admin permissions.');
+      const message = 'Could not load dashboard data. Verify your admin permissions and connection, then retry.';
+      setLoadError(message);
+      notify(message);
     } finally {
       if (!silent) setLoading(false);
+      else setRefreshing(false);
     }
   }, []);
 
@@ -1292,27 +1304,69 @@ export function AdminPage({
                   enquiries={enquiries}
                   quotes={quotes}
                   projects={projects}
+                  services={services}
                   invoices={crossInvoices}
                   payments={crossPayments}
+                  messages={crossMessages}
                   cyberRequests={cyberRequests}
                   auditLogs={auditLogs}
+                  analyticsEvents={analyticsEvents}
                   publishedServicesCount={services.filter((s) => s.active && !s.archived).length}
-                  websiteVisits30d={
-                    analyticsEvents.filter((e) => {
-                      if (e.type !== 'page_view') return false;
-                      const cutoff = new Date();
-                      cutoff.setUTCDate(cutoff.getUTCDate() - 30);
-                      const key = `${cutoff.getUTCFullYear()}-${String(cutoff.getUTCMonth() + 1).padStart(2, '0')}-${String(cutoff.getUTCDate()).padStart(2, '0')}`;
-                      return (e.dateKey || '') >= key;
-                    }).length
-                  }
                   unreadClientMessages={
                     crossMessages.filter((m) => m.message.sender === 'client' && !m.message.readByAdmin).length
                   }
+                  currency={settings?.currency || 'KES'}
+                  adminUid={user?.uid}
                   settingsExists={settingsExists}
                   seeding={seeding}
+                  loadError={loadError}
+                  refreshing={refreshing}
+                  onRefresh={() => loadData(true)}
                   onSeed={handleSeed}
                   onJumpTab={(next) => setTab(next as AdminTab)}
+                  onOpenEnquiry={(enquiryId) => {
+                    setEnquirySearch('');
+                    setEnquiryStatusFilter('All');
+                    setFocusedEnquiryId(enquiryId);
+                    setTab('enquiries');
+                  }}
+                  onOpenQuote={(quote) => {
+                    setQuoteSearch('');
+                    setQuoteStatusFilter('All');
+                    setShowNewQuoteBuilder(false);
+                    setEditingQuote(quote);
+                    setTab('quotes');
+                  }}
+                  onQuickAction={(action: OverviewQuickAction) => {
+                    switch (action) {
+                      case 'add-customer':
+                        setCustomersOpenAdd(true);
+                        setTab('customers');
+                        break;
+                      case 'view-enquiries':
+                        setTab('enquiries');
+                        break;
+                      case 'create-quote':
+                        setNewQuotePrefill(null);
+                        setEditingQuote(null);
+                        setShowNewQuoteBuilder(true);
+                        setTab('quotes');
+                        break;
+                      case 'create-project':
+                        setProjectsOpenCreate(true);
+                        setTab('projects');
+                        break;
+                      case 'create-invoice':
+                        setTab('invoices');
+                        break;
+                      case 'open-media':
+                        setTab('media');
+                        break;
+                      case 'manage-services':
+                        setTab('services');
+                        break;
+                    }
+                  }}
                 />
               )}
 
@@ -1322,12 +1376,17 @@ export function AdminPage({
                   settingsExists={settingsExists}
                   services={services}
                   portfolio={portfolio}
+                  pricingPackages={pricingPackages}
+                  blogPosts={blogPosts}
                   faqs={faqs}
                   handoffs={handoffs}
                   mediaAssets={mediaAssets}
+                  auditLogs={auditLogs}
+                  adminUid={user?.uid}
                   onAssetsChanged={refreshMediaAssets}
                   onReload={handleReloadAll}
                   onNotify={notify}
+                  onOpenMediaLibrary={() => setTab('media')}
                 />
               )}
 
@@ -1339,6 +1398,8 @@ export function AdminPage({
                   projects={projects}
                   invoices={crossInvoices}
                   files={crossFiles}
+                  initialOpenAdd={customersOpenAdd}
+                  onClearInitialAdd={() => setCustomersOpenAdd(false)}
                   onReload={loadData}
                   onNotify={notify}
                   onProjectCreated={(projectRef, url) => {
@@ -1385,6 +1446,10 @@ export function AdminPage({
                           key={enq.id}
                           enquiry={enq}
                           admins={admins}
+                          initialExpanded={focusedEnquiryId === enq.id}
+                          onClearInitialExpand={() => {
+                            if (focusedEnquiryId === enq.id) setFocusedEnquiryId(null);
+                          }}
                           onReload={() => loadData(true)}
                           onNotify={notify}
                           onConvertToQuote={() => {
@@ -1568,6 +1633,8 @@ export function AdminPage({
                   onNotify={notify}
                   initialIssuedLink={portalInitialLink}
                   onClearInitialLink={() => setPortalInitialLink(null)}
+                  initialOpenCreate={projectsOpenCreate}
+                  onClearInitialCreate={() => setProjectsOpenCreate(false)}
                 />
               )}
 
@@ -1602,9 +1669,12 @@ export function AdminPage({
               )}
 
               {tab === 'homepage' && settings && (
-                <AdminHomepagePanel
+                <AdminHomepageCmsModule
                   settings={settings}
                   mediaAssets={mediaAssets}
+                  services={services}
+                  portfolio={portfolio}
+                  blogPosts={blogPosts}
                   onReload={handleReloadAll}
                   onAssetsChanged={refreshMediaAssets}
                 />
@@ -1891,17 +1961,21 @@ function NewQuoteBuilderPanel({
 function EnquiryRowPanel({
   enquiry,
   admins,
+  initialExpanded,
+  onClearInitialExpand,
   onReload,
   onNotify,
   onConvertToQuote,
 }: {
   enquiry: EnquiryRecord;
   admins: AdminMemberRecord[];
+  initialExpanded?: boolean;
+  onClearInitialExpand?: () => void;
   onReload: () => Promise<void>;
   onNotify: (msg: string) => void;
   onConvertToQuote: () => void;
 }) {
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(Boolean(initialExpanded));
   const [notes, setNotes] = useState(enquiry.adminNotes || '');
   const [savingNotes, setSavingNotes] = useState(false);
   const [history, setHistory] = useState<EnquiryHistoryEntry[]>([]);
@@ -1931,6 +2005,15 @@ function EnquiryRowPanel({
       setHistoryLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (initialExpanded) {
+      setExpanded(true);
+      void loadHistory();
+      onClearInitialExpand?.();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialExpanded]);
 
   const toggleExpand = () => {
     const next = !expanded;

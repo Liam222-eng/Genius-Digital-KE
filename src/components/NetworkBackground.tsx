@@ -3,6 +3,9 @@ import React, { useEffect, useRef } from 'react';
 interface NetworkBackgroundProps {
   variant?: 'hero' | 'global';
   className?: string;
+  opacity?: number;
+  enableMovement?: boolean;
+  animationSpeed?: 'slow' | 'normal' | 'fast';
 }
 
 interface NetworkNode {
@@ -29,7 +32,13 @@ interface NetworkPulse {
  *   behind all website pages and sections.
  * Respects `prefers-reduced-motion` by rendering a single static frame.
  */
-export function NetworkBackground({ variant = 'global', className = '' }: NetworkBackgroundProps) {
+export function NetworkBackground({
+  variant = 'global',
+  className = '',
+  opacity = 1,
+  enableMovement = true,
+  animationSpeed = 'normal',
+}: NetworkBackgroundProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
@@ -39,7 +48,9 @@ export function NetworkBackground({ variant = 'global', className = '' }: Networ
     if (!ctx) return;
 
     const isHero = variant === 'hero';
-    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    const systemReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    const reducedMotion = systemReduced || !enableMovement;
+    const speedFactor = animationSpeed === 'slow' ? 0.5 : animationSpeed === 'fast' ? 1.65 : 1;
 
     let rafId = 0;
     let width = 0;
@@ -243,9 +254,10 @@ export function NetworkBackground({ variant = 'global', className = '' }: Networ
     window.addEventListener('resize', onResize);
 
     const loop = (nowMs: number) => {
-      const dtSec = lastTime ? Math.min(0.05, (nowMs - lastTime) / 1000) : 0.016;
+      const rawDt = lastTime ? Math.min(0.05, (nowMs - lastTime) / 1000) : 0.016;
+      const dtSec = rawDt * speedFactor;
       lastTime = nowMs;
-      drawFrame(nowMs / 1000, dtSec);
+      drawFrame((nowMs / 1000) * speedFactor, dtSec);
       rafId = window.requestAnimationFrame(loop);
     };
 
@@ -270,12 +282,14 @@ export function NetworkBackground({ variant = 'global', className = '' }: Networ
       window.removeEventListener('resize', onResize);
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [variant]);
+  }, [variant, enableMovement, animationSpeed]);
 
   const baseClass =
     variant === 'hero'
       ? 'pointer-events-none absolute inset-0 w-full h-full'
       : 'pointer-events-none fixed inset-0 w-full h-full z-0';
+
+  const clampedOpacity = Math.max(0, Math.min(1, opacity));
 
   return (
     <canvas
@@ -283,6 +297,7 @@ export function NetworkBackground({ variant = 'global', className = '' }: Networ
       data-gd-network="true"
       aria-hidden="true"
       className={`${baseClass} ${className}`}
+      style={clampedOpacity !== 1 ? { opacity: clampedOpacity } : undefined}
     />
   );
 }

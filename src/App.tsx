@@ -12,10 +12,12 @@ import {
 } from './data/defaults';
 import { fetchPublicCatalog } from './lib/repository';
 import { fetchPublicCmsData } from './lib/cmsRepository';
+import { fetchPublishedHomepageConfig } from './lib/homepageRepository';
 import { trackPageView } from './lib/analytics';
 import type {
   BlogPostRecord,
   FaqItem,
+  HomepageConfigRecord,
   PageRoute,
   PortfolioItem,
   PricingPackageRecord,
@@ -98,39 +100,66 @@ export default function App() {
   const [faqs, setFaqs] = useState<FaqItem[]>(DEFAULT_FAQS);
   const [pricingPackages, setPricingPackages] = useState<PricingPackageRecord[]>([]);
   const [blogPosts, setBlogPosts] = useState<BlogPostRecord[]>([]);
+  const [homepageConfig, setHomepageConfig] = useState<HomepageConfigRecord | null>(null);
 
   const [preselectedServiceId, setPreselectedServiceId] = useState<string | null>(null);
   const [initialServiceCategory, setInitialServiceCategory] = useState<string | null>(null);
   const [activeProject, setActiveProject] = useState<PortfolioItem | null>(null);
 
   const loadCatalog = useCallback(async () => {
-    const [data, cms] = await Promise.all([fetchPublicCatalog(), fetchPublicCmsData()]);
+    const [data, cms, publishedHome] = await Promise.all([
+      fetchPublicCatalog(),
+      fetchPublicCmsData(),
+      fetchPublishedHomepageConfig(),
+    ]);
     setSettings(data.settings);
     setServices(data.services);
     setPortfolio(data.portfolio);
     setFaqs(data.faqs);
     setPricingPackages(cms.pricingPackages);
     setBlogPosts(cms.blogPosts);
+    setHomepageConfig(publishedHome);
   }, []);
 
   useEffect(() => {
     void loadCatalog();
   }, [loadCatalog]);
 
-  // Keep document title and meta description synced with Admin SEO settings (public pages)
+  // Keep existing document title, canonical, meta, OG, and Twitter tags synced without duplicating nodes
   useEffect(() => {
     if (route === 'admin' || route === 'admin-login') {
       document.title = 'Admin Portal — Genius Digital';
       return;
     }
-    if (settings.metaTitle) {
-      document.title = settings.metaTitle;
+    const seo = route === 'home' ? homepageConfig?.seo : undefined;
+    const title = seo?.seoTitle || settings.metaTitle;
+    const description = seo?.metaDescription || settings.metaDescription;
+    if (title) document.title = title;
+
+    const setMeta = (selector: string, content: string | undefined) => {
+      if (!content) return;
+      const el = document.querySelector(selector);
+      if (el) el.setAttribute('content', content);
+    };
+
+    setMeta('meta[name="description"]', description);
+    setMeta('meta[property="og:title"]', seo?.ogTitle || title);
+    setMeta('meta[property="og:description"]', seo?.ogDescription || description);
+    setMeta('meta[name="twitter:title"]', seo?.ogTitle || title);
+    setMeta('meta[name="twitter:description"]', seo?.ogDescription || description);
+
+    if (seo?.canonicalUrl && /^https:\/\//i.test(seo.canonicalUrl)) {
+      const canonical = document.querySelector('link[rel="canonical"]');
+      if (canonical) canonical.setAttribute('href', seo.canonicalUrl);
+      setMeta('meta[property="og:url"]', seo.canonicalUrl);
     }
-    if (settings.metaDescription) {
-      const metaDesc = document.querySelector('meta[name="description"]');
-      if (metaDesc) metaDesc.setAttribute('content', settings.metaDescription);
+    if (seo?.ogImageUrl && /^https:\/\//i.test(seo.ogImageUrl)) {
+      setMeta('meta[property="og:image"]', seo.ogImageUrl);
     }
-  }, [route, settings.metaTitle, settings.metaDescription]);
+    if (seo?.twitterImageUrl && /^https:\/\//i.test(seo.twitterImageUrl)) {
+      setMeta('meta[name="twitter:image"]', seo.twitterImageUrl);
+    }
+  }, [route, settings.metaTitle, settings.metaDescription, homepageConfig]);
 
   useEffect(() => {
     trackPageView(route);
@@ -242,6 +271,8 @@ export default function App() {
                 settings={settings}
                 services={services}
                 portfolio={portfolio}
+                blogPosts={blogPosts}
+                homepageConfig={homepageConfig}
                 onNavigate={navigate}
                 onStartQuoteWithService={handleStartQuoteWithService}
                 onOpenProject={setActiveProject}

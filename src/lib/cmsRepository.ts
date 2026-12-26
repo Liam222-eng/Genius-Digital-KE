@@ -286,42 +286,44 @@ export async function fetchAllCmsAdminData(): Promise<{
   pricingPackages: PricingPackageRecord[];
   blogPosts: BlogPostRecord[];
 }> {
-  try {
-    const [mediaSnap, pkgSnap, blogSnap] = await Promise.all([
-      getDocs(query(collection(db, 'mediaAssets'), limit(200))),
-      getDocs(query(collection(db, 'pricingPackages'), limit(100))),
-      getDocs(query(collection(db, 'blogPosts'), limit(150))),
-    ]);
+  const [mediaSnap, pkgSnap, blogSnap] = await Promise.all([
+    getDocs(query(collection(db, 'mediaAssets'), limit(200))).catch((err) =>
+      handleFirestoreError(err, OperationType.LIST, 'mediaAssets'),
+    ),
+    getDocs(query(collection(db, 'pricingPackages'), limit(100))).catch((err) =>
+      handleFirestoreError(err, OperationType.LIST, 'pricingPackages'),
+    ),
+    getDocs(query(collection(db, 'blogPosts'), limit(150))).catch((err) =>
+      handleFirestoreError(err, OperationType.LIST, 'blogPosts'),
+    ),
+  ]);
 
-    const mediaAssets = mediaSnap.docs
-      .map((d) => ({
-        ...(d.data() as MediaAssetRecord),
-        id: d.id,
-        createdAt: tsToIso(d.data().createdAt),
-        updatedAt: tsToIso(d.data().updatedAt),
-      }))
-      .sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+  const mediaAssets = mediaSnap.docs
+    .map((d) => ({
+      ...(d.data() as MediaAssetRecord),
+      id: d.id,
+      createdAt: tsToIso(d.data().createdAt),
+      updatedAt: tsToIso(d.data().updatedAt),
+    }))
+    .sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
 
-    const pricingPackages = pkgSnap.docs
-      .map((d) => ({
-        ...(d.data() as PricingPackageRecord),
-        id: d.id,
-        updatedAt: tsToIso(d.data().updatedAt),
-      }))
-      .sort((a, b) => a.sortOrder - b.sortOrder);
+  const pricingPackages = pkgSnap.docs
+    .map((d) => ({
+      ...(d.data() as PricingPackageRecord),
+      id: d.id,
+      updatedAt: tsToIso(d.data().updatedAt),
+    }))
+    .sort((a, b) => a.sortOrder - b.sortOrder);
 
-    const blogPosts = blogSnap.docs
-      .map((d) => ({
-        ...(d.data() as BlogPostRecord),
-        id: d.id,
-        updatedAt: tsToIso(d.data().updatedAt),
-      }))
-      .sort((a, b) => (b.publishedAt || '').localeCompare(a.publishedAt || ''));
+  const blogPosts = blogSnap.docs
+    .map((d) => ({
+      ...(d.data() as BlogPostRecord),
+      id: d.id,
+      updatedAt: tsToIso(d.data().updatedAt),
+    }))
+    .sort((a, b) => (b.publishedAt || '').localeCompare(a.publishedAt || ''));
 
-    return { mediaAssets, pricingPackages, blogPosts };
-  } catch (err) {
-    handleFirestoreError(err, OperationType.LIST, 'admin-cms');
-  }
+  return { mediaAssets, pricingPackages, blogPosts };
 }
 
 // --- Media Library Mutations ---
