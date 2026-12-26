@@ -481,27 +481,67 @@ service cloud.firestore {
           'id', 'title', 'folder', 'fileName', 'mimeType', 'sizeBytes', 'storageType', 'url', 'createdAt', 'updatedAt'
         ]) &&
         data.keys().hasOnly([
-          'id', 'title', 'folder', 'fileName', 'mimeType', 'sizeBytes', 'storageType', 'url', 'createdAt', 'updatedAt'
+          'id', 'title', 'folder', 'fileName', 'originalFileName', 'mimeType', 'mediaKind',
+          'sizeBytes', 'storageType', 'url', 'altText', 'caption', 'description', 'tags',
+          'uploadedBy', 'visibility', 'status', 'createdAt', 'updatedAt'
         ]) &&
         isValidId(data.id) &&
         data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
-        data.folder is string && data.folder.size() >= 1 && data.folder.size() <= 40 &&
+        data.folder is string && data.folder.size() >= 1 && data.folder.size() <= 60 &&
         data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 180 &&
-        data.mimeType is string && data.mimeType.size() <= 80 &&
-        data.sizeBytes is number && data.sizeBytes >= 0 && data.sizeBytes <= 10485760 &&
+        (!('originalFileName' in data) || (data.originalFileName is string && data.originalFileName.size() <= 180)) &&
+        data.mimeType is string && data.mimeType.size() <= 120 &&
+        (!('mediaKind' in data) || data.mediaKind in ['image', 'video', 'document']) &&
+        data.sizeBytes is number && data.sizeBytes >= 0 && data.sizeBytes <= 524288000 &&
         data.storageType in ['inline', 'external'] &&
         isSafeUrlOrEmpty(data.url, 1000) &&
+        (!('altText' in data) || (data.altText is string && data.altText.size() <= 240)) &&
+        (!('caption' in data) || (data.caption is string && data.caption.size() <= 320)) &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 1000)) &&
+        (!('tags' in data) || isValidStringList(data.tags, 15)) &&
+        (!('uploadedBy' in data) || (data.uploadedBy is string && data.uploadedBy.size() <= 160)) &&
+        (!('visibility' in data) || data.visibility in ['public', 'private']) &&
+        (!('status' in data) || data.status in ['active', 'archived']) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
 
     function isValidMediaAssetContent(data) {
       return data.keys().hasAll(['assetId', 'mimeType', 'dataBase64', 'createdAt']) &&
-        data.keys().hasOnly(['assetId', 'mimeType', 'dataBase64', 'createdAt']) &&
+        data.keys().hasOnly(['assetId', 'mimeType', 'visibility', 'dataBase64', 'createdAt']) &&
         isValidId(data.assetId) &&
-        data.mimeType in ['image/png', 'image/jpeg', 'image/webp', 'image/gif'] &&
+        data.mimeType in [
+          'image/png',
+          'image/jpeg',
+          'image/webp',
+          'image/gif',
+          'image/svg+xml',
+          'application/pdf',
+          'text/plain',
+          'text/csv',
+          'application/msword',
+          'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+          'application/vnd.ms-excel',
+          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          'application/vnd.ms-powerpoint',
+          'application/vnd.openxmlformats-officedocument.presentationml.presentation'
+        ] &&
+        (!('visibility' in data) || data.visibility in ['public', 'private']) &&
         data.dataBase64 is string && data.dataBase64.size() >= 1 && data.dataBase64.size() <= 750000 &&
         data.createdAt is timestamp;
+    }
+
+    function isValidMediaFolder(data) {
+      return data.keys().hasAll(['id', 'name', 'slug', 'sortOrder', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'name', 'slug', 'description', 'isDefault', 'sortOrder', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 60 &&
+        data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 64 &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 240)) &&
+        (!('isDefault' in data) || data.isDefault is bool) &&
+        data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 500 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
     }
 
     function isValidPricingPackage(data) {
@@ -1009,18 +1049,29 @@ service cloud.firestore {
     }
 
     match /mediaAssets/{assetId} {
-      allow get: if isValidId(assetId);
+      allow get: if isValidId(assetId) && (resource.data.get('visibility', 'public') == 'public' || isAdmin());
       allow list: if isAdmin();
       allow create: if isValidId(assetId) && isValidMediaAsset(incoming()) && incoming().id == assetId && incoming().createdAt == request.time && incoming().updatedAt == request.time && isAdmin();
-      allow update: if isValidId(assetId) && isValidMediaAsset(incoming()) && incoming().id == existing().id && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time && isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'folder', 'fileName', 'mimeType', 'sizeBytes', 'storageType', 'url', 'updatedAt']);
+      allow update: if isValidId(assetId) && isValidMediaAsset(incoming()) && incoming().id == existing().id && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time && isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+        'title', 'folder', 'fileName', 'originalFileName', 'mimeType', 'mediaKind',
+        'sizeBytes', 'storageType', 'url', 'altText', 'caption', 'description',
+        'tags', 'uploadedBy', 'visibility', 'status', 'updatedAt'
+      ]);
       allow delete: if isValidId(assetId) && isAdmin();
 
       match /content/{contentId} {
-        allow get: if isValidId(assetId) && contentId == 'data';
+        allow get: if isValidId(assetId) && contentId == 'data' && (resource.data.get('visibility', 'public') == 'public' || isAdmin());
         allow list: if false;
         allow create, update: if isValidId(assetId) && contentId == 'data' && isValidMediaAssetContent(incoming()) && incoming().assetId == assetId && incoming().createdAt == request.time && isAdmin();
         allow delete: if isValidId(assetId) && contentId == 'data' && isAdmin();
       }
+    }
+
+    match /mediaFolders/{folderId} {
+      allow get, list: if isAdmin();
+      allow create: if isValidId(folderId) && isValidMediaFolder(incoming()) && incoming().id == folderId && incoming().createdAt == request.time && incoming().updatedAt == request.time && isAdmin();
+      allow update: if isValidId(folderId) && isValidMediaFolder(incoming()) && incoming().id == existing().id && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time && isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'slug', 'description', 'isDefault', 'sortOrder', 'updatedAt']);
+      allow delete: if isValidId(folderId) && isAdmin();
     }
 
     match /pricingPackages/{packageId} {

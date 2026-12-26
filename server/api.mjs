@@ -852,5 +852,261 @@ ${faqsText || 'No FAQs supplied.'}`;
     res.json({ ResultCode: 0, ResultDesc: 'Accepted for server-side reconciliation' });
   });
 
+  // --- Module 05: Authenticated Media Validation & SVG Sanitization ---
+  const MAX_INLINE_BYTES = 500 * 1024;
+  const MAX_COMPRESSIBLE_IMAGE_BYTES = 15 * 1024 * 1024;
+
+  const SERVER_IMAGE_MIMES = new Set([
+    'image/png',
+    'image/jpeg',
+    'image/webp',
+    'image/gif',
+    'image/svg+xml',
+  ]);
+  const SERVER_VIDEO_MIMES = new Set([
+    'video/mp4',
+    'video/webm',
+    'video/quicktime',
+    'video/ogg',
+  ]);
+  const SERVER_DOC_MIMES = new Set([
+    'application/pdf',
+    'text/plain',
+    'text/csv',
+    'application/msword',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'application/vnd.ms-excel',
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    'application/vnd.ms-powerpoint',
+    'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  ]);
+  const BLOCKED_EXT_RE = /\.(php|phtml|js|mjs|cjs|ts|tsx|jsx|sh|bash|exe|bat|cmd|com|scr|msi|dll|html|htm|xhtml|xml|asp|aspx|jsp|jar|ps1|vbs|py|rb|pl|cgi)(?:\.|$)/i;
+
+  function sanitizeSafeFileName(raw) {
+    const base = String(raw || '')
+      .replace(/\0/g, '')
+      .replace(/^.*[\\/]/, '')
+      .replace(/[^a-zA-Z0-9._\- ]+/g, '-')
+      .replace(/\.{2,}/g, '.')
+      .trim()
+      .slice(0, 160);
+    return base || 'media-file';
+  }
+
+  function sanitizeSvgMarkup(rawSvg) {
+    let svg = String(rawSvg || '').replace(/\0/g, '').trim();
+    if (!svg) return { ok: false, error: 'SVG file is empty.' };
+    if (/<!\s*(doctype|entity)\b/i.test(svg)) {
+      return { ok: false, error: 'SVG files containing DOCTYPE or XML entities are blocked for security.' };
+    }
+    const openMatch = svg.match(/<svg\b[\s\S]*?>/i);
+    if (!openMatch || !/<\/svg\s*>/i.test(svg)) {
+      return { ok: false, error: 'File does not contain a valid <svg> root element.' };
+    }
+
+    // Slice to root SVG element only (strips leading/trailing HTML or XML processing instructions)
+    const startIdx = svg.search(/<svg\b/i);
+    const endIdx = svg.toLowerCase().lastIndexOf('</svg>');
+    svg = svg.slice(startIdx, endIdx + 6);
+
+    // Remove dangerous container & executable tags
+    const dangerousTags = [
+      'script',
+      'foreignObject',
+      'iframe',
+      'object',
+      'embed',
+      'applet',
+      'link',
+      'meta',
+      'base',
+      'handler',
+      'animate',
+      'animateTransform',
+      'animateMotion',
+      'set',
+    ];
+    for (const tag of dangerousTags) {
+      const pairRe = new RegExp(`<${tag}\\b[\\s\\S]*?<\\/${tag}\\s*>`, 'gi');
+      const selfRe = new RegExp(`<${tag}\\b[^>]*\\/?>`, 'gi');
+      svg = svg.replace(pairRe, '').replace(selfRe, '');
+    }
+
+    // Strip dangerous CSS constructs inside <style> tags
+    svg = svg.replace(/<style\b[^>]*>([\s\S]*?)<\/style\s*>/gi, (_full, css) => {
+      const lowerCss = String(css || '').toLowerCase();
+      if (
+        lowerCss.includes('@import') ||
+        lowerCss.includes('javascript:') ||
+        lowerCss.includes('vbscript:') ||
+        lowerCss.includes('expression(') ||
+        /url\s*\(\s*['"]?\s*(https?:|data:|javascript:|vbscript:)/i.test(lowerCss)
+      ) {
+        return '';
+      }
+      return `<style>${String(css).replace(/<\/?/g, '')}</style>`;
+    });
+
+    // Remove inline event handler attributes (on*=)
+    svg = svg.replace(/\s+on[a-z0-9_-]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+
+    // Remove unsafe href / xlink:href / src / action / formaction attribute values
+    svg = svg.replace(
+      /\s+((?:xlink:)?href|src|action|formaction)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi,
+      (match, attr, dVal, sVal, uVal) => {
+        const val = String(dVal ?? sVal ?? uVal ?? '').trim();
+        if (!val || val.startsWith('#')) return match;
+        return '';
+      },
+    );
+
+    // Strip inline style attributes carrying dangerous urls
+    svg = svg.replace(/\s+style\s*=\s*(?:"([^"]*)"|'([^']*)')/gi, (match, dVal, sVal) => {
+      const val = String(dVal ?? sVal ?? '').toLowerCase();
+      if (
+        val.includes('javascript:') ||
+        val.includes('vbscript:') ||
+        val.includes('expression(') ||
+        val.includes('url(')
+      ) {
+        return '';
+      }
+      return match;
+    });
+
+    if (/<script\b|\bon[a-z]+\s*=|javascript:/i.test(svg)) {
+      return { ok: false, error: 'SVG contained unsafe executable markup and was rejected.' };
+    }
+
+    const sizeBytes = Buffer.byteLength(svg, 'utf8');
+    if (sizeBytes <= 0 || sizeBytes > MAX_INLINE_BYTES) {
+      return {
+        ok: false,
+        error: `Sanitized SVG must be 500 KB or smaller (got ${Math.ceil(sizeBytes / 1024)} KB).`,
+      };
+    }
+
+    return { ok: true, sanitizedSvg: svg, sizeBytes };
+  }
+
+  function requireMediaAdmin(req, res) {
+    res.setHeader('Cache-Control', 'no-store, private');
+    if (!hasValidCsrfGuard(req)) {
+      res.status(403).json({ ok: false, error: 'Forbidden: invalid request origin or header.' });
+      return null;
+    }
+    const { session } = inspectAdminSession(req);
+    if (!session) {
+      res.status(401).json({ ok: false, error: 'Administrator sign-in is required to manage media.' });
+      return null;
+    }
+    return session;
+  }
+
+  app.post('/api/media/validate', (req, res) => {
+    const session = requireMediaAdmin(req, res);
+    if (!session) return;
+
+    const rawName = String(req.body?.fileName || '');
+    const mimeType = String(req.body?.mimeType || '').toLowerCase().trim();
+    const sizeBytes = Number(req.body?.sizeBytes);
+    const folder = sanitizeText(req.body?.folder || 'General Media').slice(0, 60);
+
+    if (!rawName || rawName.includes('..') || rawName.includes('\0') || /[\\/]/.test(rawName)) {
+      res.status(400).json({ ok: false, error: 'Invalid filename rejected for security.' });
+      return;
+    }
+    if (BLOCKED_EXT_RE.test(rawName)) {
+      res.status(400).json({ ok: false, error: 'Executable or script file types are blocked.' });
+      return;
+    }
+    if (!Number.isFinite(sizeBytes) || sizeBytes <= 0) {
+      res.status(400).json({ ok: false, error: 'Selected file appears empty or has an invalid size.' });
+      return;
+    }
+
+    let mediaKind = null;
+    if (SERVER_IMAGE_MIMES.has(mimeType)) mediaKind = 'image';
+    else if (SERVER_VIDEO_MIMES.has(mimeType)) mediaKind = 'video';
+    else if (SERVER_DOC_MIMES.has(mimeType)) mediaKind = 'document';
+
+    if (!mediaKind) {
+      res.status(415).json({ ok: false, error: `Unsupported file type: ${mimeType || 'unknown'}.` });
+      return;
+    }
+
+    const cloudBlobConfigured = Boolean(process.env.BLOB_READ_WRITE_TOKEN);
+    const isCompressibleImage =
+      mimeType === 'image/png' || mimeType === 'image/jpeg' || mimeType === 'image/webp';
+
+    if (mediaKind === 'video' && !cloudBlobConfigured) {
+      res.status(413).json({
+        ok: false,
+        error:
+          'Direct binary video uploads require external object storage (BLOB_READ_WRITE_TOKEN is not configured). Register an HTTPS video URL instead.',
+      });
+      return;
+    }
+    if (isCompressibleImage && sizeBytes > MAX_COMPRESSIBLE_IMAGE_BYTES) {
+      res.status(413).json({
+        ok: false,
+        error: 'Image exceeds the 15 MB upload limit. Please compress it first or link an HTTPS URL.',
+      });
+      return;
+    }
+    if (!isCompressibleImage && sizeBytes > MAX_INLINE_BYTES && !cloudBlobConfigured) {
+      res.status(413).json({
+        ok: false,
+        error: `Inline persistent storage supports up to 500 KB for this file type (${Math.ceil(sizeBytes / 1024)} KB selected). Link an HTTPS URL or configure BLOB_READ_WRITE_TOKEN for larger files.`,
+      });
+      return;
+    }
+
+    const safeFileName = sanitizeSafeFileName(rawName);
+    const visibility = folder.toLowerCase() === 'client documents' ? 'private' : 'public';
+
+    res.json({
+      ok: true,
+      safeFileName,
+      mediaKind,
+      visibility,
+      maxInlineBytes: MAX_INLINE_BYTES,
+      cloudBlobConfigured,
+    });
+  });
+
+  app.post('/api/media/sanitize-svg', express.json({ limit: '700kb' }), (req, res) => {
+    const session = requireMediaAdmin(req, res);
+    if (!session) return;
+
+    const clientIp = req.ip || 'unknown';
+    if (isRateLimited(`svg:${clientIp}`, 30, 60_000)) {
+      res.status(429).json({ ok: false, error: 'Too many SVG sanitization requests. Wait a moment.' });
+      return;
+    }
+
+    const rawSvg = req.body?.svg;
+    if (typeof rawSvg !== 'string') {
+      res.status(400).json({ ok: false, error: 'SVG text payload is required.' });
+      return;
+    }
+    if (Buffer.byteLength(rawSvg, 'utf8') > MAX_INLINE_BYTES + 100_000) {
+      res.status(413).json({ ok: false, error: 'SVG exceeds maximum allowed size (500 KB).' });
+      return;
+    }
+
+    const result = sanitizeSvgMarkup(rawSvg);
+    if (!result.ok) {
+      res.status(400).json({ ok: false, error: result.error });
+      return;
+    }
+
+    res.json({
+      ok: true,
+      sanitizedSvg: result.sanitizedSvg,
+      sizeBytes: result.sizeBytes,
+    });
+  });
+
   return app;
 }

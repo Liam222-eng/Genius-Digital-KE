@@ -3,6 +3,8 @@ import {
   Check,
   Copy,
   Eye,
+  FileText,
+  Film,
   FolderOpen,
   Image as ImageIcon,
   Link2,
@@ -21,11 +23,19 @@ import {
   SERVICE_CATEGORIES,
   type BlogPostRecord,
   type MediaAssetRecord,
+  type MediaFileCategory,
   type MediaFolder,
   type PricingPackageRecord,
   type ServiceItem,
   type SiteSettings,
 } from '../../types/models';
+import {
+  classifyMediaKind,
+  formatFileSize,
+  saveExternalMediaRecord,
+  UPLOAD_ACCEPT_ATTR,
+  uploadMediaAssetFile,
+} from '../../lib/mediaRepository';
 import {
   deleteBlogPost,
   deleteMediaAsset,
@@ -121,7 +131,10 @@ function ConfirmDeleteModal({
 export function MediaPickerModal({
   open,
   assets,
-  defaultFolder = 'General',
+  defaultFolder = 'General Media',
+  acceptKinds = ['image'],
+  folders,
+  title,
   onClose,
   onSelect,
   onAssetsChanged,
@@ -129,27 +142,52 @@ export function MediaPickerModal({
   open: boolean;
   assets: MediaAssetRecord[];
   defaultFolder?: MediaFolder | string;
+  acceptKinds?: MediaFileCategory[];
+  folders?: string[];
+  title?: string;
   onClose: () => void;
   onSelect: (url: string, asset: MediaAssetRecord) => void;
   onAssetsChanged: () => Promise<void>;
 }) {
   const [folder, setFolder] = useState<string>('All');
+  const [kindFilter, setKindFilter] = useState<'all' | MediaFileCategory>('all');
   const [search, setSearch] = useState('');
   const [mode, setMode] = useState<'library' | 'link'>('library');
+  const [selectedAsset, setSelectedAsset] = useState<MediaAssetRecord | null>(null);
   const [linkUrl, setLinkUrl] = useState('');
   const [linkTitle, setLinkTitle] = useState('');
+  const [linkKind, setLinkKind] = useState<MediaFileCategory>(acceptKinds[0] || 'image');
   const [linkError, setLinkError] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<{ pct: number; stage: string } | null>(null);
   const [savingLink, setSavingLink] = useState(false);
   const [error, setError] = useState('');
   const fileRef = useRef<HTMLInputElement | null>(null);
 
+  const availableFolders = useMemo(() => {
+    const set = new Set<string>(folders && folders.length > 0 ? folders : [...MEDIA_FOLDERS]);
+    for (const a of assets) {
+      if (a.folder) set.add(String(a.folder));
+    }
+    return Array.from(set);
+  }, [folders, assets]);
+
   if (!open) return null;
 
-  const filtered = assets.filter((a) => {
+  const allowedSet = new Set<MediaFileCategory>(acceptKinds);
+  const visiblePool = assets.filter((a) => {
+    if (a.status === 'archived') return false;
+    const kind = a.mediaKind || classifyMediaKind(a.mimeType, a.fileName, a.url);
+    return allowedSet.has(kind);
+  });
+
+  const filtered = visiblePool.filter((a) => {
+    const kind = a.mediaKind || classifyMediaKind(a.mimeType, a.fileName, a.url);
+    if (kindFilter !== 'all' && kind !== kindFilter) return false;
     const matchFolder = folder === 'All' || a.folder === folder;
     const q = search.trim().toLowerCase();
-    const matchSearch = !q || a.title.toLowerCase().includes(q) || a.fileName.toLowerCase().includes(q);
+    const hay = `${a.title} ${a.fileName} ${a.altText || ''} ${(a.tags || []).join(' ')} ${a.folder}`.toLowerCase();
+    const matchSearch = !q || hay.includes(q);
     return matchFolder && matchSearch;
   });
 
@@ -158,19 +196,23 @@ export function MediaPickerModal({
     if (!file) return;
     setError('');
     setUploading(true);
+    setUploadProgress({ pct: 10, stage: 'Preparing upload...' });
     try {
-      const created = await uploadInlineMediaAsset({
+      const created = await uploadMediaAssetFile({
         file,
         title: file.name.replace(/\.[^.]+$/, ''),
-        folder: defaultFolder,
+        folder: folder !== 'All' ? folder : defaultFolder,
+        onProgress: (pct, stage) => setUploadProgress({ pct, stage }),
       });
+      await onAssetsChanged();
+      setSelectedAsset(created);
       onSelect(created.url, created);
       onClose();
-      void onAssetsChanged();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Upload failed.');
     } finally {
       setUploading(false);
+      setUploadProgress(null);
       if (fileRef.current) fileRef.current.value = '';
     }
   };
@@ -179,16 +221,17 @@ export function MediaPickerModal({
     e.preventDefault();
     const trimmed = linkUrl.trim();
     if (!/^https:\/\/.+/i.test(trimmed)) {
-      setError('Image link must start with https://');
+      setError('Media link must start with https://');
       return;
     }
     setError('');
     setSavingLink(true);
     try {
-      const saved = await saveExternalMediaAsset({
-        title: linkTitle.trim() || 'Linked Image',
-        folder: defaultFolder,
+      const saved = await saveExternalMediaRecord({
+        title: linkTitle.trim() || `Linked ${linkKind}`,
+        folder: folder !== 'All' ? folder : defaultFolder,
         externalUrl: trimmed,
+        mediaKind: linkKind,
       });
       onSelect(saved.url, saved);
       setLinkUrl('');
@@ -198,20 +241,26 @@ export function MediaPickerModal({
       onClose();
       void onAssetsChanged();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not save image link.');
+      setError(err instanceof Error ? err.message : 'Could not save media link.');
     } finally {
       setSavingLink(false);
     }
   };
 
+  const acceptAttr = acceptKinds.includes('document') || acceptKinds.includes('video')
+    ? UPLOAD_ACCEPT_ATTR
+    : 'image/png,image/jpeg,image/webp,image/gif,image/svg+xml';
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" role="dialog" aria-modal="true">
-      <div className="w-full max-w-4xl max-h-[88vh] flex flex-col rounded-2xl border border-[#16404A] bg-[#0F2532] overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-4" role="dialog" aria-modal="true">
+      <div className="w-full max-w-5xl max-h-[90vh] flex flex-col rounded-2xl border border-[#16404A] bg-[#0F2532] overflow-hidden">
         <div className="px-5 py-4 border-b border-[#16404A] flex items-center justify-between gap-3">
           <div>
-            <h3 className="text-base font-bold text-[#F4F7FA]">Choose, Upload, or Link Image</h3>
+            <h3 className="text-base font-bold text-[#F4F7FA]">
+              {title || (acceptKinds.includes('document') ? 'Select or Upload Media File' : 'Select, Upload, or Link Media')}
+            </h3>
             <p className="text-xs text-[#AABBC7]">
-              Large phone/camera photos are automatically compressed on upload. PNG, JPEG, WEBP, GIF supported (SVG blocked).
+              Reuse existing assets or upload new files (images auto-compressed, SVGs sanitized on server, inline limit 500 KB).
             </p>
           </div>
           <button
@@ -238,7 +287,7 @@ export function MediaPickerModal({
                   : 'bg-[#091929] border border-[#16404A] text-[#AABBC7] hover:text-[#F4F7FA]'
               }`}
             >
-              Media Library ({assets.length})
+              Media Library ({visiblePool.length})
             </button>
             <button
               type="button"
@@ -252,14 +301,14 @@ export function MediaPickerModal({
                   : 'bg-[#091929] border border-[#16404A] text-[#AABBC7] hover:text-[#F4F7FA]'
               }`}
             >
-              <Link2 className="w-3.5 h-3.5" /> Paste Image Link
+              <Link2 className="w-3.5 h-3.5" /> Paste HTTPS Link
             </button>
           </div>
           <div className="flex items-center gap-2">
             <input
               ref={fileRef}
               type="file"
-              accept="image/*"
+              accept={acceptAttr}
               className="hidden"
               onChange={handleQuickUpload}
             />
@@ -270,7 +319,7 @@ export function MediaPickerModal({
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs gd-btn-primary cursor-pointer disabled:opacity-50"
             >
               <Upload className="w-3.5 h-3.5" />
-              {uploading ? 'Optimizing & Uploading…' : 'Upload from Device'}
+              {uploading ? `${uploadProgress?.stage || 'Uploading...'} (${uploadProgress?.pct || 0}%)` : 'Upload from Device'}
             </button>
           </div>
         </div>
@@ -286,7 +335,7 @@ export function MediaPickerModal({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-3">
                 <label className="block space-y-1">
-                  <span className="text-xs font-medium text-[#F4F7FA]">HTTPS Image URL *</span>
+                  <span className="text-xs font-medium text-[#F4F7FA]">HTTPS Media URL *</span>
                   <input
                     type="url"
                     required
@@ -296,37 +345,53 @@ export function MediaPickerModal({
                       setLinkUrl(e.target.value);
                       setLinkError(false);
                     }}
-                    placeholder="https://example.com/service-photo.jpg"
+                    placeholder="https://example.com/asset.webp"
                     className="w-full px-3 py-2 text-sm rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA]"
                   />
                 </label>
-                <label className="block space-y-1">
-                  <span className="text-xs font-medium text-[#F4F7FA]">Title in Media Library</span>
-                  <input
-                    type="text"
-                    maxLength={140}
-                    value={linkTitle}
-                    onChange={(e) => setLinkTitle(e.target.value)}
-                    placeholder="e.g. Web Development Banner"
-                    className="w-full px-3 py-2 text-sm rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA]"
-                  />
-                </label>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <label className="block space-y-1">
+                    <span className="text-xs font-medium text-[#F4F7FA]">Display Name</span>
+                    <input
+                      type="text"
+                      maxLength={140}
+                      value={linkTitle}
+                      onChange={(e) => setLinkTitle(e.target.value)}
+                      placeholder="e.g. Hero Banner"
+                      className="w-full px-3 py-2 text-sm rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA]"
+                    />
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="text-xs font-medium text-[#F4F7FA]">Type</span>
+                    <select
+                      value={linkKind}
+                      onChange={(e) => setLinkKind(e.target.value as MediaFileCategory)}
+                      className="w-full px-3 py-2 text-sm rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA]"
+                    >
+                      {acceptKinds.map((k) => (
+                        <option key={k} value={k}>
+                          {k.charAt(0).toUpperCase() + k.slice(1)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
                 <p className="text-[11px] text-[#AABBC7]">
-                  The link will be saved to folder <strong className="text-[#F4F7FA]">{defaultFolder}</strong> and selected immediately.
+                  Saves to folder <strong className="text-[#F4F7FA]">{folder !== 'All' ? folder : defaultFolder}</strong> and selects immediately.
                 </p>
                 <button
                   type="submit"
                   disabled={savingLink || !linkUrl.trim()}
                   className="px-4 py-2 text-sm gd-btn-primary cursor-pointer disabled:opacity-50"
                 >
-                  {savingLink ? 'Saving Link…' : 'Save & Use Image Link'}
+                  {savingLink ? 'Saving Link...' : 'Save & Use Link'}
                 </button>
               </div>
               <div className="rounded-xl border border-[#16404A] bg-[#091929] aspect-video flex items-center justify-center overflow-hidden p-2">
-                {linkUrl.trim() && /^https:\/\/.+/i.test(linkUrl.trim()) ? (
+                {linkKind === 'image' && linkUrl.trim() && /^https:\/\/.+/i.test(linkUrl.trim()) ? (
                   linkError ? (
                     <p className="text-xs text-red-300 text-center px-4">
-                      Could not load preview from this link. Confirm the URL points directly to an image file.
+                      Could not preview this URL. Ensure it points directly to a public image file.
                     </p>
                   ) : (
                     <img
@@ -338,7 +403,9 @@ export function MediaPickerModal({
                   )
                 ) : (
                   <p className="text-xs text-[#AABBC7] text-center px-4">
-                    Paste an HTTPS image URL to preview it here before saving.
+                    {linkKind === 'image'
+                      ? 'Paste an HTTPS image URL to preview it here.'
+                      : 'Click “Save & Use Link” to register and select this external HTTPS file.'}
                   </p>
                 )}
               </div>
@@ -346,61 +413,144 @@ export function MediaPickerModal({
           </form>
         ) : (
           <>
-            <div className="px-5 py-2.5 border-b border-[#16404A] flex flex-wrap items-center gap-3 bg-[#091929]/30">
+            <div className="px-5 py-2.5 border-b border-[#16404A] flex flex-wrap items-center gap-2.5 bg-[#091929]/30">
               <div className="relative flex-1 min-w-[180px]">
                 <Search className="w-4 h-4 text-[#AABBC7] absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search images…"
+                  placeholder="Search by name, filename, alt text, or tag..."
                   className="w-full pl-9 pr-3 py-1.5 text-sm rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA]"
                 />
               </div>
+              {acceptKinds.length > 1 && (
+                <select
+                  aria-label="Filter file type"
+                  value={kindFilter}
+                  onChange={(e) => setKindFilter(e.target.value as 'all' | MediaFileCategory)}
+                  className="px-3 py-1.5 text-sm rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA]"
+                >
+                  <option value="all">All types</option>
+                  {acceptKinds.map((k) => (
+                    <option key={k} value={k}>
+                      {k === 'image' ? 'Images' : k === 'video' ? 'Videos' : 'Documents'}
+                    </option>
+                  ))}
+                </select>
+              )}
               <select
+                aria-label="Filter folder"
                 value={folder}
                 onChange={(e) => setFolder(e.target.value)}
                 className="px-3 py-1.5 text-sm rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA]"
               >
                 <option value="All">All folders</option>
-                {MEDIA_FOLDERS.map((f) => (
+                {availableFolders.map((f) => (
                   <option key={f} value={f}>{f}</option>
                 ))}
               </select>
             </div>
+
             <div className="flex-1 overflow-y-auto p-5">
               {filtered.length === 0 ? (
                 <div className="text-center py-12 text-sm text-[#AABBC7]">
-                  No matching images yet. Upload from your device or switch to “Paste Image Link”.
+                  No matching files yet. Upload from your device or paste an HTTPS link.
                 </div>
               ) : (
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5">
-                  {filtered.map((asset) => (
-                    <button
-                      key={asset.id}
-                      type="button"
-                      onClick={() => {
-                        onSelect(asset.url, asset);
-                        onClose();
-                      }}
-                      className="group text-left rounded-xl border border-[#16404A] bg-[#091929] overflow-hidden hover:border-[#00F6C5] transition-colors cursor-pointer"
-                    >
-                      <div className="aspect-video bg-[#0F2532] flex items-center justify-center overflow-hidden">
-                        <CmsImage
-                          src={asset.url}
-                          alt={asset.title}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                          fallback={<ImageIcon className="w-6 h-6 text-[#AABBC7]/40" />}
-                        />
-                      </div>
-                      <div className="p-2.5">
-                        <p className="text-xs font-semibold text-[#F4F7FA] truncate">{asset.title}</p>
-                        <p className="text-[11px] text-[#AABBC7] truncate">{asset.folder}</p>
-                      </div>
-                    </button>
-                  ))}
+                  {filtered.map((asset) => {
+                    const kind = asset.mediaKind || classifyMediaKind(asset.mimeType, asset.fileName, asset.url);
+                    const isPicked = selectedAsset?.id === asset.id;
+                    return (
+                      <button
+                        key={asset.id}
+                        type="button"
+                        onClick={() => setSelectedAsset(asset)}
+                        onDoubleClick={() => {
+                          onSelect(asset.url, asset);
+                          onClose();
+                        }}
+                        className={`group text-left rounded-xl border overflow-hidden transition-colors cursor-pointer bg-[#091929] ${
+                          isPicked
+                            ? 'border-[#00F6C5] ring-1 ring-[#00F6C5]'
+                            : 'border-[#16404A] hover:border-[#00F6C5]/70'
+                        }`}
+                      >
+                        <div className="aspect-video bg-[#0F2532] flex items-center justify-center overflow-hidden relative">
+                          {kind === 'image' ? (
+                            <CmsImage
+                              src={asset.url}
+                              alt={asset.altText || asset.title}
+                              className="w-full h-full object-cover"
+                              fallback={<ImageIcon className="w-6 h-6 text-[#AABBC7]/40" />}
+                            />
+                          ) : kind === 'video' ? (
+                            <div className="flex flex-col items-center gap-1 text-[#00F6C5]">
+                              <Film className="w-7 h-7" />
+                              <span className="text-[10px] uppercase tracking-wider text-[#AABBC7]">Video</span>
+                            </div>
+                          ) : (
+                            <div className="flex flex-col items-center gap-1 text-[#00BFA5]">
+                              <FileText className="w-7 h-7" />
+                              <span className="text-[10px] uppercase tracking-wider text-[#AABBC7]">
+                                {asset.fileName.split('.').pop()?.toUpperCase() || 'DOC'}
+                              </span>
+                            </div>
+                          )}
+                          {isPicked && (
+                            <span className="absolute top-2 right-2 w-5 h-5 rounded-full bg-[#00F6C5] text-[#091929] flex items-center justify-center">
+                              <Check className="w-3.5 h-3.5" />
+                            </span>
+                          )}
+                        </div>
+                        <div className="p-2.5">
+                          <p className="text-xs font-semibold text-[#F4F7FA] truncate">{asset.title}</p>
+                          <p className="text-[11px] text-[#AABBC7] flex items-center justify-between gap-2">
+                            <span className="truncate">{asset.folder}</span>
+                            <span className="shrink-0">{formatFileSize(asset.sizeBytes)}</span>
+                          </p>
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
               )}
+            </div>
+
+            {/* Confirmation Footer */}
+            <div className="px-5 py-3 border-t border-[#16404A] bg-[#091929]/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="text-xs text-[#AABBC7] min-w-0 truncate">
+                {selectedAsset ? (
+                  <>
+                    Selected: <strong className="text-[#F4F7FA]">{selectedAsset.title}</strong>{' '}
+                    <span className="font-mono text-[11px] text-[#00F6C5]">({selectedAsset.id})</span>
+                  </>
+                ) : (
+                  'Click an item to preview and confirm, or double-click to select immediately.'
+                )}
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="px-3.5 py-1.5 text-xs rounded-lg border border-[#16404A] text-[#AABBC7] hover:text-[#F4F7FA] cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={!selectedAsset}
+                  onClick={() => {
+                    if (!selectedAsset) return;
+                    onSelect(selectedAsset.url, selectedAsset);
+                    onClose();
+                  }}
+                  className="px-4 py-1.5 text-xs font-semibold rounded-lg bg-[#00F6C5] text-[#091929] hover:bg-[#00BFA5] disabled:opacity-40 cursor-pointer"
+                >
+                  Confirm Selection
+                </button>
+              </div>
             </div>
           </>
         )}

@@ -110,8 +110,9 @@ import {
   AdminWebsiteContentPanel,
   type OverviewQuickAction,
 } from '../components/admin/AdminBusinessPanels';
-import { AdminBlogPanel, AdminMediaLibraryPanel, AdminPricingPanel } from '../components/admin/AdminCmsPanels';
+import { AdminBlogPanel, AdminPricingPanel } from '../components/admin/AdminCmsPanels';
 import { AdminHomepageCmsModule } from '../components/admin/AdminHomepageCmsModule';
+import { AdminMediaLibraryModule } from '../components/admin/AdminMediaLibraryModule';
 import { AdminServicesModule } from '../components/admin/AdminServicesModule';
 import { AdminStarterContentPanel } from '../components/admin/AdminStarterContentPanel';
 import { fetchAllCmsAdminData } from '../lib/cmsRepository';
@@ -1681,10 +1682,15 @@ export function AdminPage({
               )}
 
               {tab === 'media' && (
-                <AdminMediaLibraryPanel
+                <AdminMediaLibraryModule
                   assets={mediaAssets}
                   mediaBlobConfigured={mediaBlobConfigured}
+                  services={services}
+                  portfolio={portfolio}
+                  blogPosts={blogPosts}
+                  settings={settings}
                   onReload={refreshMediaAssets}
+                  onNotify={notify}
                 />
               )}
 

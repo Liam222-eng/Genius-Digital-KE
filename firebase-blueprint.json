@@ -374,17 +374,26 @@
     },
     "MediaAsset": {
       "title": "MediaAsset",
-      "description": "Metadata for uploaded or linked website images organised by folder.",
+      "description": "Metadata for uploaded or linked website images, videos, and documents organised by folder.",
       "type": "object",
       "properties": {
         "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "title": { "type": "string", "minLength": 1, "maxLength": 140 },
-        "folder": { "type": "string", "maxLength": 40 },
+        "folder": { "type": "string", "maxLength": 60 },
         "fileName": { "type": "string", "maxLength": 180 },
-        "mimeType": { "type": "string", "maxLength": 80 },
+        "originalFileName": { "type": "string", "maxLength": 180 },
+        "mimeType": { "type": "string", "maxLength": 120 },
+        "mediaKind": { "type": "string", "enum": ["image", "video", "document"] },
         "sizeBytes": { "type": "number" },
         "storageType": { "type": "string", "enum": ["inline", "external"] },
         "url": { "type": "string", "maxLength": 1000 },
+        "altText": { "type": "string", "maxLength": 240 },
+        "caption": { "type": "string", "maxLength": 320 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "tags": { "type": "array", "maxItems": 15, "items": { "type": "string", "maxLength": 40 } },
+        "uploadedBy": { "type": "string", "maxLength": 160 },
+        "visibility": { "type": "string", "enum": ["public", "private"] },
+        "status": { "type": "string", "enum": ["active", "archived"] },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
@@ -392,15 +401,32 @@
     },
     "MediaAssetContent": {
       "title": "MediaAssetContent",
-      "description": "Base64 data payload for inline uploaded images (<= 500 KB).",
+      "description": "Base64 data payload for inline uploaded images, sanitized SVGs, and compact documents (<= 500 KB).",
       "type": "object",
       "properties": {
         "assetId": { "type": "string", "maxLength": 128 },
-        "mimeType": { "type": "string", "maxLength": 80 },
+        "mimeType": { "type": "string", "maxLength": 120 },
+        "visibility": { "type": "string", "enum": ["public", "private"] },
         "dataBase64": { "type": "string", "maxLength": 750000 },
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["assetId", "mimeType", "dataBase64", "createdAt"]
+    },
+    "MediaFolder": {
+      "title": "MediaFolder",
+      "description": "Admin-managed folder for organizing media assets.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "slug": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "description": { "type": "string", "maxLength": 240 },
+        "isDefault": { "type": "boolean" },
+        "sortOrder": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "slug", "sortOrder", "createdAt", "updatedAt"]
     },
     "PricingPackage": {
       "title": "PricingPackage",
@@ -896,11 +922,15 @@
     },
     "/mediaAssets/{assetId}": {
       "schema": { "$ref": "#/entities/MediaAsset" },
-      "description": "Website image library metadata; publicly readable for active site visuals, admin writable."
+      "description": "Website media library metadata; public get for public visuals, admin-only for private documents and listing."
     },
     "/mediaAssets/{assetId}/content/{contentId}": {
       "schema": { "$ref": "#/entities/MediaAssetContent" },
-      "description": "Base64 image data for inline media uploads (<= 500 KB); public read, admin write."
+      "description": "Base64 payload for inline uploads (<= 500 KB); public get for public assets, admin-only for private documents."
+    },
+    "/mediaFolders/{folderId}": {
+      "schema": { "$ref": "#/entities/MediaFolder" },
+      "description": "Media library folders for organising assets; admin read and write."
     },
     "/pricingPackages/{packageId}": {
       "schema": { "$ref": "#/entities/PricingPackage" },

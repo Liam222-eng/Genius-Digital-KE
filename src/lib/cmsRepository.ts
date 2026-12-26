@@ -69,6 +69,26 @@ export function invalidateMediaCache(assetId: string): void {
   mediaUrlCache.delete(assetId);
 }
 
+const INLINE_RENDERABLE_IMAGE_MIMES = new Set<string>([
+  ...ALLOWED_MEDIA_MIME_TYPES,
+  'image/svg+xml',
+]);
+
+export async function fetchMediaRawPayload(
+  assetId: string,
+): Promise<{ mimeType: string; dataBase64: string } | null> {
+  if (!/^[a-zA-Z0-9_-]{1,128}$/.test(assetId)) return null;
+  try {
+    const snap = await getDoc(doc(db, 'mediaAssets', assetId, 'content', 'data'));
+    if (!snap.exists()) return null;
+    const d = snap.data() as { mimeType?: string; dataBase64?: string };
+    if (!d.mimeType || !d.dataBase64) return null;
+    return { mimeType: d.mimeType, dataBase64: d.dataBase64 };
+  } catch {
+    return null;
+  }
+}
+
 export async function fetchMediaDataUrl(assetId: string): Promise<string | null> {
   if (!/^[a-zA-Z0-9_-]{1,128}$/.test(assetId)) return null;
   const cached = mediaUrlCache.get(assetId);
@@ -79,14 +99,12 @@ export async function fetchMediaDataUrl(assetId: string): Promise<string | null>
 
   const promise = (async () => {
     try {
-      const snap = await getDoc(doc(db, 'mediaAssets', assetId, 'content', 'data'));
-      if (!snap.exists()) return null;
-      const d = snap.data() as { mimeType?: string; dataBase64?: string };
-      if (!d.mimeType || !d.dataBase64) return null;
-      if (!ALLOWED_MEDIA_MIME_TYPES.includes(d.mimeType as (typeof ALLOWED_MEDIA_MIME_TYPES)[number])) {
+      const payload = await fetchMediaRawPayload(assetId);
+      if (!payload) return null;
+      if (!INLINE_RENDERABLE_IMAGE_MIMES.has(payload.mimeType)) {
         return null;
       }
-      const dataUrl = `data:${d.mimeType};base64,${d.dataBase64}`;
+      const dataUrl = `data:${payload.mimeType};base64,${payload.dataBase64}`;
       mediaUrlCache.set(assetId, dataUrl);
       return dataUrl;
     } catch {

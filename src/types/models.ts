@@ -492,7 +492,19 @@ export interface AdminMemberRecord {
   createdAt?: string;
 }
 
+export const SUGGESTED_MEDIA_FOLDERS = [
+  'Brand Assets',
+  'Website Banners',
+  'Homepage Images',
+  'Services Images',
+  'Portfolio Images',
+  'Blog Images',
+  'Client Documents',
+  'General Media',
+] as const;
+
 export const MEDIA_FOLDERS = [
+  ...SUGGESTED_MEDIA_FOLDERS,
   'General',
   'Hero',
   'Services',
@@ -503,15 +515,39 @@ export const MEDIA_FOLDERS = [
 ] as const;
 export type MediaFolder = (typeof MEDIA_FOLDERS)[number];
 
+export type MediaFileCategory = 'image' | 'video' | 'document';
+export type MediaVisibility = 'public' | 'private';
+export type MediaAssetStatus = 'active' | 'archived';
+
+export interface MediaFolderRecord {
+  id: string;
+  name: string;
+  slug: string;
+  description?: string;
+  isDefault?: boolean;
+  sortOrder: number;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
 export interface MediaAssetRecord {
   id: string;
   title: string;
   folder: MediaFolder | string;
   fileName: string;
+  originalFileName?: string;
   mimeType: string;
+  mediaKind?: MediaFileCategory;
   sizeBytes: number;
   storageType: 'inline' | 'external';
   url: string;
+  altText?: string;
+  caption?: string;
+  description?: string;
+  tags?: string[];
+  uploadedBy?: string;
+  visibility?: MediaVisibility;
+  status?: MediaAssetStatus;
   createdAt?: string;
   updatedAt?: string;
 }
