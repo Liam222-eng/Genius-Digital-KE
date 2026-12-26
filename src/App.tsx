@@ -13,6 +13,7 @@ import {
 import { fetchPublicCatalog } from './lib/repository';
 import { fetchPublicCmsData } from './lib/cmsRepository';
 import { fetchPublishedHomepageConfig } from './lib/homepageRepository';
+import { fetchPublicServiceCategories } from './lib/servicesRepository';
 import { trackPageView } from './lib/analytics';
 import type {
   BlogPostRecord,
@@ -21,6 +22,7 @@ import type {
   PageRoute,
   PortfolioItem,
   PricingPackageRecord,
+  ServiceCategoryRecord,
   ServiceItem,
   SiteSettings,
 } from './types/models';
@@ -101,16 +103,18 @@ export default function App() {
   const [pricingPackages, setPricingPackages] = useState<PricingPackageRecord[]>([]);
   const [blogPosts, setBlogPosts] = useState<BlogPostRecord[]>([]);
   const [homepageConfig, setHomepageConfig] = useState<HomepageConfigRecord | null>(null);
+  const [serviceCategories, setServiceCategories] = useState<ServiceCategoryRecord[]>([]);
 
   const [preselectedServiceId, setPreselectedServiceId] = useState<string | null>(null);
   const [initialServiceCategory, setInitialServiceCategory] = useState<string | null>(null);
   const [activeProject, setActiveProject] = useState<PortfolioItem | null>(null);
 
   const loadCatalog = useCallback(async () => {
-    const [data, cms, publishedHome] = await Promise.all([
+    const [data, cms, publishedHome, publicCategories] = await Promise.all([
       fetchPublicCatalog(),
       fetchPublicCmsData(),
       fetchPublishedHomepageConfig(),
+      fetchPublicServiceCategories(),
     ]);
     setSettings(data.settings);
     setServices(data.services);
@@ -119,6 +123,7 @@ export default function App() {
     setPricingPackages(cms.pricingPackages);
     setBlogPosts(cms.blogPosts);
     setHomepageConfig(publishedHome);
+    setServiceCategories(publicCategories);
   }, []);
 
   useEffect(() => {
@@ -288,6 +293,7 @@ export default function App() {
               <ServicesPage
                 settings={settings}
                 services={services}
+                serviceCategories={serviceCategories}
                 faqs={faqs}
                 initialCategory={initialServiceCategory}
                 onClearInitialCategory={clearInitialServiceCategory}

@@ -85,6 +85,14 @@
         "scopeNote": { "type": "string", "maxLength": 320 },
         "pricingType": { "type": "string", "enum": ["Fixed Price", "Starting From", "Hourly", "Monthly", "Custom Quote"] },
         "quoteOnly": { "type": "boolean" },
+        "currency": { "type": "string", "enum": ["KES"] },
+        "showPricePublic": { "type": "boolean" },
+        "pricingNotes": { "type": "string", "maxLength": 400 },
+        "tags": { "type": "array", "description": "Up to 10 short keyword tags." },
+        "publicationStatus": { "type": "string", "enum": ["draft", "published", "unpublished", "archived"] },
+        "seoTitle": { "type": "string", "maxLength": 120 },
+        "metaDescription": { "type": "string", "maxLength": 300 },
+        "ogImageUrl": { "type": "string", "maxLength": 1000 },
         "imageUrl": { "type": "string", "maxLength": 1000 },
         "galleryUrls": { "type": "array", "description": "Up to 8 gallery image URLs." },
         "featuredOnHome": { "type": "boolean" },
@@ -107,6 +115,23 @@
         "active",
         "updatedAt"
       ]
+    },
+    "ServiceCategory": {
+      "title": "ServiceCategory",
+      "description": "Service category metadata controlling display order, description, image, and publication status.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "slug": { "type": "string", "minLength": 2, "maxLength": 80, "pattern": "^[a-z0-9\\-]+$" },
+        "description": { "type": "string", "maxLength": 500 },
+        "imageUrl": { "type": "string", "maxLength": 1000 },
+        "sortOrder": { "type": "number" },
+        "published": { "type": "boolean" },
+        "archived": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "slug", "description", "sortOrder", "published", "archived", "updatedAt"]
     },
     "PortfolioItem": {
       "title": "PortfolioItem",
@@ -824,6 +849,10 @@
     "/services/{serviceId}": {
       "schema": { "$ref": "#/entities/ServiceItem" },
       "description": "Approved service offerings and editable starting KES estimates."
+    },
+    "/serviceCategories/{categoryId}": {
+      "schema": { "$ref": "#/entities/ServiceCategory" },
+      "description": "Service categories (public reads published, non-archived categories; admin writable)."
     },
     "/portfolio/{projectId}": {
       "schema": { "$ref": "#/entities/PortfolioItem" },

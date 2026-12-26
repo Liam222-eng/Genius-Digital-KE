@@ -107,7 +107,7 @@ export async function fetchPublicCatalog(): Promise<{
     if (!servicesSnap.empty) {
       services = servicesSnap.docs
         .map((snap) => ({ ...(snap.data() as ServiceItem), id: snap.id, updatedAt: tsToIso(snap.data().updatedAt) }))
-        .filter((svc) => !svc.archived)
+        .filter((svc) => !svc.archived && (!svc.publicationStatus || svc.publicationStatus === 'published'))
         .sort((a, b) => a.sortOrder - b.sortOrder);
       loadedFromDb = true;
     }
@@ -691,14 +691,26 @@ export async function saveSiteSettings(settings: SiteSettings): Promise<void> {
 export async function saveServiceItem(item: ServiceItem, isNew: boolean): Promise<void> {
   try {
     const cleanImageUrl = validateOptionalUrl(item.imageUrl, 'Service primary image URL');
+    const cleanOgUrl = validateOptionalUrl(item.ogImageUrl, 'Service social sharing image URL');
     const cleanGallery = (item.galleryUrls || [])
       .map((u) => validateOptionalUrl(u, 'Service gallery image URL'))
       .filter((u): u is string => Boolean(u))
       .filter((u, idx, arr) => arr.indexOf(u) === idx)
       .slice(0, 8);
-    const isArchived = Boolean(item.archived);
-    const effectiveActive = isArchived ? false : Boolean(item.active);
+    const cleanTags = (item.tags || [])
+      .map((t) => t.trim().slice(0, 40))
+      .filter(Boolean)
+      .filter((t, idx, arr) => arr.indexOf(t) === idx)
+      .slice(0, 10);
+
+    const status =
+      item.publicationStatus ||
+      (item.archived ? 'archived' : item.active ? 'published' : 'unpublished');
+    const isArchived = status === 'archived';
+    const effectiveActive = status === 'published';
     const pricingType = item.pricingType || (item.quoteOnly ? 'Custom Quote' : 'Starting From');
+    const cleanPrice = Math.max(0, Math.round(Number(item.startingPriceKes) || 0));
+
     const data = cleanOptional({
       id: item.id,
       title: item.title.trim().slice(0, 120),
@@ -708,14 +720,22 @@ export async function saveServiceItem(item: ServiceItem, isNew: boolean): Promis
       description: item.description.trim().slice(0, 1600),
       deliverables: item.deliverables.map((s) => s.trim()).filter(Boolean).slice(0, 10),
       processNote: item.processNote?.trim().slice(0, 500) || '',
-      startingPriceKes: Math.max(0, Math.round(Number(item.startingPriceKes) || 0)),
+      startingPriceKes: cleanPrice,
       unitLabel: item.unitLabel.trim().slice(0, 60),
       scopeNote: item.scopeNote?.trim().slice(0, 320) || '',
       pricingType,
       quoteOnly: pricingType === 'Custom Quote' ? true : Boolean(item.quoteOnly),
-      imageUrl: cleanImageUrl,
+      currency: 'KES',
+      showPricePublic: item.showPricePublic !== false,
+      pricingNotes: item.pricingNotes?.trim().slice(0, 400) || '',
+      tags: cleanTags,
+      publicationStatus: status,
+      seoTitle: item.seoTitle?.trim().slice(0, 120) || '',
+      metaDescription: item.metaDescription?.trim().slice(0, 300) || '',
+      ogImageUrl: cleanOgUrl || '',
+      imageUrl: cleanImageUrl || '',
       galleryUrls: cleanGallery.length > 0 ? cleanGallery : [],
-      featuredOnHome: isArchived ? false : Boolean(item.featuredOnHome),
+      featuredOnHome: effectiveActive ? Boolean(item.featuredOnHome) : false,
       archived: isArchived,
       sortOrder: Math.max(0, Math.round(Number(item.sortOrder) || 0)),
       active: effectiveActive,
@@ -726,7 +746,7 @@ export async function saveServiceItem(item: ServiceItem, isNew: boolean): Promis
       isNew ? 'create_service' : 'update_service',
       'service',
       item.id,
-      `${isNew ? 'Created' : 'Updated'} service "${item.title}" (${isArchived ? 'Archived' : effectiveActive ? 'Published' : 'Unpublished'} · ${pricingType}).`,
+      `${isNew ? 'Created' : 'Updated'} service "${item.title}" (${status} · ${pricingType}${cleanPrice > 0 ? ` · KES ${cleanPrice}` : ' · price unset'}).`,
     );
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, `services/${item.id}`);

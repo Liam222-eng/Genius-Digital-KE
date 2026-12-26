@@ -152,11 +152,20 @@ export function formatServicePriceLabel(
     unitLabel?: string;
     quoteOnly?: boolean;
     pricingType?: string;
+    showPricePublic?: boolean;
   },
   showPricingPublic = true,
 ): string {
-  if (!showPricingPublic || service.quoteOnly || service.pricingType === 'Custom Quote') {
+  if (
+    !showPricingPublic ||
+    service.showPricePublic === false ||
+    service.quoteOnly ||
+    service.pricingType === 'Custom Quote'
+  ) {
     return 'Custom Quote';
+  }
+  if (!service.startingPriceKes || service.startingPriceKes <= 0) {
+    return 'Price on Request';
   }
   const amount = formatKes(service.startingPriceKes);
   switch (service.pricingType) {

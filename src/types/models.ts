@@ -237,6 +237,26 @@ export const SERVICE_PRICING_TYPES = [
 ] as const;
 export type ServicePricingType = (typeof SERVICE_PRICING_TYPES)[number];
 
+export const SERVICE_PUBLICATION_STATUSES = [
+  'draft',
+  'published',
+  'unpublished',
+  'archived',
+] as const;
+export type ServicePublicationStatus = (typeof SERVICE_PUBLICATION_STATUSES)[number];
+
+export interface ServiceCategoryRecord {
+  id: string;
+  name: string;
+  slug: string;
+  description: string;
+  imageUrl?: string;
+  sortOrder: number;
+  published: boolean;
+  archived: boolean;
+  updatedAt?: string;
+}
+
 export interface ServiceItem {
   id: string;
   title: string;
@@ -251,6 +271,14 @@ export interface ServiceItem {
   scopeNote: string;
   pricingType?: ServicePricingType;
   quoteOnly?: boolean;
+  currency?: 'KES';
+  showPricePublic?: boolean;
+  pricingNotes?: string;
+  tags?: string[];
+  publicationStatus?: ServicePublicationStatus;
+  seoTitle?: string;
+  metaDescription?: string;
+  ogImageUrl?: string;
   imageUrl?: string;
   galleryUrls?: string[];
   featuredOnHome?: boolean;

@@ -199,8 +199,10 @@ service cloud.firestore {
         data.keys().hasOnly([
           'id', 'title', 'slug', 'category', 'shortSummary', 'description',
           'deliverables', 'processNote', 'startingPriceKes', 'unitLabel',
-          'scopeNote', 'pricingType', 'quoteOnly', 'imageUrl', 'galleryUrls',
-          'featuredOnHome', 'archived', 'sortOrder', 'active', 'updatedAt'
+          'scopeNote', 'pricingType', 'quoteOnly', 'currency', 'showPricePublic',
+          'pricingNotes', 'tags', 'publicationStatus', 'seoTitle', 'metaDescription',
+          'ogImageUrl', 'imageUrl', 'galleryUrls', 'featuredOnHome', 'archived',
+          'sortOrder', 'active', 'updatedAt'
         ]) &&
         isValidId(data.id) &&
         data.title is string && data.title.size() >= 2 && data.title.size() <= 120 &&
@@ -215,12 +217,38 @@ service cloud.firestore {
         isOptionalString(data, 'scopeNote', 320) &&
         (!('pricingType' in data) || data.pricingType in ['Fixed Price', 'Starting From', 'Hourly', 'Monthly', 'Custom Quote']) &&
         (!('quoteOnly' in data) || data.quoteOnly is bool) &&
+        (!('currency' in data) || data.currency == 'KES') &&
+        (!('showPricePublic' in data) || data.showPricePublic is bool) &&
+        isOptionalString(data, 'pricingNotes', 400) &&
+        (!('tags' in data) || isValidStringList(data.tags, 10)) &&
+        (!('publicationStatus' in data) || data.publicationStatus in ['draft', 'published', 'unpublished', 'archived']) &&
+        isOptionalString(data, 'seoTitle', 120) &&
+        isOptionalString(data, 'metaDescription', 300) &&
+        isOptionalSafeUrl(data, 'ogImageUrl', 1000) &&
         isOptionalSafeUrl(data, 'imageUrl', 1000) &&
         (!('galleryUrls' in data) || isValidStringList(data.galleryUrls, 8)) &&
         (!('featuredOnHome' in data) || data.featuredOnHome is bool) &&
         (!('archived' in data) || data.archived is bool) &&
         data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 1000 &&
         data.active is bool &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidServiceCategory(data) {
+      return data.keys().hasAll([
+          'id', 'name', 'slug', 'description', 'sortOrder', 'published', 'archived', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'name', 'slug', 'description', 'imageUrl', 'sortOrder', 'published', 'archived', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 80 &&
+        data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 80 && data.slug.matches('^[a-z0-9\\-]+$') &&
+        data.description is string && data.description.size() <= 500 &&
+        isOptionalSafeUrl(data, 'imageUrl', 1000) &&
+        data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 500 &&
+        data.published is bool &&
+        data.archived is bool &&
         data.updatedAt is timestamp;
     }
 
@@ -814,10 +842,22 @@ service cloud.firestore {
       allow update: if isValidId(serviceId) && isValidServiceItem(incoming()) && incoming().id == existing().id && incoming().updatedAt == request.time && isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
         'title', 'slug', 'category', 'shortSummary', 'description',
         'deliverables', 'processNote', 'startingPriceKes', 'unitLabel',
-        'scopeNote', 'pricingType', 'quoteOnly', 'imageUrl', 'galleryUrls',
-        'featuredOnHome', 'archived', 'sortOrder', 'active', 'updatedAt'
+        'scopeNote', 'pricingType', 'quoteOnly', 'currency', 'showPricePublic',
+        'pricingNotes', 'tags', 'publicationStatus', 'seoTitle', 'metaDescription',
+        'ogImageUrl', 'imageUrl', 'galleryUrls', 'featuredOnHome', 'archived',
+        'sortOrder', 'active', 'updatedAt'
       ]);
       allow delete: if isValidId(serviceId) && isAdmin();
+    }
+
+    match /serviceCategories/{categoryId} {
+      allow get: if isValidId(categoryId) && ((existing().published == true && existing().archived == false) || isAdmin());
+      allow list: if (resource.data.published == true && resource.data.archived == false) || isAdmin();
+      allow create: if isValidId(categoryId) && isValidServiceCategory(incoming()) && incoming().id == categoryId && incoming().updatedAt == request.time && isAdmin();
+      allow update: if isValidId(categoryId) && isValidServiceCategory(incoming()) && incoming().id == existing().id && incoming().updatedAt == request.time && isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+        'name', 'slug', 'description', 'imageUrl', 'sortOrder', 'published', 'archived', 'updatedAt'
+      ]);
+      allow delete: if isValidId(categoryId) && isAdmin();
     }
 
     match /portfolio/{projectId} {

@@ -8,11 +8,18 @@ import {
   ShieldAlert,
   X,
 } from 'lucide-react';
-import type { FaqItem, PageRoute, ServiceItem, SiteSettings } from '../types/models';
+import type {
+  FaqItem,
+  PageRoute,
+  ServiceCategoryRecord,
+  ServiceItem,
+  SiteSettings,
+} from '../types/models';
 import { SERVICE_CATEGORIES } from '../types/models';
 import { CATEGORY_DESCRIPTIONS, CYBER_SERVICES_DISCLAIMER, getServiceImage } from '../data/defaults';
-import { buildWhatsAppUrl, formatKes, formatServicePriceLabel, makeReferenceId } from '../lib/format';
+import { buildWhatsAppUrl, formatServicePriceLabel, makeReferenceId } from '../lib/format';
 import { BrandedMedia } from '../components/BrandedMedia';
+import { CmsImage } from '../components/CmsImage';
 import { submitCyberRequest } from '../lib/repository';
 import { trackServiceView } from '../lib/analytics';
 
@@ -21,6 +28,7 @@ const CYBER_CATEGORY = 'Online Cyber and Government Services';
 interface ServicesPageProps {
   settings: SiteSettings;
   services: ServiceItem[];
+  serviceCategories?: ServiceCategoryRecord[];
   faqs: FaqItem[];
   initialCategory?: string | null;
   onClearInitialCategory?: () => void;
@@ -31,6 +39,7 @@ interface ServicesPageProps {
 export function ServicesPage({
   settings,
   services,
+  serviceCategories = [],
   faqs,
   initialCategory,
   onClearInitialCategory,
@@ -69,22 +78,58 @@ export function ServicesPage({
     }
   }, [initialCategory, onClearInitialCategory]);
 
+  const publishedServices = useMemo(
+    () =>
+      services.filter(
+        (svc) =>
+          svc.active &&
+          !svc.archived &&
+          (!svc.publicationStatus || svc.publicationStatus === 'published'),
+      ),
+    [services],
+  );
+
+  const categoryMetaMap = useMemo(() => {
+    const map = new Map<string, ServiceCategoryRecord>();
+    for (const c of serviceCategories) {
+      if (c.published && !c.archived) {
+        map.set(c.name.trim().toLowerCase(), c);
+      }
+    }
+    return map;
+  }, [serviceCategories]);
+
   const orderedCategories = useMemo(() => {
+    const activeServiceCats = new Set(publishedServices.map((s) => s.category));
+    const managedPublished = serviceCategories
+      .filter((c) => c.published && !c.archived && activeServiceCats.has(c.name))
+      .sort((a, b) => a.sortOrder - b.sortOrder)
+      .map((c) => c.name);
+    if (managedPublished.length > 0) {
+      const covered = new Set(managedPublished);
+      const hiddenManaged = new Set(
+        serviceCategories.filter((c) => !c.published || c.archived).map((c) => c.name),
+      );
+      const extra = Array.from(activeServiceCats).filter(
+        (c) => !covered.has(c) && !hiddenManaged.has(c),
+      );
+      return [...managedPublished, ...extra];
+    }
     const known = new Set<string>(SERVICE_CATEGORIES);
-    const extra = Array.from(new Set(services.map((s) => s.category))).filter((c) => !known.has(c));
-    return [...SERVICE_CATEGORIES.filter((c) => services.some((s) => s.category === c)), ...extra];
-  }, [services]);
+    const extra = Array.from(activeServiceCats).filter((c) => !known.has(c));
+    return [...SERVICE_CATEGORIES.filter((c) => activeServiceCats.has(c)), ...extra];
+  }, [publishedServices, serviceCategories]);
 
   const filtered = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return services.filter((svc) => {
+    return publishedServices.filter((svc) => {
       if (selectedCategory !== 'All' && svc.category !== selectedCategory) return false;
       if (!q) return true;
-      return `${svc.title} ${svc.category} ${svc.shortSummary} ${svc.description} ${svc.deliverables.join(' ')}`
+      return `${svc.title} ${svc.category} ${svc.shortSummary} ${svc.description} ${svc.deliverables.join(' ')} ${(svc.tags || []).join(' ')}`
         .toLowerCase()
         .includes(q);
     });
-  }, [services, selectedCategory, searchQuery]);
+  }, [publishedServices, selectedCategory, searchQuery]);
 
   const grouped = useMemo(() => {
     const map = new Map<string, ServiceItem[]>();
@@ -103,10 +148,10 @@ export function ServicesPage({
 
   const relatedServices = useMemo(() => {
     if (!detailService) return [];
-    return services
+    return publishedServices
       .filter((s) => s.category === detailService.category && s.id !== detailService.id)
       .slice(0, 3);
-  }, [detailService, services]);
+  }, [detailService, publishedServices]);
 
   const openCyberModal = (svc: ServiceItem) => {
     setCyberTarget(svc);
@@ -178,7 +223,7 @@ export function ServicesPage({
             Four service divisions for <span className="gd-mint-text-glow">digital growth</span> and everyday online tasks
           </h1>
           <p className="text-base text-[#AABBC7] leading-relaxed max-w-3xl">
-            Browse all {services.length} services by category or search directly below. View full deliverables, compare guide fees in KES, request an itemised quotation, or submit an online cyber assistance request.
+            Browse all {publishedServices.length} services by category or search directly below. View full deliverables, compare guide fees in KES, request an itemised quotation, or submit an online cyber assistance request.
           </p>
         </div>
       </section>
@@ -252,6 +297,8 @@ export function ServicesPage({
           <div className="space-y-16">
             {grouped.map((group) => {
               const isCyber = group.category === CYBER_CATEGORY;
+              const catMeta = categoryMetaMap.get(group.category.trim().toLowerCase());
+              const catDescription = catMeta?.description || CATEGORY_DESCRIPTIONS[group.category];
               return (
                 <section key={group.category} className="space-y-6">
                   <div className="border-b border-[#16404A] pb-4 flex flex-col md:flex-row md:items-end justify-between gap-4">
@@ -262,12 +309,21 @@ export function ServicesPage({
                       <h2 className="text-2xl sm:text-3xl font-semibold text-[#F4F7FA]">
                         {group.category}
                       </h2>
-                      {CATEGORY_DESCRIPTIONS[group.category] && (
+                      {catDescription && (
                         <p className="text-sm text-[#AABBC7] leading-relaxed">
-                          {CATEGORY_DESCRIPTIONS[group.category]}
+                          {catDescription}
                         </p>
                       )}
                     </div>
+                    {catMeta?.imageUrl && (
+                      <div className="w-full md:w-40 h-20 rounded-xl overflow-hidden border border-[#16404A] bg-[#0F2532] shrink-0">
+                        <CmsImage
+                          src={catMeta.imageUrl}
+                          alt={group.category}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                    )}
                   </div>
 
                   {/* Required independent-assistance compliance notice for Cyber & Government Services */}
@@ -307,20 +363,25 @@ export function ServicesPage({
                               {service.shortSummary}
                             </p>
                             <div className="pt-2 text-xs text-[#AABBC7]">
-                              {service.quoteOnly ||
-                              service.pricingType === 'Custom Quote' ||
-                              settings.showPricingPublic === false ? (
-                                <span className="font-semibold text-[#00F6C5]">Custom Quote</span>
-                              ) : (
-                                <>
-                                  <span className="font-semibold text-[#F4F7FA] tabular-nums">
-                                    {formatServicePriceLabel(service, true)}
-                                  </span>
-                                  {service.unitLabel && (
-                                    <span className="text-[#AABBC7]"> · {service.unitLabel}</span>
-                                  )}
-                                </>
-                              )}
+                              {(() => {
+                                const label = formatServicePriceLabel(
+                                  service,
+                                  settings.showPricingPublic !== false,
+                                );
+                                if (label === 'Custom Quote' || label === 'Price on Request') {
+                                  return <span className="font-semibold text-[#00F6C5]">{label}</span>;
+                                }
+                                return (
+                                  <>
+                                    <span className="font-semibold text-[#F4F7FA] tabular-nums">
+                                      {label}
+                                    </span>
+                                    {service.unitLabel && (
+                                      <span className="text-[#AABBC7]"> · {service.unitLabel}</span>
+                                    )}
+                                  </>
+                                );
+                              })()}
                             </div>
                           </div>
 
@@ -517,6 +578,18 @@ export function ServicesPage({
                       {detailService.processNote}
                     </p>
                   )}
+                  {detailService.tags && detailService.tags.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 pt-2">
+                      {detailService.tags.map((tag) => (
+                        <span
+                          key={tag}
+                          className="px-2 py-0.5 rounded bg-[#091929] border border-[#16404A] text-[11px] text-[#AABBC7]"
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 <div className="md:col-span-5 bg-[#091929]/60 border border-[#16404A] rounded-xl p-5 space-y-4 h-fit">
@@ -530,6 +603,11 @@ export function ServicesPage({
                     </p>
                     {detailService.scopeNote && (
                       <p className="text-xs text-[#AABBC7] mt-2 leading-relaxed">{detailService.scopeNote}</p>
+                    )}
+                    {detailService.pricingNotes && (
+                      <p className="text-xs text-[#AABBC7]/90 mt-2 leading-relaxed border-t border-[#16404A]/70 pt-2">
+                        {detailService.pricingNotes}
+                      </p>
                     )}
                   </div>
                   {detailService.category === CYBER_CATEGORY ? (
@@ -575,9 +653,7 @@ export function ServicesPage({
                       >
                         <p className="text-sm font-semibold text-[#F4F7FA]">{rel.title}</p>
                         <p className="text-xs text-[#00BFA5] tabular-nums mt-1">
-                          {rel.quoteOnly || settings.showPricingPublic === false
-                            ? 'Quote Only'
-                            : `From ${formatKes(rel.startingPriceKes)}`}
+                          {formatServicePriceLabel(rel, settings.showPricingPublic !== false)}
                         </p>
                       </button>
                     ))}
@@ -659,7 +735,7 @@ export function ServicesPage({
               ) : (
                 <form onSubmit={handleCyberSubmit} className="space-y-4">
                   <div className="bg-[#091929]/70 border border-[#00BFA5]/40 rounded-xl p-3.5 text-xs text-[#AABBC7] leading-relaxed">
-                    Assistance fee guide: <strong className="text-[#F4F7FA]">{formatKes(cyberTarget.startingPriceKes)}</strong> (excludes statutory portal fees). Do not paste passwords, eCitizen/iTax PINs, or ID scans here.
+                    Assistance fee guide: <strong className="text-[#F4F7FA]">{formatServicePriceLabel(cyberTarget, settings.showPricingPublic !== false)}</strong> (excludes statutory portal fees). Do not paste passwords, eCitizen/iTax PINs, or ID scans here.
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">

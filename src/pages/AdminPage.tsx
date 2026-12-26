@@ -93,7 +93,6 @@ import {
   AuditAndAdminsPanel,
   ChatbotAdminPanel,
   PortfolioAdminPanel,
-  ServicesAdminPanel,
   SettingsAdminPanel,
 } from '../components/admin/AdminCatalogPanels';
 import { AdminPortalPanel } from '../components/admin/AdminPortalPanel';
@@ -113,6 +112,7 @@ import {
 } from '../components/admin/AdminBusinessPanels';
 import { AdminBlogPanel, AdminMediaLibraryPanel, AdminPricingPanel } from '../components/admin/AdminCmsPanels';
 import { AdminHomepageCmsModule } from '../components/admin/AdminHomepageCmsModule';
+import { AdminServicesModule } from '../components/admin/AdminServicesModule';
 import { AdminStarterContentPanel } from '../components/admin/AdminStarterContentPanel';
 import { fetchAllCmsAdminData } from '../lib/cmsRepository';
 import { BrandMark } from '../components/BrandMark';
@@ -1707,12 +1707,15 @@ export function AdminPage({
               )}
 
               {tab === 'services' && (
-                <ServicesAdminPanel
+                <AdminServicesModule
                   services={services}
                   mediaAssets={mediaAssets}
+                  quotes={quotes}
+                  projects={projects}
                   initialCategory={servicesInitialCategory}
                   onClearInitialCategory={() => setServicesInitialCategory(null)}
                   onAssetsChanged={refreshMediaAssets}
+                  onCategoriesUpdated={onCatalogUpdated}
                   onReload={handleReloadAll}
                   onNotify={notify}
                 />
