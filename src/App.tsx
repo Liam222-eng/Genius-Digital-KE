@@ -12,6 +12,7 @@ import {
 } from './data/defaults';
 import { fetchPublicCatalog } from './lib/repository';
 import { fetchPublicCmsData } from './lib/cmsRepository';
+import { trackPageView } from './lib/analytics';
 import type {
   BlogPostRecord,
   FaqItem,
@@ -130,6 +131,10 @@ export default function App() {
       if (metaDesc) metaDesc.setAttribute('content', settings.metaDescription);
     }
   }, [route, settings.metaTitle, settings.metaDescription]);
+
+  useEffect(() => {
+    trackPageView(route);
+  }, [route]);
 
   useEffect(() => {
     const sync = () => {

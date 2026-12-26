@@ -1,23 +1,27 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { CheckCircle2, Download, Minus, Plus, Printer, Trash2 } from 'lucide-react';
-import type {
-  PageRoute,
-  QuoteRecord,
-  SelectedServiceLine,
-  ServiceItem,
-  SiteSettings,
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Check, CheckCircle2, Download, Minus, Plus, Printer, Search, Trash2 } from 'lucide-react';
+import {
+  SERVICE_CATEGORIES,
+  type PageRoute,
+  type QuoteRecord,
+  type SelectedServiceLine,
+  type ServiceItem,
+  type SiteSettings,
 } from '../types/models';
+import { getServiceImage } from '../data/defaults';
 import {
   buildMailtoUrl,
   buildWhatsAppUrl,
   computeQuoteTotals,
   formatDate,
   formatKes,
+  formatServicePriceLabel,
   isValidSafeUrl,
   makeReferenceId,
 } from '../lib/format';
 import { downloadQuotationPdf } from '../lib/pdf';
 import { submitQuoteRequest } from '../lib/repository';
+import { BrandedMedia } from '../components/BrandedMedia';
 import { DocumentLetterhead } from '../components/DocumentLetterhead';
 
 interface QuotePageProps {
@@ -36,6 +40,8 @@ export function QuotePage({
   onNavigate,
 }: QuotePageProps) {
   const [selectedQuantities, setSelectedQuantities] = useState<Record<string, number>>({});
+  const [serviceSearch, setServiceSearch] = useState('');
+  const [activeCategory, setActiveCategory] = useState<string>('All');
   const [fullName, setFullName] = useState('');
   const [organisation, setOrganisation] = useState('');
   const [email, setEmail] = useState('');
@@ -52,6 +58,28 @@ export function QuotePage({
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [confirmedQuote, setConfirmedQuote] = useState<QuoteRecord | null>(null);
+  const submittingRef = useRef(false);
+  const lastSubmittedHashRef = useRef<string | null>(null);
+
+  const categories = useMemo(() => {
+    const present = new Set(services.map((s) => s.category));
+    const ordered = SERVICE_CATEGORIES.filter((c) => present.has(c));
+    const extra = Array.from(present).filter(
+      (c) => !SERVICE_CATEGORIES.includes(c as (typeof SERVICE_CATEGORIES)[number]),
+    );
+    return ['All', ...ordered, ...extra];
+  }, [services]);
+
+  const filteredServices = useMemo(() => {
+    const q = serviceSearch.trim().toLowerCase();
+    return services.filter((s) => {
+      if (s.archived) return false;
+      const okCat = activeCategory === 'All' || s.category === activeCategory;
+      if (!okCat) return false;
+      if (!q) return true;
+      return `${s.title} ${s.category} ${s.shortSummary}`.toLowerCase().includes(q);
+    });
+  }, [services, activeCategory, serviceSearch]);
 
   useEffect(() => {
     if (preselectedServiceId) {
@@ -107,6 +135,7 @@ export function QuotePage({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submittingRef.current) return;
     setErrorMsg('');
 
     if (fullName.trim().length < 2) {
@@ -138,6 +167,17 @@ export function QuotePage({
       return;
     }
 
+    const submissionFingerprint = JSON.stringify({
+      email: email.trim().toLowerCase(),
+      items: selectedLines.map((l) => `${l.serviceId}:${l.quantity}`),
+      description: description.trim(),
+    });
+    if (lastSubmittedHashRef.current === submissionFingerprint) {
+      setErrorMsg('This quotation request was already submitted. Edit your selection or start a new quote.');
+      return;
+    }
+
+    submittingRef.current = true;
     setSubmitting(true);
     try {
       // Confirm calculation against Express server endpoint
@@ -163,6 +203,7 @@ export function QuotePage({
           serverLines = data.lines;
           serverTotals = {
             subtotalKes: data.subtotalKes,
+            discountKes: 0,
             taxRatePct: data.taxRatePct,
             taxAmountKes: data.taxAmountKes,
             totalKes: data.totalKes,
@@ -222,6 +263,7 @@ export function QuotePage({
         createdAt: nowIso,
         updatedAt: nowIso,
       };
+      lastSubmittedHashRef.current = submissionFingerprint;
       setConfirmedQuote(record);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch {
@@ -229,6 +271,7 @@ export function QuotePage({
         `Unable to submit your quotation request right now. Please try again or reach us at ${settings.email} or WhatsApp ${settings.whatsappDisplay}.`,
       );
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };
@@ -397,6 +440,7 @@ export function QuotePage({
           <button
             type="button"
             onClick={() => {
+              lastSubmittedHashRef.current = null;
               setConfirmedQuote(null);
               setSelectedQuantities({});
               setProjectTitle('');
@@ -442,68 +486,157 @@ export function QuotePage({
               </div>
             )}
 
-            {/* Step 1: Services */}
-            <section className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-6 space-y-4">
-              <div className="flex items-center justify-between gap-4">
-                <h2 className="text-lg font-semibold text-[#F4F7FA]">1. Select services *</h2>
-                <span className="text-xs text-[#00F6C5] font-medium tabular-nums">
+            {/* Step 1: Searchable Categorized Service Cards */}
+            <section className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-5 sm:p-6 space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-lg font-semibold text-[#F4F7FA]">1. Select services *</h2>
+                  <p className="text-xs text-[#AABBC7] mt-0.5">
+                    Search or filter by category, then add the services you need to your estimate.
+                  </p>
+                </div>
+                <span className="text-xs text-[#00F6C5] font-semibold tabular-nums px-2.5 py-1 rounded-lg bg-[#091929] border border-[#16404A]">
                   {selectedLines.length} selected
                 </span>
               </div>
 
-              <div className="divide-y divide-[#16404A] border-t border-b border-[#16404A]">
-                {services.map((service) => {
-                  const qty = selectedQuantities[service.id] || 0;
-                  const isSelected = qty > 0;
-                  return (
-                    <div
-                      key={service.id}
-                      className={`py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors ${
-                        isSelected ? 'bg-[#00F6C5]/8 -mx-3 px-3 rounded-lg' : ''
-                      }`}
-                    >
-                      <label className="flex items-start gap-3 cursor-pointer flex-1">
-                        <input
-                          type="checkbox"
-                          checked={isSelected}
-                          onChange={() => toggleService(service.id)}
-                          className="mt-1 accent-[#00F6C5] w-4 h-4 rounded shrink-0"
-                        />
-                        <div>
-                          <p className="text-sm font-medium text-[#F4F7FA]">{service.title}</p>
-                          <p className="text-xs text-[#AABBC7]">
-                            {formatKes(service.startingPriceKes)} · {service.unitLabel}
-                          </p>
-                        </div>
-                      </label>
-
-                      {isSelected && (
-                        <div className="flex items-center gap-2 shrink-0 pl-7 sm:pl-0">
-                          <button
-                            type="button"
-                            onClick={() => adjustQty(service.id, -1)}
-                            className="w-8 h-8 rounded-md border border-[#16404A] bg-[#091929] flex items-center justify-center text-[#F4F7FA] hover:border-[#00F6C5]/60 hover:text-[#00F6C5] transition-colors cursor-pointer"
-                            aria-label={`Decrease quantity for ${service.title}`}
-                          >
-                            <Minus className="w-3.5 h-3.5" />
-                          </button>
-                          <span className="w-7 text-center text-sm font-semibold text-[#F4F7FA] tabular-nums">
-                            {qty}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => adjustQty(service.id, 1)}
-                            className="w-8 h-8 rounded-md border border-[#16404A] bg-[#091929] flex items-center justify-center text-[#F4F7FA] hover:border-[#00F6C5]/60 hover:text-[#00F6C5] transition-colors cursor-pointer"
-                            aria-label={`Increase quantity for ${service.title}`}
-                          >
-                            <Plus className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
+              <div className="space-y-3">
+                <div className="relative">
+                  <Search className="w-4 h-4 text-[#AABBC7] absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
+                  <input
+                    type="search"
+                    value={serviceSearch}
+                    onChange={(e) => setServiceSearch(e.target.value)}
+                    placeholder="Search services (e.g., Website, Logo, SEO, eCitizen, Dashboard)…"
+                    className="w-full pl-10 pr-4 py-2.5 text-sm gd-input"
+                  />
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {categories.map((cat) => {
+                    const label =
+                      cat === 'Software Development and Technology'
+                        ? 'Software & Tech'
+                        : cat === 'Creative and Brand Design'
+                        ? 'Creative & Brand'
+                        : cat === 'Data and Digital Solutions'
+                        ? 'Data & Digital'
+                        : cat === 'Online Cyber and Government Services'
+                        ? 'Cyber & Gov'
+                        : cat;
+                    const active = activeCategory === cat;
+                    return (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() => setActiveCategory(cat)}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-[#00F6C5] text-[#091929]'
+                            : 'bg-[#091929] border border-[#16404A] text-[#AABBC7] hover:text-[#F4F7FA]'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
+
+              {filteredServices.length === 0 ? (
+                <div className="py-10 text-center rounded-xl border border-[#16404A] bg-[#091929]/50 text-sm text-[#AABBC7]">
+                  No services match your search. Try clearing the search or choosing “All”.
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-h-[540px] overflow-y-auto pr-1">
+                  {filteredServices.map((service) => {
+                    const qty = selectedQuantities[service.id] || 0;
+                    const isSelected = qty > 0;
+                    return (
+                      <div
+                        key={service.id}
+                        className={`rounded-xl border overflow-hidden flex flex-col justify-between transition-colors ${
+                          isSelected
+                            ? 'border-[#00F6C5] bg-[#091929]'
+                            : 'border-[#16404A] bg-[#091929]/70 hover:border-[#00BFA5]/60'
+                        }`}
+                      >
+                        <div>
+                          <BrandedMedia
+                            src={getServiceImage(service)}
+                            alt={service.title}
+                            fallbackLabel={service.title}
+                            className="aspect-[16/9] border-b border-[#16404A]"
+                          />
+                          <div className="p-3.5 space-y-1.5">
+                            <p className="text-[11px] text-[#00F6C5] truncate">
+                              {service.pricingType || (service.quoteOnly ? 'Custom Quote' : 'Starting From')}
+                            </p>
+                            <h3 className="text-sm font-semibold text-[#F4F7FA] leading-snug">
+                              {service.title}
+                            </h3>
+                            <p className="text-xs text-[#AABBC7] line-clamp-2 leading-relaxed">
+                              {service.shortSummary}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="px-3.5 pb-3.5 pt-2 flex items-center justify-between gap-2 border-t border-[#16404A]/70">
+                          <span className="text-xs font-semibold text-[#F4F7FA] tabular-nums">
+                            {formatServicePriceLabel(service, settings.showPricingPublic !== false)}
+                          </span>
+                          {isSelected ? (
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => adjustQty(service.id, -1)}
+                                className="w-7 h-7 rounded-md border border-[#16404A] bg-[#0F2532] flex items-center justify-center text-[#F4F7FA] hover:border-[#00F6C5] cursor-pointer"
+                                aria-label={`Decrease quantity for ${service.title}`}
+                              >
+                                <Minus className="w-3 h-3" />
+                              </button>
+                              <span className="w-6 text-center text-xs font-semibold text-[#00F6C5] tabular-nums">
+                                {qty}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => adjustQty(service.id, 1)}
+                                className="w-7 h-7 rounded-md border border-[#16404A] bg-[#0F2532] flex items-center justify-center text-[#F4F7FA] hover:border-[#00F6C5] cursor-pointer"
+                                aria-label={`Increase quantity for ${service.title}`}
+                              >
+                                <Plus className="w-3 h-3" />
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => toggleService(service.id)}
+                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#00F6C5] text-[#091929] hover:bg-[#00BFA5] cursor-pointer"
+                            >
+                              <Plus className="w-3.5 h-3.5" /> Add
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {selectedLines.length > 0 && (
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[#16404A] text-xs">
+                  <span className="inline-flex items-center gap-1.5 text-[#00F6C5] font-medium">
+                    <Check className="w-3.5 h-3.5" />
+                    {selectedLines.length} service{selectedLines.length === 1 ? '' : 's'} in your quote summary
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedQuantities({})}
+                    className="text-[#AABBC7] hover:text-[#F4F7FA] underline underline-offset-2 cursor-pointer"
+                  >
+                    Clear selection
+                  </button>
+                </div>
+              )}
             </section>
 
             {/* Step 2: Customer Details */}

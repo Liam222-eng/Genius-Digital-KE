@@ -5,6 +5,8 @@ import {
   Download,
   ExternalLink,
   KeyRound,
+  Mail,
+  MessageCircle,
   Plus,
   RefreshCw,
   ShieldOff,
@@ -53,7 +55,13 @@ import {
   updatePortalQuotationStatus,
   uploadPortalFile,
 } from '../../lib/portalRepository';
-import { formatDate, formatDateTime, formatKes } from '../../lib/format';
+import {
+  buildMailtoUrl,
+  buildWhatsAppUrl,
+  formatDate,
+  formatDateTime,
+  formatKes,
+} from '../../lib/format';
 import { formatFileSize, makePortalRef } from '../../lib/portalToken';
 import { downloadInvoicePdf, downloadReceiptPdf } from '../../lib/pdf';
 
@@ -84,9 +92,14 @@ export function AdminPortalPanel({
   const [subTab, setSubTab] = useState<ProjectSubTab>('details');
 
   // Newly generated raw access link banner (shown only at creation/rotation)
-  const [issuedLink, setIssuedLink] = useState<{ projectRef: string; url: string } | null>(
-    initialIssuedLink || null,
-  );
+  const [issuedLink, setIssuedLink] = useState<{
+    projectRef: string;
+    url: string;
+    clientName?: string;
+    clientEmail?: string;
+    clientPhone?: string;
+    expiresAt?: string;
+  } | null>(initialIssuedLink || null);
   const [copiedLink, setCopiedLink] = useState(false);
 
   // Create form modal/panel state
@@ -100,6 +113,7 @@ export function AdminPortalPanel({
   const [newProjDesc, setNewProjDesc] = useState('');
   const [newStartDate, setNewStartDate] = useState(new Date().toISOString().slice(0, 10));
   const [newEndDate, setNewEndDate] = useState('');
+  const [newExpiresAt, setNewExpiresAt] = useState('');
   const [creating, setCreating] = useState(false);
 
   useEffect(() => {
@@ -184,10 +198,18 @@ export function AdminPortalPanel({
         description: newProjDesc,
         startDate: newStartDate || undefined,
         expectedCompletionDate: newEndDate || undefined,
+        expiresAt: newExpiresAt || undefined,
         status: 'Pending',
         progressPct: 5,
       });
-      setIssuedLink({ projectRef: res.project.projectRef, url: res.accessUrl });
+      setIssuedLink({
+        projectRef: res.project.projectRef,
+        url: res.accessUrl,
+        clientName: client.fullName,
+        clientEmail: client.email,
+        clientPhone: client.phone,
+        expiresAt: res.project.expiresAt,
+      });
       setShowCreateForm(false);
       setNewClientName('');
       setNewBusinessName('');
@@ -196,6 +218,7 @@ export function AdminPortalPanel({
       setNewProjTitle('');
       setNewProjDesc('');
       setNewEndDate('');
+      setNewExpiresAt('');
       await loadOverview();
       setSelectedProject(res.project);
       onNotify(`Created project ${res.project.projectRef} and issued private link.`);
@@ -228,51 +251,84 @@ export function AdminPortalPanel({
       </div>
 
       {/* One-time private access link reveal banner */}
-      {issuedLink && (
-        <div className="bg-[#0F2532] border border-[#00F6C5]/45 rounded-xl p-5 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-sm font-semibold text-[#F4F7FA] inline-flex items-center gap-2">
-              <KeyRound className="w-4 h-4 text-[#00F6C5]" />
-              Private Access Link Issued ({issuedLink.projectRef})
+      {issuedLink && (() => {
+        const inviteGreeting = issuedLink.clientName ? `Hello ${issuedLink.clientName},` : 'Hello,';
+        const expiryNote = issuedLink.expiresAt ? `\nThis link expires on ${formatDate(issuedLink.expiresAt)}.` : '';
+        const inviteMessage = `${inviteGreeting}\n\nYour private Genius Digital Client Portal link for project ${issuedLink.projectRef} is ready:\n${issuedLink.url}${expiryNote}\n\nYou can view progress, quotations, invoices, approved files, and message our team directly.\n\n— ${settings.businessName}`;
+        const phoneDigits = (issuedLink.clientPhone || '').replace(/\D+/g, '');
+        return (
+          <div className="bg-[#0F2532] border border-[#00F6C5]/45 rounded-xl p-5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm font-semibold text-[#F4F7FA] inline-flex items-center gap-2">
+                <KeyRound className="w-4 h-4 text-[#00F6C5]" />
+                Private Access Link Issued ({issuedLink.projectRef})
+                {issuedLink.expiresAt && (
+                  <span className="text-xs font-normal text-[#AABBC7]">
+                    · Expires {formatDate(issuedLink.expiresAt)}
+                  </span>
+                )}
+              </p>
+              <button
+                type="button"
+                onClick={() => setIssuedLink(null)}
+                className="text-xs text-[#AABBC7] hover:text-[#00F6C5] cursor-pointer"
+              >
+                Dismiss
+              </button>
+            </div>
+            <p className="text-xs text-[#AABBC7]">
+              Share this private link with the client. For security, the raw link is not stored in the database and cannot be viewed again after dismissal (you can always regenerate a new link).
             </p>
-            <button
-              type="button"
-              onClick={() => setIssuedLink(null)}
-              className="text-xs text-[#AABBC7] hover:text-[#00F6C5] cursor-pointer"
-            >
-              Dismiss
-            </button>
+            <div className="flex flex-col sm:flex-row gap-2">
+              <input
+                type="text"
+                readOnly
+                value={issuedLink.url}
+                className="flex-1 px-3 py-2 text-xs font-mono bg-[#0F2532] border border-[#16404A] rounded-lg text-[#F4F7FA]"
+              />
+              <button
+                type="button"
+                onClick={() => void copyText(issuedLink.url)}
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs text-[#091929] font-semibold bg-[#00F6C5] hover:bg-[#00BFA5] rounded-lg cursor-pointer shrink-0"
+              >
+                {copiedLink ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                {copiedLink ? 'Copied' : 'Copy Link'}
+              </button>
+              <a
+                href={issuedLink.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-[#F4F7FA] bg-[#0F2532] border border-[#16404A] hover:bg-[#16404A]/60 rounded-lg shrink-0"
+              >
+                <ExternalLink className="w-3.5 h-3.5" />
+                Open
+              </a>
+            </div>
+            <div className="flex flex-wrap gap-2 pt-1">
+              <a
+                href={buildWhatsAppUrl(phoneDigits, inviteMessage)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium text-[#00F6C5] bg-[#091929] border border-[#00F6C5]/40 hover:bg-[#16404A]/60 rounded-lg"
+              >
+                <MessageCircle className="w-3.5 h-3.5" />
+                Send via WhatsApp
+              </a>
+              <a
+                href={buildMailtoUrl(
+                  issuedLink.clientEmail || '',
+                  `Your Genius Digital Project Portal (${issuedLink.projectRef})`,
+                  inviteMessage,
+                )}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium text-[#F4F7FA] bg-[#091929] border border-[#16404A] hover:bg-[#16404A]/60 rounded-lg"
+              >
+                <Mail className="w-3.5 h-3.5" />
+                Send via Email
+              </a>
+            </div>
           </div>
-          <p className="text-xs text-[#AABBC7]">
-            Share this private link with the client. For security, the raw link is not stored in the database and cannot be viewed again after dismissal (you can always regenerate a new link).
-          </p>
-          <div className="flex flex-col sm:flex-row gap-2">
-            <input
-              type="text"
-              readOnly
-              value={issuedLink.url}
-              className="flex-1 px-3 py-2 text-xs font-mono bg-[#0F2532] border border-[#16404A] rounded-lg text-[#F4F7FA]"
-            />
-            <button
-              type="button"
-              onClick={() => void copyText(issuedLink.url)}
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-medium text-[#091929] font-semibold bg-[#00F6C5] hover:bg-[#00BFA5] rounded-lg cursor-pointer shrink-0"
-            >
-              {copiedLink ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-              {copiedLink ? 'Copied' : 'Copy Link'}
-            </button>
-            <a
-              href={issuedLink.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-[#F4F7FA] bg-[#0F2532] border border-[#16404A] hover:bg-[#16404A]/60 rounded-lg shrink-0"
-            >
-              <ExternalLink className="w-3.5 h-3.5" />
-              Open
-            </a>
-          </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* New Client Project Form */}
       {showCreateForm && (
@@ -363,6 +419,15 @@ export function AdminPortalPanel({
                 />
               </label>
             </div>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-[#F4F7FA]">Link Expiry Date (optional)</span>
+              <input
+                type="date"
+                value={newExpiresAt}
+                onChange={(e) => setNewExpiresAt(e.target.value)}
+                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+              />
+            </label>
             <label className="block space-y-1 sm:col-span-2">
               <span className="text-xs font-medium text-[#F4F7FA]">Project Description *</span>
               <textarea
@@ -439,15 +504,32 @@ export function AdminPortalPanel({
                       {p.progressPct}%
                     </td>
                     <td className="py-3 px-4 text-xs whitespace-nowrap">
-                      <span
-                        className={`px-2 py-0.5 rounded-full text-[11px] font-medium border ${
-                          p.linkStatus === 'active'
-                            ? 'bg-[#00F6C5]/12 text-[#00F6C5] border-[#00F6C5]/40'
-                            : 'bg-red-950/60 text-red-200 border-red-500/40'
-                        }`}
-                      >
-                        {p.linkStatus === 'active' ? 'Active' : 'Revoked'}
-                      </span>
+                      {(() => {
+                        const isExpired = Boolean(
+                          p.expiresAt &&
+                            Number.isFinite(Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(p.expiresAt) ? `${p.expiresAt}T23:59:59.999Z` : p.expiresAt)) &&
+                            Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(p.expiresAt) ? `${p.expiresAt}T23:59:59.999Z` : p.expiresAt) < Date.now(),
+                        );
+                        if (p.linkStatus !== 'active') {
+                          return (
+                            <span className="px-2 py-0.5 rounded-full text-[11px] font-medium border bg-red-950/60 text-red-200 border-red-500/40">
+                              Revoked
+                            </span>
+                          );
+                        }
+                        if (isExpired) {
+                          return (
+                            <span className="px-2 py-0.5 rounded-full text-[11px] font-medium border bg-amber-950/60 text-amber-200 border-amber-500/40">
+                              Expired
+                            </span>
+                          );
+                        }
+                        return (
+                          <span className="px-2 py-0.5 rounded-full text-[11px] font-medium border bg-[#00F6C5]/12 text-[#00F6C5] border-[#00F6C5]/40">
+                            Active{p.expiresAt ? ` · ${formatDate(p.expiresAt)}` : ''}
+                          </span>
+                        );
+                      })()}
                     </td>
                     <td className="py-3 px-4 text-right whitespace-nowrap">
                       <button
@@ -487,8 +569,16 @@ export function AdminPortalPanel({
                 type="button"
                 onClick={async () => {
                   try {
-                    const res = await regeneratePortalAccessLink(selectedProject);
-                    setIssuedLink({ projectRef: selectedProject.projectRef, url: res.accessUrl });
+                    const matchedClient = clients.find((c) => c.id === selectedProject.clientId);
+                    const res = await regeneratePortalAccessLink(selectedProject, selectedProject.expiresAt);
+                    setIssuedLink({
+                      projectRef: selectedProject.projectRef,
+                      url: res.accessUrl,
+                      clientName: selectedProject.clientName,
+                      clientEmail: selectedProject.clientEmail || matchedClient?.email,
+                      clientPhone: matchedClient?.phone,
+                      expiresAt: selectedProject.expiresAt,
+                    });
                     await loadOverview();
                     onNotify('New private link generated. Previous link has been revoked.');
                   } catch {
@@ -636,6 +726,7 @@ function ProjectDetailsEditor({
   const [desc, setDesc] = useState(project.description);
   const [startDate, setStartDate] = useState(project.startDate || '');
   const [endDate, setEndDate] = useState(project.expectedCompletionDate || '');
+  const [expiresAt, setExpiresAt] = useState(project.expiresAt || '');
   const [status, setStatus] = useState<ProjectStatus>(project.status);
   const [progress, setProgress] = useState(project.progressPct);
   const [adminNotes, setAdminNotes] = useState(project.adminNotes || '');
@@ -647,6 +738,7 @@ function ProjectDetailsEditor({
     setDesc(project.description);
     setStartDate(project.startDate || '');
     setEndDate(project.expectedCompletionDate || '');
+    setExpiresAt(project.expiresAt || '');
     setStatus(project.status);
     setProgress(project.progressPct);
     setAdminNotes(project.adminNotes || '');
@@ -717,6 +809,15 @@ function ProjectDetailsEditor({
           </label>
         </div>
         <label className="block space-y-1 sm:col-span-2">
+          <span className="text-xs font-medium text-[#F4F7FA]">Client Link Expiry Date (optional — leave blank for no expiry)</span>
+          <input
+            type="date"
+            value={expiresAt}
+            onChange={(e) => setExpiresAt(e.target.value)}
+            className="w-full sm:w-64 px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+          />
+        </label>
+        <label className="block space-y-1 sm:col-span-2">
           <span className="text-xs font-medium text-[#F4F7FA]">Client-Visible Description</span>
           <textarea
             rows={3}
@@ -748,6 +849,7 @@ function ProjectDetailsEditor({
               description: desc,
               startDate,
               expectedCompletionDate: endDate,
+              expiresAt,
               status,
               progressPct: progress,
               adminNotes,

@@ -2,8 +2,11 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
 import {
   BarChart3,
+  Bell,
   BookOpen,
   Briefcase,
+  ChevronDown,
+  ChevronUp,
   CreditCard,
   Database,
   Download,
@@ -26,14 +29,17 @@ import {
   Settings,
   ShieldCheck,
   Tag,
+  Trash2,
   Users,
   X,
 } from 'lucide-react';
 import {
+  ENQUIRY_HISTORY_KINDS,
   ENQUIRY_PRIMARY_STATUSES,
   ENQUIRY_STATUSES,
   QUOTE_STATUSES,
   type AdminMemberRecord,
+  type AnalyticsEventRecord,
   type AuditLogRecord,
   type BlogPostRecord,
   type ChatHandoffRecord,
@@ -43,6 +49,8 @@ import {
   type CrossProjectMessageItem,
   type CrossProjectPaymentItem,
   type CyberServiceRequestRecord,
+  type EnquiryHistoryEntry,
+  type EnquiryHistoryKind,
   type EnquiryRecord,
   type EnquiryStatus,
   type FaqItem,
@@ -59,20 +67,24 @@ import {
 } from '../types/models';
 import { auth, googleProvider, OWNER_EMAIL } from '../lib/firebase';
 import {
+  addEnquiryHistoryEntry,
   checkIsCurrentUserAdmin,
   createAdminQuoteRecord,
   fetchAdminDashboardData,
+  fetchEnquiryHistory,
   publishSelectedStarterContent,
   saveSiteSettings,
   updateEnquiryRecord,
   updateQuoteRecord,
 } from '../lib/repository';
+import { fetchAnalyticsEvents } from '../lib/analytics';
 import { DEFAULT_SITE_SETTINGS } from '../data/defaults';
 import {
   buildMailtoUrl,
   buildWhatsAppUrl,
   computeQuoteTotals,
   formatDate,
+  formatDateTime,
   formatKes,
   makeReferenceId,
 } from '../lib/format';
@@ -264,6 +276,7 @@ export function AdminPage({
   const [crossPayments, setCrossPayments] = useState<CrossProjectPaymentItem[]>([]);
   const [crossFiles, setCrossFiles] = useState<CrossProjectFileItem[]>([]);
   const [crossMessages, setCrossMessages] = useState<CrossProjectMessageItem[]>([]);
+  const [analyticsEvents, setAnalyticsEvents] = useState<AnalyticsEventRecord[]>([]);
   const [freshLinks, setFreshLinks] = useState<Record<string, string>>({});
 
   // Quote & Enquiry filtering & editing
@@ -370,13 +383,25 @@ export function AdminPage({
     void checkStatus();
   }, [checkStatus]);
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
+  // Silent media refresh: updates mediaAssets without setting global loading=true,
+  // preventing active Service/Portfolio/Blog/Homepage edit forms from unmounting mid-upload.
+  const refreshMediaAssets = useCallback(async () => {
     try {
-      const [data, portalOverview, cmsData] = await Promise.all([
+      const cmsData = await fetchAllCmsAdminData();
+      setMediaAssets(cmsData.mediaAssets);
+    } catch {
+      // Non-fatal silent refresh
+    }
+  }, []);
+
+  const loadData = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
+    try {
+      const [data, portalOverview, cmsData, events] = await Promise.all([
         fetchAdminDashboardData(),
         fetchAdminPortalOverview(),
         fetchAllCmsAdminData(),
+        fetchAnalyticsEvents(90),
       ]);
       setSettingsExists(data.settingsExists);
       setSettings(data.settings);
@@ -394,6 +419,7 @@ export function AdminPage({
       setAdmins(data.admins);
       setClients(portalOverview.clients);
       setProjects(portalOverview.projects);
+      setAnalyticsEvents(events);
       const aggs = await fetchCrossProjectAdminAggregates(portalOverview.projects);
       setCrossInvoices(aggs.invoices);
       setCrossPayments(aggs.payments);
@@ -403,12 +429,12 @@ export function AdminPage({
       console.error(err);
       notify('Could not load dashboard data. Verify your admin permissions.');
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, []);
 
   const handleReloadAll = useCallback(async () => {
-    await loadData();
+    await loadData(true);
     await onCatalogUpdated();
   }, [loadData, onCatalogUpdated]);
 
@@ -1096,6 +1122,29 @@ export function AdminPage({
           <span className="hidden md:inline-block text-xs text-[#AABBC7] truncate max-w-[200px]">
             {adminUsername ? `${adminUsername} · ` : ''}{user.email}
           </span>
+          {(() => {
+            const alertCount =
+              quotes.filter((q) => q.status === 'New').length +
+              enquiries.filter((e) => e.status === 'New').length +
+              crossMessages.filter((m) => m.message.sender === 'client' && !m.message.readByAdmin).length +
+              crossInvoices.filter((i) => i.invoice.paymentStatus === 'Overdue').length;
+            return (
+              <button
+                type="button"
+                onClick={() => setTab('overview')}
+                title="View notifications on Overview"
+                className="relative inline-flex items-center justify-center w-9 h-9 rounded-lg border border-[#16404A] bg-[#091929] text-[#AABBC7] hover:text-[#00F6C5] hover:border-[#00F6C5]/60 cursor-pointer"
+                aria-label={`${alertCount} notifications`}
+              >
+                <Bell className="w-4 h-4" />
+                {alertCount > 0 && (
+                  <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#00F6C5] text-[#091929] text-[10px] font-bold flex items-center justify-center tabular-nums">
+                    {alertCount > 99 ? '99+' : alertCount}
+                  </span>
+                )}
+              </button>
+            );
+          })()}
           <button
             type="button"
             onClick={() => onNavigatePublic('home')}
@@ -1247,6 +1296,19 @@ export function AdminPage({
                   payments={crossPayments}
                   cyberRequests={cyberRequests}
                   auditLogs={auditLogs}
+                  publishedServicesCount={services.filter((s) => s.active && !s.archived).length}
+                  websiteVisits30d={
+                    analyticsEvents.filter((e) => {
+                      if (e.type !== 'page_view') return false;
+                      const cutoff = new Date();
+                      cutoff.setUTCDate(cutoff.getUTCDate() - 30);
+                      const key = `${cutoff.getUTCFullYear()}-${String(cutoff.getUTCMonth() + 1).padStart(2, '0')}-${String(cutoff.getUTCDate()).padStart(2, '0')}`;
+                      return (e.dateKey || '') >= key;
+                    }).length
+                  }
+                  unreadClientMessages={
+                    crossMessages.filter((m) => m.message.sender === 'client' && !m.message.readByAdmin).length
+                  }
                   settingsExists={settingsExists}
                   seeding={seeding}
                   onSeed={handleSeed}
@@ -1263,7 +1325,7 @@ export function AdminPage({
                   faqs={faqs}
                   handoffs={handoffs}
                   mediaAssets={mediaAssets}
-                  onAssetsChanged={loadData}
+                  onAssetsChanged={refreshMediaAssets}
                   onReload={handleReloadAll}
                   onNotify={notify}
                 />
@@ -1319,82 +1381,26 @@ export function AdminPage({
                       </p>
                     ) : (
                       filteredEnquiries.map((enq) => (
-                        <div key={enq.id} className="p-5 space-y-3">
-                          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                            <div>
-                              <p className="text-xs font-mono text-[#00F6C5]">
-                                {enq.referenceId} · {formatDate(enq.createdAt)}
-                              </p>
-                              <h3 className="text-base font-semibold text-[#F4F7FA] mt-0.5">
-                                {enq.subject}
-                              </h3>
-                              <p className="text-xs text-[#AABBC7]">
-                                {enq.fullName} · {enq.email}
-                                {enq.phone ? ` · ${enq.phone}` : ''}
-                              </p>
-                            </div>
-                            <select
-                              aria-label="Enquiry status"
-                              value={enq.status}
-                              onChange={async (e) => {
-                                await updateEnquiryRecord(
-                                  enq.id,
-                                  enq.referenceId,
-                                  e.target.value as EnquiryStatus,
-                                  enq.adminNotes || '',
-                                );
-                                await loadData();
-                                notify(`Updated enquiry ${enq.referenceId}.`);
-                              }}
-                              className="px-3 py-1.5 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg shrink-0"
-                            >
-                              {ENQUIRY_STATUSES.map((st) => (
-                                <option key={st} value={st}>{st}</option>
-                              ))}
-                            </select>
-                          </div>
-                          <p className="text-sm text-[#AABBC7] leading-relaxed">{enq.message}</p>
-                          <div className="flex flex-wrap items-center gap-4 text-xs pt-1">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setNewQuotePrefill({
-                                  fullName: enq.fullName,
-                                  email: enq.email,
-                                  phone: enq.phone || '',
-                                  projectTitle: enq.subject,
-                                  description: enq.message,
-                                  sourceEnquiryId: enq.id,
-                                  sourceEnquiryRef: enq.referenceId,
-                                });
-                                setShowNewQuoteBuilder(true);
-                                setTab('quotes');
-                              }}
-                              className="px-3 py-1.5 rounded-lg bg-[#00F6C5]/15 border border-[#00F6C5]/40 text-[#00F6C5] font-semibold cursor-pointer"
-                            >
-                              Convert to Quotation
-                            </button>
-                            <a
-                              href={buildMailtoUrl(enq.email, `Re: ${enq.subject} (${enq.referenceId})`, '')}
-                              className="font-medium text-[#00F6C5] underline underline-offset-2"
-                            >
-                              Reply via Email
-                            </a>
-                            {enq.phone && (
-                              <a
-                                href={buildWhatsAppUrl(
-                                  enq.phone,
-                                  `Hello ${enq.fullName}, regarding your Genius Digital enquiry ${enq.referenceId}.`,
-                                )}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="font-medium text-[#F4F7FA] underline underline-offset-2"
-                              >
-                                WhatsApp
-                              </a>
-                            )}
-                          </div>
-                        </div>
+                        <EnquiryRowPanel
+                          key={enq.id}
+                          enquiry={enq}
+                          admins={admins}
+                          onReload={() => loadData(true)}
+                          onNotify={notify}
+                          onConvertToQuote={() => {
+                            setNewQuotePrefill({
+                              fullName: enq.fullName,
+                              email: enq.email,
+                              phone: enq.phone || '',
+                              projectTitle: enq.subject,
+                              description: enq.message,
+                              sourceEnquiryId: enq.id,
+                              sourceEnquiryRef: enq.referenceId,
+                            });
+                            setShowNewQuoteBuilder(true);
+                            setTab('quotes');
+                          }}
+                        />
                       ))
                     )}
                   </div>
@@ -1469,11 +1475,12 @@ export function AdminPage({
                   {editingQuote && (
                     <QuoteEditorPanel
                       quote={editingQuote}
+                      services={services}
                       settings={settings}
                       onClose={() => setEditingQuote(null)}
                       onSaved={async () => {
                         setEditingQuote(null);
-                        await loadData();
+                        await loadData(true);
                         notify(`Updated quotation ${editingQuote.referenceId}.`);
                       }}
                       onCreatePortal={async () => {
@@ -1483,7 +1490,7 @@ export function AdminPage({
                           projectRef: res.project.projectRef,
                           url: res.accessUrl,
                         });
-                        await loadData();
+                        await loadData(true);
                         setTab('projects');
                         notify(`Created Project ${res.project.projectRef} from ${editingQuote.referenceId}.`);
                       }}
@@ -1599,7 +1606,7 @@ export function AdminPage({
                   settings={settings}
                   mediaAssets={mediaAssets}
                   onReload={handleReloadAll}
-                  onAssetsChanged={loadData}
+                  onAssetsChanged={refreshMediaAssets}
                 />
               )}
 
@@ -1607,7 +1614,7 @@ export function AdminPage({
                 <AdminMediaLibraryPanel
                   assets={mediaAssets}
                   mediaBlobConfigured={mediaBlobConfigured}
-                  onReload={loadData}
+                  onReload={refreshMediaAssets}
                 />
               )}
 
@@ -1625,7 +1632,7 @@ export function AdminPage({
                   posts={blogPosts}
                   mediaAssets={mediaAssets}
                   onReload={handleReloadAll}
-                  onAssetsChanged={loadData}
+                  onAssetsChanged={refreshMediaAssets}
                 />
               )}
 
@@ -1635,7 +1642,7 @@ export function AdminPage({
                   mediaAssets={mediaAssets}
                   initialCategory={servicesInitialCategory}
                   onClearInitialCategory={() => setServicesInitialCategory(null)}
-                  onAssetsChanged={loadData}
+                  onAssetsChanged={refreshMediaAssets}
                   onReload={handleReloadAll}
                   onNotify={notify}
                 />
@@ -1645,7 +1652,7 @@ export function AdminPage({
                 <PortfolioAdminPanel
                   portfolio={portfolio}
                   mediaAssets={mediaAssets}
-                  onAssetsChanged={loadData}
+                  onAssetsChanged={refreshMediaAssets}
                   onReload={handleReloadAll}
                   onNotify={notify}
                 />
@@ -1691,6 +1698,7 @@ export function AdminPage({
                   invoices={crossInvoices}
                   payments={crossPayments}
                   cyberRequests={cyberRequests}
+                  analyticsEvents={analyticsEvents}
                 />
               )}
 
@@ -1880,14 +1888,278 @@ function NewQuoteBuilderPanel({
   );
 }
 
+function EnquiryRowPanel({
+  enquiry,
+  admins,
+  onReload,
+  onNotify,
+  onConvertToQuote,
+}: {
+  enquiry: EnquiryRecord;
+  admins: AdminMemberRecord[];
+  onReload: () => Promise<void>;
+  onNotify: (msg: string) => void;
+  onConvertToQuote: () => void;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const [notes, setNotes] = useState(enquiry.adminNotes || '');
+  const [savingNotes, setSavingNotes] = useState(false);
+  const [history, setHistory] = useState<EnquiryHistoryEntry[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyKind, setHistoryKind] = useState<EnquiryHistoryKind>('note');
+  const [historyBody, setHistoryBody] = useState('');
+  const [addingHistory, setAddingHistory] = useState(false);
+
+  const staffOptions = useMemo(() => {
+    const list: Array<{ uid: string; name: string }> = [{ uid: 'owner', name: 'Owner (Genius Digital)' }];
+    for (const a of admins) {
+      if (!list.some((x) => x.uid === a.uid)) {
+        list.push({ uid: a.uid, name: a.displayName || a.email });
+      }
+    }
+    return list;
+  }, [admins]);
+
+  const loadHistory = async () => {
+    setHistoryLoading(true);
+    try {
+      const items = await fetchEnquiryHistory(enquiry.id);
+      setHistory(items);
+    } catch {
+      onNotify('Could not load communication history.');
+    } finally {
+      setHistoryLoading(false);
+    }
+  };
+
+  const toggleExpand = () => {
+    const next = !expanded;
+    setExpanded(next);
+    if (next && history.length === 0) {
+      void loadHistory();
+    }
+  };
+
+  const handleStatusChange = async (nextStatus: EnquiryStatus) => {
+    await updateEnquiryRecord(enquiry.id, enquiry.referenceId, nextStatus, notes, {
+      assignedToUid: enquiry.assignedToUid || '',
+      assignedToName: enquiry.assignedToName || '',
+    });
+    await addEnquiryHistoryEntry(enquiry.id, 'status', `Changed status from "${enquiry.status}" to "${nextStatus}".`).catch(() => undefined);
+    await onReload();
+    if (expanded) await loadHistory();
+    onNotify(`Updated enquiry ${enquiry.referenceId} to ${nextStatus}.`);
+  };
+
+  const handleAssign = async (uid: string) => {
+    const match = staffOptions.find((s) => s.uid === uid);
+    await updateEnquiryRecord(enquiry.id, enquiry.referenceId, enquiry.status, notes, {
+      assignedToUid: uid,
+      assignedToName: match ? match.name : '',
+    });
+    await addEnquiryHistoryEntry(
+      enquiry.id,
+      'assignment',
+      match ? `Assigned enquiry to ${match.name}.` : 'Cleared staff assignment.',
+    ).catch(() => undefined);
+    await onReload();
+    if (expanded) await loadHistory();
+    onNotify(match ? `Assigned ${enquiry.referenceId} to ${match.name}.` : `Unassigned ${enquiry.referenceId}.`);
+  };
+
+  const handleSaveNotes = async () => {
+    setSavingNotes(true);
+    try {
+      await updateEnquiryRecord(enquiry.id, enquiry.referenceId, enquiry.status, notes, {
+        assignedToUid: enquiry.assignedToUid || '',
+        assignedToName: enquiry.assignedToName || '',
+      });
+      await onReload();
+      onNotify(`Saved internal notes for ${enquiry.referenceId}.`);
+    } finally {
+      setSavingNotes(false);
+    }
+  };
+
+  const handleAddHistory = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!historyBody.trim()) return;
+    setAddingHistory(true);
+    try {
+      const entry = await addEnquiryHistoryEntry(enquiry.id, historyKind, historyBody.trim());
+      setHistory((prev) => [entry, ...prev]);
+      setHistoryBody('');
+      onNotify('Added communication history entry.');
+    } finally {
+      setAddingHistory(false);
+    }
+  };
+
+  return (
+    <div className="p-5 space-y-3">
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+        <div>
+          <p className="text-xs font-mono text-[#00F6C5]">
+            {enquiry.referenceId} · {formatDate(enquiry.createdAt)}
+            {enquiry.assignedToName ? ` · Assigned: ${enquiry.assignedToName}` : ''}
+          </p>
+          <h3 className="text-base font-semibold text-[#F4F7FA] mt-0.5">{enquiry.subject}</h3>
+          <p className="text-xs text-[#AABBC7]">
+            {enquiry.fullName} · {enquiry.email}
+            {enquiry.phone ? ` · ${enquiry.phone}` : ''}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <select
+            aria-label="Assign staff"
+            value={enquiry.assignedToUid || ''}
+            onChange={(e) => void handleAssign(e.target.value)}
+            className="px-2.5 py-1.5 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+          >
+            <option value="">Unassigned</option>
+            {staffOptions.map((s) => (
+              <option key={s.uid} value={s.uid}>{s.name}</option>
+            ))}
+          </select>
+          <select
+            aria-label="Enquiry status"
+            value={enquiry.status}
+            onChange={(e) => void handleStatusChange(e.target.value as EnquiryStatus)}
+            className="px-3 py-1.5 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+          >
+            {ENQUIRY_STATUSES.map((st) => (
+              <option key={st} value={st}>{st}</option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      <p className="text-sm text-[#AABBC7] leading-relaxed">{enquiry.message}</p>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+        <div className="flex flex-wrap items-center gap-3 text-xs">
+          <button
+            type="button"
+            onClick={onConvertToQuote}
+            className="px-3 py-1.5 rounded-lg bg-[#00F6C5]/15 border border-[#00F6C5]/40 text-[#00F6C5] font-semibold cursor-pointer"
+          >
+            Convert to Quotation
+          </button>
+          <a
+            href={buildMailtoUrl(enquiry.email, `Re: ${enquiry.subject} (${enquiry.referenceId})`, '')}
+            className="font-medium text-[#00F6C5] underline underline-offset-2"
+          >
+            Reply via Email
+          </a>
+          {enquiry.phone && (
+            <a
+              href={buildWhatsAppUrl(
+                enquiry.phone,
+                `Hello ${enquiry.fullName}, regarding your Genius Digital enquiry ${enquiry.referenceId}.`,
+              )}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-[#F4F7FA] underline underline-offset-2"
+            >
+              WhatsApp
+            </a>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={toggleExpand}
+          className="inline-flex items-center gap-1 text-xs font-medium text-[#AABBC7] hover:text-[#00F6C5] cursor-pointer"
+        >
+          {expanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+          {expanded ? 'Hide Notes & History' : 'Notes & History'}
+        </button>
+      </div>
+
+      {expanded && (
+        <div className="mt-3 pt-4 border-t border-[#16404A] grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div className="space-y-2">
+            <label className="text-xs font-semibold text-[#F4F7FA] block">Internal Notes</label>
+            <textarea
+              rows={3}
+              maxLength={1200}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Private notes visible only to admins…"
+              className="w-full px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+            />
+            <button
+              type="button"
+              disabled={savingNotes}
+              onClick={() => void handleSaveNotes()}
+              className="px-3.5 py-1.5 text-xs gd-btn-secondary cursor-pointer disabled:opacity-50"
+            >
+              {savingNotes ? 'Saving…' : 'Save Internal Notes'}
+            </button>
+          </div>
+
+          <div className="space-y-3">
+            <p className="text-xs font-semibold text-[#F4F7FA]">Communication History</p>
+            <form onSubmit={handleAddHistory} className="flex flex-col sm:flex-row gap-2">
+              <select
+                value={historyKind}
+                onChange={(e) => setHistoryKind(e.target.value as EnquiryHistoryKind)}
+                className="px-2.5 py-1.5 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+              >
+                {ENQUIRY_HISTORY_KINDS.map((k) => (
+                  <option key={k} value={k}>{k.charAt(0).toUpperCase() + k.slice(1)}</option>
+                ))}
+              </select>
+              <input
+                type="text"
+                maxLength={1500}
+                value={historyBody}
+                onChange={(e) => setHistoryBody(e.target.value)}
+                placeholder="Log a call, email, WhatsApp, or note…"
+                className="flex-1 px-3 py-1.5 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+              />
+              <button
+                type="submit"
+                disabled={addingHistory || !historyBody.trim()}
+                className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#00F6C5] text-[#091929] cursor-pointer disabled:opacity-50"
+              >
+                Add
+              </button>
+            </form>
+            {historyLoading ? (
+              <p className="text-xs text-[#AABBC7]">Loading history…</p>
+            ) : history.length === 0 ? (
+              <p className="text-xs text-[#AABBC7]">No communication entries logged yet.</p>
+            ) : (
+              <ul className="space-y-2 max-h-44 overflow-y-auto pr-1">
+                {history.map((entry) => (
+                  <li key={entry.id} className="rounded-lg bg-[#091929] border border-[#16404A] p-2.5 text-xs space-y-0.5">
+                    <div className="flex items-center justify-between gap-2 text-[10px]">
+                      <span className="uppercase font-semibold text-[#00F6C5]">{entry.kind}</span>
+                      <span className="text-[#AABBC7]">{formatDateTime(entry.createdAt)}</span>
+                    </div>
+                    <p className="text-[#F4F7FA]">{entry.body}</p>
+                    <p className="text-[10px] text-[#AABBC7]">{entry.actorName}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function QuoteEditorPanel({
   quote,
+  services,
   settings,
   onClose,
   onSaved,
   onCreatePortal,
 }: {
   quote: QuoteRecord;
+  services: ServiceItem[];
   settings: SiteSettings;
   onClose: () => void;
   onSaved: () => Promise<void>;
@@ -1895,13 +2167,18 @@ function QuoteEditorPanel({
 }) {
   const [status, setStatus] = useState<QuoteStatus>(quote.status);
   const [adminNotes, setAdminNotes] = useState(quote.adminNotes || '');
+  const [discountKes, setDiscountKes] = useState(quote.discountKes || 0);
+  const [discountLabel, setDiscountLabel] = useState(quote.discountLabel || '');
+  const [clientDecisionNote, setClientDecisionNote] = useState(quote.clientDecisionNote || '');
+  const [sentAt, setSentAt] = useState(quote.sentAt || '');
   const [taxRatePct, setTaxRatePct] = useState(quote.taxRatePct);
   const [validityDays, setValidityDays] = useState(quote.validityDays);
   const [lines, setLines] = useState<SelectedServiceLine[]>(quote.selectedServices);
+  const [addServiceId, setAddServiceId] = useState('');
   const [saving, setSaving] = useState(false);
   const [creatingPortal, setCreatingPortal] = useState(false);
 
-  const totals = computeQuoteTotals(lines, taxRatePct);
+  const totals = computeQuoteTotals(lines, taxRatePct, discountKes);
 
   const updateLine = (idx: number, field: 'unitPriceKes' | 'quantity', val: number) => {
     setLines((prev) =>
@@ -1914,18 +2191,39 @@ function QuoteEditorPanel({
     );
   };
 
-  const handleSave = async () => {
+  const handleAddLine = () => {
+    const svc = services.find((s) => s.id === addServiceId);
+    if (!svc || lines.length >= 12) return;
+    setLines((prev) => [
+      ...prev,
+      {
+        serviceId: svc.id,
+        title: svc.title,
+        unitLabel: svc.unitLabel,
+        unitPriceKes: Math.round(svc.startingPriceKes),
+        quantity: 1,
+        lineAmountKes: Math.round(svc.startingPriceKes),
+      },
+    ]);
+    setAddServiceId('');
+  };
+
+  const handleSave = async (overrideStatus?: QuoteStatus, overrideSentAt?: string) => {
     setSaving(true);
     try {
       await updateQuoteRecord(quote.id, quote.referenceId, {
-        status,
+        status: overrideStatus || status,
         adminNotes,
         selectedServices: lines,
         subtotalKes: totals.subtotalKes,
+        discountKes: totals.discountKes,
+        discountLabel,
         taxRatePct: totals.taxRatePct,
         taxAmountKes: totals.taxAmountKes,
         totalKes: totals.totalKes,
         validityDays,
+        sentAt: overrideSentAt || sentAt || undefined,
+        clientDecisionNote,
       });
       await onSaved();
     } finally {
@@ -1939,7 +2237,10 @@ function QuoteEditorPanel({
     <div className="bg-[#0F2532] border border-[#00BFA5]/60 rounded-xl p-6 space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#16404A] pb-4">
         <div>
-          <p className="text-xs font-mono text-[#00F6C5]">{quote.referenceId}</p>
+          <p className="text-xs font-mono text-[#00F6C5]">
+            {quote.referenceId}
+            {sentAt ? ` · Sent ${formatDate(sentAt)}` : ''}
+          </p>
           <h3 className="text-lg font-semibold text-[#F4F7FA] mt-0.5">
             {quote.projectTitle || 'Quotation Request'} — {quote.fullName}
           </h3>
@@ -1957,12 +2258,13 @@ function QuoteEditorPanel({
                 status,
                 selectedServices: lines,
                 ...totals,
+                discountLabel,
                 validityDays,
               },
               settings,
             )
           }
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-[#091929] font-semibold bg-[#00F6C5] hover:bg-[#00BFA5] rounded-lg cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs text-[#091929] font-semibold bg-[#00F6C5] hover:bg-[#00BFA5] rounded-lg cursor-pointer"
         >
           <Download className="w-3.5 h-3.5" />
           Download A4 PDF
@@ -1980,50 +2282,90 @@ function QuoteEditorPanel({
         )}
       </div>
 
-      <div className="overflow-x-auto border border-[#16404A] rounded-lg">
-        <table className="w-full text-xs text-left">
-          <thead>
-            <tr className="bg-[#091929]/80 border-b border-[#16404A] font-semibold text-[#F4F7FA]">
-              <th className="py-2.5 px-3">Service</th>
-              <th className="py-2.5 px-3 w-20 text-right">Qty</th>
-              <th className="py-2.5 px-3 w-32 text-right">Unit (KES)</th>
-              <th className="py-2.5 px-3 text-right">Amount</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[#16404A]">
-            {lines.map((line, idx) => (
-              <tr key={`${line.serviceId}-${idx}`}>
-                <td className="py-2.5 px-3 font-medium text-[#F4F7FA]">{line.title}</td>
-                <td className="py-2 px-3 text-right">
-                  <input
-                    type="number"
-                    min={1}
-                    max={50}
-                    value={line.quantity}
-                    onChange={(e) => updateLine(idx, 'quantity', Number(e.target.value) || 1)}
-                    className="w-16 px-2 py-1 text-right bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded tabular-nums"
-                  />
-                </td>
-                <td className="py-2 px-3 text-right">
-                  <input
-                    type="number"
-                    min={0}
-                    step={100}
-                    value={line.unitPriceKes}
-                    onChange={(e) => updateLine(idx, 'unitPriceKes', Number(e.target.value) || 0)}
-                    className="w-28 px-2 py-1 text-right bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded tabular-nums"
-                  />
-                </td>
-                <td className="py-2.5 px-3 text-right font-semibold text-[#F4F7FA] tabular-nums">
-                  {formatKes(line.lineAmountKes)}
-                </td>
+      <div className="space-y-2.5">
+        <div className="overflow-x-auto border border-[#16404A] rounded-lg">
+          <table className="w-full text-xs text-left">
+            <thead>
+              <tr className="bg-[#091929]/80 border-b border-[#16404A] font-semibold text-[#F4F7FA]">
+                <th className="py-2.5 px-3">Service</th>
+                <th className="py-2.5 px-3 w-20 text-right">Qty</th>
+                <th className="py-2.5 px-3 w-32 text-right">Unit (KES)</th>
+                <th className="py-2.5 px-3 text-right">Amount</th>
+                <th className="py-2.5 px-3 w-10" />
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-[#16404A]">
+              {lines.map((line, idx) => (
+                <tr key={`${line.serviceId}-${idx}`}>
+                  <td className="py-2.5 px-3 font-medium text-[#F4F7FA]">{line.title}</td>
+                  <td className="py-2 px-3 text-right">
+                    <input
+                      type="number"
+                      min={1}
+                      max={50}
+                      value={line.quantity}
+                      onChange={(e) => updateLine(idx, 'quantity', Number(e.target.value) || 1)}
+                      className="w-16 px-2 py-1 text-right bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded tabular-nums"
+                    />
+                  </td>
+                  <td className="py-2 px-3 text-right">
+                    <input
+                      type="number"
+                      min={0}
+                      step={100}
+                      value={line.unitPriceKes}
+                      onChange={(e) => updateLine(idx, 'unitPriceKes', Number(e.target.value) || 0)}
+                      className="w-28 px-2 py-1 text-right bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded tabular-nums"
+                    />
+                  </td>
+                  <td className="py-2.5 px-3 text-right font-semibold text-[#F4F7FA] tabular-nums">
+                    {formatKes(line.lineAmountKes)}
+                  </td>
+                  <td className="py-2 px-2 text-right">
+                    <button
+                      type="button"
+                      disabled={lines.length <= 1}
+                      onClick={() => setLines((prev) => prev.filter((_, i) => i !== idx))}
+                      className="text-[#AABBC7] hover:text-red-300 disabled:opacity-30 cursor-pointer"
+                      title="Remove line item"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {lines.length < 12 && (
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={addServiceId}
+              onChange={(e) => setAddServiceId(e.target.value)}
+              className="flex-1 min-w-[200px] px-3 py-1.5 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+            >
+              <option value="">+ Add a service line item…</option>
+              {services
+                .filter((s) => !s.archived)
+                .map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.title} ({formatKes(s.startingPriceKes)})
+                  </option>
+                ))}
+            </select>
+            <button
+              type="button"
+              disabled={!addServiceId}
+              onClick={handleAddLine}
+              className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-[#16404A] bg-[#091929] text-[#00F6C5] hover:border-[#00F6C5] cursor-pointer disabled:opacity-40"
+            >
+              Add Item
+            </button>
+          </div>
+        )}
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         <label className="block space-y-1">
           <span className="text-xs font-medium text-[#F4F7FA]">Workflow Status</span>
           <select
@@ -2032,11 +2374,32 @@ function QuoteEditorPanel({
             className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
           >
             {QUOTE_STATUSES.map((st) => (
-              <option key={st} value={st}>
-                {st}
-              </option>
+              <option key={st} value={st}>{st}</option>
             ))}
           </select>
+        </label>
+        <label className="block space-y-1">
+          <span className="text-xs font-medium text-[#F4F7FA]">Discount (KES)</span>
+          <input
+            type="number"
+            min={0}
+            max={totals.subtotalKes}
+            step={100}
+            value={discountKes}
+            onChange={(e) => setDiscountKes(Math.max(0, Number(e.target.value) || 0))}
+            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg tabular-nums"
+          />
+        </label>
+        <label className="block space-y-1">
+          <span className="text-xs font-medium text-[#F4F7FA]">Discount Label</span>
+          <input
+            type="text"
+            maxLength={120}
+            value={discountLabel}
+            onChange={(e) => setDiscountLabel(e.target.value)}
+            placeholder="e.g. Launch Offer"
+            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+          />
         </label>
         <label className="block space-y-1">
           <span className="text-xs font-medium text-[#F4F7FA]">Tax Rate (%)</span>
@@ -2063,27 +2426,85 @@ function QuoteEditorPanel({
         </label>
       </div>
 
-      <label className="block space-y-1">
-        <span className="text-xs font-medium text-[#F4F7FA]">Internal admin notes</span>
-        <textarea
-          rows={2}
-          maxLength={2000}
-          value={adminNotes}
-          onChange={(e) => setAdminNotes(e.target.value)}
-          className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
-        />
-      </label>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <label className="block space-y-1">
+          <span className="text-xs font-medium text-[#F4F7FA]">Internal admin notes</span>
+          <textarea
+            rows={2}
+            maxLength={2000}
+            value={adminNotes}
+            onChange={(e) => setAdminNotes(e.target.value)}
+            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+          />
+        </label>
+        <label className="block space-y-1">
+          <span className="text-xs font-medium text-[#F4F7FA]">Client acceptance / rejection note</span>
+          <textarea
+            rows={2}
+            maxLength={800}
+            value={clientDecisionNote}
+            onChange={(e) => setClientDecisionNote(e.target.value)}
+            placeholder="Record reason for acceptance, negotiation, or decline…"
+            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+          />
+        </label>
+      </div>
+
+      {/* Quick Acceptance / Rejection / Sent Tracking */}
+      <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#16404A]/70 text-xs">
+        <span className="text-[#AABBC7] mr-1">Quick track:</span>
+        <button
+          type="button"
+          disabled={saving}
+          onClick={() => {
+            const now = new Date().toISOString();
+            setStatus('Sent to Customer');
+            setSentAt(now);
+            void handleSave('Sent to Customer', now);
+          }}
+          className="px-2.5 py-1 rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA] hover:border-[#00F6C5] cursor-pointer"
+        >
+          Mark Sent
+        </button>
+        <button
+          type="button"
+          disabled={saving}
+          onClick={() => {
+            setStatus('Accepted');
+            void handleSave('Accepted');
+          }}
+          className="px-2.5 py-1 rounded-lg border border-[#00BFA5]/60 bg-[#00F6C5]/10 text-[#00F6C5] hover:bg-[#00F6C5]/20 cursor-pointer"
+        >
+          Record Accepted
+        </button>
+        <button
+          type="button"
+          disabled={saving}
+          onClick={() => {
+            setStatus('Declined');
+            void handleSave('Declined');
+          }}
+          className="px-2.5 py-1 rounded-lg border border-red-500/40 bg-red-950/30 text-red-200 hover:border-red-400 cursor-pointer"
+        >
+          Record Declined
+        </button>
+      </div>
 
       <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-[#16404A]">
-        <div className="text-sm font-semibold text-[#F4F7FA] tabular-nums">
-          Subtotal: {formatKes(totals.subtotalKes)} · Total: {formatKes(totals.totalKes)}
+        <div className="text-sm font-semibold text-[#F4F7FA] tabular-nums space-y-0.5">
+          <p className="text-xs font-normal text-[#AABBC7]">
+            Subtotal: {formatKes(totals.subtotalKes)}
+            {totals.discountKes > 0 ? ` · Discount: -${formatKes(totals.discountKes)}` : ''}
+            {` · Tax: ${formatKes(totals.taxAmountKes)}`}
+          </p>
+          <p className="text-[#00F6C5]">Total: {formatKes(totals.totalKes)}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
           <a
             href={buildWhatsAppUrl(quote.phone, shareMessage)}
             target="_blank"
             rel="noopener noreferrer"
-            className="px-3.5 py-2 text-xs font-medium text-[#F4F7FA] bg-[#091929] rounded-lg"
+            className="px-3.5 py-2 text-xs font-medium text-[#F4F7FA] bg-[#091929] border border-[#16404A] rounded-lg"
           >
             Send via WhatsApp
           </a>
@@ -2112,7 +2533,7 @@ function QuoteEditorPanel({
             type="button"
             disabled={saving}
             onClick={() => void handleSave()}
-            className="px-4 py-2 text-xs font-medium text-[#091929] font-semibold bg-[#00F6C5] hover:bg-[#00BFA5] rounded-lg cursor-pointer"
+            className="px-4 py-2 text-xs text-[#091929] font-semibold bg-[#00F6C5] hover:bg-[#00BFA5] rounded-lg cursor-pointer"
           >
             {saving ? 'Saving...' : 'Save Quotation'}
           </button>

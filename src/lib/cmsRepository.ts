@@ -129,7 +129,14 @@ function readFileAsBase64(file: File): Promise<string> {
   });
 }
 
-export function validateImageFile(file: File): { ok: true } | { ok: false; error: string } {
+export const MAX_MEDIA_URL_LEN = 1000;
+const COMPRESS_TARGET_BYTES = 450 * 1024;
+const COMPRESS_MAX_DIM = 1600;
+
+export function validateImageFile(
+  file: File,
+  options?: { allowLargerForCompression?: boolean },
+): { ok: true } | { ok: false; error: string } {
   const mime = (file.type || '').toLowerCase();
   if (!ALLOWED_MEDIA_MIME_TYPES.includes(mime as (typeof ALLOWED_MEDIA_MIME_TYPES)[number])) {
     return {
@@ -140,13 +147,102 @@ export function validateImageFile(file: File): { ok: true } | { ok: false; error
   if (file.size <= 0) {
     return { ok: false, error: 'Selected image file appears empty.' };
   }
-  if (file.size > MAX_INLINE_MEDIA_BYTES) {
+  if (file.size > 15 * 1024 * 1024) {
+    return { ok: false, error: 'Image is larger than 15 MB. Please select a smaller image file.' };
+  }
+  if (!options?.allowLargerForCompression && file.size > MAX_INLINE_MEDIA_BYTES) {
     return {
       ok: false,
       error: `Image is ${(file.size / 1024).toFixed(0)} KB. Inline persistent uploads must be 500 KB or smaller. For larger files, use a compressed image or link an HTTPS URL.`,
     };
   }
+  if (options?.allowLargerForCompression && mime === 'image/gif' && file.size > MAX_INLINE_MEDIA_BYTES) {
+    return {
+      ok: false,
+      error: `Animated GIF is ${(file.size / 1024).toFixed(0)} KB. Please keep GIFs under 500 KB or upload as PNG/JPEG/WEBP.`,
+    };
+  }
   return { ok: true };
+}
+
+function loadImageElement(file: File): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const objectUrl = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(objectUrl);
+      resolve(img);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      reject(new Error('Could not decode the selected image. Try PNG, JPEG, or WEBP.'));
+    };
+    img.src = objectUrl;
+  });
+}
+
+function canvasToBlob(canvas: HTMLCanvasElement, mimeType: string, quality: number): Promise<Blob | null> {
+  return new Promise((resolve) => {
+    canvas.toBlob((blob) => resolve(blob), mimeType, quality);
+  });
+}
+
+/**
+ * Automatically resizes and compresses large photos from mobile cameras or desktop
+ * so they fit comfortably under Firestore's inline storage limit without failing mid-upload.
+ */
+export async function compressImageIfNeeded(file: File): Promise<File> {
+  const mime = (file.type || '').toLowerCase();
+  if (file.size <= MAX_INLINE_MEDIA_BYTES || mime === 'image/gif') {
+    return file;
+  }
+  const img = await loadImageElement(file);
+  const naturalW = img.naturalWidth || img.width;
+  const naturalH = img.naturalHeight || img.height;
+  if (!naturalW || !naturalH) return file;
+
+  const baseName = file.name.replace(/\.[^.]+$/, '') || 'photo';
+  const attempts: Array<{ maxDim: number; quality: number; type: string; ext: string }> = [
+    { maxDim: COMPRESS_MAX_DIM, quality: 0.85, type: 'image/webp', ext: 'webp' },
+    { maxDim: COMPRESS_MAX_DIM, quality: 0.72, type: 'image/webp', ext: 'webp' },
+    { maxDim: 1280, quality: 0.68, type: 'image/jpeg', ext: 'jpg' },
+    { maxDim: 1024, quality: 0.62, type: 'image/jpeg', ext: 'jpg' },
+    { maxDim: 840, quality: 0.55, type: 'image/jpeg', ext: 'jpg' },
+  ];
+
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return file;
+
+  let smallestBlob: { blob: Blob; type: string; ext: string } | null = null;
+  for (const step of attempts) {
+    const scale = Math.min(1, step.maxDim / Math.max(naturalW, naturalH));
+    const targetW = Math.max(1, Math.round(naturalW * scale));
+    const targetH = Math.max(1, Math.round(naturalH * scale));
+    canvas.width = targetW;
+    canvas.height = targetH;
+    ctx.clearRect(0, 0, targetW, targetH);
+    if (step.type === 'image/jpeg') {
+      ctx.fillStyle = '#091929';
+      ctx.fillRect(0, 0, targetW, targetH);
+    }
+    ctx.drawImage(img, 0, 0, targetW, targetH);
+    const blob = await canvasToBlob(canvas, step.type, step.quality);
+    if (!blob) continue;
+    if (!smallestBlob || blob.size < smallestBlob.blob.size) {
+      smallestBlob = { blob, type: blob.type || step.type, ext: step.ext };
+    }
+    if (blob.size <= COMPRESS_TARGET_BYTES) {
+      return new File([blob], `${baseName}.${step.ext}`, { type: blob.type || step.type });
+    }
+  }
+
+  if (smallestBlob && smallestBlob.blob.size <= MAX_INLINE_MEDIA_BYTES) {
+    return new File([smallestBlob.blob], `${baseName}.${smallestBlob.ext}`, { type: smallestBlob.type });
+  }
+  throw new Error(
+    `Could not compress this image below 500 KB (smallest was ${smallestBlob ? Math.round(smallestBlob.blob.size / 1024) : '?'} KB). Try a smaller photo or paste an HTTPS image link.`,
+  );
 }
 
 function generateId(prefix: string): string {
@@ -236,20 +332,24 @@ export async function uploadInlineMediaAsset(params: {
   folder: MediaFolder | string;
   existingId?: string;
 }): Promise<MediaAssetRecord> {
-  const check = validateImageFile(params.file);
-  if (!check.ok) throw new Error(check.error);
+  const initialCheck = validateImageFile(params.file, { allowLargerForCompression: true });
+  if (!initialCheck.ok) throw new Error(initialCheck.error);
 
-  const dataBase64 = await readFileAsBase64(params.file);
+  const optimizedFile = await compressImageIfNeeded(params.file);
+  const finalCheck = validateImageFile(optimizedFile);
+  if (!finalCheck.ok) throw new Error(finalCheck.error);
+
+  const dataBase64 = await readFileAsBase64(optimizedFile);
   if (dataBase64.length > MAX_INLINE_MEDIA_BASE64_LEN) {
-    throw new Error('Encoded image exceeds the safe Firestore document size limit. Please compress further.');
+    throw new Error('Encoded image exceeds the safe Firestore document size limit. Please use a smaller image or HTTPS link.');
   }
 
   const assetId = params.existingId || generateId('img');
   const url = `${MEDIA_PREFIX}${assetId}`;
   const cleanTitle = (params.title || params.file.name.replace(/\.[^.]+$/, '')).trim().slice(0, 140) || 'Untitled Image';
   const cleanFolder = String(params.folder || 'General').trim().slice(0, 40) || 'General';
-  const cleanFileName = params.file.name.trim().slice(0, 180) || `${assetId}.png`;
-  const mimeType = params.file.type.toLowerCase();
+  const cleanFileName = optimizedFile.name.trim().slice(0, 180) || `${assetId}.webp`;
+  const mimeType = optimizedFile.type.toLowerCase();
 
   try {
     const batch = writeBatch(db);
@@ -262,7 +362,7 @@ export async function uploadInlineMediaAsset(params: {
         folder: cleanFolder,
         fileName: cleanFileName,
         mimeType,
-        sizeBytes: params.file.size,
+        sizeBytes: optimizedFile.size,
         storageType: 'inline',
         url,
         updatedAt: serverTimestamp(),
@@ -274,7 +374,7 @@ export async function uploadInlineMediaAsset(params: {
         folder: cleanFolder,
         fileName: cleanFileName,
         mimeType,
-        sizeBytes: params.file.size,
+        sizeBytes: optimizedFile.size,
         storageType: 'inline',
         url,
         createdAt: serverTimestamp(),
@@ -295,7 +395,7 @@ export async function uploadInlineMediaAsset(params: {
       params.existingId ? 'replace_media' : 'upload_media',
       'media',
       assetId,
-      `${params.existingId ? 'Replaced' : 'Uploaded'} image "${cleanTitle}" in folder "${cleanFolder}" (${(params.file.size / 1024).toFixed(0)} KB).`,
+      `${params.existingId ? 'Replaced' : 'Uploaded'} image "${cleanTitle}" in folder "${cleanFolder}" (${(optimizedFile.size / 1024).toFixed(0)} KB).`,
     );
 
     return {
@@ -304,7 +404,7 @@ export async function uploadInlineMediaAsset(params: {
       folder: cleanFolder,
       fileName: cleanFileName,
       mimeType,
-      sizeBytes: params.file.size,
+      sizeBytes: optimizedFile.size,
       storageType: 'inline',
       url,
       updatedAt: new Date().toISOString(),
@@ -321,11 +421,11 @@ export async function saveExternalMediaAsset(params: {
   existingId?: string;
 }): Promise<MediaAssetRecord> {
   const url = params.externalUrl.trim();
-  if (!/^https:\/\/.+/i.test(url)) {
-    throw new Error('External image URL must start with https://');
+  if (!/^https:\/\/.+/i.test(url) || !isValidSafeUrl(url)) {
+    throw new Error('External image URL must be a valid link starting with https://');
   }
-  if (url.length > 600) {
-    throw new Error('Image URL is too long (maximum 600 characters).');
+  if (url.length > MAX_MEDIA_URL_LEN) {
+    throw new Error(`Image URL is too long (maximum ${MAX_MEDIA_URL_LEN} characters).`);
   }
 
   const assetId = params.existingId || generateId('ext');
@@ -382,6 +482,26 @@ export async function saveExternalMediaAsset(params: {
     };
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, `mediaAssets/${assetId}`);
+  }
+}
+
+export async function updateMediaAssetMeta(
+  id: string,
+  title: string,
+  folder: MediaFolder | string,
+): Promise<void> {
+  const cleanTitle = title.trim().slice(0, 140);
+  if (!cleanTitle) throw new Error('Enter a title for this media item.');
+  const cleanFolder = String(folder || 'General').trim().slice(0, 40) || 'General';
+  try {
+    await updateDoc(doc(db, 'mediaAssets', id), {
+      title: cleanTitle,
+      folder: cleanFolder,
+      updatedAt: serverTimestamp(),
+    });
+    await logAudit('update_media', 'media', id, `Updated media "${cleanTitle}" metadata (folder: "${cleanFolder}").`);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `mediaAssets/${id}`);
   }
 }
 
@@ -456,7 +576,15 @@ export async function saveBlogPost(post: BlogPostRecord, isNew: boolean): Promis
       category: post.category.trim().slice(0, 60) || 'Insights',
       excerpt: post.excerpt.trim().slice(0, 400),
       content: post.content.trim().slice(0, 12000),
-      featuredImageUrl: post.featuredImageUrl?.trim().slice(0, 500) || undefined,
+      featuredImageUrl: post.featuredImageUrl?.trim()
+        ? (() => {
+            const url = post.featuredImageUrl.trim();
+            if (!isValidSafeUrl(url) || url.length > MAX_MEDIA_URL_LEN) {
+              throw new Error(`Featured image URL must be a valid link up to ${MAX_MEDIA_URL_LEN} characters.`);
+            }
+            return url;
+          })()
+        : undefined,
       authorName: post.authorName.trim().slice(0, 100) || 'Genius Digital',
       publishedAt: post.publishedAt.trim().slice(0, 32) || new Date().toISOString().slice(0, 10),
       seoTitle: post.seoTitle?.trim().slice(0, 120) || undefined,

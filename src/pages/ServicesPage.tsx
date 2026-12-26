@@ -11,9 +11,10 @@ import {
 import type { FaqItem, PageRoute, ServiceItem, SiteSettings } from '../types/models';
 import { SERVICE_CATEGORIES } from '../types/models';
 import { CATEGORY_DESCRIPTIONS, CYBER_SERVICES_DISCLAIMER, getServiceImage } from '../data/defaults';
-import { buildWhatsAppUrl, formatKes, makeReferenceId } from '../lib/format';
+import { buildWhatsAppUrl, formatKes, formatServicePriceLabel, makeReferenceId } from '../lib/format';
 import { BrandedMedia } from '../components/BrandedMedia';
 import { submitCyberRequest } from '../lib/repository';
+import { trackServiceView } from '../lib/analytics';
 
 const CYBER_CATEGORY = 'Online Cyber and Government Services';
 
@@ -39,7 +40,14 @@ export function ServicesPage({
   const [selectedCategory, setSelectedCategory] = useState<string>(initialCategory || 'All');
   const [searchQuery, setSearchQuery] = useState('');
   const [detailService, setDetailService] = useState<ServiceItem | null>(null);
+  const [activeDetailImage, setActiveDetailImage] = useState<string>('');
   const [openFaqId, setOpenFaqId] = useState<string | null>(null);
+
+  const openServiceDetails = (svc: ServiceItem) => {
+    setDetailService(svc);
+    setActiveDetailImage(getServiceImage(svc));
+    trackServiceView(svc.id, svc.title);
+  };
 
   // Cyber Service Request modal state
   const [cyberTarget, setCyberTarget] = useState<ServiceItem | null>(null);
@@ -299,14 +307,18 @@ export function ServicesPage({
                               {service.shortSummary}
                             </p>
                             <div className="pt-2 text-xs text-[#AABBC7]">
-                              {service.quoteOnly || settings.showPricingPublic === false ? (
-                                <span className="font-semibold text-[#00F6C5]">Quote Only</span>
+                              {service.quoteOnly ||
+                              service.pricingType === 'Custom Quote' ||
+                              settings.showPricingPublic === false ? (
+                                <span className="font-semibold text-[#00F6C5]">Custom Quote</span>
                               ) : (
                                 <>
-                                  <span>{service.unitLabel}: </span>
                                   <span className="font-semibold text-[#F4F7FA] tabular-nums">
-                                    {formatKes(service.startingPriceKes)}
+                                    {formatServicePriceLabel(service, true)}
                                   </span>
+                                  {service.unitLabel && (
+                                    <span className="text-[#AABBC7]"> · {service.unitLabel}</span>
+                                  )}
                                 </>
                               )}
                             </div>
@@ -315,7 +327,7 @@ export function ServicesPage({
                           <div className="pt-4 border-t border-[#16404A] flex flex-wrap items-center gap-2.5">
                             <button
                               type="button"
-                              onClick={() => setDetailService(service)}
+                              onClick={() => openServiceDetails(service)}
                               className="px-3.5 py-2 text-xs gd-btn-secondary whitespace-nowrap shrink-0 cursor-pointer"
                             >
                               View Details
@@ -437,6 +449,47 @@ export function ServicesPage({
             </div>
 
             <div className="p-6 space-y-6 max-h-[80vh] overflow-y-auto">
+              {(() => {
+                const primary = getServiceImage(detailService);
+                const images = [primary, ...(detailService.galleryUrls || [])].filter(
+                  (u, idx, arr) => Boolean(u) && arr.indexOf(u) === idx,
+                );
+                const currentImg = activeDetailImage && images.includes(activeDetailImage) ? activeDetailImage : primary;
+                return (
+                  <div className="space-y-2.5">
+                    <BrandedMedia
+                      src={currentImg}
+                      alt={`${detailService.title} — Genius Digital`}
+                      fallbackLabel={detailService.title}
+                      className="aspect-[16/9] rounded-xl overflow-hidden border border-[#16404A]"
+                    />
+                    {images.length > 1 && (
+                      <div className="flex items-center gap-2 overflow-x-auto pb-1">
+                        {images.map((imgUrl, idx) => (
+                          <button
+                            key={`${imgUrl}-${idx}`}
+                            type="button"
+                            onClick={() => setActiveDetailImage(imgUrl)}
+                            className={`w-20 h-12 rounded-lg overflow-hidden border shrink-0 cursor-pointer transition-colors ${
+                              currentImg === imgUrl
+                                ? 'border-[#00F6C5]'
+                                : 'border-[#16404A] opacity-75 hover:opacity-100'
+                            }`}
+                          >
+                            <BrandedMedia
+                              src={imgUrl}
+                              alt={`${detailService.title} view ${idx + 1}`}
+                              fallbackLabel={`${idx + 1}`}
+                              className="w-full h-full"
+                            />
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
+
               <p className="text-sm text-[#AABBC7] leading-relaxed">{detailService.description}</p>
 
               {detailService.category === CYBER_CATEGORY && (
@@ -468,11 +521,12 @@ export function ServicesPage({
 
                 <div className="md:col-span-5 bg-[#091929]/60 border border-[#16404A] rounded-xl p-5 space-y-4 h-fit">
                   <div>
-                    <p className="text-xs text-[#AABBC7]">{detailService.unitLabel}</p>
+                    <p className="text-xs text-[#AABBC7]">
+                      {detailService.pricingType || (detailService.quoteOnly ? 'Custom Quote' : 'Starting From')}
+                      {detailService.unitLabel ? ` · ${detailService.unitLabel}` : ''}
+                    </p>
                     <p className="text-2xl font-semibold text-[#F4F7FA] tabular-nums mt-0.5">
-                      {detailService.quoteOnly || settings.showPricingPublic === false
-                        ? 'Quote Only'
-                        : formatKes(detailService.startingPriceKes)}
+                      {formatServicePriceLabel(detailService, settings.showPricingPublic !== false)}
                     </p>
                     {detailService.scopeNote && (
                       <p className="text-xs text-[#AABBC7] mt-2 leading-relaxed">{detailService.scopeNote}</p>
@@ -516,7 +570,7 @@ export function ServicesPage({
                       <button
                         key={rel.id}
                         type="button"
-                        onClick={() => setDetailService(rel)}
+                        onClick={() => openServiceDetails(rel)}
                         className="text-left p-3.5 rounded-xl bg-[#091929]/70 border border-[#16404A] hover:border-[#00F6C5]/60 transition-colors cursor-pointer"
                       >
                         <p className="text-sm font-semibold text-[#F4F7FA]">{rel.title}</p>

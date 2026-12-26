@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
+  Bell,
   Check,
   Copy,
   Download,
@@ -22,6 +23,7 @@ import {
   PAYMENT_METHODS,
   PAYMENT_RECORD_STATUSES,
   SERVICE_CATEGORIES,
+  type AnalyticsEventRecord,
   type AuditLogRecord,
   type ChatHandoffRecord,
   type ClientRecord,
@@ -107,6 +109,9 @@ export function AdminOverviewPanel({
   payments,
   cyberRequests,
   auditLogs,
+  publishedServicesCount = 0,
+  websiteVisits30d = 0,
+  unreadClientMessages = 0,
   settingsExists,
   seeding,
   onSeed,
@@ -120,24 +125,32 @@ export function AdminOverviewPanel({
   payments: CrossProjectPaymentItem[];
   cyberRequests: CyberServiceRequestRecord[];
   auditLogs: AuditLogRecord[];
+  publishedServicesCount?: number;
+  websiteVisits30d?: number;
+  unreadClientMessages?: number;
   settingsExists: boolean;
   seeding: boolean;
   onSeed: () => Promise<void>;
   onJumpTab: (tab: string) => void;
 }) {
   const newEnquiries = enquiries.filter((e) => e.status === 'New').length;
+  const newQuotes = quotes.filter((q) => q.status === 'New').length;
   const pendingQuotes = quotes.filter((q) => ['New', 'Reviewing', 'Quote Prepared', 'Sent to Customer'].includes(q.status)).length;
   const approvedQuotes = quotes.filter((q) => q.status === 'Accepted').length;
   const activeProjects = projects.filter((p) => p.status !== 'Completed').length;
   const completedProjects = projects.filter((p) => p.status === 'Completed').length;
   const activeInvoices = invoices.filter((x) => !['Draft', 'Void', 'Cancelled'].includes(x.invoice.paymentStatus));
   const unpaidInvoicesCount = activeInvoices.filter((x) => ['Unpaid', 'Partially Paid', 'Overdue'].includes(x.invoice.paymentStatus)).length;
+  const overdueInvoicesCount = activeInvoices.filter((x) => x.invoice.paymentStatus === 'Overdue').length;
   const outstandingBalanceKes = activeInvoices.reduce((sum, x) => sum + (x.invoice.balanceKes || 0), 0);
   const paymentsReceivedKes = payments
     .filter((p) => p.payment.status === 'Verified')
     .reduce((sum, p) => sum + (p.payment.amountKes || 0), 0);
+  const openCyberCount = cyberRequests.filter((r) => !['Completed', 'Cancelled'].includes(r.status)).length;
 
   const kpis = [
+    { label: 'Published Services', value: String(publishedServicesCount), tab: 'services' },
+    { label: 'Website Visits (30d)', value: String(websiteVisits30d), tab: 'analytics' },
     { label: 'Total Customers', value: String(clients.length), tab: 'customers' },
     { label: 'New Enquiries', value: String(newEnquiries), tab: 'enquiries' },
     { label: 'Pending Quotations', value: String(pendingQuotes), tab: 'quotes' },
@@ -147,8 +160,16 @@ export function AdminOverviewPanel({
     { label: 'Unpaid Invoices', value: String(unpaidInvoicesCount), tab: 'invoices' },
     { label: 'Outstanding Balances', value: formatKes(outstandingBalanceKes), tab: 'invoices' },
     { label: 'Payments Received', value: formatKes(paymentsReceivedKes), tab: 'payments' },
-    { label: 'Cyber Requests Open', value: String(cyberRequests.filter((r) => !['Completed', 'Cancelled'].includes(r.status)).length), tab: 'cyber' },
+    { label: 'Cyber Requests Open', value: String(openCyberCount), tab: 'cyber' },
   ];
+
+  const notifications = [
+    newQuotes > 0 ? { label: `${newQuotes} new quotation request${newQuotes === 1 ? '' : 's'} awaiting review`, tab: 'quotes', tone: 'mint' } : null,
+    newEnquiries > 0 ? { label: `${newEnquiries} new contact enquir${newEnquiries === 1 ? 'y' : 'ies'} waiting for response`, tab: 'enquiries', tone: 'mint' } : null,
+    unreadClientMessages > 0 ? { label: `${unreadClientMessages} unread client portal message${unreadClientMessages === 1 ? '' : 's'}`, tab: 'messages', tone: 'mint' } : null,
+    openCyberCount > 0 ? { label: `${openCyberCount} open cyber/government service request${openCyberCount === 1 ? '' : 's'}`, tab: 'cyber', tone: 'neutral' } : null,
+    overdueInvoicesCount > 0 ? { label: `${overdueInvoicesCount} overdue invoice${overdueInvoicesCount === 1 ? '' : 's'} requiring follow-up`, tab: 'invoices', tone: 'warn' } : null,
+  ].filter((x): x is { label: string; tab: string; tone: string } => Boolean(x));
 
   const statusBars = [
     { label: 'Quotes', count: quotes.length },
@@ -191,8 +212,43 @@ export function AdminOverviewPanel({
         </div>
       )}
 
-      {/* 10 Real KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+      {/* Important Notifications */}
+      <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-5 space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-sm font-semibold text-[#F4F7FA] inline-flex items-center gap-2">
+            <Bell className="w-4 h-4 text-[#00F6C5]" />
+            Important Notifications
+          </h2>
+          <span className="text-[11px] text-[#AABBC7]">
+            {notifications.length === 0 ? 'All caught up' : `${notifications.length} action item${notifications.length === 1 ? '' : 's'}`}
+          </span>
+        </div>
+        {notifications.length === 0 ? (
+          <p className="text-xs text-[#AABBC7]">No urgent alerts right now. New quotes, enquiries, messages, and overdue invoices appear here automatically.</p>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+            {notifications.map((n) => (
+              <button
+                key={n.label}
+                type="button"
+                onClick={() => onJumpTab(n.tab)}
+                className={`text-left rounded-xl border px-3.5 py-2.5 text-xs font-medium transition-colors cursor-pointer ${
+                  n.tone === 'warn'
+                    ? 'border-amber-500/40 bg-amber-950/30 text-amber-200 hover:border-amber-400'
+                    : n.tone === 'mint'
+                    ? 'border-[#00BFA5]/50 bg-[#091929] text-[#00F6C5] hover:border-[#00F6C5]'
+                    : 'border-[#16404A] bg-[#091929] text-[#F4F7FA] hover:border-[#00BFA5]/60'
+                }`}
+              >
+                {n.label} →
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* 12 Real KPI Cards */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
         {kpis.map((kpi) => (
           <button
             key={kpi.label}
@@ -1480,6 +1536,7 @@ export function AdminAnalyticsPanel({
   invoices,
   payments,
   cyberRequests,
+  analyticsEvents = [],
 }: {
   clients: ClientRecord[];
   enquiries: EnquiryRecord[];
@@ -1488,8 +1545,64 @@ export function AdminAnalyticsPanel({
   invoices: CrossProjectInvoiceItem[];
   payments: CrossProjectPaymentItem[];
   cyberRequests: CyberServiceRequestRecord[];
+  analyticsEvents?: AnalyticsEventRecord[];
 }) {
+  const [rangeDays, setRangeDays] = useState<7 | 30 | 90>(30);
+
+  const cutoffDateKey = useMemo(() => {
+    const d = new Date();
+    d.setUTCDate(d.getUTCDate() - rangeDays);
+    const y = d.getUTCFullYear();
+    const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+    const day = String(d.getUTCDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }, [rangeDays]);
+
+  const scopedEvents = useMemo(
+    () => analyticsEvents.filter((e) => (e.dateKey || '') >= cutoffDateKey),
+    [analyticsEvents, cutoffDateKey],
+  );
+  const pageViews = useMemo(() => scopedEvents.filter((e) => e.type === 'page_view'), [scopedEvents]);
+  const serviceViews = useMemo(() => scopedEvents.filter((e) => e.type === 'service_view'), [scopedEvents]);
+  const uniqueVisitors = useMemo(() => new Set(pageViews.map((e) => e.visitorId)).size, [pageViews]);
+
+  const topPages = useMemo(() => {
+    const map = new Map<string, number>();
+    pageViews.forEach((e) => map.set(e.path || '/', (map.get(e.path || '/') || 0) + 1));
+    return Array.from(map.entries()).sort((a, b) => b[1] - a[1]).slice(0, 8);
+  }, [pageViews]);
+
+  const topServices = useMemo(() => {
+    const map = new Map<string, number>();
+    serviceViews.forEach((e) => {
+      const label = e.serviceTitle || e.serviceId || 'Unknown';
+      map.set(label, (map.get(label) || 0) + 1);
+    });
+    return Array.from(map.entries()).sort((a, b) => b[1] - a[1]).slice(0, 8);
+  }, [serviceViews]);
+
+  const sources = useMemo(() => {
+    const map = new Map<string, number>();
+    pageViews.forEach((e) => map.set(e.source || 'Direct', (map.get(e.source || 'Direct') || 0) + 1));
+    return Array.from(map.entries()).sort((a, b) => b[1] - a[1]);
+  }, [pageViews]);
+
+  const devices = useMemo(() => {
+    const map = new Map<string, number>();
+    pageViews.forEach((e) => map.set(e.device || 'Desktop', (map.get(e.device || 'Desktop') || 0) + 1));
+    return Array.from(map.entries()).sort((a, b) => b[1] - a[1]);
+  }, [pageViews]);
+
+  const dailyTraffic = useMemo(() => {
+    const map = new Map<string, number>();
+    pageViews.forEach((e) => map.set(e.dateKey, (map.get(e.dateKey) || 0) + 1));
+    return Array.from(map.entries()).sort((a, b) => a[0].localeCompare(b[0])).slice(-14);
+  }, [pageViews]);
+  const maxDaily = Math.max(1, ...dailyTraffic.map((d) => d[1]));
+
   const quoteValueTotal = quotes.reduce((s, q) => s + (q.totalKes || 0), 0);
+  const acceptedQuotesCount = quotes.filter((q) => q.status === 'Accepted').length;
+  const conversionRatePct = quotes.length > 0 ? Math.round((acceptedQuotesCount / quotes.length) * 100) : 0;
   const verifiedRevenue = payments.filter((p) => p.payment.status === 'Verified').reduce((s, p) => s + p.payment.amountKes, 0);
   const outstandingTotal = invoices.filter((i) => !['Draft', 'Void', 'Cancelled'].includes(i.invoice.paymentStatus)).reduce((s, i) => s + i.invoice.balanceKes, 0);
 
@@ -1505,16 +1618,53 @@ export function AdminAnalyticsPanel({
     return Array.from(map.entries());
   }, [quotes]);
 
+  const enquiryGroups = useMemo(() => {
+    const map = new Map<string, number>();
+    enquiries.forEach((enq) => map.set(enq.status, (map.get(enq.status) || 0) + 1));
+    return Array.from(map.entries());
+  }, [enquiries]);
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-semibold text-[#F4F7FA]">Analytics and Reports</h2>
+          <h2 className="text-xl font-semibold text-[#F4F7FA]">Website Analytics &amp; Reports</h2>
           <p className="text-xs text-[#AABBC7] mt-0.5">
-            Live summaries computed directly from your Firestore database records.
+            100% real traffic, service views, and business conversion metrics computed from Firestore.
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-lg border border-[#16404A] bg-[#0F2532] p-0.5">
+            {([
+              { days: 7, label: '7 Days' },
+              { days: 30, label: '30 Days' },
+              { days: 90, label: '90 Days' },
+            ] as const).map((opt) => (
+              <button
+                key={opt.days}
+                type="button"
+                onClick={() => setRangeDays(opt.days)}
+                className={`px-3 py-1.5 text-xs font-semibold rounded-md cursor-pointer ${
+                  rangeDays === opt.days ? 'bg-[#00F6C5] text-[#091929]' : 'text-[#AABBC7] hover:text-[#F4F7FA]'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={() =>
+              downloadCsv(
+                `genius-digital-traffic-${rangeDays}d.csv`,
+                ['Date', 'Type', 'Path', 'Service', 'Source', 'Device', 'VisitorID'],
+                scopedEvents.map((e) => [e.dateKey, e.type, e.path, e.serviceTitle || '', e.source, e.device, e.visitorId]),
+              )
+            }
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs gd-btn-secondary cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5" /> Traffic CSV
+          </button>
           <button
             type="button"
             onClick={() => downloadCsv('genius-digital-quotes.csv', ['Reference', 'Name', 'Email', 'Status', 'Total KES'], quotes.map((q) => [q.referenceId, q.fullName, q.email, q.status, q.totalKes]))}
@@ -1539,22 +1689,144 @@ export function AdminAnalyticsPanel({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-5 space-y-1">
-          <p className="text-xs text-[#AABBC7]">Total Quotation Value</p>
-          <p className="text-2xl font-semibold text-[#F4F7FA] tabular-nums">{formatKes(quoteValueTotal)}</p>
+      {/* Real Traffic & Conversion KPIs */}
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+        <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-4 space-y-1">
+          <p className="text-xs text-[#AABBC7]">Total Visits ({rangeDays}d)</p>
+          <p className="text-2xl font-semibold text-[#00F6C5] tabular-nums">{pageViews.length}</p>
         </div>
-        <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-5 space-y-1">
-          <p className="text-xs text-[#AABBC7]">Verified Payments Collected</p>
-          <p className="text-2xl font-semibold text-[#00F6C5] tabular-nums">{formatKes(verifiedRevenue)}</p>
+        <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-4 space-y-1">
+          <p className="text-xs text-[#AABBC7]">Unique Visitors</p>
+          <p className="text-2xl font-semibold text-[#F4F7FA] tabular-nums">{uniqueVisitors}</p>
         </div>
-        <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-5 space-y-1">
-          <p className="text-xs text-[#AABBC7]">Outstanding Invoice Balance</p>
-          <p className="text-2xl font-semibold text-[#F4F7FA] tabular-nums">{formatKes(outstandingTotal)}</p>
+        <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-4 space-y-1">
+          <p className="text-xs text-[#AABBC7]">Quote Conversion</p>
+          <p className="text-2xl font-semibold text-[#00F6C5] tabular-nums">{conversionRatePct}%</p>
+        </div>
+        <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-4 space-y-1">
+          <p className="text-xs text-[#AABBC7]">Total Quote Value</p>
+          <p className="text-lg font-semibold text-[#F4F7FA] tabular-nums">{formatKes(quoteValueTotal)}</p>
+        </div>
+        <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-4 space-y-1">
+          <p className="text-xs text-[#AABBC7]">Verified Revenue</p>
+          <p className="text-lg font-semibold text-[#00F6C5] tabular-nums">{formatKes(verifiedRevenue)}</p>
+        </div>
+        <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-4 space-y-1">
+          <p className="text-xs text-[#AABBC7]">Outstanding Invoices</p>
+          <p className="text-lg font-semibold text-[#F4F7FA] tabular-nums">{formatKes(outstandingTotal)}</p>
         </div>
       </div>
 
+      {/* Daily Traffic Bar Chart */}
+      <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-6 space-y-4">
+        <div className="flex items-center justify-between">
+          <h3 className="text-sm font-semibold text-[#F4F7FA]">Daily Traffic ({rangeDays} days)</h3>
+          <span className="text-xs text-[#AABBC7] tabular-nums">{serviceViews.length} service detail views</span>
+        </div>
+        {dailyTraffic.length === 0 ? (
+          <p className="text-xs text-[#AABBC7] py-6 text-center">
+            No public page visits recorded in this date window yet. Real visits start appearing automatically as visitors browse the live site.
+          </p>
+        ) : (
+          <div className="grid grid-cols-7 sm:grid-cols-14 gap-2 items-end h-36 pt-2">
+            {dailyTraffic.map(([dateKey, count]) => (
+              <div key={dateKey} className="flex flex-col items-center gap-1 h-full justify-end">
+                <span className="text-[10px] text-[#AABBC7] tabular-nums">{count}</span>
+                <div
+                  className="w-full max-w-[28px] rounded-t-md bg-[#00F6C5] min-h-[4px]"
+                  style={{ height: `${Math.max(6, (count / maxDaily) * 100)}%` }}
+                  title={`${dateKey}: ${count} visits`}
+                />
+                <span className="text-[9px] text-[#AABBC7] tabular-nums">{dateKey.slice(5)}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Most Visited Pages, Most Viewed Services, Sources, Devices */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-6 space-y-3">
+          <h3 className="text-sm font-semibold text-[#F4F7FA]">Most Visited Pages</h3>
+          {topPages.length === 0 ? (
+            <p className="text-xs text-[#AABBC7]">No page views tracked yet.</p>
+          ) : (
+            <div className="space-y-2">
+              {topPages.map(([path, count]) => (
+                <div key={path} className="space-y-1">
+                  <div className="flex justify-between text-xs">
+                    <span className="font-mono text-[#F4F7FA]">{path}</span>
+                    <span className="text-[#00F6C5] tabular-nums">{count}</span>
+                  </div>
+                  <div className="h-1.5 rounded-full bg-[#091929] overflow-hidden">
+                    <div className="h-full bg-[#00F6C5]" style={{ width: `${(count / Math.max(1, pageViews.length)) * 100}%` }} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-6 space-y-3">
+          <h3 className="text-sm font-semibold text-[#F4F7FA]">Most Viewed Services</h3>
+          {topServices.length === 0 ? (
+            <p className="text-xs text-[#AABBC7]">No service detail views tracked yet.</p>
+          ) : (
+            <div className="space-y-2">
+              {topServices.map(([title, count]) => (
+                <div key={title} className="space-y-1">
+                  <div className="flex justify-between text-xs gap-2">
+                    <span className="text-[#F4F7FA] truncate">{title}</span>
+                    <span className="text-[#00BFA5] tabular-nums shrink-0">{count}</span>
+                  </div>
+                  <div className="h-1.5 rounded-full bg-[#091929] overflow-hidden">
+                    <div className="h-full bg-[#00BFA5]" style={{ width: `${(count / Math.max(1, serviceViews.length)) * 100}%` }} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-6 space-y-3">
+          <h3 className="text-sm font-semibold text-[#F4F7FA]">Traffic Sources</h3>
+          {sources.length === 0 ? (
+            <p className="text-xs text-[#AABBC7]">No source data yet.</p>
+          ) : (
+            <div className="space-y-2">
+              {sources.map(([src, count]) => (
+                <div key={src} className="flex justify-between text-xs border-b border-[#16404A]/60 pb-1.5">
+                  <span className="text-[#F4F7FA]">{src}</span>
+                  <span className="text-[#00F6C5] tabular-nums">
+                    {count} ({Math.round((count / Math.max(1, pageViews.length)) * 100)}%)
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-6 space-y-3">
+          <h3 className="text-sm font-semibold text-[#F4F7FA]">Device Categories</h3>
+          {devices.length === 0 ? (
+            <p className="text-xs text-[#AABBC7]">No device data yet.</p>
+          ) : (
+            <div className="space-y-2">
+              {devices.map(([dev, count]) => (
+                <div key={dev} className="flex justify-between text-xs border-b border-[#16404A]/60 pb-1.5">
+                  <span className="text-[#F4F7FA]">{dev}</span>
+                  <span className="text-[#00BFA5] tabular-nums">
+                    {count} ({Math.round((count / Math.max(1, pageViews.length)) * 100)}%)
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Business Pipeline Breakdowns */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-6 space-y-4">
           <h3 className="text-sm font-semibold text-[#F4F7FA]">Quotations by Status ({quotes.length})</h3>
           {quoteGroups.length === 0 ? (
@@ -1566,6 +1838,24 @@ export function AdminAnalyticsPanel({
                   <div className="flex justify-between text-xs"><span className="text-[#AABBC7]">{label}</span><span className="text-[#F4F7FA] tabular-nums">{count}</span></div>
                   <div className="h-2 rounded-full bg-[#091929] overflow-hidden">
                     <div className="h-full bg-[#00F6C5]" style={{ width: `${(count / Math.max(1, quotes.length)) * 100}%` }} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-6 space-y-4">
+          <h3 className="text-sm font-semibold text-[#F4F7FA]">Enquiries by Status ({enquiries.length})</h3>
+          {enquiryGroups.length === 0 ? (
+            <p className="text-xs text-[#AABBC7]">No enquiries recorded yet.</p>
+          ) : (
+            <div className="space-y-2.5">
+              {enquiryGroups.map(([label, count]) => (
+                <div key={label} className="space-y-1">
+                  <div className="flex justify-between text-xs"><span className="text-[#AABBC7]">{label}</span><span className="text-[#F4F7FA] tabular-nums">{count}</span></div>
+                  <div className="h-2 rounded-full bg-[#091929] overflow-hidden">
+                    <div className="h-full bg-[#00F6C5]" style={{ width: `${(count / Math.max(1, enquiries.length)) * 100}%` }} />
                   </div>
                 </div>
               ))}
@@ -1593,7 +1883,7 @@ export function AdminAnalyticsPanel({
       </div>
 
       <div className="text-xs text-[#AABBC7]">
-        Also tracked: {enquiries.length} enquiries · {cyberRequests.length} cyber assistance requests.
+        Also tracked: {cyberRequests.length} cyber assistance requests · {acceptedQuotesCount} accepted of {quotes.length} quotations.
       </div>
     </div>
   );

@@ -1,9 +1,23 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Eye, EyeOff, Plus, RefreshCw, Search, Star, Trash2, X } from 'lucide-react';
+import {
+  Archive,
+  Check,
+  Eye,
+  EyeOff,
+  Image as ImageIcon,
+  Plus,
+  RefreshCw,
+  Search,
+  Star,
+  Trash2,
+  Upload,
+  X,
+} from 'lucide-react';
 import {
   ADMIN_PERMISSION_MODULES,
   HANDOFF_STATUSES,
   SERVICE_CATEGORIES,
+  SERVICE_PRICING_TYPES,
   type AdminMemberRecord,
   type AdminRole,
   type AuditLogRecord,
@@ -13,10 +27,20 @@ import {
   type MediaAssetRecord,
   type PortfolioItem,
   type ServiceItem,
+  type ServicePricingType,
   type SiteSettings,
 } from '../../types/models';
 import { DEFAULT_FAQS, DEFAULT_PORTFOLIO, DEFAULT_SERVICES, PORTFOLIO_CATEGORIES } from '../../data/defaults';
-import { buildWhatsAppUrl, formatDateTime, formatKes, normalizeSocialUrl, slugifyId } from '../../lib/format';
+import {
+  buildWhatsAppUrl,
+  formatDateTime,
+  formatKes,
+  formatServicePriceLabel,
+  isValidSafeUrl,
+  normalizeSocialUrl,
+  slugifyId,
+} from '../../lib/format';
+import { MAX_MEDIA_URL_LEN, uploadInlineMediaAsset } from '../../lib/cmsRepository';
 import {
   addAdminMember,
   deleteFaqItem,
@@ -34,6 +58,7 @@ import {
   updateHandoffStatus,
 } from '../../lib/repository';
 import { MediaPickerModal } from './AdminCmsPanels';
+import { CmsImage } from '../CmsImage';
 import { SocialIcon } from '../SocialLinksBar';
 
 export function ServicesAdminPanel({
@@ -57,17 +82,23 @@ export function ServicesAdminPanel({
 }) {
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState(initialCategory || 'All');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'live' | 'hidden' | 'archived'>('all');
   const [showUnsynced, setShowUnsynced] = useState(true);
-  const [pickerOpen, setPickerOpen] = useState(false);
+  const [pickerTarget, setPickerTarget] = useState<null | 'primary' | 'gallery'>(null);
   const [confirmDelete, setConfirmDelete] = useState<ServiceItem | null>(null);
   const [editing, setEditing] = useState<ServiceItem | null>(null);
   const [isNew, setIsNew] = useState(false);
   const [deliverablesText, setDeliverablesText] = useState('');
+  const [galleryUrlInput, setGalleryUrlInput] = useState('');
+  const [primaryPreviewFailed, setPrimaryPreviewFailed] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState<'primary' | 'gallery' | null>(null);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
   const [syncing, setSyncing] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement | null>(null);
+  const primaryFileRef = useRef<HTMLInputElement | null>(null);
+  const galleryFileRef = useRef<HTMLInputElement | null>(null);
   const lastTriggerRef = useRef(0);
 
   useEffect(() => {
@@ -118,16 +149,27 @@ export function ServicesAdminPanel({
     return combinedServices.filter((s) => {
       const okCat = categoryFilter === 'All' || s.category === categoryFilter;
       if (!okCat) return false;
+      if (statusFilter === 'archived' && !s.archived) return false;
+      if (statusFilter === 'live' && (!s.active || s.archived)) return false;
+      if (statusFilter === 'hidden' && (s.active || s.archived)) return false;
       if (!q) return true;
       return `${s.title} ${s.category} ${s.shortSummary}`.toLowerCase().includes(q);
     });
-  }, [combinedServices, categoryFilter, search]);
+  }, [combinedServices, categoryFilter, statusFilter, search]);
 
   const openEdit = (svc: ServiceItem & { isUnsyncedDefault?: boolean }) => {
     setIsNew(Boolean(svc.isUnsyncedDefault));
     const { isUnsyncedDefault: _omit, ...cleanSvc } = svc;
     void _omit;
-    setEditing({ ...cleanSvc });
+    setEditing({
+      ...cleanSvc,
+      pricingType: cleanSvc.pricingType || (cleanSvc.quoteOnly ? 'Custom Quote' : 'Starting From'),
+      galleryUrls: Array.isArray(cleanSvc.galleryUrls) ? [...cleanSvc.galleryUrls] : [],
+      archived: Boolean(cleanSvc.archived),
+    });
+    setPrimaryPreviewFailed(false);
+    setGalleryUrlInput('');
+    setFormError('');
     setDeliverablesText((cleanSvc.deliverables || []).join('\n'));
     requestAnimationFrame(() => {
       formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -137,6 +179,8 @@ export function ServicesAdminPanel({
   const openNew = () => {
     setIsNew(true);
     setFormError('');
+    setPrimaryPreviewFailed(false);
+    setGalleryUrlInput('');
     setEditing({
       id: `service-${Date.now()}`,
       title: '',
@@ -149,8 +193,11 @@ export function ServicesAdminPanel({
       startingPriceKes: 0,
       unitLabel: 'Per project (estimate)',
       scopeNote: '',
+      pricingType: 'Starting From',
       imageUrl: '',
+      galleryUrls: [],
       featuredOnHome: false,
+      archived: false,
       sortOrder: services.length + missingDefaults.length + 1,
       active: true,
     });
@@ -166,6 +213,63 @@ export function ServicesAdminPanel({
       openNew();
     }
   });
+
+  const handleDirectUpload = async (
+    target: 'primary' | 'gallery',
+    e: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file || !editing) return;
+    setFormError('');
+    setUploadingPhoto(target);
+    try {
+      const created = await uploadInlineMediaAsset({
+        file,
+        title: editing.title ? `${editing.title} - ${target === 'primary' ? 'Cover' : 'Gallery'}` : file.name.replace(/\.[^.]+$/, ''),
+        folder: 'Services',
+      });
+      setPrimaryPreviewFailed(false);
+      setEditing((prev) => {
+        if (!prev) return null;
+        if (target === 'primary') {
+          return { ...prev, imageUrl: created.url };
+        }
+        const current = prev.galleryUrls || [];
+        if (current.includes(created.url) || current.length >= 8) return prev;
+        return { ...prev, galleryUrls: [...current, created.url] };
+      });
+      onNotify(`Uploaded "${created.title}" — click Save Service to publish it.`);
+      if (onAssetsChanged) void onAssetsChanged();
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Image upload failed.');
+    } finally {
+      setUploadingPhoto(null);
+      if (target === 'primary' && primaryFileRef.current) primaryFileRef.current.value = '';
+      if (target === 'gallery' && galleryFileRef.current) galleryFileRef.current.value = '';
+    }
+  };
+
+  const handleAddGalleryLink = () => {
+    if (!editing) return;
+    const url = galleryUrlInput.trim();
+    if (!url) return;
+    if (!isValidSafeUrl(url) || url.length > MAX_MEDIA_URL_LEN) {
+      setFormError(`Gallery image link must start with https://, http://, or / (max ${MAX_MEDIA_URL_LEN} chars).`);
+      return;
+    }
+    const current = editing.galleryUrls || [];
+    if (current.length >= 8) {
+      setFormError('Maximum 8 gallery images per service.');
+      return;
+    }
+    if (current.includes(url)) {
+      setGalleryUrlInput('');
+      return;
+    }
+    setFormError('');
+    setEditing({ ...editing, galleryUrls: [...current, url] });
+    setGalleryUrlInput('');
+  };
 
   const handleSyncMissing = async () => {
     setSyncing(true);
@@ -186,7 +290,7 @@ export function ServicesAdminPanel({
 
   const handleQuickToggle = async (
     svc: ServiceItem & { isUnsyncedDefault?: boolean },
-    field: 'active' | 'featuredOnHome',
+    field: 'active' | 'featuredOnHome' | 'archived',
   ) => {
     setBusyId(svc.id);
     try {
@@ -195,21 +299,28 @@ export function ServicesAdminPanel({
       if (services.length === 0 && isUnsyncedDefault) {
         await syncMissingServicesToFirestore(new Set([cleanSvc.id]));
       }
-      await saveServiceItem(
-        {
-          ...cleanSvc,
-          [field]: nextValue,
-        },
-        Boolean(isUnsyncedDefault),
-      );
+      const nextSvc: ServiceItem = {
+        ...cleanSvc,
+        [field]: nextValue,
+      };
+      if (field === 'archived' && nextValue) {
+        nextSvc.active = false;
+        nextSvc.featuredOnHome = false;
+      }
+      if (field === 'active' && nextValue) {
+        nextSvc.archived = false;
+      }
+      await saveServiceItem(nextSvc, Boolean(isUnsyncedDefault));
       await onReload();
       onNotify(
-        field === 'active'
-          ? `${nextValue ? 'Published' : 'Hidden'} "${cleanSvc.title}".`
+        field === 'archived'
+          ? `${nextValue ? 'Archived' : 'Restored'} "${cleanSvc.title}".`
+          : field === 'active'
+          ? `${nextValue ? 'Published' : 'Unpublished'} "${cleanSvc.title}".`
           : `${nextValue ? 'Featured' : 'Removed'} "${cleanSvc.title}" on homepage.`,
       );
-    } catch {
-      onNotify('Could not update service status.');
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Could not update service status.');
     } finally {
       setBusyId(null);
     }
@@ -223,6 +334,11 @@ export function ServicesAdminPanel({
       setFormError('Service title must be at least 2 characters.');
       return;
     }
+    const cleanPrimary = (editing.imageUrl || '').trim();
+    if (cleanPrimary && (!isValidSafeUrl(cleanPrimary) || cleanPrimary.length > MAX_MEDIA_URL_LEN)) {
+      setFormError(`Primary image URL must start with https://, http://, or / (max ${MAX_MEDIA_URL_LEN} chars).`);
+      return;
+    }
     setFormError('');
     setSaving(true);
     try {
@@ -234,12 +350,16 @@ export function ServicesAdminPanel({
       if (services.length === 0 && isNew) {
         await syncMissingServicesToFirestore(new Set([id]));
       }
+      const pricingType: ServicePricingType = editing.pricingType || (editing.quoteOnly ? 'Custom Quote' : 'Starting From');
       await saveServiceItem(
         {
           ...editing,
           title: cleanTitle,
           id,
           slug,
+          pricingType,
+          quoteOnly: pricingType === 'Custom Quote',
+          imageUrl: cleanPrimary,
           deliverables: deliverablesText
             .split('\n')
             .map((l) => l.trim())
@@ -250,10 +370,11 @@ export function ServicesAdminPanel({
       );
       setEditing(null);
       await onReload();
-      onNotify(`Saved service "${cleanTitle}".`);
-    } catch {
-      setFormError('Could not save service. Please check your entries and admin permissions.');
-      onNotify('Could not save service. Please check fields and permissions.');
+      onNotify(`Saved service "${cleanTitle}" — live on website.`);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Could not save service. Please check your entries and admin permissions.';
+      setFormError(msg);
+      onNotify(msg);
     } finally {
       setSaving(false);
     }
@@ -399,17 +520,38 @@ export function ServicesAdminPanel({
               </select>
             </label>
             <label className="block space-y-1">
-              <span className="text-xs font-medium text-[#F4F7FA]">Starting Price (KES)</span>
+              <span className="text-xs font-medium text-[#F4F7FA]">Pricing Type</span>
+              <select
+                value={editing.pricingType || (editing.quoteOnly ? 'Custom Quote' : 'Starting From')}
+                onChange={(e) => {
+                  const pt = e.target.value as ServicePricingType;
+                  setEditing({
+                    ...editing,
+                    pricingType: pt,
+                    quoteOnly: pt === 'Custom Quote',
+                  });
+                }}
+                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+              >
+                {SERVICE_PRICING_TYPES.map((pt) => (
+                  <option key={pt} value={pt}>{pt}</option>
+                ))}
+              </select>
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-[#F4F7FA]">
+                Price (KES){editing.pricingType === 'Custom Quote' ? ' (optional)' : ''}
+              </span>
               <input
                 type="number"
                 min={0}
                 step={100}
-                required
+                disabled={editing.pricingType === 'Custom Quote'}
                 value={editing.startingPriceKes}
                 onChange={(e) =>
                   setEditing({ ...editing, startingPriceKes: Number(e.target.value) || 0 })
                 }
-                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg tabular-nums"
+                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg tabular-nums disabled:opacity-50"
               />
             </label>
             <label className="block space-y-1">
@@ -432,69 +574,238 @@ export function ServicesAdminPanel({
                 className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg tabular-nums"
               />
             </label>
-            <label className="flex items-center gap-2 pt-5 cursor-pointer">
+          </div>
+
+          <div className="flex flex-wrap items-center gap-6 py-2 px-3 rounded-xl bg-[#091929]/50 border border-[#16404A]">
+            <label className="flex items-center gap-2 cursor-pointer">
               <input
                 type="checkbox"
-                checked={editing.active}
-                onChange={(e) => setEditing({ ...editing, active: e.target.checked })}
+                checked={editing.active && !editing.archived}
+                onChange={(e) =>
+                  setEditing({
+                    ...editing,
+                    active: e.target.checked,
+                    archived: e.target.checked ? false : editing.archived,
+                  })
+                }
                 className="accent-[#00F6C5] w-4 h-4"
               />
-              <span className="text-xs font-medium text-[#F4F7FA]">Published on site</span>
+              <span className="text-xs font-medium text-[#F4F7FA]">Published on website</span>
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={Boolean(editing.featuredOnHome) && !editing.archived}
+                onChange={(e) =>
+                  setEditing({
+                    ...editing,
+                    featuredOnHome: e.target.checked,
+                    archived: e.target.checked ? false : editing.archived,
+                  })
+                }
+                className="accent-[#00F6C5] w-4 h-4"
+              />
+              <span className="text-xs font-medium text-[#F4F7FA]">Feature on homepage</span>
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={Boolean(editing.archived)}
+                onChange={(e) =>
+                  setEditing({
+                    ...editing,
+                    archived: e.target.checked,
+                    active: e.target.checked ? false : editing.active,
+                    featuredOnHome: e.target.checked ? false : editing.featuredOnHome,
+                  })
+                }
+                className="accent-[#00F6C5] w-4 h-4"
+              />
+              <span className="text-xs font-medium text-[#AABBC7]">Archived (hidden)</span>
             </label>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-1">
-              <span className="text-xs font-medium text-[#F4F7FA] block">Service Image (optional)</span>
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  maxLength={400}
-                  value={editing.imageUrl || ''}
-                  onChange={(e) => setEditing({ ...editing, imageUrl: e.target.value })}
-                  placeholder="/media/... or https://..."
-                  className="flex-1 px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
-                />
-                {onAssetsChanged && (
+          {/* Primary Image + Direct Upload + Link + Live Preview */}
+          <div className="rounded-xl border border-[#16404A] bg-[#091929]/50 p-4 space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+              <div className="md:col-span-4">
+                <div className="aspect-[16/10] rounded-xl border border-[#16404A] bg-[#091929] overflow-hidden flex items-center justify-center">
+                  {editing.imageUrl?.trim() ? (
+                    primaryPreviewFailed ? (
+                      <p className="text-[11px] text-red-300 text-center px-3">
+                        Image link could not be loaded. Check the URL or upload the photo directly.
+                      </p>
+                    ) : (
+                      <CmsImage
+                        src={editing.imageUrl.trim()}
+                        alt={editing.title || 'Service preview'}
+                        className="w-full h-full object-cover"
+                        onError={() => setPrimaryPreviewFailed(true)}
+                        fallback={<ImageIcon className="w-6 h-6 text-[#AABBC7]/40" />}
+                      />
+                    )
+                  ) : (
+                    <div className="text-center text-[#AABBC7] px-3">
+                      <ImageIcon className="w-6 h-6 mx-auto mb-1 opacity-50" />
+                      <p className="text-[11px]">No custom image set yet</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+              <div className="md:col-span-8 space-y-3">
+                <div className="space-y-1">
+                  <span className="text-xs font-semibold text-[#F4F7FA] block">
+                    Primary Service Image (Upload, Media Library, or Paste HTTPS Link)
+                  </span>
+                  <input
+                    type="text"
+                    maxLength={MAX_MEDIA_URL_LEN}
+                    value={editing.imageUrl || ''}
+                    onChange={(e) => {
+                      setPrimaryPreviewFailed(false);
+                      setEditing({ ...editing, imageUrl: e.target.value });
+                    }}
+                    placeholder="https://... or /media/..."
+                    className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                  />
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    ref={primaryFileRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => void handleDirectUpload('primary', e)}
+                  />
                   <button
                     type="button"
-                    onClick={() => setPickerOpen(true)}
-                    className="px-3 py-2 text-xs font-medium rounded-lg border border-[#16404A] bg-[#091929] text-[#00F6C5] hover:border-[#00F6C5] cursor-pointer shrink-0"
+                    disabled={uploadingPhoto !== null}
+                    onClick={() => primaryFileRef.current?.click()}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg bg-[#00F6C5] text-[#091929] hover:bg-[#00BFA5] cursor-pointer disabled:opacity-50"
                   >
-                    Library
+                    <Upload className="w-3.5 h-3.5" />
+                    {uploadingPhoto === 'primary' ? 'Optimizing & Uploading…' : 'Upload Photo'}
                   </button>
-                )}
-                {editing.imageUrl && (
                   <button
                     type="button"
-                    onClick={() => setEditing({ ...editing, imageUrl: '' })}
-                    className="px-2.5 py-2 text-xs rounded-lg border border-[#16404A] text-[#AABBC7] hover:text-[#F4F7FA] cursor-pointer"
-                    title="Remove image"
+                    onClick={() => setPickerTarget('primary')}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-[#16404A] bg-[#091929] text-[#00F6C5] hover:border-[#00F6C5] cursor-pointer"
                   >
-                    <X className="w-3.5 h-3.5" />
+                    <ImageIcon className="w-3.5 h-3.5" /> Media Library
                   </button>
-                )}
+                  {editing.imageUrl && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPrimaryPreviewFailed(false);
+                        setEditing({ ...editing, imageUrl: '' });
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-2 text-xs rounded-lg border border-[#16404A] text-[#AABBC7] hover:text-[#F4F7FA] cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" /> Clear
+                    </button>
+                  )}
+                </div>
+                <p className="text-[11px] text-[#AABBC7]">
+                  Works directly from phone gallery or desktop. Large images are auto-compressed so uploads finish reliably.
+                </p>
               </div>
             </div>
-            <div className="flex flex-wrap items-center gap-5 sm:pt-5">
-              <label className="flex items-center gap-2 cursor-pointer">
+
+            {/* Multiple Service Images (Gallery) */}
+            <div className="pt-3 border-t border-[#16404A] space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-[#F4F7FA]">
+                  Additional Gallery Images ({(editing.galleryUrls || []).length}/8)
+                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    ref={galleryFileRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => void handleDirectUpload('gallery', e)}
+                  />
+                  <button
+                    type="button"
+                    disabled={uploadingPhoto !== null || (editing.galleryUrls || []).length >= 8}
+                    onClick={() => galleryFileRef.current?.click()}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-medium rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA] hover:border-[#00F6C5] cursor-pointer disabled:opacity-50"
+                  >
+                    <Upload className="w-3 h-3 text-[#00F6C5]" />
+                    {uploadingPhoto === 'gallery' ? 'Uploading…' : 'Upload to Gallery'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={(editing.galleryUrls || []).length >= 8}
+                    onClick={() => setPickerTarget('gallery')}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-medium rounded-lg border border-[#16404A] bg-[#091929] text-[#00F6C5] hover:border-[#00F6C5] cursor-pointer disabled:opacity-50"
+                  >
+                    <Plus className="w-3 h-3" /> Add from Library
+                  </button>
+                </div>
+              </div>
+              <div className="flex gap-2">
                 <input
-                  type="checkbox"
-                  checked={Boolean(editing.featuredOnHome)}
-                  onChange={(e) => setEditing({ ...editing, featuredOnHome: e.target.checked })}
-                  className="accent-[#00F6C5] w-4 h-4"
+                  type="url"
+                  maxLength={MAX_MEDIA_URL_LEN}
+                  value={galleryUrlInput}
+                  onChange={(e) => setGalleryUrlInput(e.target.value)}
+                  placeholder="Paste https:// image link and click Add…"
+                  className="flex-1 px-3 py-1.5 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
                 />
-                <span className="text-xs font-medium text-[#F4F7FA]">Feature on homepage</span>
-              </label>
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={Boolean(editing.quoteOnly)}
-                  onChange={(e) => setEditing({ ...editing, quoteOnly: e.target.checked })}
-                  className="accent-[#00F6C5] w-4 h-4"
-                />
-                <span className="text-xs font-medium text-[#F4F7FA]">Quote-only service</span>
-              </label>
+                <button
+                  type="button"
+                  onClick={handleAddGalleryLink}
+                  className="px-3 py-1.5 text-xs font-medium rounded-lg border border-[#16404A] bg-[#091929] text-[#00F6C5] hover:border-[#00F6C5] cursor-pointer"
+                >
+                  Add Link
+                </button>
+              </div>
+              {(editing.galleryUrls || []).length > 0 && (
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
+                  {(editing.galleryUrls || []).map((url, idx) => (
+                    <div
+                      key={`${url}-${idx}`}
+                      className="rounded-lg border border-[#16404A] bg-[#091929] overflow-hidden flex flex-col"
+                    >
+                      <div className="aspect-video overflow-hidden bg-[#0F2532] flex items-center justify-center">
+                        <CmsImage
+                          src={url}
+                          alt={`Gallery ${idx + 1}`}
+                          className="w-full h-full object-cover"
+                          fallback={<ImageIcon className="w-4 h-4 text-[#AABBC7]/40" />}
+                        />
+                      </div>
+                      <div className="flex items-center justify-between gap-1 p-1.5 text-[10px]">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPrimaryPreviewFailed(false);
+                            setEditing({ ...editing, imageUrl: url });
+                          }}
+                          className="text-[#00F6C5] hover:underline cursor-pointer truncate"
+                        >
+                          Make Cover
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setEditing({
+                              ...editing,
+                              galleryUrls: (editing.galleryUrls || []).filter((_, i) => i !== idx),
+                            })
+                          }
+                          className="text-[#AABBC7] hover:text-red-300 cursor-pointer"
+                          title="Remove from gallery"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
 
@@ -594,6 +905,16 @@ export function ServicesAdminPanel({
           <option value="All">All categories</option>
           {SERVICE_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
         </select>
+        <select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value as 'all' | 'live' | 'hidden' | 'archived')}
+          className="px-3 py-2 text-sm bg-[#0F2532] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+        >
+          <option value="all">All statuses</option>
+          <option value="live">Published</option>
+          <option value="hidden">Unpublished</option>
+          <option value="archived">Archived</option>
+        </select>
       </div>
 
       <div className="bg-[#0F2532] border border-[#16404A] rounded-xl overflow-hidden">
@@ -604,7 +925,7 @@ export function ServicesAdminPanel({
                 <th className="py-3 px-4">Order</th>
                 <th className="py-3 px-4">Service</th>
                 <th className="py-3 px-4">Category</th>
-                <th className="py-3 px-4 text-right">Starting KES</th>
+                <th className="py-3 px-4 text-right">Pricing</th>
                 <th className="py-3 px-4">Status &amp; Home</th>
                 <th className="py-3 px-4 text-right">Actions</th>
               </tr>
@@ -618,55 +939,80 @@ export function ServicesAdminPanel({
                 </tr>
               ) : (
                 filteredServices.map((svc) => (
-                  <tr key={svc.id} className="hover:bg-[#16404A]/60">
+                  <tr key={svc.id} className={`hover:bg-[#16404A]/60 ${svc.archived ? 'opacity-65' : ''}`}>
                     <td className="py-3 px-4 tabular-nums text-[#AABBC7]">{svc.sortOrder}</td>
                     <td className="py-3 px-4 font-medium text-[#F4F7FA]">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span>{svc.title}</span>
-                        {svc.isUnsyncedDefault && (
-                          <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-[#091929] border border-[#16404A] text-[#AABBC7]">
-                            Default
-                          </span>
-                        )}
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-11 h-7 rounded-md border border-[#16404A] bg-[#091929] overflow-hidden shrink-0 flex items-center justify-center">
+                          <CmsImage
+                            src={svc.imageUrl}
+                            alt={svc.title}
+                            className="w-full h-full object-cover"
+                            fallback={<ImageIcon className="w-3.5 h-3.5 text-[#AABBC7]/40" />}
+                          />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span>{svc.title}</span>
+                            {svc.isUnsyncedDefault && (
+                              <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-[#091929] border border-[#16404A] text-[#AABBC7]">
+                                Default
+                              </span>
+                            )}
+                            {svc.galleryUrls && svc.galleryUrls.length > 0 && (
+                              <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-[#091929] border border-[#16404A] text-[#00F6C5]">
+                                +{svc.galleryUrls.length} img
+                              </span>
+                            )}
+                          </div>
+                        </div>
                       </div>
                     </td>
                     <td className="py-3 px-4 text-[#AABBC7]">{shortCategoryName(svc.category)}</td>
-                    <td className="py-3 px-4 text-right tabular-nums font-medium text-[#F4F7FA]">
-                      {svc.quoteOnly ? (
-                        <span className="text-[#00F6C5] text-xs">Quote Only</span>
-                      ) : (
-                        formatKes(svc.startingPriceKes)
-                      )}
+                    <td className="py-3 px-4 text-right tabular-nums">
+                      <p className="font-medium text-[#F4F7FA]">{formatServicePriceLabel(svc, true)}</p>
+                      <p className="text-[10px] text-[#AABBC7]">{svc.pricingType || (svc.quoteOnly ? 'Custom Quote' : 'Starting From')}</p>
                     </td>
                     <td className="py-3 px-4 whitespace-nowrap">
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1.5">
                         <button
                           type="button"
                           disabled={busyId === svc.id}
                           onClick={() => void handleQuickToggle(svc, 'active')}
-                          title={svc.active ? 'Hide from website' : 'Publish on website'}
+                          title={svc.active ? 'Unpublish from website' : 'Publish on website'}
                           className={`inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium border cursor-pointer disabled:opacity-50 ${
-                            svc.active
+                            svc.active && !svc.archived
                               ? 'bg-[#091929] border-[#00BFA5]/50 text-[#00F6C5]'
                               : 'bg-[#091929] border-[#16404A] text-[#AABBC7]'
                           }`}
                         >
-                          {svc.active ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
-                          {svc.active ? 'Live' : 'Hidden'}
+                          {svc.active && !svc.archived ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
+                          {svc.archived ? 'Archived' : svc.active ? 'Live' : 'Hidden'}
                         </button>
+                        {!svc.archived && (
+                          <button
+                            type="button"
+                            disabled={busyId === svc.id}
+                            onClick={() => void handleQuickToggle(svc, 'featuredOnHome')}
+                            title={svc.featuredOnHome ? 'Remove from homepage' : 'Feature on homepage'}
+                            className={`inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium border cursor-pointer disabled:opacity-50 ${
+                              svc.featuredOnHome
+                                ? 'bg-[#00F6C5]/15 border-[#00F6C5]/60 text-[#00F6C5]'
+                                : 'bg-[#091929] border-[#16404A] text-[#AABBC7] hover:text-[#F4F7FA]'
+                            }`}
+                          >
+                            <Star className="w-3 h-3" />
+                            Home
+                          </button>
+                        )}
                         <button
                           type="button"
                           disabled={busyId === svc.id}
-                          onClick={() => void handleQuickToggle(svc, 'featuredOnHome')}
-                          title={svc.featuredOnHome ? 'Remove from homepage' : 'Feature on homepage'}
-                          className={`inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium border cursor-pointer disabled:opacity-50 ${
-                            svc.featuredOnHome
-                              ? 'bg-[#00F6C5]/15 border-[#00F6C5]/60 text-[#00F6C5]'
-                              : 'bg-[#091929] border-[#16404A] text-[#AABBC7] hover:text-[#F4F7FA]'
-                          }`}
+                          onClick={() => void handleQuickToggle(svc, 'archived')}
+                          title={svc.archived ? 'Restore service' : 'Archive service'}
+                          className="p-1 rounded border border-[#16404A] bg-[#091929] text-[#AABBC7] hover:text-[#00F6C5] cursor-pointer disabled:opacity-50"
                         >
-                          <Star className="w-3 h-3" />
-                          Home
+                          <Archive className="w-3 h-3" />
                         </button>
                       </div>
                     </td>
@@ -719,16 +1065,25 @@ export function ServicesAdminPanel({
         </div>
       )}
 
-      {onAssetsChanged && (
-        <MediaPickerModal
-          open={pickerOpen}
-          assets={mediaAssets}
-          defaultFolder="Services"
-          onClose={() => setPickerOpen(false)}
-          onAssetsChanged={onAssetsChanged}
-          onSelect={(url) => setEditing((prev) => (prev ? { ...prev, imageUrl: url } : null))}
-        />
-      )}
+      <MediaPickerModal
+        open={pickerTarget !== null}
+        assets={mediaAssets}
+        defaultFolder="Services"
+        onClose={() => setPickerTarget(null)}
+        onAssetsChanged={onAssetsChanged || (async () => {})}
+        onSelect={(url) => {
+          setPrimaryPreviewFailed(false);
+          setEditing((prev) => {
+            if (!prev) return null;
+            if (pickerTarget === 'gallery') {
+              const current = prev.galleryUrls || [];
+              if (current.includes(url) || current.length >= 8) return prev;
+              return { ...prev, galleryUrls: [...current, url] };
+            }
+            return { ...prev, imageUrl: url };
+          });
+        }}
+      />
     </div>
   );
 }

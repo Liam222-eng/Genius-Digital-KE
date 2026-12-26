@@ -557,7 +557,8 @@ export async function downloadQuotationPdf(
 
   // Totals block
   y += 6;
-  ensureSpace(34);
+  const hasDiscount = Number(quote.discountKes || 0) > 0;
+  ensureSpace(hasDiscount ? 42 : 34);
   const totalsLeft = MARGIN + 102;
   doc.setFont(fontFamily, 'normal');
   doc.setFontSize(9);
@@ -565,6 +566,15 @@ export async function downloadQuotationPdf(
   doc.text('Subtotal', totalsLeft, y + 4);
   doc.setTextColor(...MIDNIGHT_NAVY);
   doc.text(formatKes(quote.subtotalKes), colAmount, y + 4, { align: 'right' });
+
+  if (hasDiscount) {
+    y += 6.5;
+    doc.setTextColor(...MUTED_DARK);
+    const label = quote.discountLabel ? `Discount (${quote.discountLabel})` : 'Discount';
+    doc.text(label.slice(0, 34), totalsLeft, y + 4);
+    doc.setTextColor(...SECONDARY_TEAL);
+    doc.text(`- ${formatKes(quote.discountKes || 0)}`, colAmount, y + 4, { align: 'right' });
+  }
 
   y += 6.5;
   doc.setTextColor(...MUTED_DARK);

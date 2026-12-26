@@ -27,6 +27,8 @@ import type {
   ChatHandoffRecord,
   CyberRequestStatus,
   CyberServiceRequestRecord,
+  EnquiryHistoryEntry,
+  EnquiryHistoryKind,
   EnquiryRecord,
   EnquiryStatus,
   FaqItem,
@@ -39,7 +41,21 @@ import type {
   SiteSettings,
 } from '../types/models';
 import { auth, db, handleFirestoreError, OperationType, OWNER_EMAIL } from './firebase';
-import { normalizeSocialUrl } from './format';
+import { isValidSafeUrl, normalizeSocialUrl } from './format';
+
+const MAX_SAFE_URL_LEN = 1000;
+
+function validateOptionalUrl(raw: string | undefined, label: string): string | undefined {
+  const value = raw?.trim();
+  if (!value) return undefined;
+  if (!isValidSafeUrl(value)) {
+    throw new Error(`${label} must start with https://, http://, or /`);
+  }
+  if (value.length > MAX_SAFE_URL_LEN) {
+    throw new Error(`${label} is too long (maximum ${MAX_SAFE_URL_LEN} characters).`);
+  }
+  return value;
+}
 
 function tsToIso(val: unknown): string | undefined {
   if (val instanceof Timestamp) {
@@ -91,6 +107,7 @@ export async function fetchPublicCatalog(): Promise<{
     if (!servicesSnap.empty) {
       services = servicesSnap.docs
         .map((snap) => ({ ...(snap.data() as ServiceItem), id: snap.id, updatedAt: tsToIso(snap.data().updatedAt) }))
+        .filter((svc) => !svc.archived)
         .sort((a, b) => a.sortOrder - b.sortOrder);
       loadedFromDb = true;
     }
@@ -625,9 +642,9 @@ export async function saveSiteSettings(settings: SiteSettings): Promise<void> {
       heroPrimaryCtaRoute: settings.heroPrimaryCtaRoute?.trim().slice(0, 40) || undefined,
       heroSecondaryCta: settings.heroSecondaryCta?.trim().slice(0, 60) || undefined,
       heroSecondaryCtaRoute: settings.heroSecondaryCtaRoute?.trim().slice(0, 40) || undefined,
-      heroBgImageUrl: settings.heroBgImageUrl?.trim().slice(0, 400) || undefined,
-      heroLaptopImageUrl: settings.heroLaptopImageUrl?.trim().slice(0, 400) || undefined,
-      heroPhoneImageUrl: settings.heroPhoneImageUrl?.trim().slice(0, 400) || undefined,
+      heroBgImageUrl: validateOptionalUrl(settings.heroBgImageUrl, 'Hero background image URL'),
+      heroLaptopImageUrl: validateOptionalUrl(settings.heroLaptopImageUrl, 'Hero laptop image URL'),
+      heroPhoneImageUrl: validateOptionalUrl(settings.heroPhoneImageUrl, 'Hero phone image URL'),
       promoBannerActive: settings.promoBannerActive !== undefined ? Boolean(settings.promoBannerActive) : undefined,
       promoBannerText: settings.promoBannerText?.trim().slice(0, 240) || undefined,
       promoBannerCtaLabel: settings.promoBannerCtaLabel?.trim().slice(0, 60) || undefined,
@@ -673,6 +690,15 @@ export async function saveSiteSettings(settings: SiteSettings): Promise<void> {
 
 export async function saveServiceItem(item: ServiceItem, isNew: boolean): Promise<void> {
   try {
+    const cleanImageUrl = validateOptionalUrl(item.imageUrl, 'Service primary image URL');
+    const cleanGallery = (item.galleryUrls || [])
+      .map((u) => validateOptionalUrl(u, 'Service gallery image URL'))
+      .filter((u): u is string => Boolean(u))
+      .filter((u, idx, arr) => arr.indexOf(u) === idx)
+      .slice(0, 8);
+    const isArchived = Boolean(item.archived);
+    const effectiveActive = isArchived ? false : Boolean(item.active);
+    const pricingType = item.pricingType || (item.quoteOnly ? 'Custom Quote' : 'Starting From');
     const data = cleanOptional({
       id: item.id,
       title: item.title.trim().slice(0, 120),
@@ -685,11 +711,14 @@ export async function saveServiceItem(item: ServiceItem, isNew: boolean): Promis
       startingPriceKes: Math.max(0, Math.round(Number(item.startingPriceKes) || 0)),
       unitLabel: item.unitLabel.trim().slice(0, 60),
       scopeNote: item.scopeNote?.trim().slice(0, 320) || '',
-      quoteOnly: Boolean(item.quoteOnly),
-      imageUrl: item.imageUrl?.trim().slice(0, 400) || undefined,
-      featuredOnHome: Boolean(item.featuredOnHome),
+      pricingType,
+      quoteOnly: pricingType === 'Custom Quote' ? true : Boolean(item.quoteOnly),
+      imageUrl: cleanImageUrl,
+      galleryUrls: cleanGallery.length > 0 ? cleanGallery : [],
+      featuredOnHome: isArchived ? false : Boolean(item.featuredOnHome),
+      archived: isArchived,
       sortOrder: Math.max(0, Math.round(Number(item.sortOrder) || 0)),
-      active: Boolean(item.active),
+      active: effectiveActive,
       updatedAt: serverTimestamp(),
     });
     await setDoc(doc(db, 'services', item.id), data);
@@ -697,7 +726,7 @@ export async function saveServiceItem(item: ServiceItem, isNew: boolean): Promis
       isNew ? 'create_service' : 'update_service',
       'service',
       item.id,
-      `${isNew ? 'Created' : 'Updated'} service "${item.title}" (${item.quoteOnly ? 'Quote Only' : `KES ${Math.round(item.startingPriceKes).toLocaleString('en-KE')}`}).`,
+      `${isNew ? 'Created' : 'Updated'} service "${item.title}" (${isArchived ? 'Archived' : effectiveActive ? 'Published' : 'Unpublished'} · ${pricingType}).`,
     );
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, `services/${item.id}`);
@@ -715,16 +744,23 @@ export async function deleteServiceItem(id: string, title: string): Promise<void
 
 export async function savePortfolioItem(item: PortfolioItem, isNew: boolean): Promise<void> {
   try {
+    const cleanCover = validateOptionalUrl(item.coverImageUrl, 'Portfolio cover image URL') || '';
+    const cleanGallery = item.galleryUrls
+      .map((u) => validateOptionalUrl(u, 'Portfolio gallery image URL'))
+      .filter((u): u is string => Boolean(u))
+      .slice(0, 8);
+    const cleanDoc = validateOptionalUrl(item.documentUrl, 'Portfolio document URL');
+    const cleanVideo = validateOptionalUrl(item.videoUrl, 'Portfolio video URL');
     const data = cleanOptional({
       id: item.id,
       title: item.title.trim().slice(0, 140),
       category: item.category.trim().slice(0, 80),
       summary: item.summary.trim().slice(0, 360),
       description: item.description.trim().slice(0, 2000),
-      coverImageUrl: item.coverImageUrl.trim().slice(0, 400),
-      galleryUrls: item.galleryUrls.map((u) => u.trim()).filter(Boolean).slice(0, 8),
-      videoUrl: item.videoUrl?.trim().slice(0, 500) || undefined,
-      documentUrl: item.documentUrl?.trim().slice(0, 400) || undefined,
+      coverImageUrl: cleanCover,
+      galleryUrls: cleanGallery,
+      videoUrl: cleanVideo,
+      documentUrl: cleanDoc,
       documentLabel: item.documentLabel?.trim().slice(0, 120) || undefined,
       deliverablesLabel: item.deliverablesLabel?.trim().slice(0, 200) || undefined,
       isSample: Boolean(item.isSample),
@@ -794,31 +830,42 @@ export async function updateQuoteRecord(
     adminNotes: string;
     selectedServices: SelectedServiceLine[];
     subtotalKes: number;
+    discountKes?: number;
+    discountLabel?: string;
     taxRatePct: number;
     taxAmountKes: number;
     totalKes: number;
     validityDays: number;
+    sentAt?: string;
+    clientDecisionNote?: string;
   },
 ): Promise<void> {
   try {
-    const sub = Math.round(patch.subtotalKes);
-    const tax = Math.round(patch.taxAmountKes);
-    await updateDoc(doc(db, 'quotes', quoteId), {
+    const sub = Math.max(0, Math.round(patch.subtotalKes));
+    const disc = Math.max(0, Math.min(sub, Math.round(Number(patch.discountKes) || 0)));
+    const tax = Math.max(0, Math.round(patch.taxAmountKes));
+    const total = Math.max(0, sub - disc) + tax;
+    const updateData = cleanOptional({
       status: patch.status,
       adminNotes: patch.adminNotes.slice(0, 2000),
       selectedServices: patch.selectedServices.slice(0, 12),
       subtotalKes: sub,
+      discountKes: disc,
+      discountLabel: patch.discountLabel?.trim().slice(0, 120) || '',
       taxRatePct: patch.taxRatePct,
       taxAmountKes: tax,
-      totalKes: sub + tax,
+      totalKes: total,
       validityDays: patch.validityDays,
+      sentAt: patch.sentAt ? patch.sentAt.slice(0, 40) : undefined,
+      clientDecisionNote: patch.clientDecisionNote !== undefined ? patch.clientDecisionNote.trim().slice(0, 800) : undefined,
       updatedAt: serverTimestamp(),
     });
+    await updateDoc(doc(db, 'quotes', quoteId), updateData);
     await logAudit(
       'update_quote',
       'quote',
       quoteId,
-      `Updated quotation ${referenceId} to status "${patch.status}" (Total KES ${(sub + tax).toLocaleString('en-KE')}).`,
+      `Updated quotation ${referenceId} to status "${patch.status}" (Total KES ${total.toLocaleString('en-KE')}).`,
     );
   } catch (err) {
     handleFirestoreError(err, OperationType.UPDATE, `quotes/${quoteId}`);
@@ -830,16 +877,66 @@ export async function updateEnquiryRecord(
   referenceId: string,
   status: EnquiryStatus,
   adminNotes: string,
+  assignment?: { assignedToUid?: string; assignedToName?: string },
 ): Promise<void> {
   try {
-    await updateDoc(doc(db, 'enquiries', id), {
+    const payload = cleanOptional({
       status,
       adminNotes: adminNotes.slice(0, 1200),
+      assignedToUid: assignment !== undefined ? (assignment.assignedToUid || '').slice(0, 128) : undefined,
+      assignedToName: assignment !== undefined ? (assignment.assignedToName || '').slice(0, 120) : undefined,
       updatedAt: serverTimestamp(),
     });
+    await updateDoc(doc(db, 'enquiries', id), payload);
     await logAudit('update_enquiry', 'enquiry', id, `Updated enquiry ${referenceId} to "${status}".`);
   } catch (err) {
     handleFirestoreError(err, OperationType.UPDATE, `enquiries/${id}`);
+  }
+}
+
+export async function fetchEnquiryHistory(enquiryId: string): Promise<EnquiryHistoryEntry[]> {
+  try {
+    const snap = await getDocs(
+      query(collection(db, 'enquiries', enquiryId, 'history'), orderBy('createdAt', 'desc'), limit(100)),
+    );
+    return snap.docs.map((d) => ({
+      ...(d.data() as EnquiryHistoryEntry),
+      id: d.id,
+      createdAt: tsToIso(d.data().createdAt),
+    }));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, `enquiries/${enquiryId}/history`);
+  }
+}
+
+export async function addEnquiryHistoryEntry(
+  enquiryId: string,
+  kind: EnquiryHistoryKind,
+  body: string,
+): Promise<EnquiryHistoryEntry> {
+  const user = auth.currentUser;
+  const actorEmail = (user?.email || 'admin@geniusdigital.co.ke').slice(0, 160);
+  const actorName = (user?.displayName || actorEmail.split('@')[0] || 'Admin').slice(0, 120);
+  const cleanBody = body.trim().slice(0, 1500);
+  if (!cleanBody) throw new Error('History note cannot be empty.');
+  try {
+    const ref = await addDoc(collection(db, 'enquiries', enquiryId, 'history'), {
+      kind,
+      body: cleanBody,
+      actorName,
+      actorEmail,
+      createdAt: serverTimestamp(),
+    });
+    return {
+      id: ref.id,
+      kind,
+      body: cleanBody,
+      actorName,
+      actorEmail,
+      createdAt: new Date().toISOString(),
+    };
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, `enquiries/${enquiryId}/history`);
   }
 }
 
@@ -888,11 +985,20 @@ export async function deleteCyberRequest(id: string, referenceId: string): Promi
   }
 }
 
-export async function createAdminQuoteRecord(payload: NewQuotePayload & { status?: QuoteStatus }): Promise<string> {
+export async function createAdminQuoteRecord(
+  payload: NewQuotePayload & {
+    status?: QuoteStatus;
+    discountKes?: number;
+    discountLabel?: string;
+    sentAt?: string;
+  },
+): Promise<string> {
   const docId = payload.referenceId;
   try {
-    const sub = Math.round(payload.subtotalKes);
-    const tax = Math.round(payload.taxAmountKes);
+    const sub = Math.max(0, Math.round(payload.subtotalKes));
+    const disc = Math.max(0, Math.min(sub, Math.round(Number(payload.discountKes) || 0)));
+    const tax = Math.max(0, Math.round(payload.taxAmountKes));
+    const total = Math.max(0, sub - disc) + tax;
     const data = cleanOptional({
       referenceId: payload.referenceId,
       fullName: payload.fullName.trim().slice(0, 120),
@@ -909,17 +1015,20 @@ export async function createAdminQuoteRecord(payload: NewQuotePayload & { status
       selectedServices: payload.selectedServices.slice(0, 12),
       currency: 'KES',
       subtotalKes: sub,
+      discountKes: disc,
+      discountLabel: payload.discountLabel?.trim().slice(0, 120) || undefined,
       taxRatePct: payload.taxRatePct,
       taxAmountKes: tax,
-      totalKes: sub + tax,
+      totalKes: total,
       validityDays: payload.validityDays,
       status: payload.status || 'Quote Prepared',
+      sentAt: payload.sentAt ? payload.sentAt.slice(0, 40) : undefined,
       privacyAccepted: true,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
     await setDoc(doc(db, 'quotes', docId), data);
-    await logAudit('create_quote', 'quote', docId, `Created quotation ${docId} for "${payload.fullName}" (KES ${(sub + tax).toLocaleString('en-KE')}).`);
+    await logAudit('create_quote', 'quote', docId, `Created quotation ${docId} for "${payload.fullName}" (KES ${total.toLocaleString('en-KE')}).`);
     return docId;
   } catch (err) {
     handleFirestoreError(err, OperationType.CREATE, `quotes/${docId}`);

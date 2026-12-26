@@ -83,8 +83,9 @@ function sortByDateAsc<T extends { createdAt?: string }>(items: T[]): T[] {
 // =========================================================================
 
 export async function loadClientPortalByRawToken(rawToken: string): Promise<{
-  status: 'ok' | 'invalid' | 'revoked';
+  status: 'ok' | 'invalid' | 'revoked' | 'expired';
   tokenHash?: string;
+  expiresAt?: string;
   bundle?: PortalDashboardBundle;
 }> {
   const clean = rawToken.trim();
@@ -109,6 +110,16 @@ export async function loadClientPortalByRawToken(rawToken: string): Promise<{
       return { status: 'revoked' };
     }
 
+    const expiresAt = sd.expiresAt ? String(sd.expiresAt) : undefined;
+    if (expiresAt) {
+      const expiryMs = /^\d{4}-\d{2}-\d{2}$/.test(expiresAt)
+        ? Date.parse(`${expiresAt}T23:59:59.999Z`)
+        : Date.parse(expiresAt);
+      if (Number.isFinite(expiryMs) && expiryMs < Date.now()) {
+        return { status: 'expired', expiresAt };
+      }
+    }
+
     const rawVis = sd.visibility && typeof sd.visibility === 'object' ? (sd.visibility as Partial<PortalVisibilityConfig>) : {};
     const visibility: PortalVisibilityConfig = {
       ...DEFAULT_PORTAL_VISIBILITY,
@@ -125,6 +136,7 @@ export async function loadClientPortalByRawToken(rawToken: string): Promise<{
       description: String(sd.description || ''),
       startDate: sd.startDate ? String(sd.startDate) : undefined,
       expectedCompletionDate: sd.expectedCompletionDate ? String(sd.expectedCompletionDate) : undefined,
+      expiresAt,
       progressPct: Number(sd.progressPct || 0),
       status: sd.status as ProjectStatus,
       active: Boolean(sd.active),
@@ -362,6 +374,7 @@ export async function fetchAdminProjectDetail(project: PortalProjectRecord): Pro
       description: String(sd.description ?? project.description),
       startDate: sd.startDate ? String(sd.startDate) : project.startDate,
       expectedCompletionDate: sd.expectedCompletionDate ? String(sd.expectedCompletionDate) : project.expectedCompletionDate,
+      expiresAt: sd.expiresAt ? String(sd.expiresAt) : project.expiresAt,
       progressPct: Number(sd.progressPct ?? project.progressPct ?? 0),
       status: (sd.status || project.status) as ProjectStatus,
       active: Boolean(sd.active),
@@ -443,6 +456,7 @@ export async function createPortalProject(input: {
   description: string;
   startDate?: string;
   expectedCompletionDate?: string;
+  expiresAt?: string;
   status: ProjectStatus;
   progressPct: number;
   sourceQuoteId?: string;
@@ -454,6 +468,7 @@ export async function createPortalProject(input: {
   const tokenHash = await hashPortalToken(rawToken);
   const tokenPrefix = rawToken.slice(0, 8);
   const progressPct = Math.max(0, Math.min(100, Math.round(input.progressPct)));
+  const cleanExpiresAt = input.expiresAt?.trim().slice(0, 32) || undefined;
 
   try {
     const batch = writeBatch(db);
@@ -469,6 +484,7 @@ export async function createPortalProject(input: {
       description: input.description.trim().slice(0, 3000),
       startDate: input.startDate?.trim() || undefined,
       expectedCompletionDate: input.expectedCompletionDate?.trim() || undefined,
+      expiresAt: cleanExpiresAt,
       progressPct,
       status: input.status,
       currentSpaceHash: tokenHash,
@@ -490,6 +506,7 @@ export async function createPortalProject(input: {
       description: input.description.trim().slice(0, 3000),
       startDate: input.startDate?.trim() || undefined,
       expectedCompletionDate: input.expectedCompletionDate?.trim() || undefined,
+      expiresAt: cleanExpiresAt,
       progressPct,
       status: input.status,
       active: true,
@@ -540,6 +557,7 @@ export async function createPortalProject(input: {
         description: input.description.trim(),
         startDate: input.startDate || undefined,
         expectedCompletionDate: input.expectedCompletionDate || undefined,
+        expiresAt: cleanExpiresAt,
         progressPct,
         status: input.status,
         currentSpaceHash: tokenHash,
@@ -616,12 +634,14 @@ export async function updatePortalProjectDetails(
     description: string;
     startDate?: string;
     expectedCompletionDate?: string;
+    expiresAt?: string;
     progressPct: number;
     status: ProjectStatus;
     adminNotes?: string;
   },
 ): Promise<void> {
   const progressPct = Math.max(0, Math.min(100, Math.round(patch.progressPct)));
+  const cleanExpiresAt = patch.expiresAt?.trim().slice(0, 32) || '';
   try {
     const batch = writeBatch(db);
     batch.update(
@@ -632,6 +652,7 @@ export async function updatePortalProjectDetails(
         description: patch.description.trim().slice(0, 3000),
         startDate: patch.startDate || '',
         expectedCompletionDate: patch.expectedCompletionDate || '',
+        expiresAt: cleanExpiresAt,
         progressPct,
         status: patch.status,
         adminNotes: patch.adminNotes?.slice(0, 2000) || '',
@@ -646,6 +667,7 @@ export async function updatePortalProjectDetails(
         description: patch.description.trim().slice(0, 3000),
         startDate: patch.startDate || '',
         expectedCompletionDate: patch.expectedCompletionDate || '',
+        expiresAt: cleanExpiresAt,
         progressPct,
         status: patch.status,
         updatedAt: serverTimestamp(),
@@ -681,7 +703,10 @@ export async function revokePortalAccessLink(project: PortalProjectRecord): Prom
   }
 }
 
-export async function regeneratePortalAccessLink(project: PortalProjectRecord): Promise<{
+export async function regeneratePortalAccessLink(
+  project: PortalProjectRecord,
+  expiresAt?: string,
+): Promise<{
   newTokenHash: string;
   tokenPrefix: string;
   accessUrl: string;
@@ -729,6 +754,10 @@ export async function regeneratePortalAccessLink(project: PortalProjectRecord): 
         description: oldSpaceData.description ?? project.description,
         startDate: oldSpaceData.startDate || project.startDate,
         expectedCompletionDate: oldSpaceData.expectedCompletionDate || project.expectedCompletionDate,
+        expiresAt:
+          expiresAt !== undefined
+            ? expiresAt.trim().slice(0, 32)
+            : oldSpaceData.expiresAt || project.expiresAt || undefined,
         progressPct: Number(oldSpaceData.progressPct ?? project.progressPct ?? 0),
         status: oldSpaceData.status || project.status,
         visibility: oldSpaceData.visibility || project.visibility || DEFAULT_PORTAL_VISIBILITY,
@@ -756,13 +785,20 @@ export async function regeneratePortalAccessLink(project: PortalProjectRecord): 
       });
     }
 
-    coreBatch.update(doc(db, 'projects', project.id), {
-      currentSpaceHash: newHash,
-      linkStatus: 'active',
-      tokenPrefix,
-      lastTokenRotatedAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
+    coreBatch.update(
+      doc(db, 'projects', project.id),
+      cleanOptional({
+        currentSpaceHash: newHash,
+        linkStatus: 'active',
+        tokenPrefix,
+        expiresAt:
+          expiresAt !== undefined
+            ? expiresAt.trim().slice(0, 32)
+            : project.expiresAt || undefined,
+        lastTokenRotatedAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      }),
+    );
 
     coreBatch.set(doc(db, 'projects', project.id, 'tokenHistory', newHash), {
       tokenHash: newHash,

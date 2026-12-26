@@ -121,17 +121,55 @@ export function buildMailtoUrl(email: string, subject: string, body: string): st
 export function computeQuoteTotals(
   items: Array<{ unitPriceKes: number; quantity: number }>,
   taxRatePct: number,
-): { subtotalKes: number; taxRatePct: number; taxAmountKes: number; totalKes: number } {
+  discountKes = 0,
+): {
+  subtotalKes: number;
+  discountKes: number;
+  taxRatePct: number;
+  taxAmountKes: number;
+  totalKes: number;
+} {
   const subtotalKes = items.reduce(
     (sum, item) => sum + Math.round(item.unitPriceKes) * Math.max(1, Math.round(item.quantity)),
     0,
   );
+  const safeDiscountKes = Math.max(0, Math.min(subtotalKes, Math.round(Number(discountKes) || 0)));
+  const taxableBase = Math.max(0, subtotalKes - safeDiscountKes);
   const safeTaxPct = Math.max(0, Math.min(35, Number(taxRatePct) || 0));
-  const taxAmountKes = Math.round((subtotalKes * safeTaxPct) / 100);
+  const taxAmountKes = Math.round((taxableBase * safeTaxPct) / 100);
   return {
     subtotalKes,
+    discountKes: safeDiscountKes,
     taxRatePct: safeTaxPct,
     taxAmountKes,
-    totalKes: subtotalKes + taxAmountKes,
+    totalKes: taxableBase + taxAmountKes,
   };
 }
+
+export function formatServicePriceLabel(
+  service: {
+    startingPriceKes: number;
+    unitLabel?: string;
+    quoteOnly?: boolean;
+    pricingType?: string;
+  },
+  showPricingPublic = true,
+): string {
+  if (!showPricingPublic || service.quoteOnly || service.pricingType === 'Custom Quote') {
+    return 'Custom Quote';
+  }
+  const amount = formatKes(service.startingPriceKes);
+  switch (service.pricingType) {
+    case 'Fixed Price':
+      return amount;
+    case 'Hourly':
+      return `${amount} / hr`;
+    case 'Monthly':
+      return `${amount} / mo`;
+    case 'Starting From':
+      return `From ${amount}`;
+    default:
+      return service.unitLabel ? `${amount} ${service.unitLabel}` : `From ${amount}`;
+  }
+}
+

@@ -85,7 +85,8 @@ function statusClasses(status: ProjectStatus | string): string {
 }
 
 export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) {
-  const [state, setState] = useState<'loading' | 'ok' | 'invalid' | 'revoked' | 'error'>('loading');
+  const [state, setState] = useState<'loading' | 'ok' | 'invalid' | 'revoked' | 'expired' | 'error'>('loading');
+  const [expiredOn, setExpiredOn] = useState('');
   const [tokenHash, setTokenHash] = useState('');
   const [bundle, setBundle] = useState<PortalDashboardBundle | null>(null);
   const [tab, setTab] = useState<PortalTab>('overview');
@@ -129,6 +130,9 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
         setTokenHash(res.tokenHash);
         setBundle(res.bundle);
         setState('ok');
+      } else if (res.status === 'expired') {
+        setExpiredOn(res.expiresAt || '');
+        setState('expired');
       } else if (res.status === 'revoked') {
         setState('revoked');
       } else {
@@ -166,7 +170,7 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
     );
   }
 
-  if (state === 'invalid' || state === 'revoked' || state === 'error' || !bundle) {
+  if (state === 'invalid' || state === 'revoked' || state === 'expired' || state === 'error' || !bundle) {
     return (
       <div className="max-w-lg mx-auto px-5 py-20">
         <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-8 text-center space-y-5">
@@ -175,18 +179,22 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
           </div>
           <div className="space-y-2">
             <h1 className="text-2xl font-semibold text-[#F4F7FA]">
-              {state === 'revoked'
-                ? 'Access Link Expired or Revoked'
-                : state === 'error'
-                  ? 'Unable to Load Project Portal'
-                  : 'Private Link Not Recognised'}
+              {state === 'expired'
+                ? 'Access Link Expired'
+                : state === 'revoked'
+                  ? 'Access Link Expired or Revoked'
+                  : state === 'error'
+                    ? 'Unable to Load Project Portal'
+                    : 'Private Link Not Recognised'}
             </h1>
             <p className="text-sm text-[#AABBC7] leading-relaxed">
-              {state === 'revoked'
-                ? 'This private client link is no longer active. Please contact Genius Digital if you need a fresh access link for your project.'
-                : state === 'error'
-                  ? 'There was a temporary issue reaching your workspace. Please try refreshing in a moment.'
-                  : 'Double-check that you copied the full private project link shared by Genius Digital.'}
+              {state === 'expired'
+                ? `This private client link expired${expiredOn ? ` on ${formatDate(expiredOn)}` : ''}. Please contact Genius Digital to receive a fresh access link for your project.`
+                : state === 'revoked'
+                  ? 'This private client link is no longer active. Please contact Genius Digital if you need a fresh access link for your project.'
+                  : state === 'error'
+                    ? 'There was a temporary issue reaching your workspace. Please try refreshing in a moment.'
+                    : 'Double-check that you copied the full private project link shared by Genius Digital.'}
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
@@ -394,6 +402,9 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
             <span>Start date: <strong className="text-[#F4F7FA]">{formatDate(space.startDate)}</strong></span>
             <span>Expected completion: <strong className="text-[#F4F7FA]">{formatDate(space.expectedCompletionDate)}</strong></span>
             <span>Last updated: <strong className="text-[#F4F7FA]">{formatDate(space.updatedAt)}</strong></span>
+            {space.expiresAt && (
+              <span>Link valid until: <strong className="text-[#00F6C5]">{formatDate(space.expiresAt)}</strong></span>
+            )}
           </div>
         </div>
       </section>

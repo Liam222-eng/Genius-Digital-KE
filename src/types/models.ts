@@ -228,6 +228,15 @@ export interface SiteSettings {
   updatedAt?: string;
 }
 
+export const SERVICE_PRICING_TYPES = [
+  'Fixed Price',
+  'Starting From',
+  'Hourly',
+  'Monthly',
+  'Custom Quote',
+] as const;
+export type ServicePricingType = (typeof SERVICE_PRICING_TYPES)[number];
+
 export interface ServiceItem {
   id: string;
   title: string;
@@ -240,9 +249,12 @@ export interface ServiceItem {
   startingPriceKes: number;
   unitLabel: string;
   scopeNote: string;
+  pricingType?: ServicePricingType;
   quoteOnly?: boolean;
   imageUrl?: string;
+  galleryUrls?: string[];
   featuredOnHome?: boolean;
+  archived?: boolean;
   sortOrder: number;
   active: boolean;
   updatedAt?: string;
@@ -303,12 +315,16 @@ export interface QuoteRecord {
   selectedServices: SelectedServiceLine[];
   currency: 'KES';
   subtotalKes: number;
+  discountKes?: number;
+  discountLabel?: string;
   taxRatePct: number;
   taxAmountKes: number;
   totalKes: number;
   validityDays: number;
   status: QuoteStatus;
   adminNotes?: string;
+  sentAt?: string;
+  clientDecisionNote?: string;
   privacyAccepted: boolean;
   createdAt?: string;
   updatedAt?: string;
@@ -324,9 +340,49 @@ export interface EnquiryRecord {
   message: string;
   status: EnquiryStatus;
   adminNotes?: string;
+  assignedToUid?: string;
+  assignedToName?: string;
   privacyAccepted: boolean;
   createdAt?: string;
   updatedAt?: string;
+}
+
+export const ENQUIRY_HISTORY_KINDS = [
+  'note',
+  'email',
+  'whatsapp',
+  'phone',
+  'status',
+  'assignment',
+] as const;
+export type EnquiryHistoryKind = (typeof ENQUIRY_HISTORY_KINDS)[number];
+
+export interface EnquiryHistoryEntry {
+  id: string;
+  kind: EnquiryHistoryKind;
+  body: string;
+  actorName: string;
+  actorEmail: string;
+  createdAt?: string;
+}
+
+export const ANALYTICS_SOURCES = ['Direct', 'Search', 'Social', 'WhatsApp', 'Referral'] as const;
+export type AnalyticsSource = (typeof ANALYTICS_SOURCES)[number];
+
+export const ANALYTICS_DEVICES = ['Mobile', 'Tablet', 'Desktop'] as const;
+export type AnalyticsDevice = (typeof ANALYTICS_DEVICES)[number];
+
+export interface AnalyticsEventRecord {
+  id: string;
+  type: 'page_view' | 'service_view';
+  path: string;
+  serviceId?: string;
+  serviceTitle?: string;
+  visitorId: string;
+  source: AnalyticsSource;
+  device: AnalyticsDevice;
+  dateKey: string;
+  createdAt?: string;
 }
 
 export interface CyberServiceRequestRecord {
@@ -496,6 +552,7 @@ export interface PortalProjectRecord {
   sourceQuoteId?: string;
   adminNotes?: string;
   visibility?: PortalVisibilityConfig;
+  expiresAt?: string;
   tokenCreatedAt?: string;
   lastTokenRotatedAt?: string;
   createdAt?: string;
@@ -525,6 +582,7 @@ export interface PortalSpaceRecord {
   status: ProjectStatus;
   active: boolean;
   visibility?: PortalVisibilityConfig;
+  expiresAt?: string;
   revokedAt?: string;
   createdAt?: string;
   updatedAt?: string;
