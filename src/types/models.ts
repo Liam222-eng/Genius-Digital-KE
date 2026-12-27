@@ -582,6 +582,7 @@ export type AdminModuleKey = (typeof ADMIN_PERMISSION_MODULES)[number]['key'];
 
 export const ALL_ADMIN_MODULE_KEYS: string[] = ADMIN_PERMISSION_MODULES.map((m) => m.key);
 export const SUPER_ADMIN_ACCESS_LABEL = `Full Access — All ${ADMIN_PERMISSION_MODULES.length} Modules`;
+export const PERMANENT_OWNER_ACCESS_LABEL = `Permanent Owner — All ${ADMIN_PERMISSION_MODULES.length} Modules`;
 
 export type AdminRole =
   | 'super_admin'
@@ -606,11 +607,14 @@ export function isEffectiveSuperAdmin(params: {
   return isSuperAdminRole(params.member.role);
 }
 
-export function getEffectiveMemberPermissions(member: {
-  role?: unknown;
-  permissions?: unknown;
-}): string[] {
-  if (isSuperAdminRole(member.role)) {
+export function getEffectiveMemberPermissions(
+  member: {
+    role?: unknown;
+    permissions?: unknown;
+  },
+  options?: { isPermanentOwner?: boolean },
+): string[] {
+  if (options?.isPermanentOwner || isSuperAdminRole(member.role)) {
     return [...ALL_ADMIN_MODULE_KEYS];
   }
   return Array.isArray(member.permissions)
@@ -630,11 +634,15 @@ export function evaluateAdminModuleAccess(params: {
   return getEffectiveMemberPermissions(params.member).includes(params.moduleKey);
 }
 
-export function resolveMemberAccessSummary(member: {
-  role?: unknown;
-  active?: boolean;
-  permissions?: unknown;
-}): string {
+export function resolveMemberAccessSummary(
+  member: {
+    role?: unknown;
+    active?: boolean;
+    permissions?: unknown;
+  },
+  options?: { isPermanentOwner?: boolean },
+): string {
+  if (options?.isPermanentOwner) return PERMANENT_OWNER_ACCESS_LABEL;
   if (member.active === false) return 'Inactive — Access Disabled';
   if (isSuperAdminRole(member.role)) return SUPER_ADMIN_ACCESS_LABEL;
   const assigned = Array.isArray(member.permissions)

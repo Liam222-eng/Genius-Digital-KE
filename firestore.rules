@@ -31,15 +31,36 @@ service cloud.firestore {
       return isSignedIn() && request.auth.token.email_verified == true;
     }
 
-    function isOwnerEmail() {
+    function isProtectedOwnerEmail(email) {
+      return email is string && email.lower() in [
+        'bonfacenyakundi222@gmail.com',
+        'geniusdigitalcreatives@gmail.com'
+      ];
+    }
+
+    function isOwnerUid() {
+      // Optional permanent Firebase Auth UID pin list.
+      // Populate with the verified UID from Firebase Authentication once confirmed.
+      return isSignedIn() && request.auth.uid in [];
+    }
+
+    function isPermanentOwner() {
       return isVerified() && (
-        request.auth.token.email == 'bonfacenyakundi222@gmail.com' ||
-        request.auth.token.email == 'geniusdigitalcreatives@gmail.com'
+        isOwnerUid() ||
+        ('email' in request.auth.token && isProtectedOwnerEmail(request.auth.token.email))
       );
     }
 
+    function isOwnerEmail() {
+      return isPermanentOwner();
+    }
+
+    function isProtectedOwnerDoc(data) {
+      return (data.get('uid', '') in []) || isProtectedOwnerEmail(data.get('email', ''));
+    }
+
     function isAdmin() {
-      return isOwnerEmail() || (
+      return isPermanentOwner() || (
         isVerified() &&
         exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
         get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.get('active', true) != false
@@ -47,7 +68,7 @@ service cloud.firestore {
     }
 
     function isSuperAdmin() {
-      return isOwnerEmail() || (
+      return isPermanentOwner() || (
         isVerified() &&
         exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
         get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.get('active', true) != false &&
@@ -56,7 +77,7 @@ service cloud.firestore {
     }
 
     function hasAnyModule(moduleKeys) {
-      return isSuperAdmin() || (
+      return isPermanentOwner() || isSuperAdmin() || (
         isVerified() &&
         exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
         get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.get('active', true) != false &&
@@ -67,7 +88,7 @@ service cloud.firestore {
     }
 
     function canManageSettings() {
-      return hasAnyModule(['settings', 'homepage', 'starter']);
+      return isPermanentOwner() || hasAnyModule(['settings', 'homepage', 'starter']);
     }
 
     function portalIsActive(tokenHash) {
@@ -1462,11 +1483,43 @@ service cloud.firestore {
     }
 
     match /admins/{adminUid} {
-      allow get: if isValidId(adminUid) && isVerified() && (request.auth.uid == adminUid || isAdmin());
-      allow list: if isAdmin();
-      allow create: if isValidId(adminUid) && isValidAdminMember(incoming()) && incoming().uid == adminUid && incoming().createdAt == request.time && isSuperAdmin();
-      allow update: if isValidId(adminUid) && isValidAdminMember(incoming()) && incoming().uid == existing().uid && incoming().createdAt == existing().createdAt && isSuperAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'permissions', 'active', 'updatedAt']) && (!('updatedAt' in incoming()) || incoming().updatedAt == request.time) && !(adminUid == request.auth.uid && (incoming().get('active', true) == false || incoming().role != existing().role || !(incoming().role in ['super_admin', 'owner'])));
-      allow delete: if isValidId(adminUid) && isSuperAdmin() && adminUid != request.auth.uid;
+      allow get: if isValidId(adminUid) && (
+        isPermanentOwner() ||
+        (isVerified() && (request.auth.uid == adminUid || isAdmin()))
+      );
+      allow list: if isPermanentOwner() || isAdmin();
+      allow create: if isValidId(adminUid) &&
+        isValidAdminMember(incoming()) &&
+        incoming().uid == adminUid &&
+        incoming().createdAt == request.time &&
+        isSuperAdmin() && (
+          !isProtectedOwnerDoc(incoming()) ||
+          (isPermanentOwner() && incoming().role == 'owner' && incoming().get('active', true) == true)
+        );
+      allow update: if isValidId(adminUid) &&
+        isValidAdminMember(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        isSuperAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'permissions', 'active', 'updatedAt']) &&
+        (!('updatedAt' in incoming()) || incoming().updatedAt == request.time) &&
+        (
+          !isProtectedOwnerDoc(existing()) ||
+          (
+            isPermanentOwner() &&
+            incoming().get('active', true) == true &&
+            incoming().role in ['owner', 'super_admin']
+          )
+        ) &&
+        !(adminUid == request.auth.uid && (
+          incoming().get('active', true) == false ||
+          incoming().role != existing().role ||
+          !(incoming().role in ['super_admin', 'owner'])
+        ));
+      allow delete: if isValidId(adminUid) &&
+        isSuperAdmin() &&
+        adminUid != request.auth.uid &&
+        !isProtectedOwnerDoc(existing());
     }
 
     match /mediaAssets/{assetId} {

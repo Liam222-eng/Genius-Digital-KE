@@ -23,6 +23,7 @@ import {
   HANDOFF_STATUSES,
   isSuperAdminRole,
   resolveMemberAccessSummary,
+  PERMANENT_OWNER_ACCESS_LABEL,
   SERVICE_CATEGORIES,
   SERVICE_PRICING_TYPES,
   SUPER_ADMIN_ACCESS_LABEL,
@@ -39,7 +40,7 @@ import {
   type SiteSettings,
 } from '../../types/models';
 import { DEFAULT_FAQS, DEFAULT_PORTFOLIO, DEFAULT_SERVICES, PORTFOLIO_CATEGORIES } from '../../data/defaults';
-import { formatFirestoreErrorMessage, OWNER_EMAILS } from '../../lib/firebase';
+import { formatFirestoreErrorMessage, isProtectedOwnerMember, OWNER_EMAILS } from '../../lib/firebase';
 import {
   buildWhatsAppUrl,
   formatDateTime,
@@ -2817,9 +2818,22 @@ export function AuditAndAdminsPanel({
     setRoleError('');
 
     const original = safeAdmins.find((m) => m.id === editingMember.id);
+    const isEditingProtectedOwner = isProtectedOwnerMember({
+      id: editingMember.id,
+      uid: editingMember.uid,
+      email: original?.email || editingMember.email,
+    });
     const wasActiveSuper = Boolean(original && original.active !== false && isSuperRole(original.role));
     const willBeActiveSuper = editingMember.active !== false && isSuperRole(editingMember.role);
 
+    if (isEditingProtectedOwner && !isSuperRole(editingMember.role)) {
+      setRoleError('Protected website owner accounts cannot be demoted below Owner / Super Administrator.');
+      return;
+    }
+    if (isEditingProtectedOwner && editingMember.active === false) {
+      setRoleError('Protected website owner accounts cannot be deactivated.');
+      return;
+    }
     if (wasActiveSuper && !willBeActiveSuper && activeSuperAdminCount <= 1) {
       setRoleError('Cannot demote or deactivate the last active Super Administrator.');
       return;
@@ -3135,17 +3149,17 @@ export function AuditAndAdminsPanel({
           {missingOwnerEmails.map((ownerEmail) => (
             <div key={ownerEmail} className="p-4 flex flex-wrap items-center justify-between gap-2 text-sm">
               <div>
-                <p className="font-medium text-[#F4F7FA]">Primary Owner Account</p>
+                <p className="font-medium text-[#F4F7FA]">Permanent Website Owner</p>
                 <p className="text-xs text-[#AABBC7]">
-                  {ownerEmail} · Super Administrator · {SUPER_ADMIN_ACCESS_LABEL}
+                  {ownerEmail} · Owner · {PERMANENT_OWNER_ACCESS_LABEL}
                 </p>
               </div>
               <div className="flex items-center gap-2">
                 <span className="px-2 py-0.5 text-[11px] font-medium rounded border border-[#00BFA5]/50 text-[#00F6C5]">
-                  Active
+                  Protected Owner
                 </span>
                 <span className="px-2.5 py-0.5 text-[11px] font-semibold rounded border border-[#00F6C5]/40 bg-[#091929] text-[#00F6C5]">
-                  {SUPER_ADMIN_ACCESS_LABEL}
+                  {PERMANENT_OWNER_ACCESS_LABEL}
                 </span>
               </div>
             </div>
@@ -3155,15 +3169,23 @@ export function AuditAndAdminsPanel({
             const memberEmail = safeText(m?.email, memberId);
             const memberDisplayName = safeText(m?.displayName, memberEmail);
             const memberPermissions = safePermissions(m?.permissions);
-            const isActive = m?.active !== false;
-            const isSuper = isSuperRole(m?.role);
+            const isProtectedOwner = isProtectedOwnerMember({
+              id: memberId,
+              uid: safeText(m?.uid, memberId),
+              email: memberEmail,
+            });
+            const isActive = isProtectedOwner ? true : m?.active !== false;
+            const isSuper = isProtectedOwner || isSuperRole(m?.role);
             const isSelf = Boolean(currentUserUid && memberId === currentUserUid);
             const isLastActiveSuper = isActive && isSuper && activeSuperAdminCount <= 1;
-            const accessSummary = resolveMemberAccessSummary({
-              role: m?.role,
-              active: isActive,
-              permissions: memberPermissions,
-            });
+            const accessSummary = resolveMemberAccessSummary(
+              {
+                role: m?.role,
+                active: isActive,
+                permissions: memberPermissions,
+              },
+              { isPermanentOwner: isProtectedOwner },
+            );
             return (
               <div key={memberId} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm">
                 <div className="min-w-0">
@@ -3178,11 +3200,11 @@ export function AuditAndAdminsPanel({
                           : 'border-amber-500/40 text-amber-200 bg-amber-950/40'
                       }`}
                     >
-                      {isActive ? 'Active' : 'Inactive'}
+                      {isProtectedOwner ? 'Protected Owner' : isActive ? 'Active' : 'Inactive'}
                     </span>
                     {isSuper && isActive && (
                       <span className="px-2 py-0.5 text-[10px] font-semibold rounded border border-[#00F6C5]/40 bg-[#091929] text-[#00F6C5]">
-                        {SUPER_ADMIN_ACCESS_LABEL}
+                        {isProtectedOwner ? PERMANENT_OWNER_ACCESS_LABEL : SUPER_ADMIN_ACCESS_LABEL}
                       </span>
                     )}
                     {isSelf && (
@@ -3190,7 +3212,7 @@ export function AuditAndAdminsPanel({
                     )}
                   </div>
                   <p className="text-xs text-[#AABBC7] mt-0.5 truncate">
-                    {memberEmail} · {formatRoleLabel(m?.role)} · {accessSummary}
+                    {memberEmail} · {isProtectedOwner ? 'Owner (Permanent)' : formatRoleLabel(m?.role)} · {accessSummary}
                   </p>
                   <p className="text-[11px] text-[#AABBC7]/75 mt-1 tabular-nums">
                     UID: <span className="font-mono">{memberId}</span>
@@ -3205,9 +3227,11 @@ export function AuditAndAdminsPanel({
                       onClick={() => {
                         setRoleError('');
                         const resolvedRole = (
-                          typeof m?.role === 'string' && m.role in ADMIN_ROLE_LABELS
-                            ? m.role
-                            : 'staff'
+                          isProtectedOwner
+                            ? 'owner'
+                            : typeof m?.role === 'string' && m.role in ADMIN_ROLE_LABELS
+                              ? m.role
+                              : 'staff'
                         ) as AdminRole;
                         setEditingMember({
                           ...m,
@@ -3216,10 +3240,13 @@ export function AuditAndAdminsPanel({
                           displayName: memberDisplayName,
                           role: resolvedRole,
                           active: isActive,
-                          permissions: getEffectiveMemberPermissions({
-                            role: resolvedRole,
-                            permissions: memberPermissions,
-                          }),
+                          permissions: getEffectiveMemberPermissions(
+                            {
+                              role: resolvedRole,
+                              permissions: memberPermissions,
+                            },
+                            { isPermanentOwner: isProtectedOwner },
+                          ),
                         });
                       }}
                       className="px-3 py-1 text-xs rounded-lg border border-[#16404A] text-[#00F6C5] hover:border-[#00F6C5] cursor-pointer"
@@ -3229,13 +3256,15 @@ export function AuditAndAdminsPanel({
                     {isActive ? (
                       <button
                         type="button"
-                        disabled={isSelf || isLastActiveSuper}
+                        disabled={isProtectedOwner || isSelf || isLastActiveSuper}
                         title={
-                          isSelf
-                            ? 'You cannot deactivate your own active account'
-                            : isLastActiveSuper
-                              ? 'Cannot deactivate the last active Super Administrator'
-                              : `Deactivate ${memberEmail}`
+                          isProtectedOwner
+                            ? 'Permanent website owner accounts cannot be deactivated'
+                            : isSelf
+                              ? 'You cannot deactivate your own active account'
+                              : isLastActiveSuper
+                                ? 'Cannot deactivate the last active Super Administrator'
+                                : `Deactivate ${memberEmail}`
                         }
                         onClick={() => setConfirmAction({ kind: 'deactivate', member: m })}
                         className="px-3 py-1 text-xs rounded-lg border border-[#16404A] text-amber-200 hover:border-amber-400/60 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
@@ -3253,13 +3282,15 @@ export function AuditAndAdminsPanel({
                     )}
                     <button
                       type="button"
-                      disabled={isSelf || isLastActiveSuper}
+                      disabled={isProtectedOwner || isSelf || isLastActiveSuper}
                       title={
-                        isSelf
-                          ? 'You cannot remove your own active account'
-                          : isLastActiveSuper
-                            ? 'Cannot remove the last active Super Administrator'
-                            : `Remove ${memberEmail}`
+                        isProtectedOwner
+                          ? 'Permanent website owner accounts cannot be removed'
+                          : isSelf
+                            ? 'You cannot remove your own active account'
+                            : isLastActiveSuper
+                              ? 'Cannot remove the last active Super Administrator'
+                              : `Remove ${memberEmail}`
                       }
                       onClick={() => setConfirmAction({ kind: 'delete', member: m })}
                       className="text-[#AABBC7] hover:text-red-300 p-1.5 rounded-md cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
@@ -3294,65 +3325,88 @@ export function AuditAndAdminsPanel({
                   className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
                 />
               </label>
-              <label className="block space-y-1">
-                <span className="text-xs font-medium text-[#F4F7FA]">Assigned Role</span>
-                <select
-                  value={editingMember.role}
-                  disabled={Boolean(currentUserUid && editingMember.id === currentUserUid)}
-                  onChange={(e) => {
-                    const nextRole = e.target.value as AdminRole;
-                    setEditingMember({
-                      ...editingMember,
-                      role: nextRole,
-                      permissions:
-                        isSuperRole(nextRole)
-                          ? ALL_ADMIN_MODULE_KEYS
-                          : safePermissions(editingMember.permissions).length > 0
-                            ? safePermissions(editingMember.permissions)
-                            : ADMIN_DEFAULT_PERMISSIONS_BY_ROLE[nextRole] || [],
-                    });
-                  }}
-                  className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg disabled:opacity-60 disabled:cursor-not-allowed"
-                >
-                  {ADMIN_ROLE_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-                {currentUserUid && editingMember.id === currentUserUid && (
-                  <p className="text-[11px] text-[#AABBC7]">You cannot change your own role.</p>
-                )}
-              </label>
-              <label className="flex items-center gap-2 text-xs text-[#F4F7FA] cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={editingMember.active !== false}
-                  disabled={Boolean(currentUserUid && editingMember.id === currentUserUid)}
-                  onChange={(e) => setEditingMember({ ...editingMember, active: e.target.checked })}
-                  className="accent-[#00F6C5]"
-                />
-                <span>Account active (unchecking revokes backend access immediately)</span>
-              </label>
               {(() => {
-                const isEditingSuper = isSuperRole(editingMember.role);
-                const effectiveEditingPermissions = getEffectiveMemberPermissions({
-                  role: editingMember.role,
-                  permissions: safePermissions(editingMember.permissions),
+                const isEditingProtectedOwner = isProtectedOwnerMember({
+                  id: editingMember.id,
+                  uid: editingMember.uid,
+                  email: editingMember.email,
                 });
+                const isEditingSuper = isEditingProtectedOwner || isSuperRole(editingMember.role);
+                const lockIdentityControls =
+                  isEditingProtectedOwner || Boolean(currentUserUid && editingMember.id === currentUserUid);
+                const effectiveEditingPermissions = getEffectiveMemberPermissions(
+                  {
+                    role: editingMember.role,
+                    permissions: safePermissions(editingMember.permissions),
+                  },
+                  { isPermanentOwner: isEditingProtectedOwner },
+                );
                 const checkedCount = ADMIN_PERMISSION_MODULES.filter((mod) =>
                   effectiveEditingPermissions.includes(mod.key),
                 ).length;
                 return (
-                  <div className="space-y-2.5 pt-3 border-t border-[#16404A]">
-                    {isEditingSuper ? (
-                      <div className="space-y-1 rounded-lg bg-[#091929]/70 px-3.5 py-2.5">
-                        <p className="text-xs font-semibold text-[#00F6C5]">{SUPER_ADMIN_ACCESS_LABEL}</p>
-                        <p className="text-[11px] text-[#AABBC7]">
-                          Super Administrators automatically receive access to all {ADMIN_PERMISSION_MODULES.length} modules even if stored permissions are empty or incomplete. Controls are read-only.
+                  <>
+                    <label className="block space-y-1">
+                      <span className="text-xs font-medium text-[#F4F7FA]">Assigned Role</span>
+                      <select
+                        value={isEditingProtectedOwner ? 'owner' : editingMember.role}
+                        disabled={lockIdentityControls}
+                        onChange={(e) => {
+                          const nextRole = e.target.value as AdminRole;
+                          setEditingMember({
+                            ...editingMember,
+                            role: nextRole,
+                            permissions:
+                              isSuperRole(nextRole)
+                                ? ALL_ADMIN_MODULE_KEYS
+                                : safePermissions(editingMember.permissions).length > 0
+                                  ? safePermissions(editingMember.permissions)
+                                  : ADMIN_DEFAULT_PERMISSIONS_BY_ROLE[nextRole] || [],
+                          });
+                        }}
+                        className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg disabled:opacity-60 disabled:cursor-not-allowed"
+                      >
+                        {ADMIN_ROLE_OPTIONS.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                      {isEditingProtectedOwner ? (
+                        <p className="text-[11px] text-[#00F6C5]">
+                          Permanent website owner role is protected in Firestore Security Rules and cannot be downgraded.
                         </p>
-                      </div>
-                    ) : (
+                      ) : currentUserUid && editingMember.id === currentUserUid ? (
+                        <p className="text-[11px] text-[#AABBC7]">You cannot change your own role.</p>
+                      ) : null}
+                    </label>
+                    <label className="flex items-center gap-2 text-xs text-[#F4F7FA] cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={isEditingProtectedOwner ? true : editingMember.active !== false}
+                        disabled={lockIdentityControls}
+                        onChange={(e) => setEditingMember({ ...editingMember, active: e.target.checked })}
+                        className="accent-[#00F6C5]"
+                      />
+                      <span>
+                        {isEditingProtectedOwner
+                          ? 'Protected owner account (permanently active)'
+                          : 'Account active (unchecking revokes backend access immediately)'}
+                      </span>
+                    </label>
+                    <div className="space-y-2.5 pt-3 border-t border-[#16404A]">
+                      {isEditingSuper ? (
+                        <div className="space-y-1 rounded-lg bg-[#091929]/70 px-3.5 py-2.5">
+                          <p className="text-xs font-semibold text-[#00F6C5]">
+                            {isEditingProtectedOwner ? PERMANENT_OWNER_ACCESS_LABEL : SUPER_ADMIN_ACCESS_LABEL}
+                          </p>
+                          <p className="text-[11px] text-[#AABBC7]">
+                            {isEditingProtectedOwner
+                              ? `Permanent owner privileges are enforced independently of editable admin records across all ${ADMIN_PERMISSION_MODULES.length} modules. Controls are read-only.`
+                              : `Super Administrators automatically receive access to all ${ADMIN_PERMISSION_MODULES.length} modules even if stored permissions are empty or incomplete. Controls are read-only.`}
+                          </p>
+                        </div>
+                      ) : (
                       <div className="flex items-center justify-between gap-2">
                         <p className="text-[11px] font-semibold uppercase tracking-wider text-[#00F6C5]">
                           Module Permissions
@@ -3389,6 +3443,7 @@ export function AuditAndAdminsPanel({
                       ))}
                     </div>
                   </div>
+                  </>
                 );
               })()}
               <div className="flex justify-end gap-2 pt-2">

@@ -67,7 +67,7 @@ import {
   type ServiceItem,
   type SiteSettings,
 } from '../types/models';
-import { auth, googleProvider, isOwnerAccountEmail, OWNER_EMAILS } from '../lib/firebase';
+import { auth, googleProvider, isPermanentOwnerAccount, OWNER_EMAILS } from '../lib/firebase';
 import {
   addEnquiryHistoryEntry,
   checkIsCurrentUserAdmin,
@@ -778,7 +778,11 @@ export function AdminPage({
     });
   }, [enquiries, enquirySearch, enquiryStatusFilter]);
 
-  const isOwner = Boolean(user?.emailVerified && isOwnerAccountEmail(user.email));
+  const isOwner = isPermanentOwnerAccount({
+    uid: user?.uid,
+    email: user?.email,
+    emailVerified: user?.emailVerified,
+  });
   const currentMember = useMemo(() => {
     if (!user) return undefined;
     const byUid = admins.find((m) => m.id === user.uid);
@@ -1876,6 +1880,7 @@ export function AdminPage({
                   faqs={faqs}
                   handoffs={handoffs}
                   isSuperAdmin={isSuperAdmin}
+                  isPermanentOwner={isOwner}
                   currentUserUid={user?.uid}
                   currentUserEmail={user?.email || undefined}
                   currentUserVerified={Boolean(user?.emailVerified)}

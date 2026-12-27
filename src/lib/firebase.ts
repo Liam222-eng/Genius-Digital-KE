@@ -35,9 +35,49 @@ export const OWNER_EMAILS: readonly string[] = [
   'geniusdigitalcreatives@gmail.com',
 ];
 
+/**
+ * Optional permanent Firebase Auth UID pins for owner accounts.
+ * Keep empty until the exact live Firebase Auth UID is confirmed from the signed-in session.
+ * Never add guessed or placeholder UIDs.
+ */
+export const OWNER_UIDS: readonly string[] = [];
+
+export function isPrimaryOwnerEmail(email?: string | null): boolean {
+  if (!email) return false;
+  return email.trim().toLowerCase() === OWNER_EMAIL;
+}
+
 export function isOwnerAccountEmail(email?: string | null): boolean {
   if (!email) return false;
   return OWNER_EMAILS.includes(email.trim().toLowerCase());
+}
+
+export function isOwnerAccountUid(uid?: string | null): boolean {
+  if (!uid) return false;
+  return OWNER_UIDS.includes(uid.trim());
+}
+
+export function isPermanentOwnerAccount(params: {
+  uid?: string | null;
+  email?: string | null;
+  emailVerified?: boolean | null;
+}): boolean {
+  if (!params.uid || !params.uid.trim()) return false;
+  if (params.emailVerified !== true) return false;
+  return isOwnerAccountUid(params.uid) || isOwnerAccountEmail(params.email);
+}
+
+export function isProtectedOwnerMember(member?: {
+  id?: string | null;
+  uid?: string | null;
+  email?: string | null;
+} | null): boolean {
+  if (!member) return false;
+  return (
+    isOwnerAccountUid(member.id) ||
+    isOwnerAccountUid(member.uid) ||
+    isOwnerAccountEmail(member.email)
+  );
 }
 
 export enum OperationType {
@@ -117,6 +157,17 @@ export function formatFirestoreErrorMessage(
 
   const lower = parsedError.toLowerCase();
   if (lower.includes('permission') || lower.includes('insufficient')) {
+    const activeUser = auth.currentUser;
+    const isVerifiedOwner = isPermanentOwnerAccount({
+      uid: activeUser?.uid,
+      email: activeUser?.email,
+      emailVerified: activeUser?.emailVerified,
+    });
+    if (isVerifiedOwner) {
+      return opPath
+        ? `Firestore rejected "${opPath}" for verified owner ${activeUser?.email || ''}. Your local firestore.rules likely have not been deployed to project "${firebaseConfig.projectId}" (database "${firebaseConfig.firestoreDatabaseId}") yet. Run "firebase deploy --only firestore:rules" from an authorized Firebase CLI account and try again.`
+        : `Firestore rejected this request for verified owner ${activeUser?.email || ''}. Your local firestore.rules likely have not been deployed to project "${firebaseConfig.projectId}" yet. Run "firebase deploy --only firestore:rules" and try again.`;
+    }
     return opPath
       ? `Permission denied for "${opPath}". Ensure you are signed in with an active verified account that has permission for this action.`
       : 'Permission denied. Ensure you are signed in with an active verified account that has permission for this action.';

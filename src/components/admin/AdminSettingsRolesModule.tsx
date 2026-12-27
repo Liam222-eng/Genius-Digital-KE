@@ -30,6 +30,7 @@ import {
   ADMIN_DEFAULT_PERMISSIONS_BY_ROLE,
   ADMIN_PERMISSION_MODULES,
   ADMIN_ROLE_OPTIONS,
+  PERMANENT_OWNER_ACCESS_LABEL,
   SUPER_ADMIN_ACCESS_LABEL,
   getEffectiveMemberPermissions,
   isSuperAdminRole,
@@ -177,6 +178,7 @@ interface AdminSettingsRolesModuleProps {
   faqs: FaqItem[];
   handoffs: ChatHandoffRecord[];
   isSuperAdmin: boolean;
+  isPermanentOwner?: boolean;
   currentUserUid?: string;
   currentUserEmail?: string;
   currentUserVerified?: boolean;
@@ -195,6 +197,7 @@ export function AdminSettingsRolesModule({
   faqs,
   handoffs,
   isSuperAdmin,
+  isPermanentOwner = false,
   currentUserUid,
   currentUserEmail,
   currentUserVerified,
@@ -1654,7 +1657,13 @@ export function AdminSettingsRolesModule({
                 <p>
                   Signed in as <span className="text-[#F4F7FA]">{currentUserEmail || 'Unknown'}</span> · UID:{' '}
                   <span className="font-mono text-[#00F6C5]">{currentUserUid || '—'}</span> · Role Tier:{' '}
-                  <span className="text-[#F4F7FA]">{isSuperAdmin ? SUPER_ADMIN_ACCESS_LABEL : 'Assigned Modules'}</span>
+                  <span className="text-[#F4F7FA]">
+                    {isPermanentOwner
+                      ? PERMANENT_OWNER_ACCESS_LABEL
+                      : isSuperAdmin
+                        ? SUPER_ADMIN_ACCESS_LABEL
+                        : 'Assigned Modules'}
+                  </span>
                 </p>
               </div>
             </SectionCard>

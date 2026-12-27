@@ -43,7 +43,16 @@ import {
   type ServiceItem,
   type SiteSettings,
 } from '../types/models';
-import { auth, db, handleFirestoreError, isOwnerAccountEmail, OperationType } from './firebase';
+import {
+  auth,
+  db,
+  handleFirestoreError,
+  isOwnerAccountEmail,
+  isOwnerAccountUid,
+  isPermanentOwnerAccount,
+  isProtectedOwnerMember,
+  OperationType,
+} from './firebase';
 import { isValidSafeUrl, normalizeSocialUrl } from './format';
 
 const MAX_SAFE_URL_LEN = 1000;
@@ -186,7 +195,15 @@ export async function fetchPublicCatalog(): Promise<{
 export async function checkIsCurrentUserAdmin(): Promise<boolean> {
   const user = auth.currentUser;
   if (!user || !user.emailVerified) return false;
-  if (isOwnerAccountEmail(user.email)) return true;
+  if (
+    isPermanentOwnerAccount({
+      uid: user.uid,
+      email: user.email,
+      emailVerified: user.emailVerified,
+    })
+  ) {
+    return true;
+  }
   try {
     const snap = await getDoc(doc(db, 'admins', user.uid));
     if (!snap.exists()) return false;
@@ -1308,9 +1325,21 @@ export async function addAdminMember(member: {
     throw new Error('Enter a valid email address for the admin member.');
   }
   const cleanName = (member.displayName || cleanEmail).trim().slice(0, 120);
-  const cleanPerms = isSuperAdminRole(member.role)
-    ? ALL_ADMIN_MODULE_KEYS
-    : (member.permissions || []).filter(Boolean).slice(0, 25);
+  const targetsProtectedOwner = isOwnerAccountUid(cleanUid) || isOwnerAccountEmail(cleanEmail);
+  const callerIsOwner = isPermanentOwnerAccount({
+    uid: auth.currentUser?.uid,
+    email: auth.currentUser?.email,
+    emailVerified: auth.currentUser?.emailVerified,
+  });
+  if (targetsProtectedOwner && !callerIsOwner) {
+    throw new Error('Only a verified permanent website owner can register or modify an owner record.');
+  }
+  const effectiveRole: AdminRole = targetsProtectedOwner ? 'owner' : member.role;
+  const effectiveActive = targetsProtectedOwner ? true : member.active !== false;
+  const cleanPerms =
+    targetsProtectedOwner || isSuperAdminRole(effectiveRole)
+      ? ALL_ADMIN_MODULE_KEYS
+      : (member.permissions || []).filter(Boolean).slice(0, 25);
 
   try {
     await setDoc(
@@ -1319,9 +1348,9 @@ export async function addAdminMember(member: {
         uid: cleanUid,
         email: cleanEmail,
         displayName: cleanName,
-        role: member.role,
+        role: effectiveRole,
         permissions: cleanPerms,
-        active: member.active !== false,
+        active: effectiveActive,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       }),
@@ -1331,7 +1360,7 @@ export async function addAdminMember(member: {
   }
 
   try {
-    await logAudit('add_admin', 'admin', cleanUid, `Added admin member ${cleanEmail} (${member.role}).`);
+    await logAudit('add_admin', 'admin', cleanUid, `Added admin member ${cleanEmail} (${effectiveRole}).`);
   } catch (auditErr) {
     console.warn('Admin member added, but audit log entry could not be written:', auditErr);
   }
@@ -1350,19 +1379,60 @@ export async function updateAdminMember(member: {
     throw new Error('Display name is required.');
   }
   const currentUser = auth.currentUser;
+  const callerIsOwner = isPermanentOwnerAccount({
+    uid: currentUser?.uid,
+    email: currentUser?.email,
+    emailVerified: currentUser?.emailVerified,
+  });
+
+  // Check existing record so protected owners cannot be demoted, deactivated, or stripped of privileges.
+  let existingEmail = '';
+  try {
+    const existingSnap = await getDoc(doc(db, 'admins', cleanUid));
+    if (existingSnap.exists()) {
+      existingEmail = asSafeString(existingSnap.data()?.email);
+    }
+  } catch {
+    // Firestore Security Rules remain the authoritative enforcement layer.
+  }
+
+  const targetsProtectedOwner = isProtectedOwnerMember({
+    id: cleanUid,
+    uid: cleanUid,
+    email: existingEmail,
+  });
+  if (targetsProtectedOwner) {
+    if (!callerIsOwner) {
+      throw new Error('Protected website owner accounts cannot be modified by another administrator.');
+    }
+    if (member.active === false) {
+      throw new Error('Protected website owner accounts cannot be deactivated.');
+    }
+    if (!isSuperAdminRole(member.role)) {
+      throw new Error('Protected website owner accounts cannot be demoted below Owner / Super Administrator.');
+    }
+  }
+
   if (currentUser && currentUser.uid === cleanUid && member.active === false) {
     throw new Error('You cannot deactivate your own active administrator account.');
   }
-  const cleanPerms = isSuperAdminRole(member.role)
-    ? ALL_ADMIN_MODULE_KEYS
-    : (member.permissions || []).filter(Boolean).slice(0, 25);
+  const effectiveRole: AdminRole = targetsProtectedOwner
+    ? isSuperAdminRole(member.role)
+      ? member.role
+      : 'owner'
+    : member.role;
+  const effectiveActive = targetsProtectedOwner ? true : member.active !== false;
+  const cleanPerms =
+    targetsProtectedOwner || isSuperAdminRole(effectiveRole)
+      ? ALL_ADMIN_MODULE_KEYS
+      : (member.permissions || []).filter(Boolean).slice(0, 25);
 
   try {
     await updateDoc(doc(db, 'admins', cleanUid), {
       displayName: cleanName,
-      role: member.role,
+      role: effectiveRole,
       permissions: cleanPerms,
-      active: member.active !== false,
+      active: effectiveActive,
       updatedAt: serverTimestamp(),
     });
   } catch (err) {
@@ -1374,7 +1444,7 @@ export async function updateAdminMember(member: {
       'update_admin',
       'admin',
       cleanUid,
-      `Updated access for ${cleanName} (${member.role}, ${member.active !== false ? 'active' : 'inactive'}).`,
+      `Updated access for ${cleanName} (${effectiveRole}, ${effectiveActive ? 'active' : 'inactive'}).`,
     );
   } catch (auditErr) {
     console.warn('Admin member updated, but audit log entry could not be written:', auditErr);
@@ -1382,14 +1452,29 @@ export async function updateAdminMember(member: {
 }
 
 export async function removeAdminMember(uid: string, email: string): Promise<void> {
+  const cleanUid = uid.trim();
+  let existingEmail = email;
   try {
-    await deleteDoc(doc(db, 'admins', uid));
-  } catch (err) {
-    handleFirestoreError(err, OperationType.DELETE, `admins/${uid}`);
+    const existingSnap = await getDoc(doc(db, 'admins', cleanUid));
+    if (existingSnap.exists()) {
+      const dbEmail = asSafeString(existingSnap.data()?.email);
+      if (dbEmail) existingEmail = dbEmail;
+    }
+  } catch {
+    // Firestore Security Rules remain authoritative.
+  }
+  if (isProtectedOwnerMember({ id: cleanUid, uid: cleanUid, email: existingEmail })) {
+    throw new Error('Protected website owner accounts cannot be removed.');
   }
 
   try {
-    await logAudit('remove_admin', 'admin', uid, `Removed admin member ${email}.`);
+    await deleteDoc(doc(db, 'admins', cleanUid));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `admins/${cleanUid}`);
+  }
+
+  try {
+    await logAudit('remove_admin', 'admin', cleanUid, `Removed admin member ${existingEmail}.`);
   } catch (auditErr) {
     console.warn('Admin member removed, but audit log entry could not be written:', auditErr);
   }
