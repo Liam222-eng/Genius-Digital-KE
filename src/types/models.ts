@@ -580,6 +580,18 @@ export function isEffectiveSuperAdmin(params: {
   return isSuperAdminRole(params.member.role);
 }
 
+export function getEffectiveMemberPermissions(member: {
+  role?: unknown;
+  permissions?: unknown;
+}): string[] {
+  if (isSuperAdminRole(member.role)) {
+    return [...ALL_ADMIN_MODULE_KEYS];
+  }
+  return Array.isArray(member.permissions)
+    ? member.permissions.filter((p): p is string => typeof p === 'string')
+    : [];
+}
+
 export function evaluateAdminModuleAccess(params: {
   emailVerified: boolean;
   isOwnerEmail: boolean;
@@ -589,11 +601,7 @@ export function evaluateAdminModuleAccess(params: {
   if (!params.emailVerified) return false;
   if (params.isOwnerEmail) return true;
   if (!params.member || params.member.active === false) return false;
-  if (isSuperAdminRole(params.member.role)) return true;
-  const assigned = Array.isArray(params.member.permissions)
-    ? params.member.permissions.filter((p): p is string => typeof p === 'string')
-    : [];
-  return assigned.includes(params.moduleKey);
+  return getEffectiveMemberPermissions(params.member).includes(params.moduleKey);
 }
 
 export function resolveMemberAccessSummary(member: {

@@ -19,6 +19,7 @@ import {
   ADMIN_ROLE_LABELS,
   ADMIN_ROLE_OPTIONS,
   ALL_ADMIN_MODULE_KEYS,
+  getEffectiveMemberPermissions,
   HANDOFF_STATUSES,
   isSuperAdminRole,
   resolveMemberAccessSummary,
@@ -2819,9 +2820,10 @@ export function AuditAndAdminsPanel({
         displayName: safeText(editingMember.displayName, safeText(editingMember.email, editingMember.id)),
         role: editingMember.role,
         active: editingMember.active !== false,
-        permissions: isSuperRole(editingMember.role)
-          ? ALL_ADMIN_MODULE_KEYS
-          : safePermissions(editingMember.permissions),
+        permissions: getEffectiveMemberPermissions({
+          role: editingMember.role,
+          permissions: safePermissions(editingMember.permissions),
+        }),
       });
       const updatedName = safeText(editingMember.displayName, safeText(editingMember.email, editingMember.id));
       setEditingMember(null);
@@ -2986,31 +2988,45 @@ export function AuditAndAdminsPanel({
             <p className="text-[11px] text-[#AABBC7]">
               {ADMIN_ROLE_OPTIONS.find((opt) => opt.value === role)?.description}
             </p>
-            {isSuperRole(role) ? (
-              <div className="pt-3 border-t border-[#16404A] rounded-lg bg-[#091929]/70 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-[#00F6C5]">{SUPER_ADMIN_ACCESS_LABEL}</span>
-                <span className="text-[11px] text-[#AABBC7]">
-                  Granted automatically — no manual module selection required.
-                </span>
-              </div>
-            ) : (
-              <div className="pt-3 border-t border-[#16404A] space-y-2">
+            <div className="pt-3 border-t border-[#16404A] space-y-2.5">
+              {isSuperRole(role) ? (
+                <div className="rounded-lg bg-[#091929]/70 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-[#00F6C5]">{SUPER_ADMIN_ACCESS_LABEL}</span>
+                  <span className="text-[11px] text-[#AABBC7]">
+                    Automatic and read-only — all {ADMIN_PERMISSION_MODULES.length} modules are enabled.
+                  </span>
+                </div>
+              ) : (
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-[#00F6C5]">Assigned Module Permissions</p>
-                <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-2">
-                  {ADMIN_PERMISSION_MODULES.map((mod) => (
-                    <label key={mod.key} className="flex items-center gap-1.5 text-xs text-[#AABBC7] cursor-pointer">
+              )}
+              <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-2">
+                {ADMIN_PERMISSION_MODULES.map((mod) => {
+                  const isSuperSelection = isSuperRole(role);
+                  const checked = getEffectiveMemberPermissions({ role, permissions }).includes(mod.key);
+                  return (
+                    <label
+                      key={mod.key}
+                      className={`flex items-center gap-1.5 text-xs ${
+                        isSuperSelection ? 'text-[#F4F7FA]/85 cursor-not-allowed' : 'text-[#AABBC7] cursor-pointer'
+                      }`}
+                    >
                       <input
                         type="checkbox"
-                        checked={permissions.includes(mod.key)}
-                        onChange={() => setPermissions((p) => togglePerm(p, mod.key))}
-                        className="accent-[#00F6C5]"
+                        checked={checked}
+                        disabled={isSuperSelection}
+                        readOnly={isSuperSelection}
+                        onChange={() => {
+                          if (isSuperSelection) return;
+                          setPermissions((p) => togglePerm(p, mod.key));
+                        }}
+                        className="accent-[#00F6C5] disabled:opacity-90"
                       />
                       <span>{mod.label}</span>
                     </label>
-                  ))}
-                </div>
+                  );
+                })}
               </div>
-            )}
+            </div>
           </form>
         )}
 
@@ -3082,16 +3098,22 @@ export function AuditAndAdminsPanel({
                       type="button"
                       onClick={() => {
                         setRoleError('');
+                        const resolvedRole = (
+                          typeof m?.role === 'string' && m.role in ADMIN_ROLE_LABELS
+                            ? m.role
+                            : 'staff'
+                        ) as AdminRole;
                         setEditingMember({
                           ...m,
                           id: memberId,
                           email: memberEmail,
                           displayName: memberDisplayName,
-                          role: (typeof m?.role === 'string' && m.role in ADMIN_ROLE_LABELS
-                            ? m.role
-                            : 'staff') as AdminRole,
+                          role: resolvedRole,
                           active: isActive,
-                          permissions: memberPermissions,
+                          permissions: getEffectiveMemberPermissions({
+                            role: resolvedRole,
+                            permissions: memberPermissions,
+                          }),
                         });
                       }}
                       className="px-3 py-1 text-xs rounded-lg border border-[#16404A] text-[#00F6C5] hover:border-[#00F6C5] cursor-pointer"
@@ -3206,36 +3228,63 @@ export function AuditAndAdminsPanel({
                 />
                 <span>Account active (unchecking revokes backend access immediately)</span>
               </label>
-              {isSuperRole(editingMember.role) ? (
-                <div className="space-y-1 pt-3 border-t border-[#16404A] rounded-lg bg-[#091929]/70 px-3.5 py-2.5">
-                  <p className="text-xs font-semibold text-[#00F6C5]">{SUPER_ADMIN_ACCESS_LABEL}</p>
-                  <p className="text-[11px] text-[#AABBC7]">
-                    Super Administrators automatically receive unrestricted access to every admin module even if stored permissions are empty or incomplete.
-                  </p>
-                </div>
-              ) : (
-                <div className="space-y-2 pt-2 border-t border-[#16404A]">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#00F6C5]">Module Permissions</p>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                    {ADMIN_PERMISSION_MODULES.map((mod) => (
-                      <label key={mod.key} className="flex items-center gap-1.5 text-xs text-[#AABBC7] cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={safePermissions(editingMember.permissions).includes(mod.key)}
-                          onChange={() =>
-                            setEditingMember({
-                              ...editingMember,
-                              permissions: togglePerm(safePermissions(editingMember.permissions), mod.key),
-                            })
-                          }
-                          className="accent-[#00F6C5]"
-                        />
-                        <span>{mod.label}</span>
-                      </label>
-                    ))}
+              {(() => {
+                const isEditingSuper = isSuperRole(editingMember.role);
+                const effectiveEditingPermissions = getEffectiveMemberPermissions({
+                  role: editingMember.role,
+                  permissions: safePermissions(editingMember.permissions),
+                });
+                const checkedCount = ADMIN_PERMISSION_MODULES.filter((mod) =>
+                  effectiveEditingPermissions.includes(mod.key),
+                ).length;
+                return (
+                  <div className="space-y-2.5 pt-3 border-t border-[#16404A]">
+                    {isEditingSuper ? (
+                      <div className="space-y-1 rounded-lg bg-[#091929]/70 px-3.5 py-2.5">
+                        <p className="text-xs font-semibold text-[#00F6C5]">{SUPER_ADMIN_ACCESS_LABEL}</p>
+                        <p className="text-[11px] text-[#AABBC7]">
+                          Super Administrators automatically receive access to all {ADMIN_PERMISSION_MODULES.length} modules even if stored permissions are empty or incomplete. Controls are read-only.
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-[#00F6C5]">
+                          Module Permissions
+                        </p>
+                        <span className="text-[11px] text-[#AABBC7] tabular-nums">
+                          {checkedCount} of {ADMIN_PERMISSION_MODULES.length} assigned
+                        </span>
+                      </div>
+                    )}
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                      {ADMIN_PERMISSION_MODULES.map((mod) => (
+                        <label
+                          key={mod.key}
+                          className={`flex items-center gap-1.5 text-xs ${
+                            isEditingSuper ? 'text-[#F4F7FA]/85 cursor-not-allowed' : 'text-[#AABBC7] cursor-pointer'
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={effectiveEditingPermissions.includes(mod.key)}
+                            disabled={isEditingSuper}
+                            readOnly={isEditingSuper}
+                            onChange={() => {
+                              if (isEditingSuper) return;
+                              setEditingMember({
+                                ...editingMember,
+                                permissions: togglePerm(safePermissions(editingMember.permissions), mod.key),
+                              });
+                            }}
+                            className="accent-[#00F6C5] disabled:opacity-90"
+                          />
+                          <span>{mod.label}</span>
+                        </label>
+                      ))}
+                    </div>
                   </div>
-                </div>
-              )}
+                );
+              })()}
               <div className="flex justify-end gap-2 pt-2">
                 <button type="button" onClick={() => setEditingMember(null)} className="px-4 py-2 text-sm gd-btn-secondary cursor-pointer">
                   Cancel
