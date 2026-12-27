@@ -174,7 +174,21 @@ export default function App() {
       if (el) el.setAttribute('content', content);
     };
 
+    const upsertMeta = (attr: 'name' | 'property', key: string, content: string | undefined) => {
+      if (!content) return;
+      let el = document.querySelector(`meta[${attr}="${key}"]`);
+      if (!el) {
+        el = document.createElement('meta');
+        el.setAttribute(attr, key);
+        document.head.appendChild(el);
+      }
+      el.setAttribute('content', content);
+    };
+
     setMeta('meta[name="description"]', description);
+    upsertMeta('name', 'keywords', settings.metaKeywords?.trim() || undefined);
+    upsertMeta('name', 'robots', settings.robotsIndexing || undefined);
+    upsertMeta('name', 'google-site-verification', settings.googleSiteVerification?.trim() || undefined);
     setMeta('meta[property="og:title"]', seo?.ogTitle || title);
     setMeta('meta[property="og:description"]', seo?.ogDescription || description);
     setMeta('meta[name="twitter:title"]', seo?.ogTitle || title);
@@ -191,17 +205,51 @@ export default function App() {
       setMeta('meta[property="og:url"]', finalCanonical);
     }
 
-    if (seo?.ogImageUrl && /^https:\/\//i.test(seo.ogImageUrl)) {
-      setMeta('meta[property="og:image"]', seo.ogImageUrl);
+    const effectiveOgImage =
+      (seo?.ogImageUrl && /^https:\/\//i.test(seo.ogImageUrl) ? seo.ogImageUrl : undefined) ||
+      (settings.ogImageUrl && /^https?:\/\//i.test(settings.ogImageUrl) ? settings.ogImageUrl : undefined);
+    if (effectiveOgImage) {
+      setMeta('meta[property="og:image"]', effectiveOgImage);
     }
-    if (seo?.twitterImageUrl && /^https:\/\//i.test(seo.twitterImageUrl)) {
-      setMeta('meta[name="twitter:image"]', seo.twitterImageUrl);
+    const effectiveTwitterImage =
+      (seo?.twitterImageUrl && /^https:\/\//i.test(seo.twitterImageUrl) ? seo.twitterImageUrl : undefined) ||
+      effectiveOgImage;
+    if (effectiveTwitterImage) {
+      setMeta('meta[name="twitter:image"]', effectiveTwitterImage);
     }
     if (settings.faviconUrl && (/^https?:\/\//i.test(settings.faviconUrl) || settings.faviconUrl.startsWith('/'))) {
       const iconEl = document.querySelector('link[rel="icon"]');
       if (iconEl) iconEl.setAttribute('href', settings.faviconUrl);
+      const appleIconEl = document.querySelector('link[rel="apple-touch-icon"]');
+      if (appleIconEl) appleIconEl.setAttribute('href', settings.faviconUrl);
     }
-  }, [route, blogSlug, settings.businessName, settings.metaTitle, settings.metaDescription, settings.faviconUrl, homepageConfig]);
+
+    const gaId = settings.googleAnalyticsId?.trim().toUpperCase() || '';
+    if (/^G-[A-Z0-9]{6,15}$/.test(gaId) && !document.getElementById('gd-ga4-script')) {
+      const script = document.createElement('script');
+      script.id = 'gd-ga4-script';
+      script.async = true;
+      script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(gaId)}`;
+      document.head.appendChild(script);
+      const inline = document.createElement('script');
+      inline.id = 'gd-ga4-init';
+      inline.text = `window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date()); gtag('config', '${gaId}');`;
+      document.head.appendChild(inline);
+    }
+  }, [
+    route,
+    blogSlug,
+    settings.businessName,
+    settings.metaTitle,
+    settings.metaDescription,
+    settings.metaKeywords,
+    settings.robotsIndexing,
+    settings.googleSiteVerification,
+    settings.googleAnalyticsId,
+    settings.ogImageUrl,
+    settings.faviconUrl,
+    homepageConfig,
+  ]);
 
   useEffect(() => {
     trackPageView(route === 'blog' && blogSlug ? `blog/${blogSlug}` : route);
@@ -328,9 +376,11 @@ export default function App() {
             activeRoute={route}
             onNavigate={navigate}
             navLabels={settings.navLabels}
+            logoUrl={settings.logoUrl}
+            businessName={settings.businessName}
           />
 
-          {settings.maintenanceMode && (
+          {(settings.maintenanceMode || settings.siteVisibility === 'maintenance') && (
             <div
               role="status"
               className="bg-amber-50 border-b border-amber-300 px-5 py-2.5 text-xs text-amber-950"
@@ -341,6 +391,34 @@ export default function App() {
               </div>
             </div>
           )}
+
+          {settings.promoBannerActive &&
+            settings.promoBannerText?.trim() &&
+            route !== 'home' &&
+            route !== 'portal' && (
+              <div className="bg-[#091929] border-b border-[#16404A] px-5 py-2 text-xs text-[#F4F7FA]">
+                <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-center gap-3 text-center">
+                  <span>{settings.promoBannerText.trim()}</span>
+                  {settings.promoBannerCtaLabel?.trim() && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        navigate(
+                          (['home', 'about', 'services', 'portfolio', 'pricing', 'blog', 'quote', 'contact'] as const).includes(
+                            settings.promoBannerCtaRoute as PageRoute as never,
+                          )
+                            ? (settings.promoBannerCtaRoute as PageRoute)
+                            : 'quote',
+                        )
+                      }
+                      className="text-[#00F6C5] font-semibold underline underline-offset-2 hover:text-white cursor-pointer"
+                    >
+                      {settings.promoBannerCtaLabel.trim()}
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
 
           {catalogError && (
             <div

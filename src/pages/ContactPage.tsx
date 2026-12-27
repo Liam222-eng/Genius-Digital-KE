@@ -86,7 +86,8 @@ export function ContactPage({ settings, onNavigate }: ContactPageProps) {
             Let’s talk about <span className="gd-mint-text-glow">your project</span>
           </h1>
           <p className="text-base text-[#475569] leading-relaxed max-w-2xl">
-            Reach out directly on WhatsApp or email, or send a general enquiry using the form below. For itemised project pricing, use our Request a Quote page.
+            {settings.contactPageIntro?.trim() ||
+              'Reach out directly on WhatsApp or email, or send a general enquiry using the form below. For itemised project pricing, use our Request a Quote page.'}
           </p>
         </div>
       </section>

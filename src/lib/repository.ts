@@ -689,7 +689,10 @@ export async function publishSelectedStarterContent(options: {
 
 // --- Admin Mutations ---
 
-export async function saveSiteSettings(settings: SiteSettings): Promise<void> {
+export async function saveSiteSettings(
+  settings: SiteSettings,
+  auditContext?: string,
+): Promise<void> {
   const validateSocialField = (
     platform: 'tiktok' | 'facebook' | 'x' | 'linkedin' | 'instagram' | 'youtube',
     label: string,
@@ -725,6 +728,15 @@ export async function saveSiteSettings(settings: SiteSettings): Promise<void> {
     throw new Error('WhatsApp digits-only number must contain at least 6 digits.');
   }
 
+  const cleanSiteUrlRaw = (settings.siteUrl || '').trim();
+  let cleanSiteUrl: string | undefined;
+  if (cleanSiteUrlRaw) {
+    if (!/^https?:\/\/[^\s]+$/i.test(cleanSiteUrlRaw) || cleanSiteUrlRaw.length > 300) {
+      throw new Error('Website URL must start with https:// or http:// (up to 300 characters).');
+    }
+    cleanSiteUrl = cleanSiteUrlRaw;
+  }
+
   const cleanMapsUrl = validateOptionalUrl(settings.googleMapsUrl, 'Google Maps URL');
   if (cleanMapsUrl && cleanMapsUrl.length > 500) {
     throw new Error('Google Maps URL must be 500 characters or fewer.');
@@ -735,11 +747,73 @@ export async function saveSiteSettings(settings: SiteSettings): Promise<void> {
     throw new Error('Google Maps URL must start with https:// or http://');
   }
 
+  const cleanNotificationEmailRaw = (settings.enquiryNotificationEmail || '').trim().slice(0, 160);
+  if (cleanNotificationEmailRaw && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanNotificationEmailRaw)) {
+    throw new Error('Enter a valid enquiry notification email address.');
+  }
+
+  const cleanGaIdRaw = (settings.googleAnalyticsId || '').trim().toUpperCase();
+  if (cleanGaIdRaw && !/^G-[A-Z0-9]{6,15}$/.test(cleanGaIdRaw)) {
+    throw new Error('Google Analytics Measurement ID must match the GA4 format (e.g., G-XXXXXXXXXX).');
+  }
+
+  const cleanAccentRaw = (settings.brandAccentColor || '').trim();
+  if (cleanAccentRaw && !/^#[0-9A-Fa-f]{6}$/.test(cleanAccentRaw)) {
+    throw new Error('Brand accent colour must be a valid 6-digit hex code (e.g., #00F6C5).');
+  }
+
+  const cleanOtherSocialLinks = Array.isArray(settings.otherSocialLinks)
+    ? settings.otherSocialLinks
+        .map((entry) => ({
+          label: (entry?.label || '').trim().slice(0, 40),
+          url: (entry?.url || '').trim().slice(0, 500),
+        }))
+        .filter((entry) => entry.label || entry.url)
+        .slice(0, 6)
+    : undefined;
+  if (cleanOtherSocialLinks) {
+    for (const entry of cleanOtherSocialLinks) {
+      if (!entry.label || entry.label.length < 2) {
+        throw new Error('Each additional social link must include a platform label (at least 2 characters).');
+      }
+      if (!/^https?:\/\/[^\s]+$/i.test(entry.url)) {
+        throw new Error(`Additional social link "${entry.label}" must start with https:// or http://.`);
+      }
+    }
+  }
+
   const cleanLogoUrl = validateOptionalUrl(settings.logoUrl, 'Website logo URL');
+  const cleanFooterLogoUrl = validateOptionalUrl(settings.footerLogoUrl, 'Footer logo URL');
   const cleanFaviconUrl = validateOptionalUrl(settings.faviconUrl, 'Website favicon URL');
+  const cleanOgImageUrl = validateOptionalUrl(settings.ogImageUrl, 'Open Graph (social share) image URL');
+
+  const allowedVisibility = new Set(['public', 'private', 'maintenance']);
+  const siteVisibility =
+    settings.siteVisibility && allowedVisibility.has(settings.siteVisibility)
+      ? settings.siteVisibility
+      : undefined;
+
+  const allowedRobots = new Set(['index, follow', 'noindex, nofollow', 'noindex, follow']);
+  const robotsIndexing =
+    settings.robotsIndexing && allowedRobots.has(settings.robotsIndexing)
+      ? settings.robotsIndexing
+      : undefined;
+
+  const allowedThemes = new Set(['light', 'dark']);
+  const defaultTheme =
+    settings.defaultTheme && allowedThemes.has(settings.defaultTheme)
+      ? settings.defaultTheme
+      : undefined;
 
   const data = cleanOptional({
     businessName: cleanBusinessName,
+    tradingName: settings.tradingName?.trim().slice(0, 100) || undefined,
+    country: settings.country?.trim().slice(0, 80) || undefined,
+    operatingInfo: settings.operatingInfo?.trim().slice(0, 400) || undefined,
+    siteUrl: cleanSiteUrl,
+    defaultLanguage: settings.defaultLanguage?.trim().slice(0, 20) || undefined,
+    defaultTimezone: settings.defaultTimezone?.trim().slice(0, 60) || undefined,
+    siteVisibility,
     location: cleanLocation,
     email: cleanEmail,
     phoneDisplay: settings.phoneDisplay?.trim().slice(0, 32) || undefined,
@@ -747,6 +821,7 @@ export async function saveSiteSettings(settings: SiteSettings): Promise<void> {
     physicalAddress: settings.physicalAddress?.trim().slice(0, 240) || undefined,
     googleMapsUrl: cleanMapsExternal,
     workingHours: settings.workingHours?.trim().slice(0, 200) || undefined,
+    contactPageIntro: settings.contactPageIntro?.trim().slice(0, 400) || undefined,
     whatsappDisplay: cleanWhatsappDisplay,
     whatsappDigits: cleanWhatsappDigits,
     tagline: (settings.tagline || '').trim().slice(0, 220),
@@ -764,6 +839,7 @@ export async function saveSiteSettings(settings: SiteSettings): Promise<void> {
     linkedinUrl: validateSocialField('linkedin', 'LinkedIn', settings.linkedinUrl),
     facebookUrl: validateSocialField('facebook', 'Facebook', settings.facebookUrl),
     youtubeUrl: validateSocialField('youtube', 'YouTube', settings.youtubeUrl),
+    otherSocialLinks: cleanOtherSocialLinks && cleanOtherSocialLinks.length > 0 ? cleanOtherSocialLinks : [],
     privacyRetentionDays: Math.max(7, Math.min(3650, Math.round(Number(settings.privacyRetentionDays) || 365))),
     showPricingPublic: settings.showPricingPublic !== undefined ? Boolean(settings.showPricingPublic) : undefined,
     heroEyebrow: settings.heroEyebrow?.trim().slice(0, 120) || undefined,
@@ -810,8 +886,22 @@ export async function saveSiteSettings(settings: SiteSettings): Promise<void> {
       : undefined,
     metaTitle: settings.metaTitle?.trim().slice(0, 120) || undefined,
     metaDescription: settings.metaDescription?.trim().slice(0, 300) || undefined,
+    metaKeywords: settings.metaKeywords?.trim().slice(0, 400) || undefined,
+    ogImageUrl: cleanOgImageUrl,
+    googleSiteVerification: settings.googleSiteVerification?.trim().slice(0, 120) || undefined,
+    googleAnalyticsId: cleanGaIdRaw || undefined,
+    robotsIndexing,
+    enquiryNotificationEmail: cleanNotificationEmailRaw || undefined,
+    emailSenderName: settings.emailSenderName?.trim().slice(0, 80) || undefined,
+    enquiryNotificationsEnabled:
+      settings.enquiryNotificationsEnabled !== undefined
+        ? Boolean(settings.enquiryNotificationsEnabled)
+        : undefined,
     logoUrl: cleanLogoUrl,
+    footerLogoUrl: cleanFooterLogoUrl,
     faviconUrl: cleanFaviconUrl,
+    defaultTheme,
+    brandAccentColor: cleanAccentRaw || undefined,
     maintenanceMode: settings.maintenanceMode !== undefined ? Boolean(settings.maintenanceMode) : undefined,
     maintenanceMessage: settings.maintenanceMessage?.trim().slice(0, 400) || undefined,
     updatedAt: serverTimestamp(),
@@ -825,7 +915,10 @@ export async function saveSiteSettings(settings: SiteSettings): Promise<void> {
 
   // Non-fatal audit trail write: never report settings save as failed after Firestore write succeeded.
   try {
-    await logAudit('update_settings', 'settings', 'site', 'Updated site settings, social links, and configuration.');
+    const summary = auditContext?.trim()
+      ? `Updated ${auditContext.trim()} in site settings.`
+      : 'Updated site settings, social links, and configuration.';
+    await logAudit('update_settings', 'settings', 'site', summary.slice(0, 280));
   } catch (auditErr) {
     console.warn('Settings saved, but audit log entry could not be written:', auditErr);
   }

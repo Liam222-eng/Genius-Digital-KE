@@ -30,7 +30,11 @@ export function Footer({ settings, onNavigate }: FooterProps) {
       <div className="relative z-10 max-w-7xl mx-auto px-5 sm:px-8 py-14">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-12 border-b border-[#16404A]">
           <div className="md:col-span-5 space-y-4">
-            <BrandMark inverted />
+            <BrandMark
+              inverted
+              logoUrl={settings.footerLogoUrl || settings.logoUrl}
+              alt={settings.businessName}
+            />
             <p className="text-sm text-[#AABBC7] leading-relaxed max-w-sm">
               {settings.tagline ||
                 'Creative and digital solutions for individuals, startups, SMEs, churches, and organisations across Nairobi and Kenya.'}

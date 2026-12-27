@@ -178,8 +178,20 @@ export interface NavLabelsConfig {
   contact?: string;
 }
 
+export interface OtherSocialLink {
+  label: string;
+  url: string;
+}
+
 export interface SiteSettings {
   businessName: string;
+  tradingName?: string;
+  country?: string;
+  operatingInfo?: string;
+  siteUrl?: string;
+  defaultLanguage?: string;
+  defaultTimezone?: string;
+  siteVisibility?: 'public' | 'private' | 'maintenance';
   location: string;
   email: string;
   phoneDisplay?: string;
@@ -187,6 +199,7 @@ export interface SiteSettings {
   physicalAddress?: string;
   googleMapsUrl?: string;
   workingHours?: string;
+  contactPageIntro?: string;
   whatsappDisplay: string;
   whatsappDigits: string;
   tagline: string;
@@ -204,6 +217,7 @@ export interface SiteSettings {
   linkedinUrl: string;
   facebookUrl: string;
   youtubeUrl?: string;
+  otherSocialLinks?: OtherSocialLink[];
   privacyRetentionDays: number;
   showPricingPublic?: boolean;
   heroEyebrow?: string;
@@ -231,8 +245,19 @@ export interface SiteSettings {
   navLabels?: NavLabelsConfig;
   metaTitle?: string;
   metaDescription?: string;
+  metaKeywords?: string;
+  ogImageUrl?: string;
+  googleSiteVerification?: string;
+  googleAnalyticsId?: string;
+  robotsIndexing?: 'index, follow' | 'noindex, nofollow' | 'noindex, follow';
+  enquiryNotificationEmail?: string;
+  emailSenderName?: string;
+  enquiryNotificationsEnabled?: boolean;
   logoUrl?: string;
+  footerLogoUrl?: string;
   faviconUrl?: string;
+  defaultTheme?: 'light' | 'dark';
+  brandAccentColor?: string;
   maintenanceMode?: boolean;
   maintenanceMessage?: string;
   updatedAt?: string;

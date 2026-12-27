@@ -2680,6 +2680,7 @@ export function AuditAndAdminsPanel({
   admins,
   isOwner,
   currentUserUid,
+  viewMode = 'all',
   onReload,
   onNotify,
 }: {
@@ -2687,6 +2688,7 @@ export function AuditAndAdminsPanel({
   admins: AdminMemberRecord[];
   isOwner: boolean;
   currentUserUid?: string;
+  viewMode?: 'all' | 'accounts' | 'audit';
   onReload: () => Promise<void>;
   onNotify: (msg: string) => void;
 }) {
@@ -2705,6 +2707,14 @@ export function AuditAndAdminsPanel({
     | null
   >(null);
   const [actionBusy, setActionBusy] = useState(false);
+
+  // Audit trail filter state
+  const [auditSearch, setAuditSearch] = useState('');
+  const [auditActorFilter, setAuditActorFilter] = useState('all');
+  const [auditActionFilter, setAuditActionFilter] = useState('all');
+  const [auditModuleFilter, setAuditModuleFilter] = useState('all');
+  const [auditDateFrom, setAuditDateFrom] = useState('');
+  const [auditDateTo, setAuditDateTo] = useState('');
 
   const safeAdmins = useMemo(() => (Array.isArray(admins) ? admins : []), [admins]);
   const safeAuditLogs = useMemo(() => (Array.isArray(auditLogs) ? auditLogs : []), [auditLogs]);
@@ -2763,8 +2773,18 @@ export function AuditAndAdminsPanel({
   const handleAddAdmin = async (e: React.FormEvent) => {
     e.preventDefault();
     setRoleError('');
-    if (!uid.trim() || !email.trim()) {
+    const cleanUid = uid.trim();
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanUid || !cleanEmail) {
       setRoleError('Firebase User UID and email address are required.');
+      return;
+    }
+    if (safeAdmins.some((m) => m?.id === cleanUid || safeText(m?.uid) === cleanUid)) {
+      setRoleError(`An administrator record with UID "${cleanUid}" already exists. Use Edit Access to update their role.`);
+      return;
+    }
+    if (safeAdmins.some((m) => safeEmailLower(m?.email) === cleanEmail)) {
+      setRoleError(`An administrator account for "${email.trim()}" already exists. Edit the existing record instead of creating a duplicate.`);
       return;
     }
     setSavingAdd(true);
@@ -2885,8 +2905,89 @@ export function AuditAndAdminsPanel({
   const activeCount = safeAdmins.filter((m) => m?.active !== false).length;
   const inactiveCount = safeAdmins.length - activeCount;
 
+  const auditActors = useMemo(() => {
+    const set = new Set<string>();
+    for (const log of safeAuditLogs) {
+      const a = safeText(log?.actorEmail).trim();
+      if (a) set.add(a);
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [safeAuditLogs]);
+
+  const auditActions = useMemo(() => {
+    const set = new Set<string>();
+    for (const log of safeAuditLogs) {
+      const a = safeText(log?.action).trim();
+      if (a) set.add(a);
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [safeAuditLogs]);
+
+  const auditModules = useMemo(() => {
+    const set = new Set<string>();
+    for (const log of safeAuditLogs) {
+      const m = safeText(log?.entityType).trim();
+      if (m) set.add(m);
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [safeAuditLogs]);
+
+  const filteredAuditLogs = useMemo(() => {
+    const q = auditSearch.trim().toLowerCase();
+    const fromTime = auditDateFrom ? new Date(`${auditDateFrom}T00:00:00`).getTime() : null;
+    const toTime = auditDateTo ? new Date(`${auditDateTo}T23:59:59.999`).getTime() : null;
+
+    return safeAuditLogs.filter((log) => {
+      const actor = safeText(log?.actorEmail, 'Unknown user');
+      const action = safeText(log?.action, 'action');
+      const entityType = safeText(log?.entityType);
+      const entityId = safeText(log?.entityId);
+      const summary = safeText(log?.summary, 'Activity logged');
+
+      if (auditActorFilter !== 'all' && actor !== auditActorFilter) return false;
+      if (auditActionFilter !== 'all' && action !== auditActionFilter) return false;
+      if (auditModuleFilter !== 'all' && entityType !== auditModuleFilter) return false;
+
+      if (fromTime !== null || toTime !== null) {
+        const rawDate = typeof log?.createdAt === 'string' ? log.createdAt : '';
+        const logTime = rawDate ? new Date(rawDate).getTime() : NaN;
+        if (Number.isNaN(logTime)) return false;
+        if (fromTime !== null && logTime < fromTime) return false;
+        if (toTime !== null && logTime > toTime) return false;
+      }
+
+      if (q) {
+        const haystack = `${summary} ${actor} ${action} ${entityType} ${entityId}`.toLowerCase();
+        if (!haystack.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [safeAuditLogs, auditSearch, auditActorFilter, auditActionFilter, auditModuleFilter, auditDateFrom, auditDateTo]);
+
+  const hasAuditFilters = Boolean(
+    auditSearch.trim() ||
+      auditActorFilter !== 'all' ||
+      auditActionFilter !== 'all' ||
+      auditModuleFilter !== 'all' ||
+      auditDateFrom ||
+      auditDateTo,
+  );
+
+  const clearAuditFilters = () => {
+    setAuditSearch('');
+    setAuditActorFilter('all');
+    setAuditActionFilter('all');
+    setAuditModuleFilter('all');
+    setAuditDateFrom('');
+    setAuditDateTo('');
+  };
+
+  const showAccountsSection = viewMode === 'all' || viewMode === 'accounts';
+  const showAuditSection = viewMode === 'all' || viewMode === 'audit';
+
   return (
     <div className="space-y-10">
+      {showAccountsSection && (
       <div className="space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
@@ -3090,6 +3191,11 @@ export function AuditAndAdminsPanel({
                   </div>
                   <p className="text-xs text-[#AABBC7] mt-0.5 truncate">
                     {memberEmail} · {formatRoleLabel(m?.role)} · {accessSummary}
+                  </p>
+                  <p className="text-[11px] text-[#AABBC7]/75 mt-1 tabular-nums">
+                    UID: <span className="font-mono">{memberId}</span>
+                    {typeof m?.createdAt === 'string' && m.createdAt ? ` · Added: ${formatDateTime(m.createdAt)}` : ''}
+                    {typeof m?.updatedAt === 'string' && m.updatedAt ? ` · Last record update: ${formatDateTime(m.updatedAt)}` : ''}
                   </p>
                 </div>
                 {isOwner && (
@@ -3334,14 +3440,123 @@ export function AuditAndAdminsPanel({
           </div>
         )}
       </div>
+      )}
 
+      {showAuditSection && (
       <div className="space-y-4">
-        <h3 className="text-lg font-semibold text-[#F4F7FA]">Audit Trail</h3>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h3 className="text-lg font-semibold text-[#F4F7FA]">Audit Trail</h3>
+            <p className="text-xs text-[#AABBC7]">
+              Immutable activity log recording settings, role, account, and content changes.
+            </p>
+          </div>
+          <span className="text-xs text-[#AABBC7] tabular-nums">
+            Showing <strong className="text-[#F4F7FA]">{filteredAuditLogs.length}</strong> of{' '}
+            <strong className="text-[#F4F7FA]">{safeAuditLogs.length}</strong> events
+          </span>
+        </div>
+
+        <div className="bg-[#0F2532] border border-[#16404A] rounded-xl p-4 space-y-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            <label className="block space-y-1 lg:col-span-2">
+              <span className="text-[11px] font-medium text-[#AABBC7]">Search Logs</span>
+              <input
+                type="search"
+                value={auditSearch}
+                onChange={(e) => setAuditSearch(e.target.value)}
+                placeholder="Summary, email, action, or record ID..."
+                className="w-full px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg placeholder:text-[#AABBC7]/50"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-[11px] font-medium text-[#AABBC7]">Administrator</span>
+              <select
+                value={auditActorFilter}
+                onChange={(e) => setAuditActorFilter(e.target.value)}
+                className="w-full px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+              >
+                <option value="all">All Administrators</option>
+                {auditActors.map((actor) => (
+                  <option key={actor} value={actor}>
+                    {actor}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block space-y-1">
+              <span className="text-[11px] font-medium text-[#AABBC7]">Action</span>
+              <select
+                value={auditActionFilter}
+                onChange={(e) => setAuditActionFilter(e.target.value)}
+                className="w-full px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+              >
+                <option value="all">All Actions</option>
+                {auditActions.map((act) => (
+                  <option key={act} value={act}>
+                    {act}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block space-y-1">
+              <span className="text-[11px] font-medium text-[#AABBC7]">Module / Record</span>
+              <select
+                value={auditModuleFilter}
+                onChange={(e) => setAuditModuleFilter(e.target.value)}
+                className="w-full px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+              >
+                <option value="all">All Modules</option>
+                {auditModules.map((mod) => (
+                  <option key={mod} value={mod}>
+                    {mod}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <div className="flex flex-wrap items-end justify-between gap-3 pt-1">
+            <div className="flex flex-wrap items-end gap-3">
+              <label className="block space-y-1">
+                <span className="text-[11px] font-medium text-[#AABBC7]">From Date</span>
+                <input
+                  type="date"
+                  value={auditDateFrom}
+                  onChange={(e) => setAuditDateFrom(e.target.value)}
+                  className="px-3 py-1.5 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-[11px] font-medium text-[#AABBC7]">To Date</span>
+                <input
+                  type="date"
+                  value={auditDateTo}
+                  onChange={(e) => setAuditDateTo(e.target.value)}
+                  className="px-3 py-1.5 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                />
+              </label>
+            </div>
+            {hasAuditFilters && (
+              <button
+                type="button"
+                onClick={clearAuditFilters}
+                className="px-3 py-1.5 text-xs font-medium rounded-lg border border-[#16404A] text-[#00F6C5] hover:border-[#00F6C5] cursor-pointer"
+              >
+                Clear Filters
+              </button>
+            )}
+          </div>
+        </div>
+
         <div className="bg-[#0F2532] border border-[#16404A] rounded-xl divide-y divide-[#16404A]">
-          {safeAuditLogs.length === 0 ? (
-            <p className="py-8 px-5 text-center text-sm text-[#AABBC7]">No admin activity logged yet.</p>
+          {filteredAuditLogs.length === 0 ? (
+            <p className="py-8 px-5 text-center text-sm text-[#AABBC7]">
+              {safeAuditLogs.length === 0
+                ? 'No admin activity logged yet.'
+                : 'No audit log entries match the selected filters.'}
+            </p>
           ) : (
-            safeAuditLogs.map((log, idx) => {
+            filteredAuditLogs.map((log, idx) => {
               const actorEmail = safeText(log?.actorEmail, 'Unknown user');
               const actorEmailLower = safeEmailLower(actorEmail);
               const actorMember =
@@ -3350,6 +3565,8 @@ export function AuditAndAdminsPanel({
               const actorIsSuper =
                 OWNER_EMAILS.some((oe) => oe.toLowerCase() === actorEmailLower) ||
                 Boolean(actorMember && isSuperRole(actorMember?.role));
+              const entityType = safeText(log?.entityType);
+              const entityId = safeText(log?.entityId);
               return (
                 <div key={safeText(log?.id, `audit-${idx}`)} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                   <div>
@@ -3357,12 +3574,13 @@ export function AuditAndAdminsPanel({
                       <p className="font-medium text-[#F4F7FA]">{safeText(log?.summary, 'Activity logged')}</p>
                       {actorIsSuper && (
                         <span className="px-1.5 py-0.5 text-[10px] font-semibold rounded border border-[#00F6C5]/40 bg-[#091929] text-[#00F6C5]">
-                          Super Administrator · {SUPER_ADMIN_ACCESS_LABEL}
+                          Super Administrator
                         </span>
                       )}
                     </div>
                     <p className="text-[#AABBC7] mt-0.5">
                       {actorEmail} · {safeText(log?.action, 'action')}
+                      {entityType ? ` · ${entityType}${entityId ? `/${entityId}` : ''}` : ''}
                     </p>
                   </div>
                   <span className="text-[#AABBC7] tabular-nums shrink-0">
@@ -3374,6 +3592,7 @@ export function AuditAndAdminsPanel({
           )}
         </div>
       </div>
+      )}
     </div>
   );
 }

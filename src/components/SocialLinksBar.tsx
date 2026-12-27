@@ -1,4 +1,5 @@
 import React from 'react';
+import { ExternalLink } from 'lucide-react';
 import type { SiteSettings } from '../types/models';
 import {
   buildWhatsAppUrl,
@@ -61,36 +62,32 @@ export function SocialIcon({
 }
 
 export interface SocialLinkEntry {
-  platform: SocialPlatform;
+  platform: SocialPlatform | 'other';
   label: string;
   url: string;
 }
 
 export function getSocialLinks(settings: SiteSettings): SocialLinkEntry[] {
-  const candidates: Array<SocialLinkEntry & { alwaysShow: boolean }> = [
+  const candidates: SocialLinkEntry[] = [
     {
       platform: 'tiktok',
       label: 'TikTok',
       url: normalizeSocialUrl('tiktok', settings.tiktokUrl),
-      alwaysShow: true,
     },
     {
       platform: 'facebook',
       label: 'Facebook',
       url: normalizeSocialUrl('facebook', settings.facebookUrl),
-      alwaysShow: true,
     },
     {
       platform: 'x',
       label: 'X',
       url: normalizeSocialUrl('x', settings.xUrl),
-      alwaysShow: true,
     },
     {
       platform: 'linkedin',
       label: 'LinkedIn',
       url: normalizeSocialUrl('linkedin', settings.linkedinUrl),
-      alwaysShow: true,
     },
     {
       platform: 'whatsapp',
@@ -98,32 +95,36 @@ export function getSocialLinks(settings: SiteSettings): SocialLinkEntry[] {
       url: settings.whatsappDigits?.replace(/[^0-9]/g, '')
         ? buildWhatsAppUrl(
             settings.whatsappDigits,
-            'Hello Genius Digital, I would like to discuss a project.',
+            `Hello ${settings.businessName || 'Genius Digital'}, I would like to discuss a project.`,
           )
         : '',
-      alwaysShow: true,
     },
     {
       platform: 'instagram',
       label: 'Instagram',
       url: normalizeSocialUrl('instagram', settings.instagramUrl),
-      alwaysShow: false,
     },
     {
       platform: 'youtube',
       label: 'YouTube',
       url: normalizeSocialUrl('youtube', settings.youtubeUrl),
-      alwaysShow: false,
     },
   ];
 
-  return candidates
-    .map((item) => {
-      const safe = item.url && item.url.startsWith('http') && isValidSafeUrl(item.url) ? item.url : '';
-      return { platform: item.platform, label: item.label, url: safe, alwaysShow: item.alwaysShow };
-    })
-    .filter((item) => item.alwaysShow || Boolean(item.url))
-    .map(({ platform, label, url }) => ({ platform, label, url }));
+  const customLinks: SocialLinkEntry[] = Array.isArray(settings.otherSocialLinks)
+    ? settings.otherSocialLinks
+        .filter((entry) => entry && typeof entry.label === 'string' && typeof entry.url === 'string')
+        .map((entry) => ({
+          platform: 'other' as const,
+          label: entry.label.trim(),
+          url: entry.url.trim(),
+        }))
+        .filter((entry) => entry.label.length >= 2 && /^https?:\/\//i.test(entry.url) && isValidSafeUrl(entry.url))
+    : [];
+
+  return [...candidates, ...customLinks].filter(
+    (item) => Boolean(item.url) && /^https?:\/\//i.test(item.url) && isValidSafeUrl(item.url),
+  );
 }
 
 interface SocialLinksBarProps {
@@ -146,53 +147,32 @@ export function SocialLinksBar({
 
   return (
     <div className={`flex flex-wrap items-center gap-2.5 ${className}`} aria-label="Social media links">
-      {links.map((item) => {
-        if (item.url) {
-          return (
-            <a
-              key={item.platform}
-              href={item.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={`Follow ${settings.businessName} on ${item.label}`}
-              title={item.label}
-              className={
-                showLabels
-                  ? isLight
-                    ? 'inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-[#F4F7FA] border border-[#DCE5EE] text-xs font-medium text-[#091929] hover:text-[#008975] hover:border-[#00BFA5] transition-colors'
-                    : 'inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-[#091929] border border-[#16404A] text-xs font-medium text-[#F4F7FA] hover:text-[#00F6C5] hover:border-[#00F6C5] transition-colors'
-                  : isLight
-                    ? 'inline-flex items-center justify-center w-9 h-9 rounded-lg bg-[#F4F7FA] border border-[#DCE5EE] text-[#091929] hover:text-[#008975] hover:border-[#00BFA5] transition-colors'
-                    : 'inline-flex items-center justify-center w-9 h-9 rounded-lg bg-[#0F2532] border border-[#16404A] text-[#F4F7FA] hover:text-[#00F6C5] hover:border-[#00F6C5] transition-colors'
-              }
-            >
-              <SocialIcon platform={item.platform} className="w-4 h-4 shrink-0" />
-              {showLabels && <span>{item.label}</span>}
-            </a>
-          );
-        }
-
-        return (
-          <span
-            key={item.platform}
-            role="img"
-            aria-label={`${item.label} (handle link coming soon)`}
-            title={`${item.label} — Add handle link in Admin Portal Settings`}
-            className={
-              showLabels
-                ? isLight
-                  ? 'inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-[#F4F7FA] border border-[#DCE5EE] text-xs font-medium text-[#64748B]'
-                  : 'inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-[#091929]/60 border border-[#16404A]/80 text-xs font-medium text-[#AABBC7]/75'
-                : isLight
-                  ? 'inline-flex items-center justify-center w-9 h-9 rounded-lg bg-[#F4F7FA] border border-[#DCE5EE] text-[#64748B]'
-                  : 'inline-flex items-center justify-center w-9 h-9 rounded-lg bg-[#0F2532]/75 border border-[#16404A]/80 text-[#AABBC7]/75'
-            }
-          >
+      {links.map((item, idx) => (
+        <a
+          key={`${item.platform}-${item.label}-${idx}`}
+          href={item.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`Follow ${settings.businessName} on ${item.label}`}
+          title={item.label}
+          className={
+            showLabels
+              ? isLight
+                ? 'inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-[#F4F7FA] border border-[#DCE5EE] text-xs font-medium text-[#091929] hover:text-[#008975] hover:border-[#00BFA5] transition-colors'
+                : 'inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-[#091929] border border-[#16404A] text-xs font-medium text-[#F4F7FA] hover:text-[#00F6C5] hover:border-[#00F6C5] transition-colors'
+              : isLight
+                ? 'inline-flex items-center justify-center w-9 h-9 rounded-lg bg-[#F4F7FA] border border-[#DCE5EE] text-[#091929] hover:text-[#008975] hover:border-[#00BFA5] transition-colors'
+                : 'inline-flex items-center justify-center w-9 h-9 rounded-lg bg-[#0F2532] border border-[#16404A] text-[#F4F7FA] hover:text-[#00F6C5] hover:border-[#00F6C5] transition-colors'
+          }
+        >
+          {item.platform === 'other' ? (
+            <ExternalLink className="w-4 h-4 shrink-0" aria-hidden="true" />
+          ) : (
             <SocialIcon platform={item.platform} className="w-4 h-4 shrink-0" />
-            {showLabels && <span>{item.label}</span>}
-          </span>
-        );
-      })}
+          )}
+          {showLabels && <span>{item.label}</span>}
+        </a>
+      ))}
     </div>
   );
 }

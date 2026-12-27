@@ -91,13 +91,8 @@ import {
   makeReferenceId,
 } from '../lib/format';
 import { downloadQuotationPdf } from '../lib/pdf';
-import {
-  AuditAndAdminsPanel,
-  ChatbotAdminPanel,
-  SettingsAdminPanel,
-} from '../components/admin/AdminCatalogPanels';
 import { AdminPortalPanel } from '../components/admin/AdminPortalPanel';
-import { AdminDocumentStudioPanel } from '../components/admin/AdminDocumentStudioPanel';
+import { AdminSettingsRolesModule } from '../components/admin/AdminSettingsRolesModule';
 import {
   AdminAnalyticsPanel,
   AdminCustomersPanel,
@@ -308,7 +303,7 @@ export function AdminPage({
     projectRef: string;
     url: string;
   } | null>(null);
-  const [settingsSubTab, setSettingsSubTab] = useState<'general' | 'documents' | 'audit' | 'faqs'>('general');
+  // Module 21 Settings & Roles tracks its active section internally.
   const [servicesInitialCategory, setServicesInitialCategory] = useState<string | null>(null);
   const [focusedEnquiryId, setFocusedEnquiryId] = useState<string | null>(null);
   const [customersOpenAdd, setCustomersOpenAdd] = useState(false);
@@ -1833,46 +1828,22 @@ export function AdminPage({
               )}
 
               {tab === 'settings' && canAccessModule('settings') && settings && (
-                <div className="space-y-6">
-                  <div className="flex flex-wrap items-center gap-1.5 p-1 bg-[#0F2532] border border-[#16404A] rounded-xl w-fit">
-                    {[
-                      { id: 'general', label: 'Business Settings' },
-                      { id: 'documents', label: 'Document Studio' },
-                      { id: 'faqs', label: 'Chatbot & FAQs' },
-                      { id: 'audit', label: 'Admins & Audit Log' },
-                    ].map((sub) => (
-                      <button
-                        key={sub.id}
-                        type="button"
-                        onClick={() => setSettingsSubTab(sub.id as typeof settingsSubTab)}
-                        className={`px-3.5 py-2 text-xs font-semibold rounded-lg cursor-pointer ${
-                          settingsSubTab === sub.id ? 'bg-[#00F6C5] text-[#091929]' : 'text-[#AABBC7] hover:text-[#F4F7FA]'
-                        }`}
-                      >
-                        {sub.label}
-                      </button>
-                    ))}
-                  </div>
-                  {settingsSubTab === 'general' && (
-                    <SettingsAdminPanel settings={settings} onReload={handleReloadAll} onNotify={notify} />
-                  )}
-                  {settingsSubTab === 'documents' && (
-                    <AdminDocumentStudioPanel settings={settings} onNotify={notify} />
-                  )}
-                  {settingsSubTab === 'faqs' && (
-                    <ChatbotAdminPanel faqs={faqs} handoffs={handoffs} onReload={handleReloadAll} onNotify={notify} />
-                  )}
-                  {settingsSubTab === 'audit' && (
-                    <AuditAndAdminsPanel
-                      auditLogs={auditLogs}
-                      admins={admins}
-                      isOwner={isSuperAdmin}
-                      currentUserUid={user?.uid}
-                      onReload={loadData}
-                      onNotify={notify}
-                    />
-                  )}
-                </div>
+                <AdminSettingsRolesModule
+                  settings={settings}
+                  mediaAssets={mediaAssets}
+                  admins={admins}
+                  auditLogs={auditLogs}
+                  faqs={faqs}
+                  handoffs={handoffs}
+                  isSuperAdmin={isSuperAdmin}
+                  currentUserUid={user?.uid}
+                  currentUserEmail={user?.email || undefined}
+                  currentUserVerified={Boolean(user?.emailVerified)}
+                  onReloadAll={handleReloadAll}
+                  onReloadDashboard={() => loadData(true)}
+                  onReloadMedia={refreshMediaAssets}
+                  onNotify={notify}
+                />
               )}
             </>
           )}

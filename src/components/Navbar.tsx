@@ -8,6 +8,8 @@ interface NavbarProps {
   activeRoute: PageRoute;
   onNavigate: (route: PageRoute) => void;
   navLabels?: NavLabelsConfig;
+  logoUrl?: string;
+  businessName?: string;
 }
 
 const DEFAULT_NAV_ITEMS: Array<{ route: PageRoute; key: keyof NavLabelsConfig; fallback: string }> = [
@@ -20,7 +22,7 @@ const DEFAULT_NAV_ITEMS: Array<{ route: PageRoute; key: keyof NavLabelsConfig; f
   { route: 'contact', key: 'contact', fallback: 'Contact' },
 ];
 
-export function Navbar({ activeRoute, onNavigate, navLabels }: NavbarProps) {
+export function Navbar({ activeRoute, onNavigate, navLabels, logoUrl, businessName }: NavbarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
 
   const navLinks = DEFAULT_NAV_ITEMS.map((item) => ({
@@ -44,9 +46,9 @@ export function Navbar({ activeRoute, onNavigate, navLabels }: NavbarProps) {
           href={buildRoutePath('home')}
           onClick={(e) => handleLinkClick(e, 'home')}
           className="cursor-pointer focus-visible:outline-2 focus-visible:outline-[#00BFA5] rounded-md shrink-0 transition-opacity hover:opacity-90"
-          aria-label="Genius Digital home"
+          aria-label={`${businessName || 'Genius Digital'} home`}
         >
-          <BrandMark inverted={false} size="sm" priority />
+          <BrandMark inverted={false} size="sm" priority logoUrl={logoUrl} alt={businessName || 'Genius Digital'} />
         </a>
 
         {/* Zone 2: Centered Navigation Links */}
