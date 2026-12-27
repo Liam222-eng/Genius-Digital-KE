@@ -93,10 +93,10 @@ import {
 import { downloadQuotationPdf } from '../lib/pdf';
 import { AdminPortalPanel } from '../components/admin/AdminPortalPanel';
 import { AdminSettingsRolesModule } from '../components/admin/AdminSettingsRolesModule';
+import { AdminCyberServicesModule } from '../components/admin/AdminCyberServicesModule';
 import {
   AdminAnalyticsPanel,
   AdminCustomersPanel,
-  AdminCyberRequestsPanel,
   AdminFilesPanel,
   AdminInvoicesPanel,
   AdminLinksPanel,
@@ -172,8 +172,11 @@ const ADMIN_TABS: ReadonlySet<AdminTab> = new Set<AdminTab>([
 function readAdminTabFromPath(): AdminTab {
   if (typeof window === 'undefined') return 'overview';
   const parts = window.location.pathname.replace(/\/+$/, '').toLowerCase().split('/').filter(Boolean);
-  if (parts[0] === 'admin' && parts[1] && parts[1] !== 'login' && ADMIN_TABS.has(parts[1] as AdminTab)) {
-    return parts[1] as AdminTab;
+  if (parts[0] === 'admin' && parts[1] && parts[1] !== 'login') {
+    if (parts[1] === 'cyber-services') return 'cyber';
+    if (ADMIN_TABS.has(parts[1] as AdminTab)) {
+      return parts[1] as AdminTab;
+    }
   }
   return 'overview';
 }
@@ -808,7 +811,7 @@ export function AdminPage({
         emailVerified: Boolean(user?.emailVerified),
         isOwnerEmail: isOwner,
         member: currentMember,
-        moduleKey,
+        moduleKey: moduleKey === 'cyber' ? 'cyberServices' : moduleKey,
       }),
     [user?.emailVerified, isOwner, currentMember],
   );
@@ -1777,13 +1780,31 @@ export function AdminPage({
                 />
               )}
 
-              {tab === 'cyber' && settings && (
-                <AdminCyberRequestsPanel
-                  requests={cyberRequests}
+              {tab === 'cyber' && !canAccessModule('cyber') && (
+                <div
+                  role="alert"
+                  className="rounded-xl border border-amber-500/40 bg-amber-950/40 p-6 text-sm text-amber-100 space-y-1.5"
+                >
+                  <p className="font-semibold">Restricted Cyber Services Access</p>
+                  <p className="text-xs text-amber-200/90">
+                    Your current role does not have the cyberServices permission required to manage defensive cybersecurity offerings or client requests. Contact an active Super Administrator to request access.
+                  </p>
+                </div>
+              )}
+
+              {tab === 'cyber' && canAccessModule('cyber') && settings && (
+                <AdminCyberServicesModule
                   settings={settings}
-                  onReload={loadData}
+                  clients={clients}
+                  projects={projects}
+                  admins={admins}
+                  auditLogs={auditLogs}
+                  mediaAssets={mediaAssets}
+                  legacyCyberRequests={cyberRequests}
+                  onReloadDashboard={loadData}
+                  onReloadAll={handleReloadAll}
                   onNotify={notify}
-                  onEditCyberServices={() => {
+                  onEditLegacyCyberServices={() => {
                     setServicesInitialCategory('Online Cyber and Government Services');
                     setTab('services');
                   }}

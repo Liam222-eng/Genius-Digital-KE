@@ -549,6 +549,149 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function isValidCyberServiceCatalogItem(data) {
+      return data.keys().hasAll([
+          'id', 'title', 'slug', 'category', 'shortDescription', 'fullDescription',
+          'features', 'clientRequirements', 'pricingVisibility', 'requiresAuthorization',
+          'featured', 'publicationStatus', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'title', 'slug', 'category', 'shortDescription', 'fullDescription',
+          'imageUrl', 'features', 'clientRequirements', 'estimatedDelivery',
+          'pricingVisibility', 'priceKes', 'requiresAuthorization', 'featured',
+          'publicationStatus', 'seoTitle', 'seoDescription', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 140 &&
+        data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 120 && data.slug.matches('^[a-z0-9\\-]+$') &&
+        data.category in [
+          'Website Security Assessment',
+          'Security Awareness & Training',
+          'Website Security Hardening',
+          'Vulnerability Assessment',
+          'Data Protection Guidance',
+          'Security Configuration Review',
+          'Backup & Recovery Planning',
+          'Cybersecurity Consultation',
+          'Incident Response Coordination'
+        ] &&
+        data.shortDescription is string && data.shortDescription.size() >= 5 && data.shortDescription.size() <= 320 &&
+        data.fullDescription is string && data.fullDescription.size() >= 10 && data.fullDescription.size() <= 4000 &&
+        isOptionalSafeUrl(data, 'imageUrl', 1000) &&
+        isValidStringList(data.features, 20) &&
+        isValidStringList(data.clientRequirements, 15) &&
+        isOptionalString(data, 'estimatedDelivery', 100) &&
+        data.pricingVisibility in ['hidden', 'starting', 'fixed', 'quote'] &&
+        (!('priceKes' in data) || (data.priceKes is number && data.priceKes >= 0 && data.priceKes <= 50000000)) &&
+        data.requiresAuthorization is bool &&
+        data.featured is bool &&
+        data.publicationStatus in ['draft', 'published', 'unpublished', 'archived'] &&
+        isOptionalString(data, 'seoTitle', 120) &&
+        isOptionalString(data, 'seoDescription', 300) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCyberEngagementRequest(data) {
+      return data.keys().hasAll([
+          'referenceId', 'serviceTitle', 'clientName', 'clientEmail', 'clientPhone',
+          'needsDescription', 'requiresAuthorization', 'authorizationConfirmed',
+          'authorizationApproved', 'status', 'privacyAccepted', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'referenceId', 'serviceId', 'serviceTitle', 'serviceCategory', 'clientId',
+          'clientName', 'clientEmail', 'clientPhone', 'organisation', 'needsDescription',
+          'targetUrl', 'preferredTimeframe', 'requiresAuthorization', 'authorizationConfirmed',
+          'authorizedEntity', 'approvedDomainOrSystem', 'assessmentScope', 'excludedSystems',
+          'authorizationValidFrom', 'authorizationValidUntil', 'authorizationApproved',
+          'authorizationReviewedByUid', 'authorizationReviewedByEmail', 'authorizationApprovedAt',
+          'authorizationDocumentId', 'authorizationDocumentName', 'status',
+          'assignedAdminUid', 'assignedAdminName', 'internalNotes', 'linkedEnquiryId',
+          'linkedQuoteId', 'linkedProjectId', 'privacyAccepted', 'completedAt',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.referenceId is string && data.referenceId.size() <= 40 && data.referenceId.matches('^CS-[0-9]{8}-[A-Z0-9]{4,6}$') &&
+        isOptionalString(data, 'serviceId', 128) &&
+        data.serviceTitle is string && data.serviceTitle.size() >= 2 && data.serviceTitle.size() <= 140 &&
+        isOptionalString(data, 'serviceCategory', 80) &&
+        isOptionalString(data, 'clientId', 128) &&
+        data.clientName is string && data.clientName.size() >= 2 && data.clientName.size() <= 120 &&
+        isValidEmail(data.clientEmail) &&
+        data.clientPhone is string && data.clientPhone.size() >= 6 && data.clientPhone.size() <= 40 &&
+        isOptionalString(data, 'organisation', 140) &&
+        data.needsDescription is string && data.needsDescription.size() >= 10 && data.needsDescription.size() <= 3000 &&
+        (!('targetUrl' in data) || (data.targetUrl is string && data.targetUrl.size() <= 500 && data.targetUrl.matches('^https?://.*'))) &&
+        isOptionalString(data, 'preferredTimeframe', 120) &&
+        data.requiresAuthorization is bool &&
+        data.authorizationConfirmed is bool &&
+        isOptionalString(data, 'authorizedEntity', 160) &&
+        isOptionalString(data, 'approvedDomainOrSystem', 240) &&
+        isOptionalString(data, 'assessmentScope', 2000) &&
+        isOptionalString(data, 'excludedSystems', 1200) &&
+        isOptionalString(data, 'authorizationValidFrom', 32) &&
+        isOptionalString(data, 'authorizationValidUntil', 32) &&
+        data.authorizationApproved is bool &&
+        isOptionalString(data, 'authorizationReviewedByUid', 128) &&
+        isOptionalString(data, 'authorizationReviewedByEmail', 160) &&
+        isOptionalString(data, 'authorizationApprovedAt', 40) &&
+        isOptionalString(data, 'authorizationDocumentId', 128) &&
+        isOptionalString(data, 'authorizationDocumentName', 180) &&
+        data.status in [
+          'New',
+          'Under Review',
+          'Awaiting Client Information',
+          'Awaiting Authorization',
+          'Quotation Required',
+          'Quotation Sent',
+          'Approved',
+          'In Progress',
+          'Completed',
+          'Declined',
+          'Cancelled'
+        ] &&
+        isOptionalString(data, 'assignedAdminUid', 128) &&
+        isOptionalString(data, 'assignedAdminName', 120) &&
+        isOptionalString(data, 'internalNotes', 2500) &&
+        isOptionalString(data, 'linkedEnquiryId', 128) &&
+        isOptionalString(data, 'linkedQuoteId', 128) &&
+        isOptionalString(data, 'linkedProjectId', 128) &&
+        data.privacyAccepted == true &&
+        isOptionalString(data, 'completedAt', 40) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCyberRequestDocument(data) {
+      return data.keys().hasAll([
+          'id', 'requestId', 'title', 'fileName', 'docType', 'mimeType',
+          'sizeBytes', 'dataBase64', 'uploadedByUid', 'uploadedByEmail', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'requestId', 'title', 'fileName', 'docType', 'mimeType',
+          'sizeBytes', 'dataBase64', 'description', 'uploadedByUid',
+          'uploadedByEmail', 'createdAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.requestId) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 180 &&
+        data.docType in [
+          'Authorization Document',
+          'Scope Document',
+          'Consultation Document',
+          'Security Review Report',
+          'Recommendations',
+          'Completion Document'
+        ] &&
+        data.mimeType is string && data.mimeType.size() <= 120 &&
+        data.sizeBytes is number && data.sizeBytes >= 1 && data.sizeBytes <= 614400 &&
+        data.dataBase64 is string && data.dataBase64.size() >= 4 && data.dataBase64.size() <= 860000 &&
+        isOptionalString(data, 'description', 600) &&
+        data.uploadedByUid is string && data.uploadedByUid.size() <= 128 &&
+        isValidEmail(data.uploadedByEmail) &&
+        data.createdAt is timestamp;
+    }
+
     function isValidVisibilityMap(data) {
       return !('visibility' in data) || (
         data.visibility is map &&
@@ -1178,9 +1321,82 @@ service cloud.firestore {
         incoming().referenceId == existing().referenceId &&
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time &&
-        hasAnyModule(['cyber']) &&
+        hasAnyModule(['cyberServices', 'cyber']) &&
         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'serviceFeeKes', 'clientStatusNote', 'adminNotes', 'updatedAt']);
-      allow delete: if isValidId(requestId) && hasAnyModule(['cyber']);
+      allow delete: if isValidId(requestId) && hasAnyModule(['cyberServices', 'cyber']);
+    }
+
+    match /cyberServiceCatalog/{serviceId} {
+      allow get: if isValidId(serviceId) && (resource.data.publicationStatus == 'published' || hasAnyModule(['cyberServices']));
+      allow list: if resource.data.publicationStatus == 'published' || hasAnyModule(['cyberServices']);
+      allow create: if isValidId(serviceId) &&
+        isValidCyberServiceCatalogItem(incoming()) &&
+        incoming().id == serviceId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        hasAnyModule(['cyberServices']);
+      allow update: if isValidId(serviceId) &&
+        isValidCyberServiceCatalogItem(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        hasAnyModule(['cyberServices']);
+      allow delete: if isValidId(serviceId) && hasAnyModule(['cyberServices']);
+    }
+
+    match /cyberServiceRequests/{requestId} {
+      allow get: if isValidId(requestId) && hasAnyModule(['cyberServices']);
+      allow list: if hasAnyModule(['cyberServices']);
+      allow create: if isValidId(requestId) &&
+        isValidCyberEngagementRequest(incoming()) &&
+        incoming().referenceId == requestId &&
+        incoming().status == 'New' &&
+        incoming().authorizationApproved == false &&
+        incoming().privacyAccepted == true &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (!incoming().requiresAuthorization || incoming().authorizationConfirmed == true) &&
+        !('assignedAdminUid' in incoming()) &&
+        !('assignedAdminName' in incoming()) &&
+        !('internalNotes' in incoming()) &&
+        !('linkedQuoteId' in incoming()) &&
+        !('linkedProjectId' in incoming()) &&
+        !('authorizationReviewedByUid' in incoming()) &&
+        !('authorizationReviewedByEmail' in incoming()) &&
+        !('authorizationApprovedAt' in incoming()) &&
+        !('completedAt' in incoming());
+      allow update: if isValidId(requestId) &&
+        isValidCyberEngagementRequest(incoming()) &&
+        incoming().referenceId == existing().referenceId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().privacyAccepted == existing().privacyAccepted &&
+        incoming().updatedAt == request.time &&
+        hasAnyModule(['cyberServices']) &&
+        (
+          !incoming().requiresAuthorization ||
+          !(incoming().status in ['In Progress', 'Completed']) ||
+          (
+            incoming().authorizationApproved == true &&
+            'assessmentScope' in incoming() &&
+            incoming().assessmentScope is string &&
+            incoming().assessmentScope.size() >= 10
+          )
+        );
+      allow delete: if isValidId(requestId) && hasAnyModule(['cyberServices']);
+
+      match /documents/{docId} {
+        allow get, list: if isValidId(requestId) && isValidId(docId) && hasAnyModule(['cyberServices']);
+        allow create: if isValidId(requestId) &&
+          isValidId(docId) &&
+          isValidCyberRequestDocument(incoming()) &&
+          incoming().id == docId &&
+          incoming().requestId == requestId &&
+          incoming().uploadedByUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          hasAnyModule(['cyberServices']);
+        allow update: if false;
+        allow delete: if isValidId(requestId) && isValidId(docId) && hasAnyModule(['cyberServices']);
+      }
     }
 
     match /chatHandoffs/{handoffId} {

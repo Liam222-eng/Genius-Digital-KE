@@ -371,6 +371,98 @@
       },
       "required": ["type", "path", "visitorId", "source", "device", "dateKey", "createdAt"]
     },
+    "CyberServiceCatalogItem": {
+      "title": "CyberServiceCatalogItem",
+      "description": "Defensive cybersecurity service listing managed inside the Cyber Services Admin Module.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "slug": { "type": "string", "minLength": 2, "maxLength": 120, "pattern": "^[a-z0-9\\-]+$" },
+        "category": { "type": "string", "enum": ["Website Security Assessment", "Security Awareness & Training", "Website Security Hardening", "Vulnerability Assessment", "Data Protection Guidance", "Security Configuration Review", "Backup & Recovery Planning", "Cybersecurity Consultation", "Incident Response Coordination"] },
+        "shortDescription": { "type": "string", "minLength": 5, "maxLength": 320 },
+        "fullDescription": { "type": "string", "minLength": 10, "maxLength": 4000 },
+        "imageUrl": { "type": "string", "maxLength": 1000 },
+        "features": { "type": "array" },
+        "clientRequirements": { "type": "array" },
+        "estimatedDelivery": { "type": "string", "maxLength": 100 },
+        "pricingVisibility": { "type": "string", "enum": ["hidden", "starting", "fixed", "quote"] },
+        "priceKes": { "type": "number" },
+        "requiresAuthorization": { "type": "boolean" },
+        "featured": { "type": "boolean" },
+        "publicationStatus": { "type": "string", "enum": ["draft", "published", "unpublished", "archived"] },
+        "seoTitle": { "type": "string", "maxLength": 120 },
+        "seoDescription": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "slug", "category", "shortDescription", "fullDescription", "features", "clientRequirements", "pricingVisibility", "requiresAuthorization", "featured", "publicationStatus", "createdAt", "updatedAt"]
+    },
+    "CyberEngagementRequest": {
+      "title": "CyberEngagementRequest",
+      "description": "Defensive cybersecurity service consultation request with authorization and scope tracking.",
+      "type": "object",
+      "properties": {
+        "referenceId": { "type": "string", "maxLength": 40, "pattern": "^CS-[0-9]{8}-[A-Z0-9]{4,6}$" },
+        "serviceId": { "type": "string", "maxLength": 128 },
+        "serviceTitle": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "serviceCategory": { "type": "string", "maxLength": 80 },
+        "clientId": { "type": "string", "maxLength": 128 },
+        "clientName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "clientEmail": { "type": "string", "maxLength": 160 },
+        "clientPhone": { "type": "string", "minLength": 6, "maxLength": 40 },
+        "organisation": { "type": "string", "maxLength": 140 },
+        "needsDescription": { "type": "string", "minLength": 10, "maxLength": 3000 },
+        "targetUrl": { "type": "string", "maxLength": 500 },
+        "preferredTimeframe": { "type": "string", "maxLength": 120 },
+        "requiresAuthorization": { "type": "boolean" },
+        "authorizationConfirmed": { "type": "boolean" },
+        "authorizedEntity": { "type": "string", "maxLength": 160 },
+        "approvedDomainOrSystem": { "type": "string", "maxLength": 240 },
+        "assessmentScope": { "type": "string", "maxLength": 2000 },
+        "excludedSystems": { "type": "string", "maxLength": 1200 },
+        "authorizationValidFrom": { "type": "string", "maxLength": 32 },
+        "authorizationValidUntil": { "type": "string", "maxLength": 32 },
+        "authorizationApproved": { "type": "boolean" },
+        "authorizationReviewedByUid": { "type": "string", "maxLength": 128 },
+        "authorizationReviewedByEmail": { "type": "string", "maxLength": 160 },
+        "authorizationApprovedAt": { "type": "string", "maxLength": 40 },
+        "authorizationDocumentId": { "type": "string", "maxLength": 128 },
+        "authorizationDocumentName": { "type": "string", "maxLength": 180 },
+        "status": { "type": "string", "enum": ["New", "Under Review", "Awaiting Client Information", "Awaiting Authorization", "Quotation Required", "Quotation Sent", "Approved", "In Progress", "Completed", "Declined", "Cancelled"] },
+        "assignedAdminUid": { "type": "string", "maxLength": 128 },
+        "assignedAdminName": { "type": "string", "maxLength": 120 },
+        "internalNotes": { "type": "string", "maxLength": 2500 },
+        "linkedEnquiryId": { "type": "string", "maxLength": 128 },
+        "linkedQuoteId": { "type": "string", "maxLength": 128 },
+        "linkedProjectId": { "type": "string", "maxLength": 128 },
+        "privacyAccepted": { "type": "boolean" },
+        "completedAt": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["referenceId", "serviceTitle", "clientName", "clientEmail", "clientPhone", "needsDescription", "requiresAuthorization", "authorizationConfirmed", "authorizationApproved", "status", "privacyAccepted", "createdAt", "updatedAt"]
+    },
+    "CyberRequestDocument": {
+      "title": "CyberRequestDocument",
+      "description": "Private admin-only authorization, scope, consultation, report, or completion document attached to a cyber service request (no public URL).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "requestId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "fileName": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "docType": { "type": "string", "enum": ["Authorization Document", "Scope Document", "Consultation Document", "Security Review Report", "Recommendations", "Completion Document"] },
+        "mimeType": { "type": "string", "maxLength": 120 },
+        "sizeBytes": { "type": "number" },
+        "dataBase64": { "type": "string", "maxLength": 860000 },
+        "description": { "type": "string", "maxLength": 600 },
+        "uploadedByUid": { "type": "string", "maxLength": 128 },
+        "uploadedByEmail": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "requestId", "title", "fileName", "docType", "mimeType", "sizeBytes", "dataBase64", "uploadedByUid", "uploadedByEmail", "createdAt"]
+    },
     "CyberServiceRequest": {
       "title": "CyberServiceRequest",
       "description": "Online cyber and government administrative assistance request (minimal info, privacy protected).",
@@ -1000,6 +1092,18 @@
     "/cyberRequests/{requestId}": {
       "schema": { "$ref": "#/entities/CyberServiceRequest" },
       "description": "Online cyber and government administrative assistance requests (public create, admin-only read/list/update/delete)."
+    },
+    "/cyberServiceCatalog/{serviceId}": {
+      "schema": { "$ref": "#/entities/CyberServiceCatalogItem" },
+      "description": "Defensive cybersecurity service catalogue; published entries publicly readable, all management restricted to cyberServices permission or Super Admin."
+    },
+    "/cyberServiceRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/CyberEngagementRequest" },
+      "description": "Cybersecurity consultation and engagement requests; validated public create, read/manage restricted strictly to cyberServices permission or Super Admin."
+    },
+    "/cyberServiceRequests/{requestId}/documents/{docId}": {
+      "schema": { "$ref": "#/entities/CyberRequestDocument" },
+      "description": "Strictly admin-only confidential authorization, scope, report, and completion documents attached to cyber service requests."
     },
     "/chatHandoffs/{handoffId}": {
       "schema": { "$ref": "#/entities/ChatHandoff" },

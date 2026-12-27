@@ -41,6 +41,9 @@ const ServicesPage = lazy(() => import('./pages/ServicesPage').then((m) => ({ de
 const PortfolioPage = lazy(() => import('./pages/PortfolioPage').then((m) => ({ default: m.PortfolioPage })));
 const PricingPage = lazy(() => import('./pages/PricingPage').then((m) => ({ default: m.PricingPage })));
 const BlogPage = lazy(() => import('./pages/BlogPage').then((m) => ({ default: m.BlogPage })));
+const CyberServicesPage = lazy(() =>
+  import('./pages/CyberServicesPage').then((m) => ({ default: m.CyberServicesPage })),
+);
 const QuotePage = lazy(() => import('./pages/QuotePage').then((m) => ({ default: m.QuotePage })));
 const ContactPage = lazy(() => import('./pages/ContactPage').then((m) => ({ default: m.ContactPage })));
 const PrivacyPage = lazy(() => import('./pages/PrivacyPage').then((m) => ({ default: m.PrivacyPage })));
@@ -90,6 +93,7 @@ function readCurrentLocation() {
     route: resolved.route,
     portalToken: resolved.portalToken,
     blogSlug: resolved.blogSlug,
+    cyberSlug: resolved.cyberSlug,
     pathname: resolved.legacyRedirectUrl
       ? resolved.legacyRedirectUrl.split('?')[0]
       : window.location.pathname,
@@ -101,6 +105,7 @@ export default function App() {
   const [route, setRoute] = useState<PageRoute>(initialState.route);
   const [portalToken, setPortalToken] = useState<string>(initialState.portalToken);
   const [blogSlug, setBlogSlug] = useState<string>(initialState.blogSlug);
+  const [cyberSlug, setCyberSlug] = useState<string>(initialState.cyberSlug);
   const [missingPath, setMissingPath] = useState<string>(initialState.pathname);
   const [catalogLoaded, setCatalogLoaded] = useState<boolean>(false);
   const [catalogError, setCatalogError] = useState<boolean>(false);
@@ -194,7 +199,10 @@ export default function App() {
     setMeta('meta[name="twitter:title"]', seo?.ogTitle || title);
     setMeta('meta[name="twitter:description"]', seo?.ogDescription || description);
 
-    const routeCanonical = buildCanonicalUrl(route, { blogSlug: route === 'blog' ? blogSlug : '' });
+    const routeCanonical = buildCanonicalUrl(route, {
+      blogSlug: route === 'blog' ? blogSlug : '',
+      cyberSlug: route === 'cyber-services' ? cyberSlug : '',
+    });
     const finalCanonical =
       route === 'home' && seo?.canonicalUrl && /^https:\/\//i.test(seo.canonicalUrl)
         ? seo.canonicalUrl
@@ -239,6 +247,7 @@ export default function App() {
   }, [
     route,
     blogSlug,
+    cyberSlug,
     settings.businessName,
     settings.metaTitle,
     settings.metaDescription,
@@ -252,8 +261,14 @@ export default function App() {
   ]);
 
   useEffect(() => {
-    trackPageView(route === 'blog' && blogSlug ? `blog/${blogSlug}` : route);
-  }, [route, blogSlug]);
+    const viewKey =
+      route === 'blog' && blogSlug
+        ? `blog/${blogSlug}`
+        : route === 'cyber-services' && cyberSlug
+          ? `cyber-services/${cyberSlug}`
+          : route;
+    trackPageView(viewKey);
+  }, [route, blogSlug, cyberSlug]);
 
   useEffect(() => {
     const sync = () => {
@@ -261,6 +276,7 @@ export default function App() {
       setRoute(next.route);
       setPortalToken(next.portalToken);
       setBlogSlug(next.blogSlug);
+      setCyberSlug(next.cyberSlug);
       setMissingPath(next.pathname);
     };
     window.addEventListener('popstate', sync);
@@ -281,6 +297,7 @@ export default function App() {
     setRoute(next.route);
     setPortalToken(next.portalToken);
     setBlogSlug(next.blogSlug);
+    setCyberSlug(next.cyberSlug);
     setMissingPath(next.pathname);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
@@ -293,6 +310,7 @@ export default function App() {
     setRoute(next);
     setPortalToken('');
     setBlogSlug('');
+    setCyberSlug('');
     setMissingPath(targetPath);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
@@ -309,6 +327,21 @@ export default function App() {
     setRoute('blog');
     setBlogSlug(nextSlug);
     setMissingPath(targetPath);
+  }, []);
+
+  const handleCyberSlugChange = useCallback((nextSlug: string, replace = false) => {
+    const targetPath = buildRoutePath('cyber-services', { cyberSlug: nextSlug });
+    if (window.location.pathname !== targetPath) {
+      if (replace) {
+        window.history.replaceState({}, '', targetPath);
+      } else {
+        window.history.pushState({}, '', targetPath);
+      }
+    }
+    setRoute('cyber-services');
+    setCyberSlug(nextSlug);
+    setMissingPath(targetPath);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
   const handleStartQuoteWithService = useCallback(
@@ -404,7 +437,7 @@ export default function App() {
                       type="button"
                       onClick={() =>
                         navigate(
-                          (['home', 'about', 'services', 'portfolio', 'pricing', 'blog', 'quote', 'contact'] as const).includes(
+                          (['home', 'about', 'services', 'cyber-services', 'portfolio', 'pricing', 'blog', 'quote', 'contact'] as const).includes(
                             settings.promoBannerCtaRoute as PageRoute as never,
                           )
                             ? (settings.promoBannerCtaRoute as PageRoute)
@@ -509,6 +542,15 @@ export default function App() {
                   activeSlug={blogSlug}
                   postsLoaded={catalogLoaded}
                   onSlugChange={handleBlogSlugChange}
+                  onNavigate={navigate}
+                />
+              )}
+
+              {route === 'cyber-services' && (
+                <CyberServicesPage
+                  settings={settings}
+                  activeSlug={cyberSlug}
+                  onSlugChange={handleCyberSlugChange}
                   onNavigate={navigate}
                 />
               )}

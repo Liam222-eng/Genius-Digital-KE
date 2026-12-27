@@ -55,6 +55,7 @@ export function Footer({ settings, onNavigate }: FooterProps) {
                 { label: 'Home', route: 'home' as PageRoute },
                 { label: 'About', route: 'about' as PageRoute },
                 { label: 'Services', route: 'services' as PageRoute },
+                { label: 'Cyber Services', route: 'cyber-services' as PageRoute },
                 { label: 'Portfolio', route: 'portfolio' as PageRoute },
                 { label: 'Pricing & Packages', route: 'pricing' as PageRoute },
                 { label: 'Blog & Insights', route: 'blog' as PageRoute },

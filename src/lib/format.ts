@@ -27,7 +27,7 @@ export function formatDateTime(iso?: string): string {
   });
 }
 
-export function makeReferenceId(prefix: 'GD' | 'ENQ' | 'CYB' | 'INV' | 'PRJ'): string {
+export function makeReferenceId(prefix: 'GD' | 'ENQ' | 'CYB' | 'INV' | 'PRJ' | 'CS'): string {
   const now = new Date();
   const yyyy = now.getFullYear();
   const mm = String(now.getMonth() + 1).padStart(2, '0');

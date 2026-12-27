@@ -6,6 +6,7 @@ const STATIC_PUBLIC_ROUTES: ReadonlySet<PageRoute> = new Set<PageRoute>([
   'home',
   'about',
   'services',
+  'cyber-services',
   'portfolio',
   'pricing',
   'blog',
@@ -18,16 +19,17 @@ export interface ParsedLocation {
   route: PageRoute;
   portalToken: string;
   blogSlug: string;
+  cyberSlug: string;
   /** When a legacy hash URL (#/services, #/blog/foo, #/portal/tok) is detected, contains the clean replacement URL */
   legacyRedirectUrl: string | null;
 }
 
 /**
- * Converts a route (and optional dynamic blog slug or portal token) to its clean URL path.
+ * Converts a route (and optional dynamic blog slug, cyber service slug, or portal token) to its clean URL path.
  */
 export function buildRoutePath(
   route: PageRoute,
-  options?: { blogSlug?: string; portalToken?: string },
+  options?: { blogSlug?: string; cyberSlug?: string; portalToken?: string },
 ): string {
   switch (route) {
     case 'home':
@@ -44,6 +46,12 @@ export function buildRoutePath(
         return cleanSlug ? `/blog/${encodeURIComponent(cleanSlug)}` : '/blog';
       }
       return '/blog';
+    case 'cyber-services':
+      if (options?.cyberSlug) {
+        const cleanSlug = options.cyberSlug.trim().replace(/^\/+|\/+$/g, '');
+        return cleanSlug ? `/cyber-services/${encodeURIComponent(cleanSlug)}` : '/cyber-services';
+      }
+      return '/cyber-services';
     case 'not-found':
       return '/';
     default:
@@ -53,7 +61,7 @@ export function buildRoutePath(
 
 export function buildCanonicalUrl(
   route: PageRoute,
-  options?: { blogSlug?: string },
+  options?: { blogSlug?: string; cyberSlug?: string },
 ): string | null {
   if (
     route === 'admin' ||
@@ -91,47 +99,54 @@ function decodeSegmentSafe(raw: string): string {
 }
 
 /**
- * Parses a clean pathname (e.g., '/services', '/blog/my-post', '/portal/<token>', '/admin/pricing').
+ * Parses a clean pathname (e.g., '/services', '/cyber-services/my-service', '/blog/my-post', '/portal/<token>', '/admin/pricing').
  */
 export function parsePathname(pathname: string): {
   route: PageRoute;
   portalToken: string;
   blogSlug: string;
+  cyberSlug: string;
 } {
   const normalized = (pathname || '/').replace(/\/{2,}/g, '/').replace(/\/+$/, '') || '/';
   const lower = normalized.toLowerCase();
 
   if (lower === '/') {
-    return { route: 'home', portalToken: '', blogSlug: '' };
+    return { route: 'home', portalToken: '', blogSlug: '', cyberSlug: '' };
   }
 
   // Independent Admin Portal routes
   if (lower === '/admin/login') {
-    return { route: 'admin-login', portalToken: '', blogSlug: '' };
+    return { route: 'admin-login', portalToken: '', blogSlug: '', cyberSlug: '' };
   }
   if (lower === '/admin' || lower.startsWith('/admin/')) {
-    return { route: 'admin', portalToken: '', blogSlug: '' };
+    return { route: 'admin', portalToken: '', blogSlug: '', cyberSlug: '' };
   }
 
   // Client Project Portal: /portal/:token
   const portalMatch = normalized.match(/^\/portal\/([^/]+)$/i);
   if (portalMatch) {
-    return { route: 'portal', portalToken: decodeSegmentSafe(portalMatch[1]), blogSlug: '' };
+    return { route: 'portal', portalToken: decodeSegmentSafe(portalMatch[1]), blogSlug: '', cyberSlug: '' };
   }
 
   // Blog article detail: /blog/:slug
   const blogMatch = normalized.match(/^\/blog\/([^/]+)$/i);
   if (blogMatch) {
-    return { route: 'blog', portalToken: '', blogSlug: decodeSegmentSafe(blogMatch[1]) };
+    return { route: 'blog', portalToken: '', blogSlug: decodeSegmentSafe(blogMatch[1]), cyberSlug: '' };
+  }
+
+  // Cyber Service detail: /cyber-services/:slug
+  const cyberMatch = normalized.match(/^\/cyber-services\/([^/]+)$/i);
+  if (cyberMatch) {
+    return { route: 'cyber-services', portalToken: '', blogSlug: '', cyberSlug: decodeSegmentSafe(cyberMatch[1]) };
   }
 
   // Static top-level public routes
   const singleSegment = lower.replace(/^\/+/, '');
   if (!singleSegment.includes('/') && STATIC_PUBLIC_ROUTES.has(singleSegment as PageRoute)) {
-    return { route: singleSegment as PageRoute, portalToken: '', blogSlug: '' };
+    return { route: singleSegment as PageRoute, portalToken: '', blogSlug: '', cyberSlug: '' };
   }
 
-  return { route: 'not-found', portalToken: '', blogSlug: '' };
+  return { route: 'not-found', portalToken: '', blogSlug: '', cyberSlug: '' };
 }
 
 /**
@@ -141,7 +156,7 @@ export function parsePathname(pathname: string): {
 export function parseLegacyHash(
   rawHash: string,
   windowSearch = '',
-): { route: PageRoute; portalToken: string; blogSlug: string; cleanUrl: string } | null {
+): { route: PageRoute; portalToken: string; blogSlug: string; cyberSlug: string; cleanUrl: string } | null {
   if (!rawHash || rawHash === '#') return null;
   const startsWithHashSlash = rawHash.startsWith('#/');
   const stripped = rawHash.replace(/^#\/?/, '').trim();
@@ -153,6 +168,7 @@ export function parseLegacyHash(
       route: 'home',
       portalToken: '',
       blogSlug: '',
+      cyberSlug: '',
       cleanUrl: `/${mergedSearch}`,
     };
   }
@@ -174,6 +190,7 @@ export function parseLegacyHash(
       ? candidatePath.toLowerCase()
       : buildRoutePath(parsed.route, {
           blogSlug: parsed.blogSlug,
+          cyberSlug: parsed.cyberSlug,
           portalToken: parsed.portalToken,
         });
 
@@ -203,6 +220,7 @@ export function resolveLocation(
       route: legacy.route,
       portalToken: legacy.portalToken,
       blogSlug: legacy.blogSlug,
+      cyberSlug: legacy.cyberSlug,
       legacyRedirectUrl: legacy.cleanUrl,
     };
   }

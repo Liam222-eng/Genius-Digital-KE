@@ -2,6 +2,7 @@ export type PageRoute =
   | 'home'
   | 'about'
   | 'services'
+  | 'cyber-services'
   | 'portfolio'
   | 'pricing'
   | 'blog'
@@ -570,7 +571,7 @@ export const ADMIN_PERMISSION_MODULES = [
   { key: 'links', label: 'Client Access Links' },
   { key: 'invoices', label: 'Invoices' },
   { key: 'payments', label: 'Payments' },
-  { key: 'cyber', label: 'Cyber Services' },
+  { key: 'cyberServices', label: 'Cyber Services' },
   { key: 'files', label: 'Files & Deliverables' },
   { key: 'messages', label: 'Messages' },
   { key: 'analytics', label: 'Analytics & Reports' },
@@ -699,7 +700,7 @@ export const ADMIN_DEFAULT_PERMISSIONS_BY_ROLE: Record<AdminRole, string[]> = {
   admin: ALL_ADMIN_MODULE_KEYS.filter((key) => key !== 'settings'),
   content_manager: ['overview', 'homepage', 'services', 'media', 'portfolio', 'pricing', 'blog', 'content'],
   editor: ['overview', 'homepage', 'services', 'media', 'portfolio', 'blog'],
-  staff: ['overview', 'enquiries', 'quotes', 'cyber'],
+  staff: ['overview', 'enquiries', 'quotes', 'cyberServices'],
 };
 
 export interface AdminMemberRecord {
@@ -1301,6 +1302,142 @@ export interface HomepageRevisionRecord {
   changedSections: string[];
   note: string;
   snapshot: HomepageConfigRecord;
+  createdAt?: string;
+}
+
+// =========================================================================
+// CYBER SERVICES MODULE (Defensive Cybersecurity Catalogue & Requests)
+// =========================================================================
+
+export const CYBER_SERVICE_CATEGORIES = [
+  'Website Security Assessment',
+  'Security Awareness & Training',
+  'Website Security Hardening',
+  'Vulnerability Assessment',
+  'Data Protection Guidance',
+  'Security Configuration Review',
+  'Backup & Recovery Planning',
+  'Cybersecurity Consultation',
+  'Incident Response Coordination',
+] as const;
+export type CyberServiceCategory = (typeof CYBER_SERVICE_CATEGORIES)[number];
+
+export const CYBER_SERVICE_PUBLICATION_STATUSES = [
+  'draft',
+  'published',
+  'unpublished',
+  'archived',
+] as const;
+export type CyberServicePublicationStatus = (typeof CYBER_SERVICE_PUBLICATION_STATUSES)[number];
+
+export const CYBER_SERVICE_PRICING_VISIBILITIES = [
+  'hidden',
+  'starting',
+  'fixed',
+  'quote',
+] as const;
+export type CyberServicePricingVisibility = (typeof CYBER_SERVICE_PRICING_VISIBILITIES)[number];
+
+export const CYBER_ENGAGEMENT_STATUSES = [
+  'New',
+  'Under Review',
+  'Awaiting Client Information',
+  'Awaiting Authorization',
+  'Quotation Required',
+  'Quotation Sent',
+  'Approved',
+  'In Progress',
+  'Completed',
+  'Declined',
+  'Cancelled',
+] as const;
+export type CyberEngagementStatus = (typeof CYBER_ENGAGEMENT_STATUSES)[number];
+
+export const CYBER_DOCUMENT_TYPES = [
+  'Authorization Document',
+  'Scope Document',
+  'Consultation Document',
+  'Security Review Report',
+  'Recommendations',
+  'Completion Document',
+] as const;
+export type CyberDocumentType = (typeof CYBER_DOCUMENT_TYPES)[number];
+
+export interface CyberServiceCatalogItem {
+  id: string;
+  title: string;
+  slug: string;
+  category: CyberServiceCategory;
+  shortDescription: string;
+  fullDescription: string;
+  imageUrl?: string;
+  features: string[];
+  clientRequirements: string[];
+  estimatedDelivery?: string;
+  pricingVisibility: CyberServicePricingVisibility;
+  priceKes?: number;
+  requiresAuthorization: boolean;
+  featured: boolean;
+  publicationStatus: CyberServicePublicationStatus;
+  seoTitle?: string;
+  seoDescription?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface CyberEngagementRequestRecord {
+  id: string;
+  referenceId: string;
+  serviceId?: string;
+  serviceTitle: string;
+  serviceCategory?: string;
+  clientId?: string;
+  clientName: string;
+  clientEmail: string;
+  clientPhone: string;
+  organisation?: string;
+  needsDescription: string;
+  targetUrl?: string;
+  preferredTimeframe?: string;
+  requiresAuthorization: boolean;
+  authorizationConfirmed: boolean;
+  authorizedEntity?: string;
+  approvedDomainOrSystem?: string;
+  assessmentScope?: string;
+  excludedSystems?: string;
+  authorizationValidFrom?: string;
+  authorizationValidUntil?: string;
+  authorizationApproved: boolean;
+  authorizationReviewedByUid?: string;
+  authorizationReviewedByEmail?: string;
+  authorizationApprovedAt?: string;
+  authorizationDocumentId?: string;
+  authorizationDocumentName?: string;
+  status: CyberEngagementStatus;
+  assignedAdminUid?: string;
+  assignedAdminName?: string;
+  internalNotes?: string;
+  linkedEnquiryId?: string;
+  linkedQuoteId?: string;
+  linkedProjectId?: string;
+  privacyAccepted: boolean;
+  completedAt?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface CyberRequestDocumentRecord {
+  id: string;
+  requestId: string;
+  title: string;
+  fileName: string;
+  docType: CyberDocumentType;
+  mimeType: string;
+  sizeBytes: number;
+  dataBase64?: string;
+  description?: string;
+  uploadedByUid: string;
+  uploadedByEmail: string;
   createdAt?: string;
 }
 
