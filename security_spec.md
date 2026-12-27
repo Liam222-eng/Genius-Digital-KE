@@ -1,7 +1,7 @@
 # Genius Digital Firestore Security Specification (Phase 0)
 
 ## 1. Data Invariants
-1. **Master Admin Authority**: Bootstrapped owner email `bonfacenyakundi222@gmail.com` with `email_verified == true` or verified membership in `/admins/{uid}` controls all administrative reads and mutations.
+1. **Master Admin Authority**: Bootstrapped verified owner emails `bonfacenyakundi222@gmail.com` and `geniusdigitalcreatives@gmail.com` (with `email_verified == true`) or verified active membership in `/admins/{uid}` controls all administrative reads and mutations.
 2. **PII Isolation**: `/quotes`, `/enquiries`, `/chatHandoffs`, `/clients`, and `/projects` contain customer personal data (names, emails, phones) or internal admin notes. Only verified admins may `get`, `list`, `update`, or `delete` them.
 3. **Passwordless Capability Access (`/portalSpaces/{tokenHash}`)**:
    - No client registration, login, or passwords exist.

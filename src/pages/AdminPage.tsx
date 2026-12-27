@@ -66,7 +66,7 @@ import {
   type ServiceItem,
   type SiteSettings,
 } from '../types/models';
-import { auth, googleProvider, OWNER_EMAIL } from '../lib/firebase';
+import { auth, googleProvider, isOwnerAccountEmail, OWNER_EMAILS } from '../lib/firebase';
 import {
   addEnquiryHistoryEntry,
   checkIsCurrentUserAdmin,
@@ -778,9 +778,18 @@ export function AdminPage({
     });
   }, [enquiries, enquirySearch, enquiryStatusFilter]);
 
-  const isOwner = Boolean(user?.emailVerified && user.email === OWNER_EMAIL);
+  const isOwner = Boolean(user?.emailVerified && isOwnerAccountEmail(user.email));
   const currentMember = useMemo(
-    () => (user ? admins.find((m) => m.id === user.uid || m.email === user.email) : undefined),
+    () =>
+      user
+        ? admins.find(
+            (m) =>
+              m.id === user.uid ||
+              (Boolean(user.email) &&
+                typeof m.email === 'string' &&
+                m.email.toLowerCase() === user.email?.toLowerCase()),
+          )
+        : undefined,
     [admins, user],
   );
   const isSuperAdmin =
@@ -808,7 +817,7 @@ export function AdminPage({
       if (!currentMember || currentMember.active === false) return false;
       if (currentMember.role === 'admin') return true;
       const perms =
-        currentMember.permissions && currentMember.permissions.length > 0
+        Array.isArray(currentMember.permissions) && currentMember.permissions.length > 0
           ? currentMember.permissions
           : currentMember.role === 'content_manager'
             ? ADMIN_DEFAULT_PERMISSIONS_BY_ROLE.content_manager
@@ -1010,7 +1019,7 @@ export function AdminPage({
               Connect Google Account for Database Access
             </h1>
             <p className="text-sm text-[#AABBC7] leading-relaxed">
-              Your database rules protect customer quotations, enquiries, and chatbot follow-ups behind verified Google authentication. Connect your authorised account (<strong className="text-[#F4F7FA]">{OWNER_EMAIL}</strong>) to load and manage live records.
+              Your database rules protect customer quotations, enquiries, and chatbot follow-ups behind verified Google authentication. Connect an authorised administrator account (<strong className="text-[#F4F7FA]">{OWNER_EMAILS.join(' or ')}</strong>) to load and manage live records.
             </p>
           </div>
           {user && !isAdmin && (
@@ -1823,7 +1832,19 @@ export function AdminPage({
                 />
               )}
 
-              {tab === 'settings' && settings && (
+              {tab === 'settings' && !canAccessModule('settings') && (
+                <div
+                  role="alert"
+                  className="rounded-xl border border-amber-500/40 bg-amber-950/40 p-6 text-sm text-amber-100 space-y-1.5"
+                >
+                  <p className="font-semibold">Restricted Settings Access</p>
+                  <p className="text-xs text-amber-200/90">
+                    Your current role does not have permission to view or modify website settings and admin roles. Contact an active Super Administrator to request access.
+                  </p>
+                </div>
+              )}
+
+              {tab === 'settings' && canAccessModule('settings') && settings && (
                 <div className="space-y-6">
                   <div className="flex flex-wrap items-center gap-1.5 p-1 bg-[#0F2532] border border-[#16404A] rounded-xl w-fit">
                     {[

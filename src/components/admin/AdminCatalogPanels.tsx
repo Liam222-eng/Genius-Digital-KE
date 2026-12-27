@@ -34,7 +34,7 @@ import {
   type SiteSettings,
 } from '../../types/models';
 import { DEFAULT_FAQS, DEFAULT_PORTFOLIO, DEFAULT_SERVICES, PORTFOLIO_CATEGORIES } from '../../data/defaults';
-import { formatFirestoreErrorMessage, OWNER_EMAIL } from '../../lib/firebase';
+import { formatFirestoreErrorMessage, OWNER_EMAILS } from '../../lib/firebase';
 import {
   buildWhatsAppUrl,
   formatDateTime,
@@ -2701,22 +2701,58 @@ export function AuditAndAdminsPanel({
   >(null);
   const [actionBusy, setActionBusy] = useState(false);
 
-  const isSuperRole = (r: AdminRole) => r === 'super_admin' || r === 'owner';
+  const safeAdmins = useMemo(() => (Array.isArray(admins) ? admins : []), [admins]);
+  const safeAuditLogs = useMemo(() => (Array.isArray(auditLogs) ? auditLogs : []), [auditLogs]);
+
+  const safeText = (val: unknown, fallback = ''): string => {
+    if (typeof val === 'string') return val;
+    if (typeof val === 'number' || typeof val === 'boolean') return String(val);
+    return fallback;
+  };
+  const safeEmailLower = (val: unknown): string =>
+    typeof val === 'string' ? val.trim().toLowerCase() : '';
+  const safePermissions = (val: unknown): string[] =>
+    Array.isArray(val) ? val.filter((item): item is string => typeof item === 'string') : [];
+  const isSuperRole = (r: unknown): boolean => r === 'super_admin' || r === 'owner';
+  const formatRoleLabel = (r: unknown): string => {
+    if (typeof r !== 'string' || !r.trim()) return 'Staff';
+    return ADMIN_ROLE_LABELS[r as AdminRole] || r.replace(/_/g, ' ');
+  };
+
+  const missingOwnerEmails = useMemo(
+    () =>
+      OWNER_EMAILS.filter(
+        (oe) => !safeAdmins.some((m) => safeEmailLower(m?.email) === oe.toLowerCase()),
+      ),
+    [safeAdmins],
+  );
 
   const activeSuperAdminCount = useMemo(() => {
-    const ownerPresentInList = admins.some(
-      (m) => m.email.toLowerCase() === OWNER_EMAIL.toLowerCase() && m.active !== false && isSuperRole(m.role),
-    );
-    const listSuperCount = admins.filter((m) => m.active !== false && isSuperRole(m.role)).length;
-    return ownerPresentInList ? listSuperCount : listSuperCount + 1;
-  }, [admins]);
+    const missingOwners = OWNER_EMAILS.filter(
+      (ownerEmail) =>
+        !safeAdmins.some(
+          (m) =>
+            safeEmailLower(m?.email) === ownerEmail.toLowerCase() &&
+            m?.active !== false &&
+            isSuperRole(m?.role),
+        ),
+    ).length;
+    const listSuperCount = safeAdmins.filter(
+      (m) => m?.active !== false && isSuperRole(m?.role),
+    ).length;
+    return listSuperCount + missingOwners;
+  }, [safeAdmins]);
 
-  const togglePerm = (list: string[], key: string): string[] =>
-    list.includes(key) ? list.filter((k) => k !== key) : [...list, key];
+  const togglePerm = (list: string[], key: string): string[] => {
+    const normalized = safePermissions(list);
+    return normalized.includes(key)
+      ? normalized.filter((k) => k !== key)
+      : [...normalized, key];
+  };
 
   const handleRoleSelectChange = (nextRole: AdminRole) => {
     setRole(nextRole);
-    setPermissions(ADMIN_DEFAULT_PERMISSIONS_BY_ROLE[nextRole]);
+    setPermissions(ADMIN_DEFAULT_PERMISSIONS_BY_ROLE[nextRole] || []);
   };
 
   const handleAddAdmin = async (e: React.FormEvent) => {
@@ -2734,7 +2770,9 @@ export function AuditAndAdminsPanel({
         displayName: displayName || email,
         role,
         active: true,
-        permissions: isSuperRole(role) ? undefined : permissions,
+        permissions: isSuperRole(role)
+          ? ADMIN_PERMISSION_MODULES.map((mod) => mod.key)
+          : permissions,
       });
       setUid('');
       setEmail('');
@@ -2755,7 +2793,7 @@ export function AuditAndAdminsPanel({
     if (!editingMember) return;
     setRoleError('');
 
-    const original = admins.find((m) => m.id === editingMember.id);
+    const original = safeAdmins.find((m) => m.id === editingMember.id);
     const wasActiveSuper = Boolean(original && original.active !== false && isSuperRole(original.role));
     const willBeActiveSuper = editingMember.active !== false && isSuperRole(editingMember.role);
 
@@ -2772,12 +2810,14 @@ export function AuditAndAdminsPanel({
     try {
       await updateAdminMember({
         uid: editingMember.id,
-        displayName: editingMember.displayName,
+        displayName: safeText(editingMember.displayName, safeText(editingMember.email, editingMember.id)),
         role: editingMember.role,
         active: editingMember.active !== false,
-        permissions: isSuperRole(editingMember.role) ? ADMIN_PERMISSION_MODULES.map((m) => m.key) : editingMember.permissions || [],
+        permissions: isSuperRole(editingMember.role)
+          ? ADMIN_PERMISSION_MODULES.map((m) => m.key)
+          : safePermissions(editingMember.permissions),
       });
-      const updatedName = editingMember.displayName;
+      const updatedName = safeText(editingMember.displayName, safeText(editingMember.email, editingMember.id));
       setEditingMember(null);
       await onReload();
       onNotify(`Updated access for ${updatedName}.`);
@@ -2800,12 +2840,12 @@ export function AuditAndAdminsPanel({
       } else {
         await updateAdminMember({
           uid: member.id,
-          displayName: member.displayName,
+          displayName: safeText(member.displayName, safeText(member.email, member.id)),
           role: member.role,
-          permissions: member.permissions || [],
+          permissions: safePermissions(member.permissions),
           active: false,
         });
-        onNotify(`Deactivated admin account ${member.email}.`);
+        onNotify(`Deactivated admin account ${safeText(member.email, member.id)}.`);
       }
       setConfirmAction(null);
       await onReload();
@@ -2822,20 +2862,20 @@ export function AuditAndAdminsPanel({
     try {
       await updateAdminMember({
         uid: member.id,
-        displayName: member.displayName,
+        displayName: safeText(member.displayName, safeText(member.email, member.id)),
         role: member.role,
-        permissions: member.permissions || [],
+        permissions: safePermissions(member.permissions),
         active: true,
       });
       await onReload();
-      onNotify(`Reactivated admin account ${member.email}.`);
+      onNotify(`Reactivated admin account ${safeText(member.email, member.id)}.`);
     } catch (err) {
       setRoleError(formatFirestoreErrorMessage(err, 'Could not reactivate admin account.'));
     }
   };
 
-  const activeCount = admins.filter((m) => m.active !== false).length;
-  const inactiveCount = admins.length - activeCount;
+  const activeCount = safeAdmins.filter((m) => m?.active !== false).length;
+  const inactiveCount = safeAdmins.length - activeCount;
 
   return (
     <div className="space-y-10">
@@ -2849,10 +2889,10 @@ export function AuditAndAdminsPanel({
           </div>
           <div className="flex flex-wrap gap-2 text-[11px]">
             <span className="px-2.5 py-1 rounded-md border border-[#16404A] bg-[#0F2532] text-[#F4F7FA]">
-              Total: <strong className="tabular-nums">{admins.length + 1}</strong>
+              Total: <strong className="tabular-nums">{safeAdmins.length + missingOwnerEmails.length}</strong>
             </span>
             <span className="px-2.5 py-1 rounded-md border border-[#00BFA5]/40 bg-[#091929] text-[#00F6C5]">
-              Active: <strong className="tabular-nums">{activeCount + 1}</strong>
+              Active: <strong className="tabular-nums">{activeCount + missingOwnerEmails.length}</strong>
             </span>
             <span className="px-2.5 py-1 rounded-md border border-[#16404A] bg-[#091929] text-[#AABBC7]">
               Super Admins: <strong className="tabular-nums">{activeSuperAdminCount}</strong>
@@ -2962,28 +3002,34 @@ export function AuditAndAdminsPanel({
         )}
 
         <div className="bg-[#0F2532] border border-[#16404A] rounded-xl divide-y divide-[#16404A]">
-          <div className="p-4 flex flex-wrap items-center justify-between gap-2 text-sm">
-            <div>
-              <p className="font-medium text-[#F4F7FA]">Primary Owner Account</p>
-              <p className="text-xs text-[#AABBC7]">{OWNER_EMAIL}</p>
+          {missingOwnerEmails.map((ownerEmail) => (
+            <div key={ownerEmail} className="p-4 flex flex-wrap items-center justify-between gap-2 text-sm">
+              <div>
+                <p className="font-medium text-[#F4F7FA]">Primary Owner Account</p>
+                <p className="text-xs text-[#AABBC7]">{ownerEmail}</p>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="px-2 py-0.5 text-[11px] font-medium rounded border border-[#00BFA5]/50 text-[#00F6C5]">
+                  Active
+                </span>
+                <span className="text-xs font-medium text-[#00F6C5]">Super Administrator</span>
+              </div>
             </div>
-            <div className="flex items-center gap-2">
-              <span className="px-2 py-0.5 text-[11px] font-medium rounded border border-[#00BFA5]/50 text-[#00F6C5]">
-                Active
-              </span>
-              <span className="text-xs font-medium text-[#00F6C5]">Super Administrator</span>
-            </div>
-          </div>
-          {admins.map((m) => {
-            const isActive = m.active !== false;
-            const isSelf = Boolean(currentUserUid && m.id === currentUserUid);
-            const isLastActiveSuper = isActive && isSuperRole(m.role) && activeSuperAdminCount <= 1;
+          ))}
+          {safeAdmins.map((m, idx) => {
+            const memberId = safeText(m?.id, `admin-${idx}`);
+            const memberEmail = safeText(m?.email, memberId);
+            const memberDisplayName = safeText(m?.displayName, memberEmail);
+            const memberPermissions = safePermissions(m?.permissions);
+            const isActive = m?.active !== false;
+            const isSelf = Boolean(currentUserUid && memberId === currentUserUid);
+            const isLastActiveSuper = isActive && isSuperRole(m?.role) && activeSuperAdminCount <= 1;
             return (
-              <div key={m.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm">
+              <div key={memberId} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <p className={`font-medium ${isActive ? 'text-[#F4F7FA]' : 'text-[#AABBC7] line-through'}`}>
-                      {m.displayName}
+                      {memberDisplayName}
                     </p>
                     <span
                       className={`px-2 py-0.5 text-[10px] font-semibold rounded border ${
@@ -2999,8 +3045,8 @@ export function AuditAndAdminsPanel({
                     )}
                   </div>
                   <p className="text-xs text-[#AABBC7] mt-0.5 truncate">
-                    {m.email} · {ADMIN_ROLE_LABELS[m.role] || m.role.replace('_', ' ')}
-                    {!isSuperRole(m.role) && ` · ${(m.permissions || []).length} modules`}
+                    {memberEmail} · {formatRoleLabel(m?.role)}
+                    {!isSuperRole(m?.role) && ` · ${memberPermissions.length} modules`}
                   </p>
                 </div>
                 {isOwner && (
@@ -3011,8 +3057,14 @@ export function AuditAndAdminsPanel({
                         setRoleError('');
                         setEditingMember({
                           ...m,
-                          active: m.active !== false,
-                          permissions: m.permissions || [],
+                          id: memberId,
+                          email: memberEmail,
+                          displayName: memberDisplayName,
+                          role: (typeof m?.role === 'string' && m.role in ADMIN_ROLE_LABELS
+                            ? m.role
+                            : 'staff') as AdminRole,
+                          active: isActive,
+                          permissions: memberPermissions,
                         });
                       }}
                       className="px-3 py-1 text-xs rounded-lg border border-[#16404A] text-[#00F6C5] hover:border-[#00F6C5] cursor-pointer"
@@ -3099,9 +3151,9 @@ export function AuditAndAdminsPanel({
                       permissions:
                         isSuperRole(nextRole)
                           ? ADMIN_PERMISSION_MODULES.map((mod) => mod.key)
-                          : editingMember.permissions && editingMember.permissions.length > 0
-                            ? editingMember.permissions
-                            : ADMIN_DEFAULT_PERMISSIONS_BY_ROLE[nextRole],
+                          : safePermissions(editingMember.permissions).length > 0
+                            ? safePermissions(editingMember.permissions)
+                            : ADMIN_DEFAULT_PERMISSIONS_BY_ROLE[nextRole] || [],
                     });
                   }}
                   className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
@@ -3130,11 +3182,11 @@ export function AuditAndAdminsPanel({
                       <label key={mod.key} className="flex items-center gap-1.5 text-xs text-[#AABBC7] cursor-pointer">
                         <input
                           type="checkbox"
-                          checked={(editingMember.permissions || []).includes(mod.key)}
+                          checked={safePermissions(editingMember.permissions).includes(mod.key)}
                           onChange={() =>
                             setEditingMember({
                               ...editingMember,
-                              permissions: togglePerm(editingMember.permissions || [], mod.key),
+                              permissions: togglePerm(safePermissions(editingMember.permissions), mod.key),
                             })
                           }
                           className="accent-[#00F6C5]"
@@ -3198,19 +3250,19 @@ export function AuditAndAdminsPanel({
       <div className="space-y-4">
         <h3 className="text-lg font-semibold text-[#F4F7FA]">Audit Trail</h3>
         <div className="bg-[#0F2532] border border-[#16404A] rounded-xl divide-y divide-[#16404A]">
-          {auditLogs.length === 0 ? (
+          {safeAuditLogs.length === 0 ? (
             <p className="py-8 px-5 text-center text-sm text-[#AABBC7]">No admin activity logged yet.</p>
           ) : (
-            auditLogs.map((log) => (
-              <div key={log.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+            safeAuditLogs.map((log, idx) => (
+              <div key={safeText(log?.id, `audit-${idx}`)} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                 <div>
-                  <p className="font-medium text-[#F4F7FA]">{log.summary}</p>
+                  <p className="font-medium text-[#F4F7FA]">{safeText(log?.summary, 'Activity logged')}</p>
                   <p className="text-[#AABBC7] mt-0.5">
-                    {log.actorEmail} · {log.action}
+                    {safeText(log?.actorEmail, 'Unknown user')} · {safeText(log?.action, 'action')}
                   </p>
                 </div>
                 <span className="text-[#AABBC7] tabular-nums shrink-0">
-                  {formatDateTime(log.createdAt)}
+                  {formatDateTime(typeof log?.createdAt === 'string' ? log.createdAt : undefined)}
                 </span>
               </div>
             ))

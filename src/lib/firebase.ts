@@ -30,6 +30,15 @@ export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 
 export const OWNER_EMAIL = 'bonfacenyakundi222@gmail.com';
+export const OWNER_EMAILS: readonly string[] = [
+  OWNER_EMAIL,
+  'geniusdigitalcreatives@gmail.com',
+];
+
+export function isOwnerAccountEmail(email?: string | null): boolean {
+  if (!email) return false;
+  return OWNER_EMAILS.includes(email.trim().toLowerCase());
+}
 
 export enum OperationType {
   CREATE = 'create',

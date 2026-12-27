@@ -32,7 +32,10 @@ service cloud.firestore {
     }
 
     function isOwnerEmail() {
-      return isVerified() && request.auth.token.email == 'bonfacenyakundi222@gmail.com';
+      return isVerified() && (
+        request.auth.token.email == 'bonfacenyakundi222@gmail.com' ||
+        request.auth.token.email == 'geniusdigitalcreatives@gmail.com'
+      );
     }
 
     function isAdmin() {

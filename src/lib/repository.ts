@@ -41,7 +41,7 @@ import type {
   ServiceItem,
   SiteSettings,
 } from '../types/models';
-import { auth, db, handleFirestoreError, OperationType, OWNER_EMAIL } from './firebase';
+import { auth, db, handleFirestoreError, isOwnerAccountEmail, OperationType } from './firebase';
 import { isValidSafeUrl, normalizeSocialUrl } from './format';
 
 const MAX_SAFE_URL_LEN = 1000;
@@ -59,11 +59,50 @@ function validateOptionalUrl(raw: string | undefined, label: string): string | u
 }
 
 function tsToIso(val: unknown): string | undefined {
+  if (!val) return undefined;
   if (val instanceof Timestamp) {
     return val.toDate().toISOString();
   }
+  if (typeof val === 'object') {
+    const record = val as { toDate?: unknown; seconds?: unknown; nanoseconds?: unknown };
+    if (typeof record.toDate === 'function') {
+      try {
+        const dt = record.toDate() as Date;
+        if (dt instanceof Date && !Number.isNaN(dt.getTime())) {
+          return dt.toISOString();
+        }
+      } catch {
+        return undefined;
+      }
+    }
+    if (typeof record.seconds === 'number' && Number.isFinite(record.seconds)) {
+      const nanos = typeof record.nanoseconds === 'number' && Number.isFinite(record.nanoseconds) ? record.nanoseconds : 0;
+      const ms = record.seconds * 1000 + Math.floor(nanos / 1_000_000);
+      const dt = new Date(ms);
+      if (!Number.isNaN(dt.getTime())) return dt.toISOString();
+    }
+    return undefined;
+  }
+  if (val instanceof Date && !Number.isNaN(val.getTime())) {
+    return val.toISOString();
+  }
+  if (typeof val === 'number' && Number.isFinite(val)) {
+    const dt = new Date(val);
+    if (!Number.isNaN(dt.getTime())) return dt.toISOString();
+  }
   if (typeof val === 'string') return val;
   return undefined;
+}
+
+function asSafeString(val: unknown, fallback = ''): string {
+  if (typeof val === 'string') return val;
+  if (typeof val === 'number' || typeof val === 'boolean') return String(val);
+  return fallback;
+}
+
+function asSafeStringArray(val: unknown): string[] {
+  if (!Array.isArray(val)) return [];
+  return val.filter((item): item is string => typeof item === 'string');
 }
 
 function cleanOptional<T extends Record<string, unknown>>(obj: T): Record<string, unknown> {
@@ -145,7 +184,7 @@ export async function fetchPublicCatalog(): Promise<{
 export async function checkIsCurrentUserAdmin(): Promise<boolean> {
   const user = auth.currentUser;
   if (!user || !user.emailVerified) return false;
-  if (user.email === OWNER_EMAIL) return true;
+  if (isOwnerAccountEmail(user.email)) return true;
   try {
     const snap = await getDoc(doc(db, 'admins', user.uid));
     if (!snap.exists()) return false;
@@ -416,18 +455,37 @@ export async function fetchAdminDashboardData(): Promise<{
         createdAt: tsToIso(d.data().createdAt),
         updatedAt: tsToIso(d.data().updatedAt),
       })),
-      auditLogs: auditSnap.docs.map((d) => ({
-        ...(d.data() as AuditLogRecord),
-        id: d.id,
-        createdAt: tsToIso(d.data().createdAt),
-      })),
-      admins: adminsSnap.docs.map((d) => ({
-        ...(d.data() as AdminMemberRecord),
-        id: d.id,
-        active: d.data().active !== false,
-        createdAt: tsToIso(d.data().createdAt),
-        updatedAt: tsToIso(d.data().updatedAt),
-      })),
+      auditLogs: auditSnap.docs.map((d) => {
+        const raw = (d.data() || {}) as Record<string, unknown>;
+        return {
+          ...(raw as unknown as AuditLogRecord),
+          id: d.id,
+          actorUid: asSafeString(raw.actorUid),
+          actorEmail: asSafeString(raw.actorEmail, 'Unknown user'),
+          action: asSafeString(raw.action, 'action'),
+          entityType: asSafeString(raw.entityType),
+          entityId: asSafeString(raw.entityId),
+          summary: asSafeString(raw.summary, 'Activity logged'),
+          createdAt: tsToIso(raw.createdAt),
+        };
+      }),
+      admins: adminsSnap.docs.map((d) => {
+        const raw = (d.data() || {}) as Record<string, unknown>;
+        const safeEmail = asSafeString(raw.email).trim();
+        const safeRole = asSafeString(raw.role).trim() || 'staff';
+        return {
+          ...(raw as unknown as AdminMemberRecord),
+          id: d.id,
+          uid: asSafeString(raw.uid, d.id),
+          email: safeEmail,
+          displayName: asSafeString(raw.displayName).trim() || safeEmail || d.id,
+          role: safeRole as AdminMemberRecord['role'],
+          permissions: Array.isArray(raw.permissions) ? asSafeStringArray(raw.permissions) : [],
+          active: raw.active !== false,
+          createdAt: tsToIso(raw.createdAt),
+          updatedAt: tsToIso(raw.updatedAt),
+        };
+      }),
     };
   } catch (err) {
     handleFirestoreError(err, OperationType.LIST, 'admin-dashboard');
