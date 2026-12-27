@@ -730,7 +730,7 @@ export function AdminHomepageCmsModule({
                 Hero Content, Visuals &amp; Animation Controls
               </h3>
               <p className="text-xs text-[#AABBC7] mt-0.5">
-                Preserves the live 3D frosted-glass <code>HeroDeviceStage</code> and interactive <code>NetworkBackground</code> mesh while letting you control copy, visuals, and motion.
+                Displays the static photographic Genius Digital workspace hero alongside the subtle Midnight Ocean <code>NetworkBackground</code> pattern while letting you control copy and layout settings.
               </p>
             </div>
 

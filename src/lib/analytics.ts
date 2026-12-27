@@ -88,7 +88,13 @@ function shouldSkipDuplicate(key: string, ttlMs = 30_000): boolean {
 export function trackPageView(route: string): void {
   if (typeof window === 'undefined') return;
   const cleanRoute = route.trim().toLowerCase().slice(0, 64);
-  if (!cleanRoute || cleanRoute === 'admin' || cleanRoute === 'admin-login' || cleanRoute === 'portal') {
+  if (
+    !cleanRoute ||
+    cleanRoute === 'admin' ||
+    cleanRoute === 'admin-login' ||
+    cleanRoute === 'portal' ||
+    cleanRoute === 'not-found'
+  ) {
     return;
   }
   const path = cleanRoute === 'home' ? '/' : `/${cleanRoute}`;

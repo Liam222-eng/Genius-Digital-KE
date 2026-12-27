@@ -361,17 +361,19 @@ function sanitizePortfolioPayload(item: PortfolioItem): Record<string, unknown> 
 }
 
 function sanitizePricingPayload(pkg: PricingPackageRecord): Record<string, unknown> {
+  const status = pkg.publicationStatus || (pkg.active ? 'published' : 'draft');
   return cleanOptional({
     id: pkg.id,
     name: pkg.name.trim().slice(0, 120),
     category: pkg.category.trim().slice(0, 80),
-    description: pkg.description.trim().slice(0, 600),
+    description: pkg.description.trim().slice(0, 2000),
     priceKes: Math.max(0, Math.min(100_000_000, Math.round(Number(pkg.priceKes) || 0))),
     quoteOnly: Boolean(pkg.quoteOnly),
     billingLabel: pkg.billingLabel.trim().slice(0, 60),
-    features: (pkg.features || []).map((f) => f.trim()).filter(Boolean).slice(0, 12),
+    features: (pkg.features || []).map((f) => f.trim()).filter(Boolean).slice(0, 24),
     featured: Boolean(pkg.featured),
-    active: Boolean(pkg.active),
+    publicationStatus: status,
+    active: status === 'published',
     sortOrder: Math.max(0, Math.min(1000, Math.round(Number(pkg.sortOrder) || 0))),
     updatedAt: serverTimestamp(),
   });

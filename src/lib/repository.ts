@@ -79,12 +79,14 @@ export async function fetchPublicCatalog(): Promise<{
   portfolio: PortfolioItem[];
   faqs: FaqItem[];
   loadedFromDb: boolean;
+  hadError: boolean;
 }> {
   let settings = DEFAULT_SITE_SETTINGS;
   let services = DEFAULT_SERVICES;
   let portfolio = DEFAULT_PORTFOLIO;
   let faqs = DEFAULT_FAQS;
   let loadedFromDb = false;
+  let hadError = false;
 
   try {
     const [settingsSnap, servicesSnap, portfolioSnap, faqsSnap] = await Promise.all([
@@ -114,7 +116,13 @@ export async function fetchPublicCatalog(): Promise<{
 
     if (!portfolioSnap.empty) {
       portfolio = portfolioSnap.docs
-        .map((snap) => ({ ...(snap.data() as PortfolioItem), id: snap.id, updatedAt: tsToIso(snap.data().updatedAt) }))
+        .map((snap) => ({
+          ...(snap.data() as PortfolioItem),
+          id: snap.id,
+          createdAt: tsToIso(snap.data().createdAt),
+          updatedAt: tsToIso(snap.data().updatedAt),
+        }))
+        .filter((p) => p.active && (!p.publicationStatus || p.publicationStatus === 'published'))
         .sort((a, b) => a.sortOrder - b.sortOrder);
       loadedFromDb = true;
     }
@@ -126,10 +134,11 @@ export async function fetchPublicCatalog(): Promise<{
       loadedFromDb = true;
     }
   } catch (err) {
+    hadError = true;
     console.warn('Using starter catalog defaults while Firestore initializes:', err);
   }
 
-  return { settings, services, portfolio, faqs, loadedFromDb };
+  return { settings, services, portfolio, faqs, loadedFromDb, hadError };
 }
 
 export async function checkIsCurrentUserAdmin(): Promise<boolean> {
@@ -370,7 +379,12 @@ export async function fetchAdminDashboardData(): Promise<{
         .map((d) => ({ ...(d.data() as ServiceItem), id: d.id, updatedAt: tsToIso(d.data().updatedAt) }))
         .sort((a, b) => a.sortOrder - b.sortOrder),
       portfolio: portfolioSnap.docs
-        .map((d) => ({ ...(d.data() as PortfolioItem), id: d.id, updatedAt: tsToIso(d.data().updatedAt) }))
+        .map((d) => ({
+          ...(d.data() as PortfolioItem),
+          id: d.id,
+          createdAt: tsToIso(d.data().createdAt),
+          updatedAt: tsToIso(d.data().updatedAt),
+        }))
         .sort((a, b) => a.sortOrder - b.sortOrder),
       faqs: faqsSnap.docs
         .map((d) => ({ ...(d.data() as FaqItem), id: d.id, updatedAt: tsToIso(d.data().updatedAt) }))
@@ -612,11 +626,25 @@ export async function publishSelectedStarterContent(options: {
 
 export async function saveSiteSettings(settings: SiteSettings): Promise<void> {
   try {
+    const cleanMapsUrl = validateOptionalUrl(settings.googleMapsUrl, 'Google Maps URL');
+    if (cleanMapsUrl && cleanMapsUrl.length > 500) {
+      throw new Error('Google Maps URL must be 500 characters or fewer.');
+    }
+    const cleanMapsExternal =
+      cleanMapsUrl && /^https?:\/\//i.test(cleanMapsUrl) ? cleanMapsUrl : undefined;
+    if (cleanMapsUrl && !cleanMapsExternal) {
+      throw new Error('Google Maps URL must start with https:// or http://');
+    }
+
     const data = cleanOptional({
       businessName: settings.businessName.trim().slice(0, 100),
       location: settings.location.trim().slice(0, 140),
       email: settings.email.trim().slice(0, 160),
       phoneDisplay: settings.phoneDisplay?.trim().slice(0, 32) || undefined,
+      altPhoneDisplay: settings.altPhoneDisplay?.trim().slice(0, 32) || undefined,
+      physicalAddress: settings.physicalAddress?.trim().slice(0, 240) || undefined,
+      googleMapsUrl: cleanMapsExternal,
+      workingHours: settings.workingHours?.trim().slice(0, 200) || undefined,
       whatsappDisplay: settings.whatsappDisplay.trim().slice(0, 32),
       whatsappDigits: settings.whatsappDigits.replace(/[^0-9]/g, '').slice(0, 20),
       tagline: settings.tagline.trim().slice(0, 220),
@@ -633,6 +661,7 @@ export async function saveSiteSettings(settings: SiteSettings): Promise<void> {
       instagramUrl: normalizeSocialUrl('instagram', settings.instagramUrl),
       linkedinUrl: normalizeSocialUrl('linkedin', settings.linkedinUrl),
       facebookUrl: normalizeSocialUrl('facebook', settings.facebookUrl),
+      youtubeUrl: normalizeSocialUrl('youtube', settings.youtubeUrl),
       privacyRetentionDays: Math.max(7, Math.min(3650, Math.round(Number(settings.privacyRetentionDays) || 365))),
       showPricingPublic: settings.showPricingPublic !== undefined ? Boolean(settings.showPricingPublic) : undefined,
       heroEyebrow: settings.heroEyebrow?.trim().slice(0, 120) || undefined,

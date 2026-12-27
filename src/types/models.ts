@@ -10,7 +10,8 @@ export type PageRoute =
   | 'privacy'
   | 'admin'
   | 'admin-login'
-  | 'portal';
+  | 'portal'
+  | 'not-found';
 
 export const SERVICE_CATEGORIES = [
   'Software Development and Technology',
@@ -182,6 +183,10 @@ export interface SiteSettings {
   location: string;
   email: string;
   phoneDisplay?: string;
+  altPhoneDisplay?: string;
+  physicalAddress?: string;
+  googleMapsUrl?: string;
+  workingHours?: string;
   whatsappDisplay: string;
   whatsappDigits: string;
   tagline: string;
@@ -198,6 +203,7 @@ export interface SiteSettings {
   instagramUrl: string;
   linkedinUrl: string;
   facebookUrl: string;
+  youtubeUrl?: string;
   privacyRetentionDays: number;
   showPricingPublic?: boolean;
   heroEyebrow?: string;
@@ -288,21 +294,82 @@ export interface ServiceItem {
   updatedAt?: string;
 }
 
+export const PORTFOLIO_PUBLICATION_STATUSES = [
+  'draft',
+  'published',
+  'unpublished',
+  'archived',
+] as const;
+export type PortfolioPublicationStatus = (typeof PORTFOLIO_PUBLICATION_STATUSES)[number];
+
+export const SUGGESTED_PORTFOLIO_CATEGORIES = [
+  'Website Design',
+  'Web Development',
+  'Software Development',
+  'UI/UX Design',
+  'Graphic Design',
+  'Branding & Identity',
+  'Digital Marketing',
+  'Data Analysis',
+  'Other',
+] as const;
+
+export interface PortfolioCategoryRecord {
+  id: string;
+  name: string;
+  slug: string;
+  description: string;
+  sortOrder: number;
+  active: boolean;
+  archived: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface PortfolioGalleryItem {
+  url: string;
+  mediaId?: string;
+  altText?: string;
+}
+
 export interface PortfolioItem {
   id: string;
   title: string;
+  slug?: string;
   category: string;
+  categoryId?: string;
+  projectType?: string;
+  clientName?: string;
+  completionDate?: string;
   summary: string;
   description: string;
   coverImageUrl: string;
+  mainMediaId?: string;
+  thumbnailUrl?: string;
+  thumbnailMediaId?: string;
   galleryUrls: string[];
+  galleryItems?: PortfolioGalleryItem[];
   videoUrl?: string;
   documentUrl?: string;
   documentLabel?: string;
   deliverablesLabel?: string;
+  servicesProvided?: string[];
+  technologiesUsed?: string[];
+  objectives?: string;
+  challenges?: string;
+  solution?: string;
+  results?: string;
+  liveUrl?: string;
+  externalUrl?: string;
+  caseStudyUrl?: string;
+  featured?: boolean;
+  featuredOrder?: number;
+  publicationStatus?: PortfolioPublicationStatus;
+  createdBy?: string;
   isSample: boolean;
   sortOrder: number;
   active: boolean;
+  createdAt?: string;
   updatedAt?: string;
 }
 
@@ -552,18 +619,64 @@ export interface MediaAssetRecord {
   updatedAt?: string;
 }
 
+export const PRICING_PACKAGE_TYPES = [
+  'Fixed Price',
+  'Starting From',
+  'Hourly',
+  'Monthly',
+  'Yearly',
+  'Custom Quote',
+  'Free',
+] as const;
+export type PricingPackageType = (typeof PRICING_PACKAGE_TYPES)[number];
+
+export const PRICING_PACKAGE_STATUSES = [
+  'draft',
+  'published',
+  'unpublished',
+  'archived',
+] as const;
+export type PricingPackageStatus = (typeof PRICING_PACKAGE_STATUSES)[number];
+
+export const PRICING_CURRENCIES = ['KES', 'USD', 'EUR', 'GBP'] as const;
+export type PricingCurrency = (typeof PRICING_CURRENCIES)[number];
+
+export interface PricingFeatureItem {
+  text: string;
+  included: boolean;
+  note?: string;
+}
+
 export interface PricingPackageRecord {
   id: string;
   name: string;
+  slug?: string;
   category: string;
+  serviceId?: string;
+  serviceTitle?: string;
+  shortDescription?: string;
   description: string;
+  imageUrl?: string;
+  mediaId?: string;
+  pricingType?: PricingPackageType;
+  currency?: PricingCurrency;
   priceKes: number;
+  originalPrice?: number;
+  billingInterval?: string;
+  pricingNotes?: string;
+  taxNote?: string;
   quoteOnly: boolean;
   billingLabel: string;
   features: string[];
+  featureItems?: PricingFeatureItem[];
   featured: boolean;
+  popular?: boolean;
+  customLabel?: string;
+  publicationStatus?: PricingPackageStatus;
   active: boolean;
   sortOrder: number;
+  createdBy?: string;
+  createdAt?: string;
   updatedAt?: string;
 }
 

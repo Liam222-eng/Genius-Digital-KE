@@ -30,19 +30,19 @@ const VALUES = [
 
 export function AboutPage({ settings, onNavigate }: AboutPageProps) {
   return (
-    <div className="space-y-20 pb-6">
-      <section className="gd-ambient-hero border-b border-[#16404A]/60">
+    <div className="bg-white pb-16">
+      <section className="gd-ambient-hero border-b border-[#DCE5EE]">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 py-14 grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
           <div className="lg:col-span-6 space-y-6">
-            <p className="text-sm font-medium text-[#00F6C5]">About {settings.businessName}</p>
+            <p className="text-sm font-semibold text-[#008975]">About {settings.businessName}</p>
             <h1
-              className="font-semibold tracking-tight leading-[1.08] text-[#F4F7FA]"
+              className="font-semibold tracking-tight leading-[1.08] text-[#091929]"
               style={{ fontSize: 'clamp(2.15rem, 3.8vw, 3.35rem)' }}
             >
               Design and <span className="gd-mint-text-glow">digital execution</span> built for clarity
             </h1>
-            <p className="text-base text-[#AABBC7] leading-relaxed">{settings.aboutOverview}</p>
-            <p className="text-base text-[#AABBC7] leading-relaxed">
+            <p className="text-base text-[#334155] leading-relaxed">{settings.aboutOverview}</p>
+            <p className="text-base text-[#475569] leading-relaxed">
               Based in {settings.location}, we work with individuals, startups, small and medium-sized businesses, churches, and community organisations that need dependable creative direction and practical web systems without unnecessary complexity.
             </p>
           </div>
@@ -54,24 +54,24 @@ export function AboutPage({ settings, onNavigate }: AboutPageProps) {
               fallbackLabel="Genius Digital Studio"
               brandSize="md"
               zoomOnHover={false}
-              className="aspect-[16/10] rounded-2xl border border-[#16404A]"
+              className="aspect-[16/10] rounded-2xl border border-[#DCE5EE] shadow-xl shadow-[#091929]/12"
             />
           </div>
         </div>
       </section>
 
-      <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-20">
-        <section className="gd-ambient-cta border border-[#16404A] rounded-2xl p-8 sm:p-12">
-          <p className="text-sm font-medium text-[#00F6C5] mb-3">Our Mission</p>
-          <p className="text-xl sm:text-2xl font-medium leading-relaxed max-w-3xl text-[#F4F7FA]">
+      <div className="max-w-7xl mx-auto px-5 sm:px-8 pt-16 space-y-20">
+        <section className="gd-dark-surface gd-ambient-cta border border-[#16404A] rounded-2xl p-8 sm:p-12 shadow-xl shadow-[#091929]/12">
+          <p className="text-sm font-semibold text-[#00F6C5] mb-3">Our Mission</p>
+          <p className="text-xl sm:text-2xl font-medium leading-relaxed max-w-3xl text-white">
             {settings.missionStatement}
           </p>
         </section>
 
         <section className="space-y-10">
           <div className="max-w-2xl">
-            <p className="text-sm font-medium text-[#00F6C5] mb-2">Working Principles</p>
-            <h2 className="text-3xl font-semibold tracking-tight text-[#F4F7FA]">
+            <p className="text-sm font-semibold text-[#008975] mb-2">Working Principles</p>
+            <h2 className="text-3xl font-semibold tracking-tight text-[#091929]">
               What guides every project
             </h2>
           </div>
@@ -80,21 +80,21 @@ export function AboutPage({ settings, onNavigate }: AboutPageProps) {
             {VALUES.map((v, i) => (
               <div
                 key={v.title}
-                className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-7 space-y-2.5 gd-card-hover"
+                className="gd-dark-surface bg-[#091929] border border-[#16404A] rounded-2xl p-7 space-y-2.5 gd-card-hover shadow-lg shadow-[#091929]/10"
               >
                 <p className="text-xs font-mono tabular-nums text-[#00F6C5]">
                   {String(i + 1).padStart(2, '0')}.
                 </p>
-                <h3 className="text-xl font-semibold text-[#F4F7FA]">{v.title}</h3>
+                <h3 className="text-xl font-semibold text-white">{v.title}</h3>
                 <p className="text-sm text-[#AABBC7] leading-relaxed">{v.body}</p>
               </div>
             ))}
           </div>
         </section>
 
-        <section className="bg-[#0F2532] rounded-2xl p-8 sm:p-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6 border border-[#16404A]">
+        <section className="gd-dark-surface bg-[#091929] rounded-2xl p-8 sm:p-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6 border border-[#16404A] shadow-xl shadow-[#091929]/12">
           <div>
-            <h2 className="text-2xl font-semibold text-[#F4F7FA] mb-1">
+            <h2 className="text-2xl font-semibold text-white mb-1">
               Have a project or question in mind?
             </h2>
             <p className="text-sm text-[#AABBC7]">
@@ -105,7 +105,7 @@ export function AboutPage({ settings, onNavigate }: AboutPageProps) {
             <button
               type="button"
               onClick={() => onNavigate('services')}
-              className="px-5 py-2.5 text-sm gd-btn-secondary cursor-pointer"
+              className="px-5 py-2.5 text-sm gd-btn-secondary-dark cursor-pointer"
             >
               View Services
             </button>

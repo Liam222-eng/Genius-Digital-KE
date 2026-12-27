@@ -211,29 +211,29 @@ export function ServicesPage({
   };
 
   return (
-    <div className="space-y-14 pb-12">
+    <div className="bg-white pb-16">
       {/* Header */}
-      <section className="gd-ambient-hero border-b border-[#16404A]/60">
+      <section className="gd-ambient-hero border-b border-[#DCE5EE]">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 py-14 space-y-5">
-          <p className="text-sm font-medium text-[#00F6C5]">Services Directory</p>
+          <p className="text-sm font-semibold text-[#008975]">Services Directory</p>
           <h1
-            className="font-semibold tracking-tight leading-[1.08] text-[#F4F7FA] max-w-4xl"
+            className="font-semibold tracking-tight leading-[1.08] text-[#091929] max-w-4xl"
             style={{ fontSize: 'clamp(2.15rem, 3.8vw, 3.35rem)' }}
           >
             Four service divisions for <span className="gd-mint-text-glow">digital growth</span> and everyday online tasks
           </h1>
-          <p className="text-base text-[#AABBC7] leading-relaxed max-w-3xl">
+          <p className="text-base text-[#475569] leading-relaxed max-w-3xl">
             Browse all {publishedServices.length} services by category or search directly below. View full deliverables, compare guide fees in KES, request an itemised quotation, or submit an online cyber assistance request.
           </p>
         </div>
       </section>
 
-      <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-10">
+      <div className="max-w-7xl mx-auto px-5 sm:px-8 pt-12 space-y-12">
         {/* Search + Category Filters */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="relative w-full lg:max-w-md">
             <Search
-              className="w-4 h-4 text-[#AABBC7] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
             />
             <input
@@ -242,11 +242,11 @@ export function ServicesPage({
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search websites, logos, dashboards, KRA, CV..."
               aria-label="Search services"
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#0F2532] border border-[#16404A] text-sm text-[#F4F7FA] placeholder:text-[#AABBC7]/60 focus:outline-none focus:border-[#00F6C5]"
+              className="w-full pl-10 pr-4 py-2.5 text-sm gd-input"
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5 p-1 bg-[#0F2532] border border-[#16404A] rounded-xl">
+          <div className="flex flex-wrap items-center gap-1.5 p-1 bg-[#F4F7FA] border border-[#DCE5EE] rounded-xl">
             {['All', ...orderedCategories].map((cat) => {
               const active = selectedCategory === cat;
               const shortLabel =
@@ -266,8 +266,8 @@ export function ServicesPage({
                   onClick={() => setSelectedCategory(cat)}
                   className={`px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     active
-                      ? 'bg-[#00F6C5] text-[#091929]'
-                      : 'text-[#AABBC7] hover:text-[#F4F7FA]'
+                      ? 'bg-[#091929] text-white'
+                      : 'text-[#475569] hover:text-[#091929]'
                   }`}
                 >
                   {shortLabel}
@@ -279,9 +279,9 @@ export function ServicesPage({
 
         {/* Grouped Service Categories */}
         {grouped.length === 0 ? (
-          <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-10 text-center space-y-3">
-            <p className="text-base font-semibold text-[#F4F7FA]">No matching services found</p>
-            <p className="text-sm text-[#AABBC7]">Try clearing your search or selecting All categories.</p>
+          <div className="bg-[#F4F7FA] border border-[#DCE5EE] rounded-2xl p-10 text-center space-y-3">
+            <p className="text-base font-semibold text-[#091929]">No matching services found</p>
+            <p className="text-sm text-[#475569]">Try clearing your search or selecting All categories.</p>
             <button
               type="button"
               onClick={() => {
@@ -301,22 +301,22 @@ export function ServicesPage({
               const catDescription = catMeta?.description || CATEGORY_DESCRIPTIONS[group.category];
               return (
                 <section key={group.category} className="space-y-6">
-                  <div className="border-b border-[#16404A] pb-4 flex flex-col md:flex-row md:items-end justify-between gap-4">
+                  <div className="border-b border-[#DCE5EE] pb-4 flex flex-col md:flex-row md:items-end justify-between gap-4">
                     <div className="space-y-1.5 max-w-3xl">
-                      <p className="text-xs font-mono tabular-nums text-[#00F6C5]">
+                      <p className="text-xs font-mono font-semibold tabular-nums text-[#008975]">
                         {group.items.length} service{group.items.length === 1 ? '' : 's'}
                       </p>
-                      <h2 className="text-2xl sm:text-3xl font-semibold text-[#F4F7FA]">
+                      <h2 className="text-2xl sm:text-3xl font-semibold text-[#091929]">
                         {group.category}
                       </h2>
                       {catDescription && (
-                        <p className="text-sm text-[#AABBC7] leading-relaxed">
+                        <p className="text-sm text-[#475569] leading-relaxed">
                           {catDescription}
                         </p>
                       )}
                     </div>
                     {catMeta?.imageUrl && (
-                      <div className="w-full md:w-40 h-20 rounded-xl overflow-hidden border border-[#16404A] bg-[#0F2532] shrink-0">
+                      <div className="w-full md:w-40 h-20 rounded-xl overflow-hidden border border-[#DCE5EE] bg-[#091929] shrink-0">
                         <CmsImage
                           src={catMeta.imageUrl}
                           alt={group.category}
@@ -328,13 +328,13 @@ export function ServicesPage({
 
                   {/* Required independent-assistance compliance notice for Cyber & Government Services */}
                   {isCyber && (
-                    <div className="bg-[#0F2532] border border-[#00BFA5]/50 rounded-2xl p-5 flex items-start gap-3.5">
-                      <ShieldAlert className="w-5 h-5 text-[#00F6C5] shrink-0 mt-0.5" aria-hidden="true" />
+                    <div className="bg-[#F4F7FA] border border-[#00BFA5]/55 rounded-2xl p-5 flex items-start gap-3.5">
+                      <ShieldAlert className="w-5 h-5 text-[#008975] shrink-0 mt-0.5" aria-hidden="true" />
                       <div className="space-y-1">
-                        <p className="text-sm font-semibold text-[#F4F7FA]">
+                        <p className="text-sm font-semibold text-[#091929]">
                           Important Assistance Notice
                         </p>
-                        <p className="text-xs sm:text-sm text-[#AABBC7] leading-relaxed">
+                        <p className="text-xs sm:text-sm text-[#334155] leading-relaxed">
                           {CYBER_SERVICES_DISCLAIMER}
                         </p>
                       </div>
@@ -345,9 +345,10 @@ export function ServicesPage({
                     {group.items.map((service) => (
                       <article
                         key={service.id}
-                        className="group bg-[#0F2532] border border-[#16404A] rounded-2xl overflow-hidden flex flex-col h-full gd-card-hover"
+                        className="group gd-dark-surface bg-[#091929] border border-[#16404A] rounded-2xl overflow-hidden flex flex-col h-full gd-card-hover shadow-lg shadow-[#091929]/10"
                       >
                         <BrandedMedia
+                          key={getServiceImage(service)}
                           src={getServiceImage(service)}
                           alt={`${service.title} — Genius Digital`}
                           fallbackLabel={service.title}
@@ -356,7 +357,7 @@ export function ServicesPage({
 
                         <div className="p-6 flex flex-col flex-1 justify-between gap-5">
                           <div className="space-y-2.5">
-                            <h3 className="text-lg font-semibold text-[#F4F7FA] group-hover:text-[#00F6C5] transition-colors">
+                            <h3 className="text-lg font-semibold text-white group-hover:text-[#00F6C5] transition-colors">
                               {service.title}
                             </h3>
                             <p className="text-sm text-[#AABBC7] leading-relaxed">
@@ -373,7 +374,7 @@ export function ServicesPage({
                                 }
                                 return (
                                   <>
-                                    <span className="font-semibold text-[#F4F7FA] tabular-nums">
+                                    <span className="font-semibold text-white tabular-nums">
                                       {label}
                                     </span>
                                     {service.unitLabel && (
@@ -389,7 +390,7 @@ export function ServicesPage({
                             <button
                               type="button"
                               onClick={() => openServiceDetails(service)}
-                              className="px-3.5 py-2 text-xs gd-btn-secondary whitespace-nowrap shrink-0 cursor-pointer"
+                              className="px-3.5 py-2 text-xs gd-btn-secondary-dark whitespace-nowrap shrink-0 cursor-pointer"
                             >
                               View Details
                             </button>
@@ -425,10 +426,10 @@ export function ServicesPage({
 
         {/* Services FAQs */}
         {faqs.length > 0 && (
-          <section className="pt-10 border-t border-[#16404A] space-y-6">
+          <section className="pt-10 border-t border-[#DCE5EE] space-y-6">
             <div className="max-w-2xl space-y-2">
-              <p className="text-sm font-medium text-[#00F6C5]">Frequently Asked Questions</p>
-              <h2 className="text-2xl sm:text-3xl font-semibold text-[#F4F7FA]">
+              <p className="text-sm font-semibold text-[#008975]">Frequently Asked Questions</p>
+              <h2 className="text-2xl sm:text-3xl font-semibold text-[#091929]">
                 Common questions about our services and process
               </h2>
             </div>
@@ -439,7 +440,7 @@ export function ServicesPage({
                 return (
                   <div
                     key={faq.id}
-                    className="bg-[#0F2532] border border-[#16404A] rounded-2xl overflow-hidden"
+                    className="bg-[#F4F7FA] border border-[#DCE5EE] rounded-2xl overflow-hidden"
                   >
                     <button
                       type="button"
@@ -447,14 +448,14 @@ export function ServicesPage({
                       className="w-full px-5 py-4 flex items-center justify-between gap-4 text-left cursor-pointer"
                       aria-expanded={open}
                     >
-                      <span className="text-sm font-semibold text-[#F4F7FA]">{faq.question}</span>
+                      <span className="text-sm font-semibold text-[#091929]">{faq.question}</span>
                       <ChevronDown
-                        className={`w-4 h-4 text-[#00F6C5] shrink-0 transition-transform ${open ? 'rotate-180' : ''}`}
+                        className={`w-4 h-4 text-[#008975] shrink-0 transition-transform ${open ? 'rotate-180' : ''}`}
                         aria-hidden="true"
                       />
                     </button>
                     {open && (
-                      <div className="px-5 pb-4 text-xs sm:text-sm text-[#AABBC7] leading-relaxed border-t border-[#16404A] pt-3">
+                      <div className="px-5 pb-4 text-xs sm:text-sm text-[#334155] leading-relaxed border-t border-[#DCE5EE] pt-3">
                         {faq.answer}
                       </div>
                     )}
@@ -465,14 +466,14 @@ export function ServicesPage({
           </section>
         )}
 
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-[#16404A]">
-          <p className="text-sm text-[#AABBC7]">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-6 border-t border-[#DCE5EE]">
+          <p className="text-sm text-[#475569]">
             Need multiple services in one proposal? Combine them inside a single quotation request.
           </p>
           <button
             type="button"
             onClick={() => onNavigate('pricing')}
-            className="text-sm font-semibold text-[#00F6C5] hover:text-[#00BFA5] underline underline-offset-4 cursor-pointer whitespace-nowrap shrink-0"
+            className="text-sm font-semibold text-[#008975] hover:text-[#091929] underline underline-offset-4 cursor-pointer whitespace-nowrap shrink-0 transition-colors"
           >
             View full pricing guide
           </button>
@@ -482,14 +483,14 @@ export function ServicesPage({
       {/* Service Details Modal */}
       {detailService && (
         <div
-          className="fixed inset-0 z-50 bg-[#091929]/85 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
+          className="fixed inset-0 z-50 bg-[#091929]/75 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
           role="dialog"
           aria-modal="true"
           aria-labelledby="service-detail-title"
           onClick={() => setDetailService(null)}
         >
           <div
-            className="bg-[#0F2532] border border-[#16404A] rounded-2xl w-full max-w-3xl overflow-hidden shadow-2xl shadow-black/60 my-auto"
+            className="gd-dark-surface bg-[#0F2532] text-white border border-[#16404A] rounded-2xl w-full max-w-3xl overflow-hidden shadow-2xl shadow-[#091929]/45 my-auto"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="px-6 py-4 border-b border-[#16404A] flex items-start justify-between gap-4">
@@ -519,6 +520,7 @@ export function ServicesPage({
                 return (
                   <div className="space-y-2.5">
                     <BrandedMedia
+                      key={currentImg}
                       src={currentImg}
                       alt={`${detailService.title} — Genius Digital`}
                       fallbackLabel={detailService.title}
@@ -668,14 +670,14 @@ export function ServicesPage({
       {/* Dedicated Online Cyber Service Request Modal */}
       {cyberTarget && (
         <div
-          className="fixed inset-0 z-50 bg-[#091929]/85 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
+          className="fixed inset-0 z-50 bg-[#091929]/75 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
           role="dialog"
           aria-modal="true"
           aria-labelledby="cyber-modal-title"
           onClick={() => setCyberTarget(null)}
         >
           <div
-            className="bg-[#0F2532] border border-[#16404A] rounded-2xl w-full max-w-xl overflow-hidden shadow-2xl shadow-black/60 my-auto"
+            className="gd-dark-surface bg-[#0F2532] text-white border border-[#16404A] rounded-2xl w-full max-w-xl overflow-hidden shadow-2xl shadow-[#091929]/45 my-auto"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="px-6 py-4 border-b border-[#16404A] flex items-start justify-between gap-4">
@@ -726,7 +728,7 @@ export function ServicesPage({
                     <button
                       type="button"
                       onClick={() => setCyberTarget(null)}
-                      className="px-5 py-2.5 text-sm gd-btn-secondary cursor-pointer"
+                      className="px-5 py-2.5 text-sm gd-btn-secondary-dark cursor-pointer"
                     >
                       Close
                     </button>
@@ -832,7 +834,7 @@ export function ServicesPage({
                     <button
                       type="button"
                       onClick={() => setCyberTarget(null)}
-                      className="px-4 py-2 text-xs gd-btn-secondary cursor-pointer"
+                      className="px-4 py-2 text-xs gd-btn-secondary-dark cursor-pointer"
                     >
                       Cancel
                     </button>

@@ -1,4 +1,6 @@
 User-agent: *
 Allow: /
+Disallow: /admin
+Disallow: /portal/
 
-Sitemap: /sitemap.xml
+Sitemap: https://www.geniusdigital.co.ke/sitemap.xml

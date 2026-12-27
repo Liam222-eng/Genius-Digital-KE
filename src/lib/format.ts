@@ -68,7 +68,7 @@ export function isValidSafeUrl(url: string): boolean {
   }
 }
 
-export type SocialPlatform = 'tiktok' | 'facebook' | 'x' | 'linkedin' | 'instagram' | 'whatsapp';
+export type SocialPlatform = 'tiktok' | 'facebook' | 'x' | 'linkedin' | 'instagram' | 'youtube' | 'whatsapp';
 
 export function normalizeSocialUrl(
   platform: Exclude<SocialPlatform, 'whatsapp'>,
@@ -84,7 +84,7 @@ export function normalizeSocialUrl(
   const stripped = value.replace(/^@+/, '').replace(/^\/+|\/+$/g, '');
   if (!stripped) return '';
   if (
-    /^(www\.)?(tiktok\.com|facebook\.com|fb\.com|x\.com|twitter\.com|linkedin\.com|instagram\.com)\//i.test(
+    /^(www\.)?(tiktok\.com|facebook\.com|fb\.com|x\.com|twitter\.com|linkedin\.com|instagram\.com|youtube\.com|youtu\.be)\//i.test(
       stripped,
     )
   ) {
@@ -106,7 +106,19 @@ export function normalizeSocialUrl(
         : `https://www.linkedin.com/in/${cleanPath}`.slice(0, 240);
     case 'instagram':
       return `https://www.instagram.com/${cleanPath.split('/')[0]}`.slice(0, 240);
+    case 'youtube':
+      return cleanPath.includes('/')
+        ? `https://www.youtube.com/${cleanPath}`.slice(0, 240)
+        : `https://www.youtube.com/@${cleanPath}`.slice(0, 240);
   }
+}
+
+export function buildTelUrl(phone?: string): string {
+  const raw = (phone || '').trim();
+  if (!raw) return '';
+  const digits = raw.replace(/[^\d+]/g, '');
+  const numericOnly = digits.replace(/[^0-9]/g, '');
+  return numericOnly.length >= 6 ? `tel:${digits}` : '';
 }
 
 export function buildWhatsAppUrl(digits: string, text: string): string {

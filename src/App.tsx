@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import {
   DEFAULT_FAQS,
   DEFAULT_PORTFOLIO,
@@ -14,12 +14,15 @@ import { fetchPublicCatalog } from './lib/repository';
 import { fetchPublicCmsData } from './lib/cmsRepository';
 import { fetchPublishedHomepageConfig } from './lib/homepageRepository';
 import { fetchPublicServiceCategories } from './lib/servicesRepository';
+import { fetchPublicPortfolioCategories } from './lib/portfolioRepository';
 import { trackPageView } from './lib/analytics';
+import { buildCanonicalUrl, buildRoutePath, resolveLocation } from './lib/routing';
 import type {
   BlogPostRecord,
   FaqItem,
   HomepageConfigRecord,
   PageRoute,
+  PortfolioCategoryRecord,
   PortfolioItem,
   PricingPackageRecord,
   ServiceCategoryRecord,
@@ -29,73 +32,79 @@ import type {
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
-import { ProjectDetailModal } from './components/ProjectDetailModal';
 import { ChatbotWidget } from './components/ChatbotWidget';
 import { NetworkBackground } from './components/NetworkBackground';
 import { HomePage } from './pages/HomePage';
-import { AboutPage } from './pages/AboutPage';
-import { ServicesPage } from './pages/ServicesPage';
-import { PortfolioPage } from './pages/PortfolioPage';
-import { PricingPage } from './pages/PricingPage';
-import { BlogPage } from './pages/BlogPage';
-import { QuotePage } from './pages/QuotePage';
-import { ContactPage } from './pages/ContactPage';
-import { PrivacyPage } from './pages/PrivacyPage';
-import { AdminPage } from './pages/AdminPage';
-import { ClientPortalPage } from './pages/ClientPortalPage';
 
-const VALID_PUBLIC_ROUTES: PageRoute[] = [
-  'home',
-  'about',
-  'services',
-  'portfolio',
-  'pricing',
-  'blog',
-  'quote',
-  'contact',
-  'privacy',
-  'portal',
-];
+const AboutPage = lazy(() => import('./pages/AboutPage').then((m) => ({ default: m.AboutPage })));
+const ServicesPage = lazy(() => import('./pages/ServicesPage').then((m) => ({ default: m.ServicesPage })));
+const PortfolioPage = lazy(() => import('./pages/PortfolioPage').then((m) => ({ default: m.PortfolioPage })));
+const PricingPage = lazy(() => import('./pages/PricingPage').then((m) => ({ default: m.PricingPage })));
+const BlogPage = lazy(() => import('./pages/BlogPage').then((m) => ({ default: m.BlogPage })));
+const QuotePage = lazy(() => import('./pages/QuotePage').then((m) => ({ default: m.QuotePage })));
+const ContactPage = lazy(() => import('./pages/ContactPage').then((m) => ({ default: m.ContactPage })));
+const PrivacyPage = lazy(() => import('./pages/PrivacyPage').then((m) => ({ default: m.PrivacyPage })));
+const AdminPage = lazy(() => import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })));
+const ClientPortalPage = lazy(() =>
+  import('./pages/ClientPortalPage').then((m) => ({ default: m.ClientPortalPage })),
+);
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })));
+const ProjectDetailModal = lazy(() =>
+  import('./components/ProjectDetailModal').then((m) => ({ default: m.ProjectDetailModal })),
+);
 
-function parseLocationState(): { route: PageRoute; portalToken: string } {
-  const path = window.location.pathname.replace(/\/+$/, '').toLowerCase();
-  if (path === '/admin/login') {
-    return { route: 'admin-login', portalToken: '' };
-  }
-  if (path === '/admin' || path.startsWith('/admin/')) {
-    return { route: 'admin', portalToken: '' };
-  }
+function PageLoadingFallback({ fullScreen = false }: { fullScreen?: boolean }) {
+  return (
+    <div
+      className={`flex flex-col items-center justify-center gap-3 px-6 ${
+        fullScreen ? 'min-h-screen bg-[#091929] text-[#F4F7FA]' : 'min-h-[45vh] bg-white text-[#091929]'
+      }`}
+      role="status"
+      aria-live="polite"
+    >
+      <div
+        className={`w-7 h-7 rounded-full border-2 animate-spin ${
+          fullScreen ? 'border-[#16404A] border-t-[#00F6C5]' : 'border-[#DCE5EE] border-t-[#00BFA5]'
+        }`}
+      />
+      <span className={`text-xs font-medium ${fullScreen ? 'text-[#AABBC7]' : 'text-[#475569]'}`}>
+        Loading page…
+      </span>
+    </div>
+  );
+}
 
-  const rawHash = window.location.hash.replace(/^#\/?/, '').trim();
-  const portalMatch = rawHash.match(/^portal\/([^/?#]+)/i);
-  if (portalMatch) {
-    return { route: 'portal', portalToken: portalMatch[1] };
+function readCurrentLocation() {
+  const resolved = resolveLocation(
+    window.location.pathname,
+    window.location.search,
+    window.location.hash,
+  );
+  if (resolved.legacyRedirectUrl) {
+    const currentFull = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    if (currentFull !== resolved.legacyRedirectUrl) {
+      window.history.replaceState({}, '', resolved.legacyRedirectUrl);
+    }
   }
-
-  const lowerHash = rawHash.toLowerCase();
-  if (lowerHash === 'admin/login') {
-    return { route: 'admin-login', portalToken: '' };
-  }
-  if (lowerHash === 'admin') {
-    return { route: 'admin', portalToken: '' };
-  }
-  if (VALID_PUBLIC_ROUTES.includes(lowerHash as PageRoute) && lowerHash !== 'portal') {
-    return { route: lowerHash as PageRoute, portalToken: '' };
-  }
-
-  // Allow direct pathname access for /blog as well
-  const cleanPath = path.replace(/^\/+/, '');
-  if (VALID_PUBLIC_ROUTES.includes(cleanPath as PageRoute) && cleanPath !== 'portal') {
-    return { route: cleanPath as PageRoute, portalToken: '' };
-  }
-
-  return { route: 'home', portalToken: '' };
+  return {
+    route: resolved.route,
+    portalToken: resolved.portalToken,
+    blogSlug: resolved.blogSlug,
+    pathname: resolved.legacyRedirectUrl
+      ? resolved.legacyRedirectUrl.split('?')[0]
+      : window.location.pathname,
+  };
 }
 
 export default function App() {
-  const initialState = parseLocationState();
+  const [initialState] = useState(() => readCurrentLocation());
   const [route, setRoute] = useState<PageRoute>(initialState.route);
   const [portalToken, setPortalToken] = useState<string>(initialState.portalToken);
+  const [blogSlug, setBlogSlug] = useState<string>(initialState.blogSlug);
+  const [missingPath, setMissingPath] = useState<string>(initialState.pathname);
+  const [catalogLoaded, setCatalogLoaded] = useState<boolean>(false);
+  const [catalogError, setCatalogError] = useState<boolean>(false);
+  const [retryingCatalog, setRetryingCatalog] = useState<boolean>(false);
   const [settings, setSettings] = useState<SiteSettings>(DEFAULT_SITE_SETTINGS);
   const [services, setServices] = useState<ServiceItem[]>(DEFAULT_SERVICES);
   const [portfolio, setPortfolio] = useState<PortfolioItem[]>(DEFAULT_PORTFOLIO);
@@ -104,26 +113,40 @@ export default function App() {
   const [blogPosts, setBlogPosts] = useState<BlogPostRecord[]>([]);
   const [homepageConfig, setHomepageConfig] = useState<HomepageConfigRecord | null>(null);
   const [serviceCategories, setServiceCategories] = useState<ServiceCategoryRecord[]>([]);
+  const [portfolioCategories, setPortfolioCategories] = useState<PortfolioCategoryRecord[]>([]);
 
   const [preselectedServiceId, setPreselectedServiceId] = useState<string | null>(null);
+  const [preselectedPackage, setPreselectedPackage] = useState<PricingPackageRecord | null>(null);
   const [initialServiceCategory, setInitialServiceCategory] = useState<string | null>(null);
   const [activeProject, setActiveProject] = useState<PortfolioItem | null>(null);
 
   const loadCatalog = useCallback(async () => {
-    const [data, cms, publishedHome, publicCategories] = await Promise.all([
-      fetchPublicCatalog(),
-      fetchPublicCmsData(),
-      fetchPublishedHomepageConfig(),
-      fetchPublicServiceCategories(),
-    ]);
-    setSettings(data.settings);
-    setServices(data.services);
-    setPortfolio(data.portfolio);
-    setFaqs(data.faqs);
-    setPricingPackages(cms.pricingPackages);
-    setBlogPosts(cms.blogPosts);
-    setHomepageConfig(publishedHome);
-    setServiceCategories(publicCategories);
+    setRetryingCatalog(true);
+    try {
+      const [data, cms, publishedHome, publicCategories, publicPortfolioCategories] = await Promise.all([
+        fetchPublicCatalog(),
+        fetchPublicCmsData(),
+        fetchPublishedHomepageConfig(),
+        fetchPublicServiceCategories(),
+        fetchPublicPortfolioCategories(),
+      ]);
+      setSettings(data.settings);
+      setServices(data.services);
+      setPortfolio(data.portfolio);
+      setFaqs(data.faqs);
+      setPricingPackages(cms.pricingPackages);
+      setBlogPosts(cms.blogPosts);
+      setHomepageConfig(publishedHome);
+      setServiceCategories(publicCategories);
+      setPortfolioCategories(publicPortfolioCategories);
+      setCatalogError(Boolean(data.hadError));
+      setCatalogLoaded(true);
+    } catch {
+      setCatalogError(true);
+      setCatalogLoaded(true);
+    } finally {
+      setRetryingCatalog(false);
+    }
   }, []);
 
   useEffect(() => {
@@ -134,6 +157,10 @@ export default function App() {
   useEffect(() => {
     if (route === 'admin' || route === 'admin-login') {
       document.title = 'Admin Portal — Genius Digital';
+      return;
+    }
+    if (route === 'not-found') {
+      document.title = `Page Not Found — ${settings.businessName}`;
       return;
     }
     const seo = route === 'home' ? homepageConfig?.seo : undefined;
@@ -153,34 +180,42 @@ export default function App() {
     setMeta('meta[name="twitter:title"]', seo?.ogTitle || title);
     setMeta('meta[name="twitter:description"]', seo?.ogDescription || description);
 
-    if (seo?.canonicalUrl && /^https:\/\//i.test(seo.canonicalUrl)) {
+    const routeCanonical = buildCanonicalUrl(route, { blogSlug: route === 'blog' ? blogSlug : '' });
+    const finalCanonical =
+      route === 'home' && seo?.canonicalUrl && /^https:\/\//i.test(seo.canonicalUrl)
+        ? seo.canonicalUrl
+        : routeCanonical;
+    if (finalCanonical) {
       const canonical = document.querySelector('link[rel="canonical"]');
-      if (canonical) canonical.setAttribute('href', seo.canonicalUrl);
-      setMeta('meta[property="og:url"]', seo.canonicalUrl);
+      if (canonical) canonical.setAttribute('href', finalCanonical);
+      setMeta('meta[property="og:url"]', finalCanonical);
     }
+
     if (seo?.ogImageUrl && /^https:\/\//i.test(seo.ogImageUrl)) {
       setMeta('meta[property="og:image"]', seo.ogImageUrl);
     }
     if (seo?.twitterImageUrl && /^https:\/\//i.test(seo.twitterImageUrl)) {
       setMeta('meta[name="twitter:image"]', seo.twitterImageUrl);
     }
-  }, [route, settings.metaTitle, settings.metaDescription, homepageConfig]);
+  }, [route, blogSlug, settings.businessName, settings.metaTitle, settings.metaDescription, homepageConfig]);
 
   useEffect(() => {
-    trackPageView(route);
-  }, [route]);
+    trackPageView(route === 'blog' && blogSlug ? `blog/${blogSlug}` : route);
+  }, [route, blogSlug]);
 
   useEffect(() => {
     const sync = () => {
-      const next = parseLocationState();
+      const next = readCurrentLocation();
       setRoute(next.route);
       setPortalToken(next.portalToken);
+      setBlogSlug(next.blogSlug);
+      setMissingPath(next.pathname);
     };
-    window.addEventListener('hashchange', sync);
     window.addEventListener('popstate', sync);
+    window.addEventListener('hashchange', sync);
     return () => {
-      window.removeEventListener('hashchange', sync);
       window.removeEventListener('popstate', sync);
+      window.removeEventListener('hashchange', sync);
     };
   }, []);
 
@@ -190,32 +225,39 @@ export default function App() {
     } else {
       window.history.pushState({}, '', path);
     }
-    const next = parseLocationState();
+    const next = readCurrentLocation();
     setRoute(next.route);
     setPortalToken(next.portalToken);
+    setBlogSlug(next.blogSlug);
+    setMissingPath(next.pathname);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
   const navigate = useCallback((next: PageRoute) => {
-    if (next === 'admin') {
-      navigatePath('/admin');
-      return;
-    }
-    if (next === 'admin-login') {
-      navigatePath('/admin/login');
-      return;
-    }
-    // Reset pathname to '/' when returning to public hash routes from /admin
-    if (window.location.pathname !== '/') {
-      window.history.pushState({}, '', '/');
+    const targetPath = buildRoutePath(next);
+    if (window.location.pathname !== targetPath || window.location.hash || window.location.search) {
+      window.history.pushState({}, '', targetPath);
     }
     setRoute(next);
-    if (next !== 'portal') {
-      setPortalToken('');
-      window.location.hash = next === 'home' ? '#/' : `#/${next}`;
-    }
+    setPortalToken('');
+    setBlogSlug('');
+    setMissingPath(targetPath);
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, [navigatePath]);
+  }, []);
+
+  const handleBlogSlugChange = useCallback((nextSlug: string, replace = false) => {
+    const targetPath = buildRoutePath('blog', { blogSlug: nextSlug });
+    if (window.location.pathname !== targetPath) {
+      if (replace) {
+        window.history.replaceState({}, '', targetPath);
+      } else {
+        window.history.pushState({}, '', targetPath);
+      }
+    }
+    setRoute('blog');
+    setBlogSlug(nextSlug);
+    setMissingPath(targetPath);
+  }, []);
 
   const handleStartQuoteWithService = useCallback(
     (serviceId: string) => {
@@ -225,8 +267,20 @@ export default function App() {
     [navigate],
   );
 
+  const handleStartQuoteWithPackage = useCallback(
+    (pkg: PricingPackageRecord) => {
+      setPreselectedPackage(pkg);
+      if (pkg.serviceId) {
+        setPreselectedServiceId(pkg.serviceId);
+      }
+      navigate('quote');
+    },
+    [navigate],
+  );
+
   const clearPreselect = useCallback(() => {
     setPreselectedServiceId(null);
+    setPreselectedPackage(null);
   }, []);
 
   const handleOpenServicesCategory = useCallback(
@@ -245,13 +299,15 @@ export default function App() {
   if (route === 'admin' || route === 'admin-login') {
     return (
       <ErrorBoundary>
-        <div className="min-h-screen bg-[#091929] text-[#F4F7FA]">
-          <AdminPage
-            routeMode={route === 'admin-login' ? 'login' : 'dashboard'}
-            onNavigatePath={navigatePath}
-            onNavigatePublic={navigate}
-            onCatalogUpdated={loadCatalog}
-          />
+        <div className="gd-dark-surface min-h-screen bg-[#091929] text-[#F4F7FA]">
+          <Suspense fallback={<PageLoadingFallback fullScreen />}>
+            <AdminPage
+              routeMode={route === 'admin-login' ? 'login' : 'dashboard'}
+              onNavigatePath={navigatePath}
+              onNavigatePublic={navigate}
+              onCatalogUpdated={loadCatalog}
+            />
+          </Suspense>
         </div>
       </ErrorBoundary>
     );
@@ -259,8 +315,8 @@ export default function App() {
 
   return (
     <ErrorBoundary>
-      <div className="relative min-h-screen flex flex-col bg-[#091929] text-[#F4F7FA]">
-        {/* Global subtle animated Electric Cyan network mesh behind all pages */}
+      <div className="relative min-h-screen flex flex-col bg-white text-[#091929]">
+        {/* Global subtle animated digital network mesh behind all pages */}
         <NetworkBackground variant="global" />
 
         <div className="relative z-10 min-h-screen flex flex-col">
@@ -270,91 +326,137 @@ export default function App() {
             navLabels={settings.navLabels}
           />
 
+          {catalogError && (
+            <div
+              role="status"
+              className="bg-[#F4F7FA] border-b border-amber-500/50 px-5 py-2.5 text-xs text-[#091929]"
+            >
+              <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+                <span className="text-[#334155]">
+                  Connection appears slow or interrupted. Showing cached content until live data reconnects.
+                </span>
+                <div className="flex items-center gap-3 shrink-0">
+                  <button
+                    type="button"
+                    disabled={retryingCatalog}
+                    onClick={() => void loadCatalog()}
+                    className="font-semibold text-[#008975] hover:text-[#091929] cursor-pointer disabled:opacity-60"
+                  >
+                    {retryingCatalog ? 'Retrying…' : 'Retry'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCatalogError(false)}
+                    className="text-[#475569] hover:text-[#091929] cursor-pointer"
+                  >
+                    Dismiss
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
           <main key={route} className="flex-1 gd-page-enter">
-            {route === 'home' && (
-              <HomePage
-                settings={settings}
-                services={services}
-                portfolio={portfolio}
-                blogPosts={blogPosts}
-                homepageConfig={homepageConfig}
-                onNavigate={navigate}
-                onStartQuoteWithService={handleStartQuoteWithService}
-                onOpenProject={setActiveProject}
-                onOpenServicesCategory={handleOpenServicesCategory}
-              />
-            )}
+            <Suspense fallback={<PageLoadingFallback />}>
+              {route === 'home' && (
+                <HomePage
+                  settings={settings}
+                  services={services}
+                  portfolio={portfolio}
+                  blogPosts={blogPosts}
+                  homepageConfig={homepageConfig}
+                  onNavigate={navigate}
+                  onStartQuoteWithService={handleStartQuoteWithService}
+                  onOpenProject={setActiveProject}
+                  onOpenServicesCategory={handleOpenServicesCategory}
+                />
+              )}
 
-            {route === 'about' && (
-              <AboutPage settings={settings} onNavigate={navigate} />
-            )}
+              {route === 'about' && (
+                <AboutPage settings={settings} onNavigate={navigate} />
+              )}
 
-            {route === 'services' && (
-              <ServicesPage
-                settings={settings}
-                services={services}
-                serviceCategories={serviceCategories}
-                faqs={faqs}
-                initialCategory={initialServiceCategory}
-                onClearInitialCategory={clearInitialServiceCategory}
-                onStartQuoteWithService={handleStartQuoteWithService}
-                onNavigate={navigate}
-              />
-            )}
+              {route === 'services' && (
+                <ServicesPage
+                  settings={settings}
+                  services={services}
+                  serviceCategories={serviceCategories}
+                  faqs={faqs}
+                  initialCategory={initialServiceCategory}
+                  onClearInitialCategory={clearInitialServiceCategory}
+                  onStartQuoteWithService={handleStartQuoteWithService}
+                  onNavigate={navigate}
+                />
+              )}
 
-            {route === 'portfolio' && (
-              <PortfolioPage
-                portfolio={portfolio}
-                onOpenProject={setActiveProject}
-              />
-            )}
+              {route === 'portfolio' && (
+                <PortfolioPage
+                  portfolio={portfolio}
+                  portfolioCategories={portfolioCategories}
+                  onOpenProject={setActiveProject}
+                />
+              )}
 
-            {route === 'pricing' && (
-              <PricingPage
-                settings={settings}
-                services={services}
-                pricingPackages={pricingPackages}
-                onStartQuoteWithService={handleStartQuoteWithService}
-                onNavigate={navigate}
-              />
-            )}
+              {route === 'pricing' && (
+                <PricingPage
+                  settings={settings}
+                  services={services}
+                  pricingPackages={pricingPackages}
+                  onStartQuoteWithService={handleStartQuoteWithService}
+                  onStartQuoteWithPackage={handleStartQuoteWithPackage}
+                  onNavigate={navigate}
+                />
+              )}
 
-            {route === 'blog' && (
-              <BlogPage
-                posts={blogPosts}
-                settings={settings}
-                onNavigate={navigate}
-              />
-            )}
+              {route === 'blog' && (
+                <BlogPage
+                  posts={blogPosts}
+                  settings={settings}
+                  activeSlug={blogSlug}
+                  postsLoaded={catalogLoaded}
+                  onSlugChange={handleBlogSlugChange}
+                  onNavigate={navigate}
+                />
+              )}
 
-            {route === 'quote' && (
-              <QuotePage
-                settings={settings}
-                services={services}
-                preselectedServiceId={preselectedServiceId}
-                onClearPreselect={clearPreselect}
-                onNavigate={navigate}
-              />
-            )}
+              {route === 'quote' && (
+                <QuotePage
+                  settings={settings}
+                  services={services}
+                  preselectedServiceId={preselectedServiceId}
+                  preselectedPackage={preselectedPackage}
+                  onClearPreselect={clearPreselect}
+                  onNavigate={navigate}
+                />
+              )}
 
-            {route === 'contact' && (
-              <ContactPage settings={settings} onNavigate={navigate} />
-            )}
+              {route === 'contact' && (
+                <ContactPage settings={settings} onNavigate={navigate} />
+              )}
 
-            {route === 'privacy' && <PrivacyPage settings={settings} />}
+              {route === 'privacy' && <PrivacyPage settings={settings} />}
 
-            {route === 'portal' && (
-              <ClientPortalPage rawToken={portalToken} settings={settings} />
-            )}
+              {route === 'portal' && (
+                <ClientPortalPage rawToken={portalToken} settings={settings} />
+              )}
+
+              {route === 'not-found' && (
+                <NotFoundPage missingPath={missingPath} onNavigate={navigate} />
+              )}
+            </Suspense>
           </main>
 
           <Footer settings={settings} onNavigate={navigate} />
 
-          <ProjectDetailModal
-            project={activeProject}
-            onClose={() => setActiveProject(null)}
-            onNavigate={navigate}
-          />
+          {activeProject && (
+            <Suspense fallback={null}>
+              <ProjectDetailModal
+                project={activeProject}
+                onClose={() => setActiveProject(null)}
+                onNavigate={navigate}
+              />
+            </Suspense>
+          )}
 
           {route !== 'portal' && (
             <ChatbotWidget

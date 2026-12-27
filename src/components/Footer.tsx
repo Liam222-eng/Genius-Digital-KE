@@ -1,6 +1,7 @@
 import React from 'react';
 import type { PageRoute, SiteSettings } from '../types/models';
-import { buildMailtoUrl, buildWhatsAppUrl } from '../lib/format';
+import { buildMailtoUrl, buildTelUrl, buildWhatsAppUrl, isValidSafeUrl } from '../lib/format';
+import { buildRoutePath, isPlainLeftClick } from '../lib/routing';
 import { BrandMark } from './BrandMark';
 import { SocialLinksBar } from './SocialLinksBar';
 import { StaticNetworkWatermark } from './StaticNetworkWatermark';
@@ -13,8 +14,15 @@ interface FooterProps {
 export function Footer({ settings, onNavigate }: FooterProps) {
   const year = new Date().getFullYear();
 
+  const handleLinkClick = (e: React.MouseEvent<HTMLAnchorElement>, route: PageRoute) => {
+    if (isPlainLeftClick(e)) {
+      e.preventDefault();
+      onNavigate(route);
+    }
+  };
+
   return (
-    <footer className="relative overflow-hidden bg-[#091929] text-[#F4F7FA] border-t border-[#16404A] mt-24">
+    <footer className="gd-dark-surface relative overflow-hidden bg-[#091929] text-white border-t border-[#16404A] mt-24">
       <StaticNetworkWatermark
         variant="band"
         className="absolute inset-x-0 bottom-0 w-full h-24 opacity-45"
@@ -27,7 +35,13 @@ export function Footer({ settings, onNavigate }: FooterProps) {
               {settings.tagline ||
                 'Creative and digital solutions for individuals, startups, SMEs, churches, and organisations across Nairobi and Kenya.'}
             </p>
-            <p className="text-xs text-[#00F6C5] font-medium">{settings.location}</p>
+            <p className="text-xs text-[#00F6C5] font-medium">
+              {settings.physicalAddress ? `${settings.physicalAddress} · ` : ''}
+              {settings.location}
+            </p>
+            {settings.workingHours && (
+              <p className="text-xs text-[#AABBC7]">{settings.workingHours}</p>
+            )}
           </div>
 
           <div className="md:col-span-3 space-y-3">
@@ -43,13 +57,13 @@ export function Footer({ settings, onNavigate }: FooterProps) {
                 { label: 'Request a Quote', route: 'quote' as PageRoute },
               ].map((item) => (
                 <li key={item.route}>
-                  <button
-                    type="button"
-                    onClick={() => onNavigate(item.route)}
+                  <a
+                    href={buildRoutePath(item.route)}
+                    onClick={(e) => handleLinkClick(e, item.route)}
                     className="hover:text-[#00F6C5] transition-colors cursor-pointer"
                   >
                     {item.label}
-                  </button>
+                  </a>
                 </li>
               ))}
             </ul>
@@ -80,16 +94,55 @@ export function Footer({ settings, onNavigate }: FooterProps) {
                 </a>
               </li>
               {settings.phoneDisplay && (
-                <li>Phone: {settings.phoneDisplay}</li>
+                <li>
+                  {buildTelUrl(settings.phoneDisplay) ? (
+                    <a
+                      href={buildTelUrl(settings.phoneDisplay)}
+                      className="hover:text-[#00F6C5] transition-colors"
+                    >
+                      Phone: {settings.phoneDisplay}
+                    </a>
+                  ) : (
+                    <span>Phone: {settings.phoneDisplay}</span>
+                  )}
+                </li>
               )}
+              {settings.altPhoneDisplay && (
+                <li>
+                  {buildTelUrl(settings.altPhoneDisplay) ? (
+                    <a
+                      href={buildTelUrl(settings.altPhoneDisplay)}
+                      className="hover:text-[#00F6C5] transition-colors"
+                    >
+                      Alt. Phone: {settings.altPhoneDisplay}
+                    </a>
+                  ) : (
+                    <span>Alt. Phone: {settings.altPhoneDisplay}</span>
+                  )}
+                </li>
+              )}
+              {settings.googleMapsUrl &&
+                /^https?:\/\//i.test(settings.googleMapsUrl) &&
+                isValidSafeUrl(settings.googleMapsUrl) && (
+                  <li>
+                    <a
+                      href={settings.googleMapsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="hover:text-[#00F6C5] transition-colors underline underline-offset-4"
+                    >
+                      View Location on Google Maps
+                    </a>
+                  </li>
+                )}
               <li className="pt-2">
-                <button
-                  type="button"
-                  onClick={() => onNavigate('contact')}
+                <a
+                  href={buildRoutePath('contact')}
+                  onClick={(e) => handleLinkClick(e, 'contact')}
                   className="text-sm font-semibold text-[#00F6C5] hover:text-[#00BFA5] transition-colors cursor-pointer underline underline-offset-4"
                 >
                   Open Contact Form
-                </button>
+                </a>
               </li>
             </ul>
             <div className="pt-3 space-y-2">
@@ -107,13 +160,13 @@ export function Footer({ settings, onNavigate }: FooterProps) {
             {settings.footerNote && <p className="text-[#AABBC7]/80">{settings.footerNote}</p>}
           </div>
           <div className="flex items-center gap-5">
-            <button
-              type="button"
-              onClick={() => onNavigate('privacy')}
+            <a
+              href={buildRoutePath('privacy')}
+              onClick={(e) => handleLinkClick(e, 'privacy')}
               className="hover:text-[#00F6C5] transition-colors cursor-pointer"
             >
               Privacy &amp; Data Notice
-            </button>
+            </a>
           </div>
         </div>
       </div>

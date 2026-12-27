@@ -493,7 +493,7 @@ export async function uploadMediaAssetFile(params: {
   }
 
   const assetId = existingId || generateMediaId(mediaKind === 'document' ? 'doc' : 'img');
-  const url = `/media/${assetId}`;
+  const url = existingId ? `/media/${assetId}?v=${Date.now()}` : `/media/${assetId}`;
   const displayName = (params.title || file.name.replace(/\.[^.]+$/, '')).trim().slice(0, 140) || 'Untitled Media';
   const originalFileName = file.name.trim().slice(0, 180) || finalFileName;
   const uploadedBy = (auth.currentUser?.email || auth.currentUser?.uid || 'admin').slice(0, 160);
@@ -549,7 +549,7 @@ export async function uploadMediaAssetFile(params: {
 
     await batch.commit();
     if (mediaKind === 'image') {
-      primeMediaCache(assetId, `data:${finalMime};base64,${dataBase64}`);
+      primeMediaCache(assetId, `data:${finalMime};base64,${dataBase64}`, url);
     } else {
       invalidateMediaCache(assetId);
     }
@@ -801,25 +801,42 @@ export async function findMediaAssetReferences(params: {
     // Non-fatal if homepage config does not exist yet
   }
 
+  const assetIdNeedle = asset.id.trim();
+  const matchesAssetUrl = (candidate?: string): boolean => {
+    if (!candidate) return false;
+    const trimmed = candidate.trim();
+    if (trimmed === needle) return true;
+    const candId = extractMediaAssetId(trimmed);
+    return Boolean(candId && assetIdNeedle && candId === assetIdNeedle);
+  };
+
   // 2. Services
   for (const svc of services) {
-    if (svc.imageUrl === needle) {
+    if (matchesAssetUrl(svc.imageUrl)) {
       hits.push({ module: 'Services', label: svc.title, field: 'Primary image' });
     }
-    if (svc.ogImageUrl === needle) {
+    if (matchesAssetUrl(svc.ogImageUrl)) {
       hits.push({ module: 'Services', label: svc.title, field: 'Social sharing image' });
     }
-    if ((svc.galleryUrls || []).includes(needle)) {
+    if ((svc.galleryUrls || []).some((u) => matchesAssetUrl(u))) {
       hits.push({ module: 'Services', label: svc.title, field: 'Gallery image' });
     }
   }
 
   // 3. Portfolio
   for (const item of portfolio) {
-    if (item.coverImageUrl === needle) {
-      hits.push({ module: 'Portfolio', label: item.title, field: 'Cover image' });
+    if (item.coverImageUrl === needle || (assetIdNeedle && item.mainMediaId === assetIdNeedle)) {
+      hits.push({ module: 'Portfolio', label: item.title, field: 'Main featured image' });
     }
-    if ((item.galleryUrls || []).includes(needle)) {
+    if (item.thumbnailUrl === needle || (assetIdNeedle && item.thumbnailMediaId === assetIdNeedle)) {
+      hits.push({ module: 'Portfolio', label: item.title, field: 'Thumbnail image' });
+    }
+    const galleryMatched =
+      (item.galleryUrls || []).includes(needle) ||
+      (item.galleryItems || []).some(
+        (g) => g.url === needle || (assetIdNeedle && g.mediaId === assetIdNeedle),
+      );
+    if (galleryMatched) {
       hits.push({ module: 'Portfolio', label: item.title, field: 'Gallery image' });
     }
     if (item.videoUrl === needle) {

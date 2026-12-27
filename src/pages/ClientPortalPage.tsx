@@ -164,8 +164,8 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
   if (state === 'loading') {
     return (
       <div className="max-w-6xl mx-auto px-5 sm:px-8 py-24 text-center space-y-3">
-        <RefreshCw className="w-6 h-6 text-[#00F6C5] animate-spin mx-auto" />
-        <p className="text-sm text-[#AABBC7]">Opening your private project workspace...</p>
+        <RefreshCw className="w-6 h-6 text-[#008975] animate-spin mx-auto" />
+        <p className="text-sm text-[#475569]">Opening your private project workspace...</p>
       </div>
     );
   }
@@ -173,12 +173,12 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
   if (state === 'invalid' || state === 'revoked' || state === 'expired' || state === 'error' || !bundle) {
     return (
       <div className="max-w-lg mx-auto px-5 py-20">
-        <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-8 text-center space-y-5">
+        <div className="gd-dark-surface bg-[#091929] border border-[#16404A] text-white rounded-2xl p-8 text-center space-y-5">
           <div className="w-12 h-12 rounded-xl bg-[#0F2532] border border-[#16404A] text-[#00F6C5] flex items-center justify-center mx-auto">
             <Lock className="w-6 h-6" />
           </div>
           <div className="space-y-2">
-            <h1 className="text-2xl font-semibold text-[#F4F7FA]">
+            <h1 className="text-2xl font-semibold text-white">
               {state === 'expired'
                 ? 'Access Link Expired'
                 : state === 'revoked'
@@ -205,13 +205,13 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
               )}
               target="_blank"
               rel="noopener noreferrer"
-              className="px-4 py-2.5 text-sm font-medium text-[#091929] font-semibold bg-[#00F6C5] hover:bg-[#00BFA5] rounded-lg transition-colors"
+              className="px-4 py-2.5 text-sm gd-btn-primary"
             >
               Request Link via WhatsApp
             </a>
             <a
               href={buildMailtoUrl(settings.email, 'Client Portal Access Link Request', '')}
-              className="px-4 py-2.5 text-sm font-medium text-[#F4F7FA] border border-[#16404A] hover:bg-[#091929] rounded-lg transition-colors"
+              className="px-4 py-2.5 text-sm gd-btn-secondary-dark"
             >
               Email Support
             </a>
@@ -339,7 +339,7 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
   return (
     <div className="max-w-7xl mx-auto px-5 sm:px-8 py-10 space-y-8">
       {/* Private Project Header Card */}
-      <section className="gd-ambient-cta border border-[#16404A] text-[#F4F7FA] rounded-2xl p-6 sm:p-9 space-y-6">
+      <section className="gd-ambient-cta gd-dark-surface border border-[#16404A] text-white rounded-2xl p-6 sm:p-9 space-y-6">
         <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-6">
           <div className="space-y-2.5 max-w-3xl">
             <div className="flex flex-wrap items-center gap-3 text-xs">
@@ -350,9 +350,9 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
                 {space.status}
               </span>
             </div>
-            <h1 className="text-2xl sm:text-4xl font-semibold tracking-tight text-[#F4F7FA]">{space.title}</h1>
+            <h1 className="text-2xl sm:text-4xl font-semibold tracking-tight text-white">{space.title}</h1>
             <p className="text-sm text-[#AABBC7] leading-relaxed">
-              Prepared for <strong className="text-[#F4F7FA]">{space.clientName}</strong>
+              Prepared for <strong className="text-white">{space.clientName}</strong>
               {space.businessName ? ` · ${space.businessName}` : ''}
             </p>
           </div>
@@ -361,7 +361,7 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
             <button
               type="button"
               onClick={() => void loadPortal()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs gd-btn-secondary cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs gd-btn-secondary-dark cursor-pointer"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               Refresh
@@ -412,7 +412,7 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
       {notice && (
         <div
           role="status"
-          className="bg-[#0F2532] border border-[#00F6C5]/45 text-[#F4F7FA] text-sm font-medium rounded-xl px-4 py-3"
+          className="gd-dark-surface bg-[#091929] border border-[#00F6C5]/45 text-white text-sm font-medium rounded-xl px-4 py-3"
         >
           {notice}
         </div>
@@ -421,7 +421,7 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
       {/* Navigation Tabs */}
       <nav
         aria-label="Client portal sections"
-        className="flex gap-1.5 overflow-x-auto pb-2 border-b border-[#16404A]"
+        className="flex gap-1.5 overflow-x-auto pb-2 border-b border-[#DCE5EE]"
       >
         {tabs.map((t) => (
           <button
@@ -430,8 +430,8 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
             onClick={() => setTab(t.id)}
             className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
               activeTab === t.id
-                ? 'bg-[#00F6C5] text-[#091929] font-semibold'
-                : 'text-[#AABBC7] hover:bg-[#091929] hover:text-[#00F6C5]'
+                ? 'bg-[#091929] text-white font-semibold'
+                : 'text-[#475569] hover:bg-[#F4F7FA] hover:text-[#091929]'
             }`}
           >
             {t.icon}
@@ -445,33 +445,33 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
         <div className="space-y-8">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             {vis.showProgress && (
-              <div className="bg-[#0F2532] border border-[#16404A] rounded-xl p-5 gd-card-hover">
+              <div className="gd-dark-surface bg-[#091929] border border-[#16404A] text-white rounded-xl p-5 gd-card-hover">
                 <p className="text-xs text-[#AABBC7]">Progress</p>
-                <p className="text-3xl font-semibold text-[#F4F7FA] tabular-nums mt-2">
+                <p className="text-3xl font-semibold text-white tabular-nums mt-2">
                   {space.progressPct}%
                 </p>
               </div>
             )}
             {vis.showTimeline && (
-              <div className="bg-[#0F2532] border border-[#16404A] rounded-xl p-5 gd-card-hover">
+              <div className="gd-dark-surface bg-[#091929] border border-[#16404A] text-white rounded-xl p-5 gd-card-hover">
                 <p className="text-xs text-[#AABBC7]">Milestones Completed</p>
-                <p className="text-3xl font-semibold text-[#F4F7FA] tabular-nums mt-2">
+                <p className="text-3xl font-semibold text-white tabular-nums mt-2">
                   {completedMilestones}/{milestones.length}
                 </p>
               </div>
             )}
             {vis.showQuotations && (
-              <div className="bg-[#0F2532] border border-[#16404A] rounded-xl p-5 gd-card-hover">
+              <div className="gd-dark-surface bg-[#091929] border border-[#16404A] text-white rounded-xl p-5 gd-card-hover">
                 <p className="text-xs text-[#AABBC7]">Awaiting Your Decision</p>
-                <p className="text-3xl font-semibold text-[#F4F7FA] tabular-nums mt-2">
+                <p className="text-3xl font-semibold text-white tabular-nums mt-2">
                   {openQuotesCount}
                 </p>
               </div>
             )}
             {vis.showInvoices && (
-              <div className="bg-[#0F2532] border border-[#16404A] rounded-xl p-5 gd-card-hover">
+              <div className="gd-dark-surface bg-[#091929] border border-[#16404A] text-white rounded-xl p-5 gd-card-hover">
                 <p className="text-xs text-[#AABBC7]">Outstanding Balance</p>
-                <p className="text-2xl font-semibold text-[#F4F7FA] tabular-nums mt-2">
+                <p className="text-2xl font-semibold text-[#00F6C5] tabular-nums mt-2">
                   {formatKes(totalBalanceKes)}
                 </p>
               </div>
@@ -479,47 +479,47 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            <div className={`${vis.showUpdates ? 'lg:col-span-7' : 'lg:col-span-12'} bg-[#0F2532] border border-[#16404A] rounded-2xl p-6 space-y-4`}>
-              <h2 className="text-lg font-semibold text-[#F4F7FA]">Project Scope & Overview</h2>
+            <div className={`${vis.showUpdates ? 'lg:col-span-7' : 'lg:col-span-12'} bg-[#F4F7FA] border border-[#DCE5EE] rounded-2xl p-6 space-y-4`}>
+              <h2 className="text-lg font-semibold text-[#091929]">Project Scope & Overview</h2>
               {vis.showDescription ? (
-                <p className="text-sm text-[#AABBC7] leading-relaxed whitespace-pre-line">
+                <p className="text-sm text-[#334155] leading-relaxed whitespace-pre-line">
                   {space.description}
                 </p>
               ) : (
-                <p className="text-sm text-[#AABBC7]">
+                <p className="text-sm text-[#475569]">
                   Detailed scope notes are hidden on this view. Contact Genius Digital if you have questions about your deliverables.
                 </p>
               )}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-[#16404A] text-sm">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-[#DCE5EE] text-sm">
                 <div>
-                  <p className="text-xs text-[#AABBC7]">Client Name</p>
-                  <p className="font-medium text-[#F4F7FA]">{space.clientName}</p>
+                  <p className="text-xs text-[#475569]">Client Name</p>
+                  <p className="font-medium text-[#091929]">{space.clientName}</p>
                 </div>
                 {space.businessName && (
                   <div>
-                    <p className="text-xs text-[#AABBC7]">Business / Organisation</p>
-                    <p className="font-medium text-[#F4F7FA]">{space.businessName}</p>
+                    <p className="text-xs text-[#475569]">Business / Organisation</p>
+                    <p className="font-medium text-[#091929]">{space.businessName}</p>
                   </div>
                 )}
                 <div>
-                  <p className="text-xs text-[#AABBC7]">Service Category</p>
-                  <p className="font-medium text-[#F4F7FA]">{space.serviceCategory}</p>
+                  <p className="text-xs text-[#475569]">Service Category</p>
+                  <p className="font-medium text-[#091929]">{space.serviceCategory}</p>
                 </div>
                 <div>
-                  <p className="text-xs text-[#AABBC7]">Project Reference</p>
-                  <p className="font-mono text-xs text-[#F4F7FA] mt-0.5">{space.projectRef}</p>
+                  <p className="text-xs text-[#475569]">Project Reference</p>
+                  <p className="font-mono text-xs text-[#091929] mt-0.5">{space.projectRef}</p>
                 </div>
               </div>
             </div>
 
             {vis.showUpdates && (
-              <div className="lg:col-span-5 bg-[#0F2532] border border-[#16404A] rounded-2xl p-6 space-y-4">
+              <div className="lg:col-span-5 gd-dark-surface bg-[#091929] border border-[#16404A] text-white rounded-2xl p-6 space-y-4">
                 <div className="flex items-center justify-between gap-2">
-                  <h2 className="text-lg font-semibold text-[#F4F7FA]">Latest Updates</h2>
+                  <h2 className="text-lg font-semibold text-white">Latest Updates</h2>
                   <button
                     type="button"
                     onClick={() => setTab('timeline')}
-                    className="text-xs font-medium text-[#00F6C5] hover:text-[#00F6C5] cursor-pointer"
+                    className="text-xs font-medium text-[#00F6C5] hover:underline cursor-pointer"
                   >
                     View Timeline
                   </button>
@@ -552,9 +552,9 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
       {activeTab === 'timeline' && (vis.showTimeline || vis.showUpdates) && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {vis.showTimeline && (
-          <div className={`${vis.showUpdates ? 'lg:col-span-7' : 'lg:col-span-12'} bg-[#0F2532] border border-[#16404A] rounded-2xl p-6 space-y-5`}>
+          <div className={`${vis.showUpdates ? 'lg:col-span-7' : 'lg:col-span-12'} gd-dark-surface bg-[#091929] border border-[#16404A] text-white rounded-2xl p-6 space-y-5`}>
             <div className="space-y-1">
-              <h2 className="text-xl font-semibold text-[#F4F7FA]">Project Milestones</h2>
+              <h2 className="text-xl font-semibold text-white">Project Milestones</h2>
               <p className="text-xs text-[#AABBC7]">
                 Managed by Genius Digital. Contact us in Messages if you have feedback on any stage.
               </p>
@@ -573,12 +573,12 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
                           ? 'bg-[#00F6C5] border-[#00F6C5]'
                           : m.status === 'In Progress'
                             ? 'bg-[#00BFA5] border-[#00F6C5]'
-                            : 'bg-[#091929] border-[#AABBC7]'
+                            : 'bg-[#0F2532] border-[#AABBC7]'
                       }`}
                     />
                     <div className="space-y-1.5">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-base font-semibold text-[#F4F7FA]">{m.title}</h3>
+                        <h3 className="text-base font-semibold text-white">{m.title}</h3>
                         <span className={`px-2 py-0.5 text-[11px] font-medium border rounded-full ${statusClasses(m.status)}`}>
                           {m.status}
                         </span>
@@ -599,8 +599,8 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
           )}
 
           {vis.showUpdates && (
-          <div className={`${vis.showTimeline ? 'lg:col-span-5' : 'lg:col-span-12'} bg-[#0F2532] border border-[#16404A] rounded-2xl p-6 space-y-4`}>
-            <h2 className="text-lg font-semibold text-[#F4F7FA]">Progress Update Log</h2>
+          <div className={`${vis.showTimeline ? 'lg:col-span-5' : 'lg:col-span-12'} gd-dark-surface bg-[#091929] border border-[#16404A] text-white rounded-2xl p-6 space-y-4`}>
+            <h2 className="text-lg font-semibold text-white">Progress Update Log</h2>
             {updates.length === 0 ? (
               <p className="text-sm text-[#AABBC7]">No progress updates logged yet.</p>
             ) : (
@@ -628,7 +628,7 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
       {activeTab === 'quotations' && vis.showQuotations && (
         <div className="space-y-4">
           {quotations.length === 0 ? (
-            <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-10 text-center text-sm text-[#AABBC7]">
+            <div className="bg-[#F4F7FA] border border-[#DCE5EE] rounded-2xl p-10 text-center text-sm text-[#475569]">
               No quotations have been shared for this project yet.
             </div>
           ) : (
@@ -637,7 +637,7 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
               return (
                 <article
                   key={q.id}
-                  className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-6 space-y-4"
+                  className="gd-dark-surface bg-[#091929] border border-[#16404A] text-white rounded-2xl p-6 space-y-4"
                 >
                   <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                     <div className="space-y-1">
@@ -647,28 +647,28 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
                           {q.status}
                         </span>
                       </div>
-                      <h3 className="text-lg font-semibold text-[#F4F7FA]">{q.title}</h3>
+                      <h3 className="text-lg font-semibold text-white">{q.title}</h3>
                       <p className="text-xs text-[#AABBC7]">
                         Issued: {formatDate(q.issueDate || q.createdAt)} · Valid until:{' '}
                         {q.expiryDate ? formatDate(q.expiryDate) : `${q.validityDays} days from issue`}
                       </p>
                     </div>
                     <div className="sm:text-right space-y-2 shrink-0">
-                      <p className="text-2xl font-semibold text-[#F4F7FA] tabular-nums">
+                      <p className="text-2xl font-semibold text-white tabular-nums">
                         {formatKes(q.totalKes)}
                       </p>
                       <div className="flex flex-wrap sm:justify-end gap-2">
                         <button
                           type="button"
                           onClick={() => setExpandedQuoteId(isExpanded ? null : q.id)}
-                          className="px-3 py-1.5 text-xs font-medium text-[#F4F7FA] bg-[#091929] border border-[#16404A] hover:border-[#00F6C5]/55 hover:text-[#00F6C5] rounded-lg cursor-pointer"
+                          className="px-3 py-1.5 text-xs gd-btn-secondary-dark cursor-pointer"
                         >
                           {isExpanded ? 'Hide Details' : 'Open Details'}
                         </button>
                         <button
                           type="button"
                           onClick={() => void handleDownloadQuotePdf(q)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#091929] font-semibold bg-[#00F6C5] hover:bg-[#00BFA5] rounded-lg cursor-pointer"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs gd-btn-primary cursor-pointer"
                         >
                           <Download className="w-3.5 h-3.5" />
                           PDF
@@ -683,9 +683,9 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
                         <p className="text-sm text-[#AABBC7] leading-relaxed">{q.description}</p>
                       )}
                       <div className="overflow-x-auto border border-[#16404A] rounded-lg">
-                        <table className="w-full text-xs text-left">
+                        <table className="w-full text-xs text-left text-[#F4F7FA]">
                           <thead>
-                            <tr className="bg-[#091929]/80 border-b border-[#16404A] font-semibold text-[#F4F7FA]">
+                            <tr className="bg-[#0F2532] border-b border-[#16404A] font-semibold text-white">
                               <th className="py-2.5 px-3">Service</th>
                               <th className="py-2.5 px-3 text-right">Qty</th>
                               <th className="py-2.5 px-3 text-right">Unit (KES)</th>
@@ -695,14 +695,14 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
                           <tbody className="divide-y divide-[#16404A]">
                             {q.selectedServices.map((line, i) => (
                               <tr key={`${line.serviceId}-${i}`}>
-                                <td className="py-2.5 px-3 font-medium text-[#F4F7FA]">
+                                <td className="py-2.5 px-3 font-medium text-white">
                                   {line.title}
                                 </td>
-                                <td className="py-2.5 px-3 text-right tabular-nums">{line.quantity}</td>
-                                <td className="py-2.5 px-3 text-right tabular-nums">
+                                <td className="py-2.5 px-3 text-right tabular-nums text-[#AABBC7]">{line.quantity}</td>
+                                <td className="py-2.5 px-3 text-right tabular-nums text-[#AABBC7]">
                                   {formatKes(line.unitPriceKes)}
                                 </td>
-                                <td className="py-2.5 px-3 text-right font-semibold tabular-nums">
+                                <td className="py-2.5 px-3 text-right font-semibold tabular-nums text-white">
                                   {formatKes(line.lineAmountKes)}
                                 </td>
                               </tr>
@@ -711,13 +711,13 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
                         </table>
                       </div>
                       <div className="text-sm text-right space-y-1 text-[#AABBC7] tabular-nums">
-                        <p>Subtotal: <strong className="text-[#F4F7FA]">{formatKes(q.subtotalKes)}</strong></p>
-                        <p>Tax ({q.taxRatePct}%): <strong className="text-[#F4F7FA]">{formatKes(q.taxAmountKes)}</strong></p>
-                        <p className="text-base text-[#F4F7FA]">Total: <strong>{formatKes(q.totalKes)}</strong></p>
+                        <p>Subtotal: <strong className="text-white">{formatKes(q.subtotalKes)}</strong></p>
+                        <p>Tax ({q.taxRatePct}%): <strong className="text-white">{formatKes(q.taxAmountKes)}</strong></p>
+                        <p className="text-base text-white">Total: <strong>{formatKes(q.totalKes)}</strong></p>
                       </div>
 
                       {q.clientDecisionAt && (
-                        <div className="bg-[#091929] rounded-lg p-3 text-xs text-[#F4F7FA]">
+                        <div className="bg-[#0F2532] border border-[#16404A] rounded-lg p-3 text-xs text-white">
                           <strong>Your response ({q.status}):</strong> recorded on{' '}
                           {formatDateTime(q.clientDecisionAt)}
                           {q.clientDecisionNote ? ` — "${q.clientDecisionNote}"` : ''}
@@ -725,8 +725,8 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
                       )}
 
                       {q.status === 'Sent to Customer' && (
-                        <div className="bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-xl p-4 space-y-3">
-                          <p className="text-xs font-semibold text-[#F4F7FA]">
+                        <div className="bg-[#0F2532] border border-[#16404A] text-white rounded-xl p-4 space-y-3">
+                          <p className="text-xs font-semibold text-white">
                             Respond to this quotation
                           </p>
                           <textarea
@@ -735,14 +735,14 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
                             value={decisionNote}
                             onChange={(e) => setDecisionNote(e.target.value)}
                             placeholder="Optional comment or note for Genius Digital..."
-                            className="w-full px-3 py-2 text-sm bg-[#0F2532] border border-[#16404A] rounded-lg"
+                            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-white placeholder:text-[#AABBC7]/70 rounded-lg focus:outline-none focus:border-[#00F6C5]"
                           />
                           <div className="flex flex-wrap gap-2.5">
                             <button
                               type="button"
                               disabled={decidingQuoteId === q.id}
                               onClick={() => void handleQuoteDecision(q, 'Accepted')}
-                              className="px-4 py-2 text-xs font-medium text-[#091929] font-semibold bg-[#00F6C5] hover:bg-[#00BFA5] rounded-lg cursor-pointer disabled:opacity-60"
+                              className="px-4 py-2 text-xs gd-btn-primary cursor-pointer disabled:opacity-60"
                             >
                               Accept Quotation
                             </button>
@@ -770,9 +770,9 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
       {activeTab === 'billing' && (vis.showInvoices || vis.showPayments) && (
         <div className="space-y-6">
           {vis.showInvoices && (
-          <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl overflow-hidden">
+          <div className="gd-dark-surface bg-[#091929] border border-[#16404A] text-white rounded-2xl overflow-hidden">
             <div className="p-6 border-b border-[#16404A]">
-              <h2 className="text-xl font-semibold text-[#F4F7FA]">Invoices</h2>
+              <h2 className="text-xl font-semibold text-white">Invoices</h2>
               <p className="text-xs text-[#AABBC7] mt-1">
                 Only verified payments confirmed by Genius Digital reduce your balance.
               </p>
@@ -783,9 +783,9 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
               </p>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-sm text-left">
+                <table className="w-full text-sm text-left text-[#F4F7FA]">
                   <thead>
-                    <tr className="bg-[#091929]/80 border-b border-[#16404A] text-xs font-semibold text-[#F4F7FA]">
+                    <tr className="bg-[#0F2532] border-b border-[#16404A] text-xs font-semibold text-white">
                       <th className="py-3 px-4">Invoice #</th>
                       <th className="py-3 px-4">Issued / Due</th>
                       <th className="py-3 px-4 text-right">Total</th>
@@ -797,20 +797,20 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
                   </thead>
                   <tbody className="divide-y divide-[#16404A]">
                     {invoices.map((inv) => (
-                      <tr key={inv.id} className="hover:bg-[#16404A]/60">
-                        <td className="py-3 px-4 font-mono text-xs text-[#F4F7FA] whitespace-nowrap">
+                      <tr key={inv.id} className="hover:bg-[#0F2532]">
+                        <td className="py-3 px-4 font-mono text-xs text-white whitespace-nowrap">
                           {inv.invoiceNumber}
                         </td>
                         <td className="py-3 px-4 text-xs text-[#AABBC7] whitespace-nowrap">
                           {formatDate(inv.issueDate)} → {formatDate(inv.dueDate)}
                         </td>
-                        <td className="py-3 px-4 text-right tabular-nums whitespace-nowrap">
+                        <td className="py-3 px-4 text-right tabular-nums text-[#AABBC7] whitespace-nowrap">
                           {formatKes(inv.totalKes)}
                         </td>
                         <td className="py-3 px-4 text-right tabular-nums text-[#00F6C5] whitespace-nowrap">
                           {formatKes(inv.amountPaidKes)}
                         </td>
-                        <td className="py-3 px-4 text-right font-semibold text-[#F4F7FA] tabular-nums whitespace-nowrap">
+                        <td className="py-3 px-4 text-right font-semibold text-white tabular-nums whitespace-nowrap">
                           {formatKes(inv.balanceKes)}
                         </td>
                         <td className="py-3 px-4 whitespace-nowrap">
@@ -822,14 +822,14 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
                           <button
                             type="button"
                             onClick={() => setPreviewInvoice(inv)}
-                            className="text-xs font-medium text-[#00F6C5] hover:text-[#00F6C5] cursor-pointer"
+                            className="text-xs font-medium text-[#00F6C5] hover:underline cursor-pointer"
                           >
                             Preview
                           </button>
                           <button
                             type="button"
                             onClick={() => void downloadInvoicePdf(inv, payments, settings)}
-                            className="text-xs font-medium text-[#F4F7FA] hover:underline cursor-pointer"
+                            className="text-xs font-medium text-white hover:underline cursor-pointer"
                           >
                             PDF
                           </button>
@@ -845,8 +845,8 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
 
           {vis.showPayments && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            <div className="lg:col-span-7 bg-[#0F2532] border border-[#16404A] rounded-2xl p-6 space-y-4">
-              <h2 className="text-lg font-semibold text-[#F4F7FA]">Payment History</h2>
+            <div className="lg:col-span-7 gd-dark-surface bg-[#091929] border border-[#16404A] text-white rounded-2xl p-6 space-y-4">
+              <h2 className="text-lg font-semibold text-white">Payment History</h2>
               {payments.length === 0 ? (
                 <p className="text-sm text-[#AABBC7]">No payments recorded yet.</p>
               ) : (
@@ -854,7 +854,7 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
                   {payments.map((p) => (
                     <li key={p.id} className="py-3 flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <p className="font-medium text-[#F4F7FA]">
+                        <p className="font-medium text-white">
                           {p.invoiceNumber} · {p.method}
                         </p>
                         <p className="text-xs text-[#AABBC7]">
@@ -862,7 +862,7 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
                         </p>
                       </div>
                       <div className="text-right">
-                        <p className="font-semibold text-[#F4F7FA] tabular-nums">
+                        <p className="font-semibold text-white tabular-nums">
                           {formatKes(p.amountKes)}
                         </p>
                         <span className={`inline-block mt-0.5 px-2 py-0.5 text-[10px] font-medium border rounded-full ${statusClasses(p.status)}`}>
@@ -875,11 +875,11 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
               )}
             </div>
 
-            <div className="lg:col-span-5 bg-[#0F2532] border border-[#16404A] rounded-2xl p-6 space-y-3">
-              <h3 className="text-base font-semibold text-[#F4F7FA]">
+            <div className="lg:col-span-5 bg-[#F4F7FA] border border-[#DCE5EE] rounded-2xl p-6 space-y-3">
+              <h3 className="text-base font-semibold text-[#091929]">
                 M-Pesa & Verified Payments
               </h3>
-              <p className="text-xs text-[#AABBC7] leading-relaxed">
+              <p className="text-xs text-[#475569] leading-relaxed">
                 Automated M-Pesa STK Push checkout will be enabled here once connected to our verified Safaricom Daraja merchant credentials. Until then, contact Genius Digital for official payment instructions. Payments are only shown as paid after confirmed verification.
               </p>
               <a
@@ -889,7 +889,7 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
                 )}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center px-4 py-2 text-xs font-medium text-[#091929] font-semibold bg-[#00F6C5] hover:bg-[#00BFA5] rounded-lg transition-colors"
+                className="inline-flex items-center px-4 py-2 text-xs gd-btn-primary"
               >
                 Request Payment Instructions
               </a>
@@ -910,8 +910,8 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
                 onClick={() => setFileCategory(cat)}
                 className={`px-3.5 py-1.5 text-xs font-medium rounded-lg border cursor-pointer transition-colors ${
                   fileCategory === cat
-                    ? 'bg-[#00F6C5] text-[#091929] border-[#00F6C5] font-semibold'
-                    : 'bg-[#0F2532] text-[#AABBC7] border-[#16404A] hover:bg-[#091929]'
+                    ? 'bg-[#091929] text-white border-[#091929] font-semibold'
+                    : 'bg-[#F4F7FA] text-[#334155] border-[#DCE5EE] hover:border-[#091929] hover:text-[#091929]'
                 }`}
               >
                 {cat}
@@ -920,7 +920,7 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
           </div>
 
           {filteredFiles.length === 0 ? (
-            <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-10 text-center text-sm text-[#AABBC7]">
+            <div className="bg-[#F4F7FA] border border-[#DCE5EE] rounded-2xl p-10 text-center text-sm text-[#475569]">
               No approved deliverables available in this category yet.
             </div>
           ) : (
@@ -933,11 +933,11 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
                 return (
                   <div
                     key={file.id}
-                    className="bg-[#0F2532] border border-[#16404A] rounded-xl p-5 flex flex-col justify-between gap-4 gd-card-hover"
+                    className="gd-dark-surface bg-[#091929] border border-[#16404A] text-white rounded-xl p-5 flex flex-col justify-between gap-4 gd-card-hover"
                   >
                     <div className="space-y-1.5">
                       <p className="text-[11px] font-medium text-[#00F6C5]">{file.category}</p>
-                      <h3 className="text-base font-semibold text-[#F4F7FA] leading-snug">
+                      <h3 className="text-base font-semibold text-white leading-snug">
                         {file.title}
                       </h3>
                       <p className="text-xs text-[#AABBC7] truncate">{file.fileName}</p>
@@ -957,7 +957,7 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
                           type="button"
                           disabled={loadingFileId === file.id}
                           onClick={() => void handleFileAction(file, 'preview')}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#F4F7FA] bg-[#091929] border border-[#16404A] hover:border-[#00F6C5]/55 hover:text-[#00F6C5] rounded-lg cursor-pointer"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs gd-btn-secondary-dark cursor-pointer"
                         >
                           <Eye className="w-3.5 h-3.5" />
                           Preview
@@ -967,7 +967,7 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
                         type="button"
                         disabled={loadingFileId === file.id}
                         onClick={() => void handleFileAction(file, 'download')}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#091929] font-semibold bg-[#00F6C5] hover:bg-[#00BFA5] rounded-lg cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs gd-btn-primary cursor-pointer"
                       >
                         {isExternal ? <ExternalLink className="w-3.5 h-3.5" /> : <Download className="w-3.5 h-3.5" />}
                         {loadingFileId === file.id
@@ -988,10 +988,10 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
       {/* MESSAGES */}
       {activeTab === 'messages' && vis.showMessages && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <div className="lg:col-span-7 bg-[#0F2532] border border-[#16404A] rounded-2xl p-6 space-y-4">
-            <h2 className="text-lg font-semibold text-[#F4F7FA]">Project Conversation</h2>
+          <div className="lg:col-span-7 bg-[#F4F7FA] border border-[#DCE5EE] rounded-2xl p-6 space-y-4">
+            <h2 className="text-lg font-semibold text-[#091929]">Project Conversation</h2>
             {messages.length === 0 ? (
-              <p className="text-sm text-[#AABBC7] py-6 text-center">
+              <p className="text-sm text-[#475569] py-6 text-center">
                 No messages yet. Use the form to send feedback or ask a question about your project.
               </p>
             ) : (
@@ -1003,8 +1003,8 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
                       key={m.id}
                       className={`p-4 rounded-xl border text-sm space-y-1.5 ${
                         isClient
-                          ? 'bg-[#00F6C5] text-[#091929] border-[#00F6C5] font-semibold ml-6 sm:ml-12'
-                          : 'bg-[#091929] text-[#F4F7FA] border-[#16404A] mr-6 sm:mr-12'
+                          ? 'bg-[#00BFA5] text-[#091929] border-[#00BFA5] ml-6 sm:ml-12'
+                          : 'gd-dark-surface bg-[#091929] text-white border-[#16404A] mr-6 sm:mr-12'
                       }`}
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
@@ -1015,7 +1015,7 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
                           {formatDateTime(m.createdAt)}
                         </span>
                       </div>
-                      <p className={`leading-relaxed whitespace-pre-line ${isClient ? 'font-medium text-[#091929]' : ''}`}>{m.body}</p>
+                      <p className={`leading-relaxed whitespace-pre-line ${isClient ? 'font-medium text-[#091929]' : 'text-[#F4F7FA]'}`}>{m.body}</p>
                     </div>
                   );
                 })}
@@ -1025,15 +1025,15 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
 
           <form
             onSubmit={handleSendMessage}
-            className="lg:col-span-5 bg-[#0F2532] border border-[#16404A] rounded-2xl p-6 space-y-4"
+            className="lg:col-span-5 bg-[#F4F7FA] border border-[#DCE5EE] rounded-2xl p-6 space-y-4"
           >
-            <h3 className="text-base font-semibold text-[#F4F7FA]">Send Message or Feedback</h3>
+            <h3 className="text-base font-semibold text-[#091929]">Send Message or Feedback</h3>
             <label className="block space-y-1.5">
-              <span className="text-xs font-medium text-[#F4F7FA]">Message type</span>
+              <span className="text-xs font-medium text-[#334155]">Message type</span>
               <select
                 value={msgKind}
                 onChange={(e) => setMsgKind(e.target.value as 'message' | 'revision' | 'feedback')}
-                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                className="w-full px-3 py-2 text-sm gd-input"
               >
                 <option value="message">General Message</option>
                 <option value="revision">Revision Request</option>
@@ -1041,7 +1041,7 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
               </select>
             </label>
             <label className="block space-y-1.5">
-              <span className="text-xs font-medium text-[#F4F7FA]">Your message</span>
+              <span className="text-xs font-medium text-[#334155]">Your message</span>
               <textarea
                 rows={4}
                 required
@@ -1049,13 +1049,13 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
                 value={msgBody}
                 onChange={(e) => setMsgBody(e.target.value)}
                 placeholder="Share feedback, request a revision, or ask a question..."
-                className="w-full px-3.5 py-2.5 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg focus:bg-[#091929]"
+                className="w-full px-3.5 py-2.5 text-sm gd-input resize-y"
               />
             </label>
             <button
               type="submit"
               disabled={sendingMsg || !msgBody.trim()}
-              className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 text-sm font-medium text-[#091929] font-semibold bg-[#00F6C5] hover:bg-[#00BFA5] rounded-lg cursor-pointer disabled:opacity-60"
+              className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 text-sm gd-btn-primary cursor-pointer disabled:opacity-60"
             >
               <Send className="w-4 h-4" />
               {sendingMsg ? 'Sending...' : 'Send to Genius Digital'}
@@ -1072,7 +1072,7 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
           aria-modal="true"
         >
           <div className="max-w-3xl w-full my-auto space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 bg-[#0F2532] border border-[#16404A] rounded-xl px-4 py-3 no-print">
+            <div className="gd-dark-surface flex flex-wrap items-center justify-between gap-3 bg-[#091929] border border-[#16404A] text-white rounded-xl px-4 py-3 no-print">
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
@@ -1085,7 +1085,7 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs gd-btn-secondary cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs gd-btn-secondary-dark cursor-pointer"
                 >
                   Print Invoice
                 </button>
@@ -1097,7 +1097,7 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
                       key={latestPay.id}
                       type="button"
                       onClick={() => void downloadReceiptPdf(latestPay, previewInvoice, settings)}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs gd-btn-secondary cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs gd-btn-secondary-dark cursor-pointer"
                     >
                       <Download className="w-3.5 h-3.5" />
                       Receipt PDF
@@ -1107,7 +1107,7 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
               <button
                 type="button"
                 onClick={() => setPreviewInvoice(null)}
-                className="p-2 text-[#AABBC7] hover:text-[#00F6C5] hover:bg-[#091929] rounded-lg cursor-pointer"
+                className="p-2 text-[#AABBC7] hover:text-[#00F6C5] hover:bg-[#0F2532] rounded-lg cursor-pointer"
                 aria-label="Close invoice preview"
               >
                 <X className="w-5 h-5" />
@@ -1205,17 +1205,17 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
           role="dialog"
           aria-modal="true"
         >
-          <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl max-w-4xl w-full max-h-[92vh] overflow-hidden flex flex-col">
+          <div className="gd-dark-surface bg-[#0F2532] border border-[#16404A] text-white rounded-2xl max-w-4xl w-full max-h-[92vh] overflow-hidden flex flex-col">
             <div className="flex items-center justify-between gap-4 px-5 py-3.5 border-b border-[#16404A]">
               <div className="min-w-0">
-                <p className="text-sm font-semibold text-[#F4F7FA] truncate">{previewFile.file.title}</p>
+                <p className="text-sm font-semibold text-white truncate">{previewFile.file.title}</p>
                 <p className="text-xs text-[#AABBC7] truncate">{previewFile.file.fileName}</p>
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 <button
                   type="button"
                   onClick={() => triggerBlobDownload(previewFile.blobUrl, previewFile.file.fileName)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#091929] font-semibold bg-[#00F6C5] hover:bg-[#00BFA5] rounded-lg cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs gd-btn-primary cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5" />
                   Download
@@ -1226,7 +1226,7 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
                     URL.revokeObjectURL(previewFile.blobUrl);
                     setPreviewFile(null);
                   }}
-                  className="p-1.5 text-[#AABBC7] hover:bg-[#091929] rounded-lg cursor-pointer"
+                  className="p-1.5 text-[#AABBC7] hover:text-white hover:bg-[#091929] rounded-lg cursor-pointer"
                   aria-label="Close file preview"
                 >
                   <X className="w-5 h-5" />

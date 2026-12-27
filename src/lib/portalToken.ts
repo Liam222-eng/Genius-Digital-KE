@@ -40,7 +40,7 @@ export async function hashPortalToken(rawToken: string): Promise<string> {
 
 export function buildPortalAccessUrl(rawToken: string): string {
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
-  return `${origin}/#/portal/${rawToken}`;
+  return `${origin}/portal/${rawToken}`;
 }
 
 export function makePortalRef(prefix: 'PRJ' | 'INV' | 'QT'): string {

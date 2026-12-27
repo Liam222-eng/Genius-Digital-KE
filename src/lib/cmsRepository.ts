@@ -57,16 +57,52 @@ export function isInlineMediaUrl(url?: string): boolean {
 
 export function extractMediaAssetId(url: string): string | null {
   if (!isInlineMediaUrl(url)) return null;
-  const id = url.slice(MEDIA_PREFIX.length).trim();
-  return /^[a-zA-Z0-9_-]{1,128}$/.test(id) ? id : null;
+  const rawPath = url.slice(MEDIA_PREFIX.length).split('?')[0].split('#')[0].trim();
+  return /^[a-zA-Z0-9_-]{1,128}$/.test(rawPath) ? rawPath : null;
 }
 
-export function primeMediaCache(assetId: string, dataUrl: string): void {
-  mediaUrlCache.set(assetId, dataUrl);
+export function getMediaCacheKey(assetIdOrUrl: string): string | null {
+  const trimmed = (assetIdOrUrl || '').trim();
+  if (!trimmed) return null;
+  if (isInlineMediaUrl(trimmed)) {
+    const assetId = extractMediaAssetId(trimmed);
+    if (!assetId) return null;
+    const queryIdx = trimmed.indexOf('?');
+    const hashIdx = trimmed.indexOf('#');
+    const cleanQuery =
+      queryIdx === -1
+        ? ''
+        : trimmed.slice(queryIdx, hashIdx === -1 ? undefined : hashIdx).trim();
+    return cleanQuery ? `${assetId}${cleanQuery}` : assetId;
+  }
+  return /^[a-zA-Z0-9_-]{1,128}$/.test(trimmed) ? trimmed : null;
+}
+
+export function primeMediaCache(assetId: string, dataUrl: string, versionedUrl?: string): void {
+  const baseId = extractMediaAssetId(assetId) || assetId.trim();
+  if (!baseId) return;
+  // Clear any older versioned keys for this asset so in-app views immediately refresh
+  invalidateMediaCache(baseId);
+  mediaUrlCache.set(baseId, dataUrl);
+  if (versionedUrl) {
+    const key = getMediaCacheKey(versionedUrl);
+    if (key) mediaUrlCache.set(key, dataUrl);
+  }
 }
 
 export function invalidateMediaCache(assetId: string): void {
-  mediaUrlCache.delete(assetId);
+  const baseId = extractMediaAssetId(assetId) || assetId.trim();
+  if (!baseId) return;
+  for (const key of Array.from(mediaUrlCache.keys())) {
+    if (key === baseId || key.startsWith(`${baseId}?`)) {
+      mediaUrlCache.delete(key);
+    }
+  }
+  for (const key of Array.from(mediaInflight.keys())) {
+    if (key === baseId || key.startsWith(`${baseId}?`)) {
+      mediaInflight.delete(key);
+    }
+  }
 }
 
 const INLINE_RENDERABLE_IMAGE_MIMES = new Set<string>([
@@ -77,9 +113,10 @@ const INLINE_RENDERABLE_IMAGE_MIMES = new Set<string>([
 export async function fetchMediaRawPayload(
   assetId: string,
 ): Promise<{ mimeType: string; dataBase64: string } | null> {
-  if (!/^[a-zA-Z0-9_-]{1,128}$/.test(assetId)) return null;
+  const cleanId = extractMediaAssetId(assetId) || assetId.trim();
+  if (!/^[a-zA-Z0-9_-]{1,128}$/.test(cleanId)) return null;
   try {
-    const snap = await getDoc(doc(db, 'mediaAssets', assetId, 'content', 'data'));
+    const snap = await getDoc(doc(db, 'mediaAssets', cleanId, 'content', 'data'));
     if (!snap.exists()) return null;
     const d = snap.data() as { mimeType?: string; dataBase64?: string };
     if (!d.mimeType || !d.dataBase64) return null;
@@ -89,12 +126,15 @@ export async function fetchMediaRawPayload(
   }
 }
 
-export async function fetchMediaDataUrl(assetId: string): Promise<string | null> {
-  if (!/^[a-zA-Z0-9_-]{1,128}$/.test(assetId)) return null;
-  const cached = mediaUrlCache.get(assetId);
+export async function fetchMediaDataUrl(assetIdOrUrl: string): Promise<string | null> {
+  const cacheKey = getMediaCacheKey(assetIdOrUrl);
+  if (!cacheKey) return null;
+  const assetId = cacheKey.split('?')[0];
+
+  const cached = mediaUrlCache.get(cacheKey);
   if (cached) return cached;
 
-  const existing = mediaInflight.get(assetId);
+  const existing = mediaInflight.get(cacheKey);
   if (existing) return existing;
 
   const promise = (async () => {
@@ -105,16 +145,16 @@ export async function fetchMediaDataUrl(assetId: string): Promise<string | null>
         return null;
       }
       const dataUrl = `data:${payload.mimeType};base64,${payload.dataBase64}`;
-      mediaUrlCache.set(assetId, dataUrl);
+      mediaUrlCache.set(cacheKey, dataUrl);
       return dataUrl;
     } catch {
       return null;
     } finally {
-      mediaInflight.delete(assetId);
+      mediaInflight.delete(cacheKey);
     }
   })();
 
-  mediaInflight.set(assetId, promise);
+  mediaInflight.set(cacheKey, promise);
   return promise;
 }
 
@@ -124,7 +164,7 @@ export async function resolveMediaUrl(url?: string): Promise<string | undefined>
   if (!trimmed) return undefined;
   const assetId = extractMediaAssetId(trimmed);
   if (assetId) {
-    const resolved = await fetchMediaDataUrl(assetId);
+    const resolved = await fetchMediaDataUrl(trimmed);
     return resolved || undefined;
   }
   return isValidSafeUrl(trimmed) ? trimmed : undefined;
@@ -284,7 +324,13 @@ export async function fetchPublicCmsData(): Promise<{
     ]);
 
     pricingPackages = pkgSnap.docs
-      .map((d) => ({ ...(d.data() as PricingPackageRecord), id: d.id, updatedAt: tsToIso(d.data().updatedAt) }))
+      .map((d) => ({
+        ...(d.data() as PricingPackageRecord),
+        id: d.id,
+        createdAt: tsToIso(d.data().createdAt),
+        updatedAt: tsToIso(d.data().updatedAt),
+      }))
+      .filter((p) => p.active && (!p.publicationStatus || p.publicationStatus === 'published'))
       .sort((a, b) => a.sortOrder - b.sortOrder);
 
     blogPosts = blogSnap.docs
@@ -329,6 +375,7 @@ export async function fetchAllCmsAdminData(): Promise<{
     .map((d) => ({
       ...(d.data() as PricingPackageRecord),
       id: d.id,
+      createdAt: tsToIso(d.data().createdAt),
       updatedAt: tsToIso(d.data().updatedAt),
     }))
     .sort((a, b) => a.sortOrder - b.sortOrder);
@@ -365,7 +412,9 @@ export async function uploadInlineMediaAsset(params: {
   }
 
   const assetId = params.existingId || generateId('img');
-  const url = `${MEDIA_PREFIX}${assetId}`;
+  const url = params.existingId
+    ? `${MEDIA_PREFIX}${assetId}?v=${Date.now()}`
+    : `${MEDIA_PREFIX}${assetId}`;
   const cleanTitle = (params.title || params.file.name.replace(/\.[^.]+$/, '')).trim().slice(0, 140) || 'Untitled Image';
   const cleanFolder = String(params.folder || 'General').trim().slice(0, 40) || 'General';
   const cleanFileName = optimizedFile.name.trim().slice(0, 180) || `${assetId}.webp`;
@@ -410,7 +459,7 @@ export async function uploadInlineMediaAsset(params: {
     });
 
     await batch.commit();
-    primeMediaCache(assetId, `data:${mimeType};base64,${dataBase64}`);
+    primeMediaCache(assetId, `data:${mimeType};base64,${dataBase64}`, url);
     await logAudit(
       params.existingId ? 'replace_media' : 'upload_media',
       'media',

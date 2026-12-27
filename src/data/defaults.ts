@@ -1505,9 +1505,9 @@ export function buildHomepageConfigFromSettings(
       {
         id: 'testimonials',
         type: 'testimonials',
-        label: 'Client Testimonials',
-        enabled: false,
-        status: 'draft',
+        label: 'Testimonials & Success Stories',
+        enabled: true,
+        status: 'published',
         order: 8,
       },
       {
@@ -1652,9 +1652,9 @@ export function buildHomepageConfigFromSettings(
       ],
     },
     testimonials: {
-      eyebrow: 'Client Testimonials',
-      heading: 'What our clients say',
-      description: 'Only approved client feedback shared with explicit customer permission appears here.',
+      eyebrow: 'Testimonials & Success Stories',
+      heading: 'Client feedback & project success stories',
+      description: 'Verified client testimonials shared with permission alongside published project outcomes and showcases.',
       items: [],
     },
     statistics: {

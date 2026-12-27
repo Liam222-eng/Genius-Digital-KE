@@ -2027,29 +2027,81 @@ export function SettingsAdminPanel({
 }) {
   const [form, setForm] = useState<SiteSettings>(settings);
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
+  const [savedAt, setSavedAt] = useState<string | null>(null);
+  const [dirty, setDirty] = useState(false);
 
   useEffect(() => {
-    setForm(settings);
-  }, [settings]);
+    if (!dirty) {
+      setForm(settings);
+    }
+  }, [settings, dirty]);
+
+  const updateField = <K extends keyof SiteSettings>(key: K, value: SiteSettings[K]) => {
+    setDirty(true);
+    setSaveError('');
+    setSavedAt(null);
+    setForm((prev) => ({ ...prev, [key]: value }));
+  };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSaveError('');
+    setSavedAt(null);
+
+    const validateSocial = (
+      platform: 'tiktok' | 'facebook' | 'x' | 'linkedin' | 'instagram' | 'youtube',
+      label: string,
+      raw?: string,
+    ): string => {
+      const trimmed = (raw || '').trim();
+      if (!trimmed) return '';
+      const normalized = normalizeSocialUrl(platform, trimmed);
+      if (!normalized) {
+        throw new Error(`Enter a valid ${label} profile URL (https://...) or handle.`);
+      }
+      return normalized;
+    };
+
     setSaving(true);
     try {
+      const cleanMapsRaw = (form.googleMapsUrl || '').trim();
+      if (cleanMapsRaw && !/^https?:\/\//i.test(cleanMapsRaw)) {
+        throw new Error('Google Maps URL must start with https:// or http://');
+      }
+      const cleanEmail = form.email.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+        throw new Error('Enter a valid official contact email address.');
+      }
+      const cleanDigits = (form.whatsappDigits || '').replace(/[^0-9]/g, '');
+      if (cleanDigits.length < 6) {
+        throw new Error('Enter a valid WhatsApp digits-only number (at least 6 digits).');
+      }
+
       const normalizedForm: SiteSettings = {
         ...form,
-        tiktokUrl: normalizeSocialUrl('tiktok', form.tiktokUrl),
-        facebookUrl: normalizeSocialUrl('facebook', form.facebookUrl),
-        xUrl: normalizeSocialUrl('x', form.xUrl),
-        linkedinUrl: normalizeSocialUrl('linkedin', form.linkedinUrl),
-        instagramUrl: normalizeSocialUrl('instagram', form.instagramUrl),
+        email: cleanEmail,
+        whatsappDigits: cleanDigits,
+        googleMapsUrl: cleanMapsRaw || undefined,
+        tiktokUrl: validateSocial('tiktok', 'TikTok', form.tiktokUrl),
+        facebookUrl: validateSocial('facebook', 'Facebook', form.facebookUrl),
+        xUrl: validateSocial('x', 'X (Twitter)', form.xUrl),
+        linkedinUrl: validateSocial('linkedin', 'LinkedIn', form.linkedinUrl),
+        instagramUrl: validateSocial('instagram', 'Instagram', form.instagramUrl),
+        youtubeUrl: validateSocial('youtube', 'YouTube', form.youtubeUrl),
       };
       await saveSiteSettings(normalizedForm);
       setForm(normalizedForm);
+      setDirty(false);
       await onReload();
-      onNotify('Saved site settings, social links, and quotation defaults.');
-    } catch {
-      onNotify('Could not save settings.');
+      setSavedAt(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+      onNotify('Saved and published contact details, social links, and site settings.');
+    } catch (err) {
+      const message =
+        err instanceof Error && err.message
+          ? err.message
+          : 'Could not save settings. Your unsaved edits are preserved — please review and try again.';
+      setSaveError(message);
     } finally {
       setSaving(false);
     }
@@ -2058,11 +2110,30 @@ export function SettingsAdminPanel({
   return (
     <form onSubmit={handleSave} className="bg-[#0F2532] border border-[#16404A] rounded-xl p-6 sm:p-8 space-y-6">
       <div>
-        <h2 className="text-xl font-semibold text-[#F4F7FA]">Website Content & Quotation Settings</h2>
+        <h2 className="text-xl font-semibold text-[#F4F7FA]">Website Contact, Social &amp; Quotation Settings</h2>
         <p className="text-xs text-[#AABBC7] mt-0.5">
-          Update approved business details, tax rate (defaults to 0% until confirmed), validity period, terms, and optional social links.
+          Update approved business details, contact channels, working hours, social links, and quotation defaults. Changes publish immediately to the public website after saving.
         </p>
       </div>
+
+      {saveError && (
+        <div
+          role="alert"
+          className="rounded-xl border border-red-500/50 bg-red-950/60 px-4 py-3 text-sm text-red-100"
+        >
+          <p className="font-semibold">Settings could not be saved</p>
+          <p className="text-xs text-red-200 mt-0.5">{saveError}</p>
+        </div>
+      )}
+
+      {savedAt && !saveError && (
+        <div
+          role="status"
+          className="rounded-xl border border-[#00BFA5]/50 bg-[#091929]/70 px-4 py-3 text-xs text-[#00F6C5]"
+        >
+          Published to the live website at {savedAt}. Public pages now read these updated contact and social details.
+        </div>
+      )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <label className="block space-y-1">
@@ -2071,7 +2142,7 @@ export function SettingsAdminPanel({
             type="text"
             required
             value={form.businessName}
-            onChange={(e) => setForm({ ...form, businessName: e.target.value })}
+            onChange={(e) => updateField('businessName', e.target.value)}
             className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
           />
         </label>
@@ -2081,7 +2152,7 @@ export function SettingsAdminPanel({
             type="text"
             required
             value={form.location}
-            onChange={(e) => setForm({ ...form, location: e.target.value })}
+            onChange={(e) => updateField('location', e.target.value)}
             className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
           />
         </label>
@@ -2091,7 +2162,7 @@ export function SettingsAdminPanel({
             type="email"
             required
             value={form.email}
-            onChange={(e) => setForm({ ...form, email: e.target.value })}
+            onChange={(e) => updateField('email', e.target.value)}
             className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
           />
         </label>
@@ -2101,7 +2172,7 @@ export function SettingsAdminPanel({
             type="text"
             required
             value={form.whatsappDisplay}
-            onChange={(e) => setForm({ ...form, whatsappDisplay: e.target.value })}
+            onChange={(e) => updateField('whatsappDisplay', e.target.value)}
             className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
           />
         </label>
@@ -2111,7 +2182,7 @@ export function SettingsAdminPanel({
             type="text"
             required
             value={form.whatsappDigits}
-            onChange={(e) => setForm({ ...form, whatsappDigits: e.target.value })}
+            onChange={(e) => updateField('whatsappDigits', e.target.value.replace(/[^0-9]/g, ''))}
             className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg font-mono"
           />
         </label>
@@ -2124,7 +2195,7 @@ export function SettingsAdminPanel({
               max={35}
               step={0.5}
               value={form.taxRatePct}
-              onChange={(e) => setForm({ ...form, taxRatePct: Number(e.target.value) || 0 })}
+              onChange={(e) => updateField('taxRatePct', Number(e.target.value) || 0)}
               className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg tabular-nums"
             />
           </label>
@@ -2135,9 +2206,7 @@ export function SettingsAdminPanel({
               min={1}
               max={180}
               value={form.quoteValidityDays}
-              onChange={(e) =>
-                setForm({ ...form, quoteValidityDays: Number(e.target.value) || 30 })
-              }
+              onChange={(e) => updateField('quoteValidityDays', Number(e.target.value) || 30)}
               className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg tabular-nums"
             />
           </label>
@@ -2148,9 +2217,7 @@ export function SettingsAdminPanel({
               min={7}
               max={3650}
               value={form.privacyRetentionDays}
-              onChange={(e) =>
-                setForm({ ...form, privacyRetentionDays: Number(e.target.value) || 365 })
-              }
+              onChange={(e) => updateField('privacyRetentionDays', Number(e.target.value) || 365)}
               className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg tabular-nums"
             />
           </label>
@@ -2163,7 +2230,7 @@ export function SettingsAdminPanel({
           type="text"
           maxLength={220}
           value={form.tagline}
-          onChange={(e) => setForm({ ...form, tagline: e.target.value })}
+          onChange={(e) => updateField('tagline', e.target.value)}
           className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
         />
       </label>
@@ -2174,7 +2241,7 @@ export function SettingsAdminPanel({
           rows={3}
           maxLength={2000}
           value={form.aboutOverview}
-          onChange={(e) => setForm({ ...form, aboutOverview: e.target.value })}
+          onChange={(e) => updateField('aboutOverview', e.target.value)}
           className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
         />
       </label>
@@ -2185,7 +2252,7 @@ export function SettingsAdminPanel({
           rows={2}
           maxLength={800}
           value={form.missionStatement}
-          onChange={(e) => setForm({ ...form, missionStatement: e.target.value })}
+          onChange={(e) => updateField('missionStatement', e.target.value)}
           className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
         />
       </label>
@@ -2196,7 +2263,7 @@ export function SettingsAdminPanel({
           rows={5}
           maxLength={2500}
           value={form.quoteTerms}
-          onChange={(e) => setForm({ ...form, quoteTerms: e.target.value })}
+          onChange={(e) => updateField('quoteTerms', e.target.value)}
           className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
         />
       </label>
@@ -2225,7 +2292,7 @@ export function SettingsAdminPanel({
               type="text"
               maxLength={240}
               value={form.tiktokUrl || ''}
-              onChange={(e) => setForm({ ...form, tiktokUrl: e.target.value })}
+              onChange={(e) => updateField('tiktokUrl', e.target.value)}
               placeholder="@geniusdigital or https://tiktok.com/@..."
               className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
             />
@@ -2242,7 +2309,7 @@ export function SettingsAdminPanel({
               type="text"
               maxLength={240}
               value={form.facebookUrl || ''}
-              onChange={(e) => setForm({ ...form, facebookUrl: e.target.value })}
+              onChange={(e) => updateField('facebookUrl', e.target.value)}
               placeholder="geniusdigital or https://facebook.com/..."
               className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
             />
@@ -2259,7 +2326,7 @@ export function SettingsAdminPanel({
               type="text"
               maxLength={240}
               value={form.xUrl || ''}
-              onChange={(e) => setForm({ ...form, xUrl: e.target.value })}
+              onChange={(e) => updateField('xUrl', e.target.value)}
               placeholder="@geniusdigital or https://x.com/..."
               className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
             />
@@ -2276,7 +2343,7 @@ export function SettingsAdminPanel({
               type="text"
               maxLength={240}
               value={form.linkedinUrl || ''}
-              onChange={(e) => setForm({ ...form, linkedinUrl: e.target.value })}
+              onChange={(e) => updateField('linkedinUrl', e.target.value)}
               placeholder="company/geniusdigital or https://linkedin.com/..."
               className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
             />
@@ -2294,7 +2361,7 @@ export function SettingsAdminPanel({
               maxLength={20}
               value={form.whatsappDigits || ''}
               onChange={(e) =>
-                setForm({ ...form, whatsappDigits: e.target.value.replace(/[^0-9]/g, '') })
+                updateField('whatsappDigits', e.target.value.replace(/[^0-9]/g, ''))
               }
               placeholder="254790774787"
               className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg font-mono"
@@ -2317,24 +2384,85 @@ export function SettingsAdminPanel({
               type="text"
               maxLength={240}
               value={form.instagramUrl || ''}
-              onChange={(e) => setForm({ ...form, instagramUrl: e.target.value })}
+              onChange={(e) => updateField('instagramUrl', e.target.value)}
               placeholder="@geniusdigital or https://instagram.com/..."
+              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+            />
+          </label>
+
+          <label className="block space-y-1.5 bg-[#091929]/50 border border-[#16404A] rounded-xl p-3.5">
+            <span className="flex items-center gap-2 text-xs font-medium text-[#F4F7FA]">
+              <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-[#0F2532] border border-[#16404A] text-[#00F6C5]">
+                <SocialIcon platform="youtube" className="w-3.5 h-3.5" />
+              </span>
+              YouTube (optional)
+            </span>
+            <input
+              type="text"
+              maxLength={240}
+              value={form.youtubeUrl || ''}
+              onChange={(e) => updateField('youtubeUrl', e.target.value)}
+              placeholder="@geniusdigital or https://youtube.com/@..."
               className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
             />
           </label>
         </div>
       </div>
 
-      {/* Extra Website Info, Document Prefix, Footer & SEO Metadata */}
+      {/* Extra Website Info, Contact Channels, Document Prefix, Footer & SEO Metadata */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-[#16404A]">
         <label className="block space-y-1">
-          <span className="text-xs font-medium text-[#F4F7FA]">Direct Phone Number Display</span>
+          <span className="text-xs font-medium text-[#F4F7FA]">Primary Phone Number Display</span>
           <input
             type="text"
             maxLength={32}
             value={form.phoneDisplay || ''}
-            onChange={(e) => setForm({ ...form, phoneDisplay: e.target.value })}
-            placeholder="+254 790 774 787"
+            onChange={(e) => updateField('phoneDisplay', e.target.value)}
+            placeholder="+254 7XX XXX XXX"
+            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+          />
+        </label>
+        <label className="block space-y-1">
+          <span className="text-xs font-medium text-[#F4F7FA]">Alternative Phone Number (optional)</span>
+          <input
+            type="text"
+            maxLength={32}
+            value={form.altPhoneDisplay || ''}
+            onChange={(e) => updateField('altPhoneDisplay', e.target.value)}
+            placeholder="Optional secondary line"
+            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+          />
+        </label>
+        <label className="block space-y-1">
+          <span className="text-xs font-medium text-[#F4F7FA]">Physical / Office Address (optional)</span>
+          <input
+            type="text"
+            maxLength={240}
+            value={form.physicalAddress || ''}
+            onChange={(e) => updateField('physicalAddress', e.target.value)}
+            placeholder="Building, street, or floor (leave blank if remote)"
+            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+          />
+        </label>
+        <label className="block space-y-1">
+          <span className="text-xs font-medium text-[#F4F7FA]">Working Hours (optional)</span>
+          <input
+            type="text"
+            maxLength={200}
+            value={form.workingHours || ''}
+            onChange={(e) => updateField('workingHours', e.target.value)}
+            placeholder="e.g. Mon – Fri: 8:00 AM – 6:00 PM EAT"
+            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+          />
+        </label>
+        <label className="block space-y-1">
+          <span className="text-xs font-medium text-[#F4F7FA]">Google Maps Link (optional)</span>
+          <input
+            type="url"
+            maxLength={500}
+            value={form.googleMapsUrl || ''}
+            onChange={(e) => updateField('googleMapsUrl', e.target.value)}
+            placeholder="https://maps.google.com/..."
             className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
           />
         </label>
@@ -2344,7 +2472,7 @@ export function SettingsAdminPanel({
             type="text"
             maxLength={16}
             value={form.documentPrefix || ''}
-            onChange={(e) => setForm({ ...form, documentPrefix: e.target.value.toUpperCase() })}
+            onChange={(e) => updateField('documentPrefix', e.target.value.toUpperCase())}
             placeholder="GD"
             className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg font-mono"
           />
@@ -2355,7 +2483,7 @@ export function SettingsAdminPanel({
             type="text"
             maxLength={400}
             value={form.footerNote || ''}
-            onChange={(e) => setForm({ ...form, footerNote: e.target.value })}
+            onChange={(e) => updateField('footerNote', e.target.value)}
             placeholder="Serving businesses and individuals across Nairobi and Kenya."
             className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
           />
@@ -2366,7 +2494,7 @@ export function SettingsAdminPanel({
             type="text"
             maxLength={120}
             value={form.metaTitle || ''}
-            onChange={(e) => setForm({ ...form, metaTitle: e.target.value })}
+            onChange={(e) => updateField('metaTitle', e.target.value)}
             placeholder="Genius Digital — Digital Solutions & Brand Design"
             className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
           />
@@ -2377,7 +2505,7 @@ export function SettingsAdminPanel({
             type="text"
             maxLength={300}
             value={form.metaDescription || ''}
-            onChange={(e) => setForm({ ...form, metaDescription: e.target.value })}
+            onChange={(e) => updateField('metaDescription', e.target.value)}
             placeholder="Web development, brand design, data solutions and online cyber services in Kenya."
             className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
           />
@@ -2404,10 +2532,7 @@ export function SettingsAdminPanel({
                 maxLength={32}
                 value={form.navLabels?.[key] || ''}
                 onChange={(e) =>
-                  setForm({
-                    ...form,
-                    navLabels: { ...(form.navLabels || {}), [key]: e.target.value },
-                  })
+                  updateField('navLabels', { ...(form.navLabels || {}), [key]: e.target.value })
                 }
                 placeholder={fallback}
                 className="w-full px-3 py-1.5 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"

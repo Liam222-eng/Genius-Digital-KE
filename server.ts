@@ -13,6 +13,11 @@ const isProduction = process.env.NODE_ENV === 'production';
 async function startServer() {
   const app = createApiApp();
 
+  app.use('/api', (_req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store, private');
+    next();
+  });
+
   if (!isProduction) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
@@ -22,11 +27,33 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(__dirname, 'dist');
-    app.use(express.static(distDir));
+    app.use(
+      express.static(distDir, {
+        setHeaders: (res, filePath) => {
+          const normalized = filePath.replace(/\\/g, '/');
+          if (normalized.endsWith('/index.html')) {
+            res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
+          } else if (
+            normalized.includes('/assets/aistudio/') ||
+            normalized.includes('/src/assets/')
+          ) {
+            res.setHeader('Cache-Control', 'public, max-age=3600, must-revalidate');
+          } else if (
+            normalized.includes('/assets/') &&
+            /\.(js|css|woff2?|svg|png|jpe?g|webp)$/i.test(normalized)
+          ) {
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+          } else {
+            res.setHeader('Cache-Control', 'public, max-age=3600, must-revalidate');
+          }
+        },
+      }),
+    );
     app.use((req, res, next) => {
       if (req.method === 'GET' && !req.path.startsWith('/api/')) {
         const indexHtml = path.join(distDir, 'index.html');
         if (fs.existsSync(indexHtml)) {
+          res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
           res.sendFile(indexHtml);
           return;
         }

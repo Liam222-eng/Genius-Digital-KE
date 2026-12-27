@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { CheckCircle2, Mail, MapPin, MessageCircle } from 'lucide-react';
+import { CheckCircle2, Clock, ExternalLink, Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
 import type { PageRoute, SiteSettings } from '../types/models';
-import { buildMailtoUrl, buildWhatsAppUrl, makeReferenceId } from '../lib/format';
+import { buildMailtoUrl, buildTelUrl, buildWhatsAppUrl, isValidSafeUrl, makeReferenceId } from '../lib/format';
 import { submitContactEnquiry } from '../lib/repository';
 import { SocialLinksBar } from '../components/SocialLinksBar';
 
@@ -75,28 +75,28 @@ export function ContactPage({ settings, onNavigate }: ContactPageProps) {
   };
 
   return (
-    <div className="space-y-12 pb-6">
-      <section className="gd-ambient-hero border-b border-[#16404A]/60">
+    <div className="bg-white pb-16">
+      <section className="gd-ambient-hero border-b border-[#DCE5EE]">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 py-14 space-y-4">
-          <p className="text-sm font-medium text-[#00F6C5]">Contact</p>
+          <p className="text-sm font-semibold text-[#008975]">Contact</p>
           <h1
-            className="font-semibold tracking-tight leading-[1.08] text-[#F4F7FA] max-w-2xl"
+            className="font-semibold tracking-tight leading-[1.08] text-[#091929] max-w-2xl"
             style={{ fontSize: 'clamp(2.15rem, 3.8vw, 3.35rem)' }}
           >
             Let’s talk about <span className="gd-mint-text-glow">your project</span>
           </h1>
-          <p className="text-base text-[#AABBC7] leading-relaxed max-w-2xl">
+          <p className="text-base text-[#475569] leading-relaxed max-w-2xl">
             Reach out directly on WhatsApp or email, or send a general enquiry using the form below. For itemised project pricing, use our Request a Quote page.
           </p>
         </div>
       </section>
 
-      <div className="max-w-7xl mx-auto px-5 sm:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+      <div className="max-w-7xl mx-auto px-5 sm:px-8 pt-12">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
           {/* Direct Details */}
           <div className="lg:col-span-5 space-y-8">
-            <div className="gd-ambient-cta border border-[#16404A] text-[#F4F7FA] rounded-2xl p-8 space-y-6">
-              <h2 className="text-lg font-semibold text-[#F4F7FA]">Direct channels</h2>
+            <div className="gd-dark-surface gd-ambient-cta border border-[#16404A] text-white rounded-2xl p-8 space-y-6 shadow-xl shadow-[#091929]/12">
+              <h2 className="text-lg font-semibold text-white">Direct channels</h2>
 
               <div className="space-y-5 text-sm">
                 <div className="flex items-start gap-3.5">
@@ -130,16 +130,78 @@ export function ContactPage({ settings, onNavigate }: ContactPageProps) {
                   </div>
                 </div>
 
+                {settings.phoneDisplay && (
+                  <div className="flex items-start gap-3.5">
+                    <Phone className="w-5 h-5 text-[#00F6C5] shrink-0 mt-0.5" aria-hidden="true" />
+                    <div>
+                      <p className="text-xs text-[#00F6C5]">Phone</p>
+                      {buildTelUrl(settings.phoneDisplay) ? (
+                        <a
+                          href={buildTelUrl(settings.phoneDisplay)}
+                          className="font-medium text-[#F4F7FA] hover:text-[#00F6C5] transition-colors"
+                        >
+                          {settings.phoneDisplay}
+                        </a>
+                      ) : (
+                        <p className="font-medium text-[#F4F7FA]">{settings.phoneDisplay}</p>
+                      )}
+                      {settings.altPhoneDisplay && (
+                        <p className="text-xs text-[#AABBC7] mt-1">
+                          Alt:{' '}
+                          {buildTelUrl(settings.altPhoneDisplay) ? (
+                            <a
+                              href={buildTelUrl(settings.altPhoneDisplay)}
+                              className="hover:text-[#00F6C5] transition-colors"
+                            >
+                              {settings.altPhoneDisplay}
+                            </a>
+                          ) : (
+                            settings.altPhoneDisplay
+                          )}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                )}
+
                 <div className="flex items-start gap-3.5">
                   <MapPin className="w-5 h-5 text-[#00F6C5] shrink-0 mt-0.5" aria-hidden="true" />
                   <div>
-                    <p className="text-xs text-[#00F6C5]">Location & Service Area</p>
-                    <p className="font-medium text-[#F4F7FA]">{settings.location}</p>
+                    <p className="text-xs text-[#00F6C5]">Location &amp; Service Area</p>
+                    {settings.physicalAddress && (
+                      <p className="font-medium text-[#F4F7FA]">{settings.physicalAddress}</p>
+                    )}
+                    <p className={settings.physicalAddress ? 'text-xs text-[#AABBC7] mt-0.5' : 'font-medium text-[#F4F7FA]'}>
+                      {settings.location}
+                    </p>
                     <p className="text-xs text-[#AABBC7] mt-1">
                       Supporting clients locally in Nairobi and remotely across Kenya.
                     </p>
+                    {settings.googleMapsUrl &&
+                      /^https?:\/\//i.test(settings.googleMapsUrl) &&
+                      isValidSafeUrl(settings.googleMapsUrl) && (
+                        <a
+                          href={settings.googleMapsUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#00F6C5] hover:text-[#00BFA5] mt-2 transition-colors"
+                        >
+                          Open in Google Maps
+                          <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                        </a>
+                      )}
                   </div>
                 </div>
+
+                {settings.workingHours && (
+                  <div className="flex items-start gap-3.5">
+                    <Clock className="w-5 h-5 text-[#00F6C5] shrink-0 mt-0.5" aria-hidden="true" />
+                    <div>
+                      <p className="text-xs text-[#00F6C5]">Working Hours</p>
+                      <p className="font-medium text-[#F4F7FA]">{settings.workingHours}</p>
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div className="pt-5 border-t border-[#16404A] space-y-3">
@@ -160,16 +222,16 @@ export function ContactPage({ settings, onNavigate }: ContactPageProps) {
           </div>
 
           {/* Contact Form */}
-          <div className="lg:col-span-7 bg-[#0F2532] border border-[#16404A] rounded-2xl p-6 sm:p-8">
+          <div className="lg:col-span-7 bg-[#F4F7FA] border border-[#DCE5EE] rounded-2xl p-6 sm:p-8 shadow-sm">
             {submittedRef ? (
               <div className="space-y-5 py-4">
-                <div className="flex items-center gap-3 text-[#F4F7FA]">
-                  <CheckCircle2 className="w-6 h-6 text-[#00F6C5] shrink-0" aria-hidden="true" />
+                <div className="flex items-center gap-3 text-[#091929]">
+                  <CheckCircle2 className="w-6 h-6 text-[#008975] shrink-0" aria-hidden="true" />
                   <h2 className="text-xl font-semibold">Enquiry received</h2>
                 </div>
-                <p className="text-sm text-[#AABBC7] leading-relaxed">
+                <p className="text-sm text-[#334155] leading-relaxed">
                   Thank you for contacting Genius Digital. Your message has been stored with reference{' '}
-                  <strong className="font-mono text-[#00F6C5]">{submittedRef}</strong>. Our team will review it and follow up using your contact details.
+                  <strong className="font-mono text-[#008975]">{submittedRef}</strong>. Our team will review it and follow up using your contact details.
                 </p>
                 <div className="flex flex-wrap gap-3 pt-2">
                   <a
@@ -194,12 +256,12 @@ export function ContactPage({ settings, onNavigate }: ContactPageProps) {
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-5" noValidate>
-                <h2 className="text-xl font-semibold text-[#F4F7FA]">Send a message</h2>
+                <h2 className="text-xl font-semibold text-[#091929]">Send a message</h2>
 
                 {errorMsg && (
                   <div
                     role="alert"
-                    className="bg-red-950/60 border border-red-500/40 text-red-200 text-sm rounded-xl px-4 py-3"
+                    className="bg-red-50 border border-red-200 text-red-800 text-sm rounded-xl px-4 py-3"
                   >
                     {errorMsg}
                   </div>
@@ -207,7 +269,7 @@ export function ContactPage({ settings, onNavigate }: ContactPageProps) {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <label className="block space-y-1.5">
-                    <span className="text-xs font-medium text-[#AABBC7]">Full name *</span>
+                    <span className="text-xs font-medium text-[#334155]">Full name *</span>
                     <input
                       type="text"
                       required
@@ -220,7 +282,7 @@ export function ContactPage({ settings, onNavigate }: ContactPageProps) {
                   </label>
 
                   <label className="block space-y-1.5">
-                    <span className="text-xs font-medium text-[#AABBC7]">Email address *</span>
+                    <span className="text-xs font-medium text-[#334155]">Email address *</span>
                     <input
                       type="email"
                       required
@@ -235,7 +297,7 @@ export function ContactPage({ settings, onNavigate }: ContactPageProps) {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <label className="block space-y-1.5">
-                    <span className="text-xs font-medium text-[#AABBC7]">Phone / WhatsApp (optional)</span>
+                    <span className="text-xs font-medium text-[#334155]">Phone / WhatsApp (optional)</span>
                     <input
                       type="tel"
                       maxLength={40}
@@ -247,7 +309,7 @@ export function ContactPage({ settings, onNavigate }: ContactPageProps) {
                   </label>
 
                   <label className="block space-y-1.5">
-                    <span className="text-xs font-medium text-[#AABBC7]">Subject *</span>
+                    <span className="text-xs font-medium text-[#334155]">Subject *</span>
                     <input
                       type="text"
                       required
@@ -261,7 +323,7 @@ export function ContactPage({ settings, onNavigate }: ContactPageProps) {
                 </div>
 
                 <label className="block space-y-1.5">
-                  <span className="text-xs font-medium text-[#AABBC7]">Message *</span>
+                  <span className="text-xs font-medium text-[#334155]">Message *</span>
                   <textarea
                     rows={5}
                     required
@@ -278,16 +340,16 @@ export function ContactPage({ settings, onNavigate }: ContactPageProps) {
                     type="checkbox"
                     checked={privacyAccepted}
                     onChange={(e) => setPrivacyAccepted(e.target.checked)}
-                    className="mt-1 accent-[#00F6C5] w-4 h-4 rounded shrink-0"
+                    className="mt-1 accent-[#00BFA5] w-4 h-4 rounded shrink-0"
                   />
-                  <span className="text-xs text-[#AABBC7] leading-relaxed">
+                  <span className="text-xs text-[#475569] leading-relaxed">
                     I agree that Genius Digital may store my contact details strictly to respond to this enquiry in line with the{' '}
                     <button
                       type="button"
                       onClick={() => onNavigate('privacy')}
-                      className="text-[#00F6C5] underline underline-offset-2 cursor-pointer"
+                      className="text-[#008975] font-medium underline underline-offset-2 cursor-pointer"
                     >
-                      Privacy & Data Notice
+                      Privacy &amp; Data Notice
                     </button>
                     .
                   </span>

@@ -5,7 +5,6 @@ import {
   Code2,
   LineChart,
   Palette,
-  Quote,
   ShieldCheck,
 } from 'lucide-react';
 import type {
@@ -24,10 +23,11 @@ import {
   getServiceImage,
 } from '../data/defaults';
 import { buildWhatsAppUrl, formatKes, isValidSafeUrl } from '../lib/format';
+import { getProjectDisplayImage, isPortfolioPubliclyVisible } from '../lib/portfolioRepository';
 import { BrandedMedia } from '../components/BrandedMedia';
 import { CmsImage } from '../components/CmsImage';
 import { NetworkBackground } from '../components/NetworkBackground';
-import { HeroDeviceStage } from '../components/HeroDeviceStage';
+import { TestimonialsCarouselSection } from '../components/TestimonialsCarouselSection';
 
 interface HomePageProps {
   settings: SiteSettings;
@@ -99,7 +99,7 @@ export function HomePage({
 
   // Published source collections only (zero drafts / archived / fake entries)
   const publishedServices = services.filter((s) => s.active && !s.archived);
-  const publishedPortfolio = portfolio.filter((p) => p.active);
+  const publishedPortfolio = portfolio.filter((p) => isPortfolioPubliclyVisible(p));
   const publishedBlogs = blogPosts.filter((b) => b.published);
 
   // Hero floating cards
@@ -168,7 +168,7 @@ export function HomePage({
     return picked;
   })();
 
-  // Ordered featured portfolio preview
+  // Ordered featured portfolio preview (Homepage CMS pins → featured projects by featuredOrder → remaining published)
   const featuredPortfolio = (() => {
     const maxCount = Math.max(2, Math.min(8, config.portfolioPreview.maxCount || 4));
     const picked: PortfolioItem[] = [];
@@ -180,6 +180,14 @@ export function HomePage({
         picked.push(match);
         usedIds.add(match.id);
       }
+    }
+    const flaggedFeatured = [...publishedPortfolio]
+      .filter((p) => p.featured && !usedIds.has(p.id))
+      .sort((a, b) => (a.featuredOrder ?? 999) - (b.featuredOrder ?? 999) || a.sortOrder - b.sortOrder);
+    for (const p of flaggedFeatured) {
+      if (picked.length >= maxCount) break;
+      picked.push(p);
+      usedIds.add(p.id);
     }
     for (const p of publishedPortfolio) {
       if (picked.length >= maxCount) break;
@@ -242,7 +250,7 @@ export function HomePage({
         return (
           <div
             key={sec.id}
-            className="bg-[#0F2532] border-b border-[#16404A] px-5 py-2.5 text-center text-xs sm:text-sm text-[#F4F7FA]"
+            className="gd-dark-surface bg-[#091929] border-b border-[#16404A] px-5 py-2.5 text-center text-xs sm:text-sm text-white"
           >
             <span>{config.promoBanner.text}</span>
             {config.promoBanner.ctaLabel.trim() && (
@@ -262,65 +270,47 @@ export function HomePage({
         return (
           <section
             key={sec.id}
-            className="relative overflow-hidden gd-ambient-hero border-b border-[#16404A]/70"
+            className="relative overflow-hidden bg-white border-b border-[#DCE5EE]"
           >
             {hero.bgImageUrl && isValidSafeUrl(hero.bgImageUrl) && (
               <div
                 className={`pointer-events-none absolute inset-0 ${hero.mobileBgImageUrl ? 'hidden md:block' : ''}`}
-                style={{ opacity: bgOpacity }}
+                style={{ opacity: Math.min(0.1, bgOpacity) }}
                 aria-hidden="true"
               >
-                <CmsImage src={hero.bgImageUrl} alt="" className="w-full h-full object-cover" />
+                <CmsImage src={hero.bgImageUrl} alt="" priority className="w-full h-full object-cover" />
               </div>
             )}
             {hero.mobileBgImageUrl && isValidSafeUrl(hero.mobileBgImageUrl) && (
               <div
                 className="pointer-events-none absolute inset-0 md:hidden"
-                style={{ opacity: bgOpacity }}
+                style={{ opacity: Math.min(0.1, bgOpacity) }}
                 aria-hidden="true"
               >
-                <CmsImage src={hero.mobileBgImageUrl} alt="" className="w-full h-full object-cover" />
+                <CmsImage src={hero.mobileBgImageUrl} alt="" priority className="w-full h-full object-cover" />
               </div>
             )}
 
             <NetworkBackground
               variant="hero"
-              opacity={heroAnim.networkOpacity}
-              enableMovement={heroAnim.enableMovement}
-              animationSpeed={heroAnim.speed}
+              opacity={Math.max(0.75, Math.min(1, heroAnim.networkOpacity ?? 0.95))}
             />
 
-            {/* Decorative blurred depth layers strictly in brand palette */}
-            {heroAnim.enableGlows && (
-              <>
-                <div
-                  className="pointer-events-none absolute -top-24 -right-24 w-[480px] h-[480px] rounded-full blur-3xl opacity-35"
-                  style={{ background: 'radial-gradient(circle, #00F6C5 0%, #00BFA5 35%, transparent 70%)' }}
-                  aria-hidden="true"
-                />
-                <div
-                  className="pointer-events-none absolute bottom-12 -left-24 w-[380px] h-[380px] rounded-full blur-3xl opacity-25"
-                  style={{ background: 'radial-gradient(circle, #00BFA5 0%, #0F2532 50%, transparent 75%)' }}
-                  aria-hidden="true"
-                />
-              </>
-            )}
-
-            <div className="relative z-10 max-w-7xl mx-auto px-5 sm:px-8 pt-10 pb-10 lg:pt-14 lg:pb-12">
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-6 items-center">
+            <div className="relative z-10 max-w-7xl mx-auto px-5 sm:px-8 pt-10 pb-12 lg:pt-16 lg:pb-14">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
                 {/* Left Copy Column */}
-                <div className="lg:col-span-5 flex flex-col justify-center relative z-20 space-y-6">
+                <div className="lg:col-span-5 flex flex-col justify-center relative z-20 space-y-6 gd-hero-fade">
                   {hero.eyebrow && (
                     <div className="flex items-center gap-3">
-                      <span className="h-px w-8 bg-[#00F6C5]/75 shrink-0" aria-hidden="true" />
-                      <p className="text-[11px] sm:text-xs font-semibold tracking-[0.2em] text-[#00F6C5] uppercase">
+                      <span className="h-px w-8 bg-[#00BFA5] shrink-0" aria-hidden="true" />
+                      <p className="text-[11px] sm:text-xs font-semibold tracking-[0.2em] text-[#008975] uppercase">
                         {hero.eyebrow}
                       </p>
                     </div>
                   )}
 
                   <h1
-                    className="text-[#F4F7FA] font-bold tracking-tight leading-[1.06]"
+                    className="text-[#091929] font-bold tracking-tight leading-[1.06]"
                     style={{ fontSize: 'clamp(2.35rem, 4.1vw, 3.65rem)' }}
                   >
                     {headlineParts.length >= 3 ? (
@@ -334,7 +324,7 @@ export function HomePage({
                     )}
                   </h1>
 
-                  <p className="text-base sm:text-[17px] text-[#AABBC7] font-normal leading-relaxed max-w-xl">
+                  <p className="text-base sm:text-[17px] text-[#334155] font-normal leading-relaxed max-w-xl">
                     {hero.description}
                   </p>
 
@@ -361,30 +351,42 @@ export function HomePage({
                   </div>
 
                   {hero.locationNote && (
-                    <p className="text-xs text-[#AABBC7]/85">{hero.locationNote}</p>
+                    <p className="text-xs text-[#475569]">{hero.locationNote}</p>
                   )}
                 </div>
 
-                {/* Right Dual 3D Frosted Glass Gadget Showcase */}
-                <div className="lg:col-span-7 flex items-center justify-center relative z-10">
-                  <HeroDeviceStage
-                    laptopImageUrl={hero.laptopImageUrl || undefined}
-                    phoneImageUrl={hero.phoneImageUrl || undefined}
-                    businessName={settings.businessName}
-                    email={settings.email}
-                    whatsappDisplay={settings.whatsappDisplay}
-                    location={settings.location}
-                    enableFloating={heroAnim.enableFloating}
-                    animationSpeed={heroAnim.speed}
-                    enableMovement={heroAnim.enableMovement}
-                    enableGlows={heroAnim.enableGlows}
-                  />
+                {/* Right Photographic Hero Visual */}
+                <div className="lg:col-span-7 flex items-center justify-center relative z-10 gd-hero-fade">
+                  <figure className="w-full overflow-hidden rounded-2xl border border-[#DCE5EE] bg-[#F4F7FA] shadow-[0_24px_56px_-22px_rgba(9,25,41,0.22)] aspect-[1672/941]">
+                    <picture className="block w-full h-full">
+                      <source
+                        type="image/avif"
+                        srcSet="/assets/aistudio/hero-workspace-640.avif 640w, /assets/aistudio/hero-workspace-1024.avif 1024w, /assets/aistudio/hero-workspace-1672.avif 1672w"
+                        sizes="(max-width: 1023px) 100vw, 58vw"
+                      />
+                      <source
+                        type="image/webp"
+                        srcSet="/assets/aistudio/hero-workspace-640.webp 640w, /assets/aistudio/hero-workspace-1024.webp 1024w, /assets/aistudio/hero-workspace-1672.webp 1672w"
+                        sizes="(max-width: 1023px) 100vw, 58vw"
+                      />
+                      <img
+                        src="/assets/aistudio/Minimalist_Genius_Digital_Workspace_c99920ee.png"
+                        alt="Minimalist Genius Digital workspace with a sleek laptop, branded mug and notebook, headphones, smartphone, and green plant on a clean white desk"
+                        width={1672}
+                        height={941}
+                        loading="eager"
+                        decoding="async"
+                        fetchPriority="high"
+                        className="w-full h-full object-cover object-center select-none"
+                      />
+                    </picture>
+                  </figure>
                 </div>
               </div>
 
-              {/* Four Floating Glass Service Cards Near Bottom of Hero */}
+              {/* Four Midnight Ocean Service Cards Near Bottom of Hero */}
               {hero.showHeroCards && (
-                <div className="mt-8 lg:mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 relative z-20">
+                <div className="mt-10 lg:mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 relative z-20">
                   {floatingCards.map((card) => {
                     const Icon = card.icon;
                     return (
@@ -392,13 +394,13 @@ export function HomePage({
                         key={card.key}
                         type="button"
                         onClick={() => onOpenServicesCategory(card.category)}
-                        className="group text-left gd-glass-card rounded-2xl p-5 flex items-start gap-4 cursor-pointer gd-card-hover focus-visible:outline-2 focus-visible:outline-[#00F6C5]"
+                        className="group gd-dark-surface text-left gd-glass-card rounded-2xl p-5 flex items-start gap-4 cursor-pointer gd-card-hover focus-visible:outline-2 focus-visible:outline-[#00BFA5]"
                       >
                         <div className="w-11 h-11 rounded-xl bg-[#00F6C5]/14 border border-[#00F6C5]/30 flex items-center justify-center shrink-0 group-hover:bg-[#00F6C5]/22 transition-colors">
                           <Icon className="w-5 h-5 text-[#00F6C5]" aria-hidden="true" />
                         </div>
                         <div className="min-w-0 space-y-1">
-                          <p className="text-sm font-semibold text-[#F4F7FA] group-hover:text-[#00F6C5] transition-colors flex items-center gap-1">
+                          <p className="text-sm font-semibold text-white group-hover:text-[#00F6C5] transition-colors flex items-center gap-1">
                             <span className="truncate">{card.title}</span>
                             <ArrowUpRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 text-[#00F6C5] transition-opacity shrink-0" />
                           </p>
@@ -412,16 +414,16 @@ export function HomePage({
                 </div>
               )}
 
-              {/* Subtle Scroll Indicator */}
-              <div className="mt-9 flex items-center justify-center gap-4 text-xs text-[#AABBC7]/80">
-                <span className="h-px w-16 sm:w-28 bg-[#16404A]" aria-hidden="true" />
+              {/* Subtle Static Scroll Indicator */}
+              <div className="mt-9 flex items-center justify-center gap-4 text-xs text-[#475569]">
+                <span className="h-px w-16 sm:w-28 bg-[#DCE5EE]" aria-hidden="true" />
                 <div className="inline-flex items-center gap-2.5 whitespace-nowrap">
-                  <span className="w-5 h-8 rounded-full border border-[#16404A] flex items-start justify-center pt-1.5 bg-[#0F2532]/60">
-                    <span className="w-1 h-1.5 rounded-full bg-[#00F6C5] gd-scroll-wheel" />
+                  <span className="w-5 h-8 rounded-full border border-[#CBD5E1] flex items-start justify-center pt-1.5 bg-white">
+                    <span className="w-1 h-1.5 rounded-full bg-[#091929]" />
                   </span>
                   <span>Scroll to explore</span>
                 </div>
-                <span className="h-px w-16 sm:w-28 bg-[#16404A]" aria-hidden="true" />
+                <span className="h-px w-16 sm:w-28 bg-[#DCE5EE]" aria-hidden="true" />
               </div>
             </div>
           </section>
@@ -430,47 +432,49 @@ export function HomePage({
 
       case 'about': {
         return (
-          <section key={sec.id} className="max-w-7xl mx-auto px-5 sm:px-8 pt-16 sm:pt-20">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center bg-[#0F2532]/70 border border-[#16404A] rounded-2xl p-7 sm:p-10">
-              <div className={config.about.imageUrl ? 'lg:col-span-7 space-y-4' : 'lg:col-span-12 space-y-4 max-w-3xl'}>
-                {config.about.eyebrow && (
-                  <p className="text-sm font-medium text-[#00F6C5]">{config.about.eyebrow}</p>
-                )}
-                <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[#F4F7FA]">
-                  {config.about.heading}
-                </h2>
-                <p className="text-sm sm:text-base text-[#AABBC7] leading-relaxed whitespace-pre-line">
-                  {config.about.description}
-                </p>
-                {config.about.supportingContent && (
-                  <p className="text-sm text-[#AABBC7]/90 leading-relaxed border-l-2 border-[#00F6C5]/60 pl-4">
-                    {config.about.supportingContent}
+          <section key={sec.id} className="bg-white py-16 sm:py-20">
+            <div className="max-w-7xl mx-auto px-5 sm:px-8">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center bg-[#F4F7FA] border border-[#DCE5EE] rounded-2xl p-7 sm:p-10">
+                <div className={config.about.imageUrl ? 'lg:col-span-7 space-y-4' : 'lg:col-span-12 space-y-4 max-w-3xl'}>
+                  {config.about.eyebrow && (
+                    <p className="text-sm font-semibold text-[#008975]">{config.about.eyebrow}</p>
+                  )}
+                  <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[#091929]">
+                    {config.about.heading}
+                  </h2>
+                  <p className="text-sm sm:text-base text-[#334155] leading-relaxed whitespace-pre-line">
+                    {config.about.description}
                   </p>
-                )}
-                {config.about.ctaText && (
-                  <div className="pt-2">
-                    <button
-                      type="button"
-                      onClick={() => onNavigate(safeRoute(config.about.ctaRoute, 'about'))}
-                      className="inline-flex items-center gap-2 px-5 py-2.5 text-sm gd-btn-secondary cursor-pointer"
-                    >
-                      {config.about.ctaText}
-                      <ArrowRight className="w-4 h-4" />
-                    </button>
+                  {config.about.supportingContent && (
+                    <p className="text-sm text-[#475569] leading-relaxed border-l-2 border-[#00BFA5] pl-4">
+                      {config.about.supportingContent}
+                    </p>
+                  )}
+                  {config.about.ctaText && (
+                    <div className="pt-2">
+                      <button
+                        type="button"
+                        onClick={() => onNavigate(safeRoute(config.about.ctaRoute, 'about'))}
+                        className="inline-flex items-center gap-2 px-5 py-2.5 text-sm gd-btn-secondary cursor-pointer"
+                      >
+                        {config.about.ctaText}
+                        <ArrowRight className="w-4 h-4" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+                {config.about.imageUrl && isValidSafeUrl(config.about.imageUrl) && (
+                  <div className="lg:col-span-5">
+                    <div className="rounded-xl overflow-hidden border border-[#DCE5EE] bg-[#091929] aspect-[4/3] shadow-md shadow-[#091929]/10">
+                      <CmsImage
+                        src={config.about.imageUrl}
+                        alt={config.about.heading}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
                   </div>
                 )}
               </div>
-              {config.about.imageUrl && isValidSafeUrl(config.about.imageUrl) && (
-                <div className="lg:col-span-5">
-                  <div className="rounded-xl overflow-hidden border border-[#16404A] bg-[#091929] aspect-[4/3]">
-                    <CmsImage
-                      src={config.about.imageUrl}
-                      alt={config.about.heading}
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                </div>
-              )}
             </div>
           </section>
         );
@@ -479,17 +483,17 @@ export function HomePage({
       case 'services': {
         if (homeFeaturedServices.length === 0) return null;
         return (
-          <section key={sec.id} className="bg-[#0F2532]/45 py-20 mt-16 border-y border-[#16404A]">
+          <section key={sec.id} className="bg-[#F4F7FA] py-20 border-y border-[#DCE5EE]">
             <div className="max-w-7xl mx-auto px-5 sm:px-8">
               <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
                 <div className="max-w-2xl">
-                  <p className="text-sm font-medium text-[#00F6C5] mb-2">
+                  <p className="text-sm font-semibold text-[#008975] mb-2">
                     {config.servicesPreview.eyebrow || 'Service Divisions'}
                   </p>
-                  <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[#F4F7FA]">
+                  <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[#091929]">
                     {config.servicesPreview.heading || 'Four core divisions built for real progress'}
                   </h2>
-                  <p className="text-sm text-[#AABBC7] mt-3 leading-relaxed">
+                  <p className="text-sm text-[#475569] mt-3 leading-relaxed">
                     {config.servicesPreview.description ||
                       `Explore ${publishedServices.length} structured services across software engineering, brand design, data & digital growth, and online cyber assistance.`}
                   </p>
@@ -497,7 +501,7 @@ export function HomePage({
                 <button
                   type="button"
                   onClick={() => onNavigate('services')}
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#00F6C5] hover:text-[#00BFA5] transition-colors whitespace-nowrap shrink-0 cursor-pointer underline underline-offset-4"
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#008975] hover:text-[#091929] transition-colors whitespace-nowrap shrink-0 cursor-pointer underline underline-offset-4"
                 >
                   View all {publishedServices.length} services
                   <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
@@ -509,9 +513,10 @@ export function HomePage({
                   <article
                     key={service.id}
                     onClick={() => onStartQuoteWithService(service.id)}
-                    className="group bg-[#0F2532] border border-[#16404A] rounded-2xl overflow-hidden flex flex-col h-full gd-card-hover cursor-pointer"
+                    className="group gd-dark-surface bg-[#091929] border border-[#16404A] rounded-2xl overflow-hidden flex flex-col h-full gd-card-hover shadow-lg shadow-[#091929]/10 cursor-pointer"
                   >
                     <BrandedMedia
+                      key={getServiceImage(service)}
                       src={getServiceImage(service)}
                       alt={`${service.title} — Genius Digital service preview`}
                       fallbackLabel={service.title}
@@ -520,10 +525,10 @@ export function HomePage({
 
                     <div className="p-6 flex flex-col flex-1 justify-between gap-6">
                       <div>
-                        <p className="text-xs font-mono tabular-nums text-[#00BFA5] mb-2">
+                        <p className="text-xs font-mono tabular-nums text-[#00F6C5] mb-2">
                           {String(idx + 1).padStart(2, '0')} · {SHORT_CATEGORY_TITLES[service.category] || service.category}
                         </p>
-                        <h3 className="text-xl font-semibold text-[#F4F7FA] group-hover:text-[#00F6C5] transition-colors mb-2.5">
+                        <h3 className="text-xl font-semibold text-white group-hover:text-[#00F6C5] transition-colors mb-2.5">
                           {service.title}
                         </h3>
                         <p className="text-sm text-[#AABBC7] leading-relaxed">
@@ -538,7 +543,7 @@ export function HomePage({
                           ) : (
                             <>
                               <span className="block">Guide from</span>
-                              <span className="text-sm font-semibold text-[#F4F7FA] tabular-nums">
+                              <span className="text-sm font-semibold text-white tabular-nums">
                                 {formatKes(service.startingPriceKes)}
                               </span>
                             </>
@@ -571,66 +576,68 @@ export function HomePage({
       case 'portfolio': {
         if (featuredPortfolio.length === 0) return null;
         return (
-          <section key={sec.id} className="max-w-7xl mx-auto px-5 sm:px-8 pt-20">
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
-              <div className="max-w-2xl">
-                <p className="text-sm font-medium text-[#00F6C5] mb-2">
-                  {config.portfolioPreview.eyebrow || 'Portfolio Showcase'}
-                </p>
-                <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[#F4F7FA]">
-                  {config.portfolioPreview.heading || 'Selected design direction and system previews'}
-                </h2>
-                <p className="text-sm text-[#AABBC7] mt-3 leading-relaxed">
-                  {config.portfolioPreview.description ||
-                    'Concept showcases preview layout direction, design craft, and real deliverables across web, brand, and digital systems.'}
-                </p>
+          <section key={sec.id} className="bg-white py-20">
+            <div className="max-w-7xl mx-auto px-5 sm:px-8">
+              <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+                <div className="max-w-2xl">
+                  <p className="text-sm font-semibold text-[#008975] mb-2">
+                    {config.portfolioPreview.eyebrow || 'Portfolio Showcase'}
+                  </p>
+                  <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[#091929]">
+                    {config.portfolioPreview.heading || 'Selected design direction and system previews'}
+                  </h2>
+                  <p className="text-sm text-[#475569] mt-3 leading-relaxed">
+                    {config.portfolioPreview.description ||
+                      'Concept showcases preview layout direction, design craft, and real deliverables across web, brand, and digital systems.'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('portfolio')}
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#008975] hover:text-[#091929] transition-colors whitespace-nowrap shrink-0 cursor-pointer underline underline-offset-4"
+                >
+                  Browse portfolio
+                  <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => onNavigate('portfolio')}
-                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#00F6C5] hover:text-[#00BFA5] transition-colors whitespace-nowrap shrink-0 cursor-pointer underline underline-offset-4"
-              >
-                Browse portfolio
-                <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
-              </button>
-            </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              {featuredPortfolio.map((item) => (
-                <article key={item.id} className="group">
-                  <button
-                    type="button"
-                    onClick={() => onOpenProject(item)}
-                    className="block w-full text-left cursor-pointer bg-[#0F2532] border border-[#16404A] rounded-2xl overflow-hidden gd-card-hover focus-visible:outline-2 focus-visible:outline-[#00F6C5]"
-                  >
-                    <BrandedMedia
-                      src={item.coverImageUrl}
-                      alt={item.title}
-                      fallbackLabel={item.title}
-                      className="aspect-[4/3] border-b border-[#16404A]"
-                    />
-                    <div className="p-6">
-                      <p className="text-xs text-[#AABBC7] mb-1.5">
-                        <span className="text-[#00BFA5]">{item.category}</span>
-                        {item.isSample && (
-                          <>
-                            <span aria-hidden="true"> · </span>
-                            <span>Sample showcase</span>
-                          </>
-                        )}
-                      </p>
-                      <h3 className="text-xl font-semibold text-[#F4F7FA] group-hover:text-[#00F6C5] transition-colors mb-1.5 flex items-center justify-between gap-2">
-                        <span>{item.title}</span>
-                        <ArrowUpRight
-                          className="w-4 h-4 shrink-0 text-[#00F6C5] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                          aria-hidden="true"
-                        />
-                      </h3>
-                      <p className="text-sm text-[#AABBC7] leading-relaxed">{item.summary}</p>
-                    </div>
-                  </button>
-                </article>
-              ))}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                {featuredPortfolio.map((item) => (
+                  <article key={item.id} className="group">
+                    <button
+                      type="button"
+                      onClick={() => onOpenProject(item)}
+                      className="gd-dark-surface block w-full text-left cursor-pointer bg-[#091929] border border-[#16404A] rounded-2xl overflow-hidden gd-card-hover shadow-lg shadow-[#091929]/10 focus-visible:outline-2 focus-visible:outline-[#00BFA5]"
+                    >
+                      <BrandedMedia
+                        src={getProjectDisplayImage(item)}
+                        alt={item.title}
+                        fallbackLabel={item.title}
+                        className="aspect-[4/3] border-b border-[#16404A]"
+                      />
+                      <div className="p-6">
+                        <p className="text-xs text-[#AABBC7] mb-1.5">
+                          <span className="text-[#00F6C5]">{item.category}</span>
+                          {item.isSample && (
+                            <>
+                              <span aria-hidden="true"> · </span>
+                              <span>Sample showcase</span>
+                            </>
+                          )}
+                        </p>
+                        <h3 className="text-xl font-semibold text-white group-hover:text-[#00F6C5] transition-colors mb-1.5 flex items-center justify-between gap-2">
+                          <span>{item.title}</span>
+                          <ArrowUpRight
+                            className="w-4 h-4 shrink-0 text-[#00F6C5] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                            aria-hidden="true"
+                          />
+                        </h3>
+                        <p className="text-sm text-[#AABBC7] leading-relaxed">{item.summary}</p>
+                      </div>
+                    </button>
+                  </article>
+                ))}
+              </div>
             </div>
           </section>
         );
@@ -639,17 +646,17 @@ export function HomePage({
       case 'why_choose_us': {
         if (whyItems.length === 0) return null;
         return (
-          <section key={sec.id} className="max-w-7xl mx-auto px-5 sm:px-8 pt-20">
-            <div className="border-t border-[#16404A] pt-16">
+          <section key={sec.id} className="bg-[#F4F7FA] border-t border-[#DCE5EE] py-20">
+            <div className="max-w-7xl mx-auto px-5 sm:px-8">
               <div className="max-w-2xl mb-12">
-                <p className="text-sm font-medium text-[#00F6C5] mb-2">
+                <p className="text-sm font-semibold text-[#008975] mb-2">
                   {config.whyChooseUs.eyebrow || 'Why Work With Us'}
                 </p>
-                <h2 className="text-3xl font-semibold tracking-tight text-[#F4F7FA]">
+                <h2 className="text-3xl font-semibold tracking-tight text-[#091929]">
                   {config.whyChooseUs.heading}
                 </h2>
                 {config.whyChooseUs.description && (
-                  <p className="text-sm text-[#AABBC7] mt-3 leading-relaxed">
+                  <p className="text-sm text-[#475569] mt-3 leading-relaxed">
                     {config.whyChooseUs.description}
                   </p>
                 )}
@@ -659,15 +666,15 @@ export function HomePage({
                 {whyItems.map((item) => (
                   <div
                     key={item.id}
-                    className="bg-[#0F2532] border border-[#16404A] rounded-2xl overflow-hidden flex flex-col gd-card-hover"
+                    className="gd-dark-surface bg-[#091929] border border-[#16404A] rounded-2xl overflow-hidden flex flex-col gd-card-hover shadow-lg shadow-[#091929]/10"
                   >
                     {item.imageUrl && isValidSafeUrl(item.imageUrl) && (
-                      <div className="aspect-[16/9] border-b border-[#16404A] bg-[#091929]">
+                      <div className="aspect-[16/9] border-b border-[#16404A] bg-[#0F2532]">
                         <CmsImage src={item.imageUrl} alt={item.title} className="w-full h-full object-cover" />
                       </div>
                     )}
                     <div className="p-6 space-y-2">
-                      <h3 className="text-lg font-semibold text-[#F4F7FA]">{item.title}</h3>
+                      <h3 className="text-lg font-semibold text-white">{item.title}</h3>
                       <p className="text-sm text-[#AABBC7] leading-relaxed">{item.description}</p>
                     </div>
                   </div>
@@ -681,13 +688,13 @@ export function HomePage({
       case 'process': {
         if (processSteps.length === 0) return null;
         return (
-          <section key={sec.id} className="max-w-7xl mx-auto px-5 sm:px-8 pt-20">
-            <div className="border-t border-[#16404A] pt-16">
+          <section key={sec.id} className="bg-white border-t border-[#DCE5EE] py-20">
+            <div className="max-w-7xl mx-auto px-5 sm:px-8">
               <div className="max-w-2xl mb-12">
-                <p className="text-sm font-medium text-[#00F6C5] mb-2">
+                <p className="text-sm font-semibold text-[#008975] mb-2">
                   {config.process.eyebrow || 'How We Work'}
                 </p>
-                <h2 className="text-3xl font-semibold tracking-tight text-[#F4F7FA]">
+                <h2 className="text-3xl font-semibold tracking-tight text-[#091929]">
                   {config.process.heading || 'From brief to handover without guesswork'}
                 </h2>
               </div>
@@ -696,10 +703,10 @@ export function HomePage({
                 {processSteps.map((step, idx) => (
                   <div
                     key={step.id}
-                    className="bg-[#0F2532] border border-[#16404A] rounded-2xl overflow-hidden flex flex-col gd-card-hover"
+                    className="gd-dark-surface bg-[#091929] border border-[#16404A] rounded-2xl overflow-hidden flex flex-col gd-card-hover shadow-lg shadow-[#091929]/10"
                   >
                     {step.imageUrl && isValidSafeUrl(step.imageUrl) && (
-                      <div className="aspect-[16/9] border-b border-[#16404A] bg-[#091929]">
+                      <div className="aspect-[16/9] border-b border-[#16404A] bg-[#0F2532]">
                         <CmsImage src={step.imageUrl} alt={step.title} className="w-full h-full object-cover" />
                       </div>
                     )}
@@ -707,7 +714,7 @@ export function HomePage({
                       <p className="text-sm font-mono tabular-nums text-[#00F6C5]">
                         {step.numberLabel || `${String(idx + 1).padStart(2, '0')}.`}
                       </p>
-                      <h3 className="text-lg font-semibold text-[#F4F7FA]">{step.title}</h3>
+                      <h3 className="text-lg font-semibold text-white">{step.title}</h3>
                       <p className="text-sm text-[#AABBC7] leading-relaxed">{step.description}</p>
                     </div>
                   </div>
@@ -722,24 +729,27 @@ export function HomePage({
         // Strictly hide if no administrator-verified statistics exist
         if (verifiedStats.length === 0) return null;
         return (
-          <section key={sec.id} className="max-w-7xl mx-auto px-5 sm:px-8 pt-20">
-            <div className="bg-[#0F2532]/80 border border-[#16404A] rounded-2xl p-8 sm:p-10">
+          <section key={sec.id} className="bg-[#F4F7FA] border-t border-[#DCE5EE] py-20">
+            <div className="max-w-7xl mx-auto px-5 sm:px-8">
               <div className="max-w-2xl mb-8">
-                <p className="text-sm font-medium text-[#00F6C5] mb-1.5">
+                <p className="text-sm font-semibold text-[#008975] mb-1.5">
                   {config.statistics.eyebrow || 'Verified Highlights'}
                 </p>
-                <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#F4F7FA]">
+                <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#091929]">
                   {config.statistics.heading}
                 </h2>
                 {config.statistics.description && (
-                  <p className="text-sm text-[#AABBC7] mt-2">{config.statistics.description}</p>
+                  <p className="text-sm text-[#475569] mt-2">{config.statistics.description}</p>
                 )}
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
                 {verifiedStats.map((st) => (
-                  <div key={st.id} className="rounded-xl bg-[#091929] border border-[#16404A] p-5 space-y-1">
+                  <div
+                    key={st.id}
+                    className="gd-dark-surface rounded-2xl bg-[#091929] border border-[#16404A] p-6 space-y-1 shadow-lg shadow-[#091929]/10"
+                  >
                     <p className="text-3xl font-bold text-[#00F6C5] tabular-nums">{st.value}</p>
-                    <p className="text-sm font-semibold text-[#F4F7FA]">{st.label}</p>
+                    <p className="text-sm font-semibold text-white">{st.label}</p>
                     {st.note && <p className="text-xs text-[#AABBC7]">{st.note}</p>}
                   </div>
                 ))}
@@ -750,110 +760,75 @@ export function HomePage({
       }
 
       case 'testimonials': {
-        // Strictly hide if zero approved & published testimonials exist
-        if (approvedTestimonials.length === 0) return null;
         return (
-          <section key={sec.id} className="max-w-7xl mx-auto px-5 sm:px-8 pt-20">
-            <div className="max-w-2xl mb-10">
-              <p className="text-sm font-medium text-[#00F6C5] mb-2">
-                {config.testimonials.eyebrow || 'Client Testimonials'}
-              </p>
-              <h2 className="text-3xl font-semibold tracking-tight text-[#F4F7FA]">
-                {config.testimonials.heading}
-              </h2>
-              {config.testimonials.description && (
-                <p className="text-sm text-[#AABBC7] mt-2">{config.testimonials.description}</p>
-              )}
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {approvedTestimonials.map((item) => (
-                <article
-                  key={item.id}
-                  className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-6 flex flex-col justify-between gap-5"
-                >
-                  <div className="space-y-3">
-                    <Quote className="w-5 h-5 text-[#00F6C5]" aria-hidden="true" />
-                    <p className="text-sm text-[#F4F7FA] leading-relaxed">“{item.quote}”</p>
-                  </div>
-                  <div className="flex items-center gap-3 pt-4 border-t border-[#16404A]">
-                    {item.imageUrl && isValidSafeUrl(item.imageUrl) && (
-                      <CmsImage
-                        src={item.imageUrl}
-                        alt={item.clientName}
-                        className="w-10 h-10 rounded-full object-cover border border-[#16404A] shrink-0"
-                      />
-                    )}
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-[#F4F7FA] truncate">{item.clientName}</p>
-                      {(item.clientRole || item.company) && (
-                        <p className="text-xs text-[#AABBC7] truncate">
-                          {[item.clientRole, item.company].filter(Boolean).join(' · ')}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                </article>
-              ))}
-            </div>
-          </section>
+          <TestimonialsCarouselSection
+            key={sec.id}
+            config={config.testimonials}
+            testimonials={approvedTestimonials}
+            publishedPortfolio={publishedPortfolio}
+            onOpenProject={onOpenProject}
+            onNavigate={onNavigate}
+          />
         );
       }
 
       case 'blog': {
         if (featuredBlogs.length === 0) return null;
         return (
-          <section key={sec.id} className="max-w-7xl mx-auto px-5 sm:px-8 pt-20">
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
-              <div className="max-w-2xl">
-                <p className="text-sm font-medium text-[#00F6C5] mb-2">
-                  {config.blogPreview.eyebrow || 'Insights & Guides'}
-                </p>
-                <h2 className="text-3xl font-semibold tracking-tight text-[#F4F7FA]">
-                  {config.blogPreview.heading}
-                </h2>
-                {config.blogPreview.description && (
-                  <p className="text-sm text-[#AABBC7] mt-2 leading-relaxed">
-                    {config.blogPreview.description}
+          <section key={sec.id} className="bg-[#F4F7FA] border-t border-[#DCE5EE] py-20">
+            <div className="max-w-7xl mx-auto px-5 sm:px-8">
+              <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+                <div className="max-w-2xl">
+                  <p className="text-sm font-semibold text-[#008975] mb-2">
+                    {config.blogPreview.eyebrow || 'Insights & Guides'}
                   </p>
-                )}
-              </div>
-              <button
-                type="button"
-                onClick={() => onNavigate('blog')}
-                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#00F6C5] hover:text-[#00BFA5] cursor-pointer underline underline-offset-4 whitespace-nowrap shrink-0"
-              >
-                Read all articles
-                <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
-              </button>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {featuredBlogs.map((post) => (
-                <article
-                  key={post.id}
-                  onClick={() => onNavigate('blog')}
-                  className="group bg-[#0F2532] border border-[#16404A] rounded-2xl overflow-hidden flex flex-col gd-card-hover cursor-pointer"
-                >
-                  {post.featuredImageUrl && isValidSafeUrl(post.featuredImageUrl) && (
-                    <div className="aspect-[16/9] border-b border-[#16404A] bg-[#091929]">
-                      <CmsImage src={post.featuredImageUrl} alt={post.title} className="w-full h-full object-cover" />
-                    </div>
+                  <h2 className="text-3xl font-semibold tracking-tight text-[#091929]">
+                    {config.blogPreview.heading}
+                  </h2>
+                  {config.blogPreview.description && (
+                    <p className="text-sm text-[#475569] mt-2 leading-relaxed">
+                      {config.blogPreview.description}
+                    </p>
                   )}
-                  <div className="p-6 flex flex-col flex-1 justify-between gap-4">
-                    <div className="space-y-2">
-                      <p className="text-xs text-[#00BFA5]">{post.category}</p>
-                      <h3 className="text-lg font-semibold text-[#F4F7FA] group-hover:text-[#00F6C5] transition-colors">
-                        {post.title}
-                      </h3>
-                      <p className="text-sm text-[#AABBC7] leading-relaxed line-clamp-3">
-                        {post.excerpt}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('blog')}
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#008975] hover:text-[#091929] cursor-pointer underline underline-offset-4 whitespace-nowrap shrink-0 transition-colors"
+                >
+                  Read all articles
+                  <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
+                </button>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {featuredBlogs.map((post) => (
+                  <article
+                    key={post.id}
+                    onClick={() => onNavigate('blog')}
+                    className="group gd-dark-surface bg-[#091929] border border-[#16404A] rounded-2xl overflow-hidden flex flex-col gd-card-hover shadow-lg shadow-[#091929]/10 cursor-pointer"
+                  >
+                    {post.featuredImageUrl && isValidSafeUrl(post.featuredImageUrl) && (
+                      <div className="aspect-[16/9] border-b border-[#16404A] bg-[#0F2532]">
+                        <CmsImage src={post.featuredImageUrl} alt={post.title} className="w-full h-full object-cover" />
+                      </div>
+                    )}
+                    <div className="p-6 flex flex-col flex-1 justify-between gap-4">
+                      <div className="space-y-2">
+                        <p className="text-xs text-[#00F6C5]">{post.category}</p>
+                        <h3 className="text-lg font-semibold text-white group-hover:text-[#00F6C5] transition-colors">
+                          {post.title}
+                        </h3>
+                        <p className="text-sm text-[#AABBC7] leading-relaxed line-clamp-3">
+                          {post.excerpt}
+                        </p>
+                      </div>
+                      <p className="text-xs text-[#AABBC7] pt-3 border-t border-[#16404A]">
+                        {post.authorName} {post.publishedAt ? `· ${post.publishedAt}` : ''}
                       </p>
                     </div>
-                    <p className="text-xs text-[#AABBC7] pt-3 border-t border-[#16404A]">
-                      {post.authorName} {post.publishedAt ? `· ${post.publishedAt}` : ''}
-                    </p>
-                  </div>
-                </article>
-              ))}
+                  </article>
+                ))}
+              </div>
             </div>
           </section>
         );
@@ -861,44 +836,46 @@ export function HomePage({
 
       case 'cta': {
         return (
-          <section key={sec.id} className="max-w-7xl mx-auto px-5 sm:px-8 pt-20 pb-8">
-            <div className="relative overflow-hidden gd-ambient-cta border border-[#16404A] rounded-2xl px-7 py-12 sm:px-12 sm:py-16 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-              {config.cta.bgImageUrl && isValidSafeUrl(config.cta.bgImageUrl) && (
-                <div className="pointer-events-none absolute inset-0 opacity-20" aria-hidden="true">
-                  <CmsImage src={config.cta.bgImageUrl} alt="" className="w-full h-full object-cover" />
+          <section key={sec.id} className="bg-white py-20">
+            <div className="max-w-7xl mx-auto px-5 sm:px-8">
+              <div className="gd-dark-surface relative overflow-hidden gd-ambient-cta border border-[#16404A] rounded-2xl px-7 py-12 sm:px-12 sm:py-16 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center shadow-xl shadow-[#091929]/15">
+                {config.cta.bgImageUrl && isValidSafeUrl(config.cta.bgImageUrl) && (
+                  <div className="pointer-events-none absolute inset-0 opacity-20" aria-hidden="true">
+                    <CmsImage src={config.cta.bgImageUrl} alt="" className="w-full h-full object-cover" />
+                  </div>
+                )}
+                <div className="relative z-10 lg:col-span-7 space-y-4">
+                  <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight leading-tight text-white">
+                    {config.cta.heading}
+                  </h2>
+                  <p className="text-sm sm:text-base text-[#AABBC7] leading-relaxed max-w-2xl">
+                    {config.cta.description}
+                  </p>
                 </div>
-              )}
-              <div className="relative z-10 lg:col-span-7 space-y-4">
-                <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight leading-tight text-[#F4F7FA]">
-                  {config.cta.heading}
-                </h2>
-                <p className="text-sm sm:text-base text-[#AABBC7] leading-relaxed max-w-2xl">
-                  {config.cta.description}
-                </p>
-              </div>
-              <div className="relative z-10 lg:col-span-5 flex flex-wrap lg:justify-end gap-3">
-                {config.cta.primaryButtonText && (
-                  <button
-                    type="button"
-                    onClick={() => onNavigate(safeRoute(config.cta.primaryButtonRoute, 'quote'))}
-                    className="px-6 py-3 text-sm gd-btn-primary whitespace-nowrap shrink-0 cursor-pointer"
-                  >
-                    {config.cta.primaryButtonText}
-                  </button>
-                )}
-                {config.cta.showWhatsAppButton && (
-                  <a
-                    href={buildWhatsAppUrl(
-                      settings.whatsappDigits,
-                      'Hello Genius Digital, I would like to ask about your services.',
-                    )}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="px-6 py-3 text-sm gd-btn-secondary whitespace-nowrap shrink-0"
-                  >
-                    {config.cta.whatsAppLabel || `WhatsApp ${settings.whatsappDisplay}`}
-                  </a>
-                )}
+                <div className="relative z-10 lg:col-span-5 flex flex-wrap lg:justify-end gap-3">
+                  {config.cta.primaryButtonText && (
+                    <button
+                      type="button"
+                      onClick={() => onNavigate(safeRoute(config.cta.primaryButtonRoute, 'quote'))}
+                      className="px-6 py-3 text-sm gd-btn-primary whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      {config.cta.primaryButtonText}
+                    </button>
+                  )}
+                  {config.cta.showWhatsAppButton && (
+                    <a
+                      href={buildWhatsAppUrl(
+                        settings.whatsappDigits,
+                        'Hello Genius Digital, I would like to ask about your services.',
+                      )}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-6 py-3 text-sm gd-btn-secondary-dark whitespace-nowrap shrink-0"
+                    >
+                      {config.cta.whatsAppLabel || `WhatsApp ${settings.whatsappDisplay}`}
+                    </a>
+                  )}
+                </div>
               </div>
             </div>
           </section>
@@ -910,5 +887,44 @@ export function HomePage({
     }
   };
 
-  return <div className="pb-10">{orderedSections.map((sec) => renderSection(sec))}</div>;
+  const hasRenderedTestimonials = orderedSections.some((sec) => sec.type === 'testimonials');
+  const rawTestimonialsSec = config.sections.find((sec) => sec.type === 'testimonials');
+  // Respect explicit admin 'unpublished' or 'archived' overrides (and draft preview toggles)
+  const shouldInjectDefaultCarousel =
+    !isDraftPreview &&
+    !hasRenderedTestimonials &&
+    (!rawTestimonialsSec || (rawTestimonialsSec.status === 'draft' && !rawTestimonialsSec.enabled));
+
+  const rendered: React.ReactNode[] = [];
+  let injected = false;
+  for (const sec of orderedSections) {
+    if (shouldInjectDefaultCarousel && !injected && sec.type === 'cta') {
+      rendered.push(
+        <TestimonialsCarouselSection
+          key="testimonials-carousel-default"
+          config={config.testimonials}
+          testimonials={approvedTestimonials}
+          publishedPortfolio={publishedPortfolio}
+          onOpenProject={onOpenProject}
+          onNavigate={onNavigate}
+        />,
+      );
+      injected = true;
+    }
+    rendered.push(renderSection(sec));
+  }
+  if (shouldInjectDefaultCarousel && !injected) {
+    rendered.push(
+      <TestimonialsCarouselSection
+        key="testimonials-carousel-default"
+        config={config.testimonials}
+        testimonials={approvedTestimonials}
+        publishedPortfolio={publishedPortfolio}
+        onOpenProject={onOpenProject}
+        onNavigate={onNavigate}
+      />,
+    );
+  }
+
+  return <div className="pb-10">{rendered}</div>;
 }

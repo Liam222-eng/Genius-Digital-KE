@@ -92,7 +92,6 @@ import { downloadQuotationPdf } from '../lib/pdf';
 import {
   AuditAndAdminsPanel,
   ChatbotAdminPanel,
-  PortfolioAdminPanel,
   SettingsAdminPanel,
 } from '../components/admin/AdminCatalogPanels';
 import { AdminPortalPanel } from '../components/admin/AdminPortalPanel';
@@ -110,12 +109,15 @@ import {
   AdminWebsiteContentPanel,
   type OverviewQuickAction,
 } from '../components/admin/AdminBusinessPanels';
-import { AdminBlogPanel, AdminPricingPanel } from '../components/admin/AdminCmsPanels';
+import { AdminBlogPanel } from '../components/admin/AdminCmsPanels';
 import { AdminHomepageCmsModule } from '../components/admin/AdminHomepageCmsModule';
 import { AdminMediaLibraryModule } from '../components/admin/AdminMediaLibraryModule';
+import { AdminPortfolioModule } from '../components/admin/AdminPortfolioModule';
+import { AdminPricingPackagesModule } from '../components/admin/AdminPricingPackagesModule';
 import { AdminServicesModule } from '../components/admin/AdminServicesModule';
 import { AdminStarterContentPanel } from '../components/admin/AdminStarterContentPanel';
 import { fetchAllCmsAdminData } from '../lib/cmsRepository';
+import { buildQuoteLineFromPackage, formatPackagePriceDisplay, getEffectivePricingStatus } from '../lib/pricingRepository';
 import { BrandMark } from '../components/BrandMark';
 import {
   convertQuoteToPortalProject,
@@ -1515,6 +1517,7 @@ export function AdminPage({
                   {showNewQuoteBuilder && (
                     <NewQuoteBuilderPanel
                       services={services}
+                      pricingPackages={pricingPackages}
                       settings={settings}
                       prefill={newQuotePrefill}
                       onClose={() => {
@@ -1542,6 +1545,7 @@ export function AdminPage({
                     <QuoteEditorPanel
                       quote={editingQuote}
                       services={services}
+                      pricingPackages={pricingPackages}
                       settings={settings}
                       onClose={() => setEditingQuote(null)}
                       onSaved={async () => {
@@ -1695,11 +1699,17 @@ export function AdminPage({
               )}
 
               {tab === 'pricing' && settings && (
-                <AdminPricingPanel
+                <AdminPricingPackagesModule
                   settings={settings}
-                  services={services}
                   packages={pricingPackages}
+                  services={services}
+                  mediaAssets={mediaAssets}
+                  quotes={quotes}
+                  invoices={crossInvoices}
+                  actorEmail={user?.email || adminUsername || 'admin'}
                   onReload={handleReloadAll}
+                  onAssetsChanged={refreshMediaAssets}
+                  onNotify={notify}
                 />
               )}
 
@@ -1728,9 +1738,11 @@ export function AdminPage({
               )}
 
               {tab === 'portfolio' && (
-                <PortfolioAdminPanel
+                <AdminPortfolioModule
                   portfolio={portfolio}
+                  services={services}
                   mediaAssets={mediaAssets}
+                  actorEmail={user?.email || adminUsername || undefined}
                   onAssetsChanged={refreshMediaAssets}
                   onReload={handleReloadAll}
                   onNotify={notify}
@@ -1838,12 +1850,14 @@ export function AdminPage({
 
 function NewQuoteBuilderPanel({
   services,
+  pricingPackages,
   settings,
   prefill,
   onClose,
   onCreated,
 }: {
   services: ServiceItem[];
+  pricingPackages: PricingPackageRecord[];
   settings: SiteSettings;
   prefill: {
     fullName: string;
@@ -1861,10 +1875,12 @@ function NewQuoteBuilderPanel({
   const [projectTitle, setProjectTitle] = useState(prefill?.projectTitle || '');
   const [description, setDescription] = useState(prefill?.description || '');
   const [selectedIds, setSelectedIds] = useState<string[]>(services[0] ? [services[0].id] : []);
+  const [packageLines, setPackageLines] = useState<SelectedServiceLine[]>([]);
+  const [addPackageId, setAddPackageId] = useState('');
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
 
-  const lines: SelectedServiceLine[] = selectedIds
+  const serviceLines: SelectedServiceLine[] = selectedIds
     .map((id) => services.find((s) => s.id === id))
     .filter((s): s is ServiceItem => Boolean(s))
     .map((s) => ({
@@ -1876,7 +1892,19 @@ function NewQuoteBuilderPanel({
       lineAmountKes: s.startingPriceKes,
     }));
 
+  const lines: SelectedServiceLine[] = [...packageLines, ...serviceLines].slice(0, 12);
   const totals = computeQuoteTotals(lines, settings.taxRatePct);
+
+  const handleAddPackageSnapshot = () => {
+    const pkg = pricingPackages.find((p) => p.id === addPackageId);
+    if (!pkg || lines.length >= 12) return;
+    setPackageLines((prev) => [...prev, buildQuoteLineFromPackage(pkg, 1)]);
+    if (!projectTitle.trim()) setProjectTitle(pkg.name);
+    if (!description.trim() && (pkg.shortDescription || pkg.description)) {
+      setDescription((pkg.shortDescription || pkg.description).slice(0, 400));
+    }
+    setAddPackageId('');
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1933,7 +1961,57 @@ function NewQuoteBuilderPanel({
       </div>
       <textarea rows={2} required minLength={10} placeholder="Scope description *" value={description} onChange={(e) => setDescription(e.target.value)} className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg" />
       <div className="space-y-2">
-        <p className="text-xs text-[#AABBC7]">Select services (up to 12)</p>
+        <p className="text-xs text-[#AABBC7]">Optional: Add snapshot from Pricing Package</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={addPackageId}
+            onChange={(e) => setAddPackageId(e.target.value)}
+            className="flex-1 min-w-[220px] px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+          >
+            <option value="">Select a pricing package snapshot…</option>
+            {pricingPackages
+              .filter((p) => getEffectivePricingStatus(p) !== 'archived')
+              .map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name} — {formatPackagePriceDisplay(p, true)} ({p.category})
+                </option>
+              ))}
+          </select>
+          <button
+            type="button"
+            disabled={!addPackageId || lines.length >= 12}
+            onClick={handleAddPackageSnapshot}
+            className="px-3 py-2 text-xs font-semibold rounded-lg border border-[#00F6C5]/40 bg-[#091929] text-[#00F6C5] hover:border-[#00F6C5] disabled:opacity-40 cursor-pointer"
+          >
+            + Add Package Snapshot
+          </button>
+        </div>
+        {packageLines.length > 0 && (
+          <div className="space-y-1.5 bg-[#091929] border border-[#00F6C5]/30 rounded-lg p-2.5">
+            <p className="text-[11px] text-[#00F6C5]">Added package snapshots (isolated from future package edits):</p>
+            {packageLines.map((pl, idx) => (
+              <div key={`${pl.serviceId}-${idx}`} className="flex items-center justify-between gap-2 text-xs text-[#F4F7FA]">
+                <span className="truncate">
+                  {pl.title} <span className="text-[#AABBC7]">({pl.unitLabel})</span>
+                </span>
+                <span className="flex items-center gap-2 shrink-0">
+                  <span className="text-[#00BFA5] tabular-nums">{formatKes(pl.unitPriceKes)}</span>
+                  <button
+                    type="button"
+                    onClick={() => setPackageLines((prev) => prev.filter((_, i) => i !== idx))}
+                    className="text-rose-400 hover:text-rose-300 cursor-pointer"
+                    title="Remove package snapshot"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+      <div className="space-y-2">
+        <p className="text-xs text-[#AABBC7]">Select services (up to 12 total line items)</p>
         <div className="max-h-44 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-1.5 bg-[#091929] border border-[#16404A] rounded-lg p-3">
           {services.map((s) => {
             const checked = selectedIds.includes(s.id);
@@ -1944,7 +2022,7 @@ function NewQuoteBuilderPanel({
                     type="checkbox"
                     checked={checked}
                     onChange={(e) => {
-                      if (e.target.checked && selectedIds.length < 12) setSelectedIds([...selectedIds, s.id]);
+                      if (e.target.checked && lines.length < 12) setSelectedIds([...selectedIds, s.id]);
                       if (!e.target.checked) setSelectedIds(selectedIds.filter((x) => x !== s.id));
                     }}
                     className="accent-[#00F6C5]"
@@ -2245,6 +2323,7 @@ function EnquiryRowPanel({
 function QuoteEditorPanel({
   quote,
   services,
+  pricingPackages,
   settings,
   onClose,
   onSaved,
@@ -2252,6 +2331,7 @@ function QuoteEditorPanel({
 }: {
   quote: QuoteRecord;
   services: ServiceItem[];
+  pricingPackages: PricingPackageRecord[];
   settings: SiteSettings;
   onClose: () => void;
   onSaved: () => Promise<void>;
@@ -2267,6 +2347,7 @@ function QuoteEditorPanel({
   const [validityDays, setValidityDays] = useState(quote.validityDays);
   const [lines, setLines] = useState<SelectedServiceLine[]>(quote.selectedServices);
   const [addServiceId, setAddServiceId] = useState('');
+  const [addPackageId, setAddPackageId] = useState('');
   const [saving, setSaving] = useState(false);
   const [creatingPortal, setCreatingPortal] = useState(false);
 
@@ -2298,6 +2379,13 @@ function QuoteEditorPanel({
       },
     ]);
     setAddServiceId('');
+  };
+
+  const handleAddPackageLine = () => {
+    const pkg = pricingPackages.find((p) => p.id === addPackageId);
+    if (!pkg || lines.length >= 12) return;
+    setLines((prev) => [...prev, buildQuoteLineFromPackage(pkg, 1)]);
+    setAddPackageId('');
   };
 
   const handleSave = async (overrideStatus?: QuoteStatus, overrideSentAt?: string) => {
@@ -2430,29 +2518,55 @@ function QuoteEditorPanel({
           </table>
         </div>
         {lines.length < 12 && (
-          <div className="flex flex-wrap items-center gap-2">
-            <select
-              value={addServiceId}
-              onChange={(e) => setAddServiceId(e.target.value)}
-              className="flex-1 min-w-[200px] px-3 py-1.5 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
-            >
-              <option value="">+ Add a service line item…</option>
-              {services
-                .filter((s) => !s.archived)
-                .map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.title} ({formatKes(s.startingPriceKes)})
-                  </option>
-                ))}
-            </select>
-            <button
-              type="button"
-              disabled={!addServiceId}
-              onClick={handleAddLine}
-              className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-[#16404A] bg-[#091929] text-[#00F6C5] hover:border-[#00F6C5] cursor-pointer disabled:opacity-40"
-            >
-              Add Item
-            </button>
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                value={addServiceId}
+                onChange={(e) => setAddServiceId(e.target.value)}
+                className="flex-1 min-w-[200px] px-3 py-1.5 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+              >
+                <option value="">+ Add a service line item…</option>
+                {services
+                  .filter((s) => !s.archived)
+                  .map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.title} ({formatKes(s.startingPriceKes)})
+                    </option>
+                  ))}
+              </select>
+              <button
+                type="button"
+                disabled={!addServiceId}
+                onClick={handleAddLine}
+                className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-[#16404A] bg-[#091929] text-[#00F6C5] hover:border-[#00F6C5] cursor-pointer disabled:opacity-40"
+              >
+                Add Item
+              </button>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                value={addPackageId}
+                onChange={(e) => setAddPackageId(e.target.value)}
+                className="flex-1 min-w-[200px] px-3 py-1.5 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+              >
+                <option value="">+ Add a pricing package snapshot…</option>
+                {pricingPackages
+                  .filter((p) => getEffectivePricingStatus(p) !== 'archived')
+                  .map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name} — {formatPackagePriceDisplay(p, true)}
+                    </option>
+                  ))}
+              </select>
+              <button
+                type="button"
+                disabled={!addPackageId}
+                onClick={handleAddPackageLine}
+                className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-[#00F6C5]/40 bg-[#091929] text-[#00F6C5] hover:border-[#00F6C5] cursor-pointer disabled:opacity-40"
+              >
+                Add Package
+              </button>
+            </div>
           </div>
         )}
       </div>

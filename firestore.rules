@@ -130,10 +130,12 @@ service cloud.firestore {
           'currency', 'taxRatePct', 'quoteValidityDays', 'quoteTerms', 'updatedAt'
         ]) &&
         data.keys().hasOnly([
-          'businessName', 'location', 'email', 'phoneDisplay', 'whatsappDisplay', 'whatsappDigits',
+          'businessName', 'location', 'email', 'phoneDisplay', 'altPhoneDisplay',
+          'physicalAddress', 'googleMapsUrl', 'workingHours',
+          'whatsappDisplay', 'whatsappDigits',
           'tagline', 'aboutOverview', 'missionStatement', 'footerNote', 'currency', 'taxRatePct',
           'quoteValidityDays', 'quoteTerms', 'documentPrefix', 'tiktokUrl', 'xUrl',
-          'instagramUrl', 'linkedinUrl', 'facebookUrl', 'privacyRetentionDays', 'showPricingPublic', 'heroEyebrow', 'heroHeadline',
+          'instagramUrl', 'linkedinUrl', 'facebookUrl', 'youtubeUrl', 'privacyRetentionDays', 'showPricingPublic', 'heroEyebrow', 'heroHeadline',
           'heroDescription', 'heroPrimaryCta', 'heroPrimaryCtaRoute', 'heroSecondaryCta',
           'heroSecondaryCtaRoute', 'heroBgImageUrl', 'heroLaptopImageUrl', 'heroPhoneImageUrl',
           'promoBannerActive', 'promoBannerText', 'promoBannerCtaLabel', 'promoBannerCtaRoute',
@@ -145,6 +147,10 @@ service cloud.firestore {
         data.location is string && data.location.size() >= 2 && data.location.size() <= 140 &&
         isValidEmail(data.email) &&
         isOptionalString(data, 'phoneDisplay', 32) &&
+        isOptionalString(data, 'altPhoneDisplay', 32) &&
+        isOptionalString(data, 'physicalAddress', 240) &&
+        isOptionalSafeUrl(data, 'googleMapsUrl', 500) &&
+        isOptionalString(data, 'workingHours', 200) &&
         data.whatsappDisplay is string && data.whatsappDisplay.size() >= 6 && data.whatsappDisplay.size() <= 32 &&
         data.whatsappDigits is string && data.whatsappDigits.size() >= 6 && data.whatsappDigits.size() <= 20 && data.whatsappDigits.matches('^[0-9]+$') &&
         isOptionalString(data, 'tagline', 220) &&
@@ -161,6 +167,7 @@ service cloud.firestore {
         isOptionalSafeUrl(data, 'instagramUrl', 240) &&
         isOptionalSafeUrl(data, 'linkedinUrl', 240) &&
         isOptionalSafeUrl(data, 'facebookUrl', 240) &&
+        isOptionalSafeUrl(data, 'youtubeUrl', 240) &&
         (!('privacyRetentionDays' in data) || (data.privacyRetentionDays is number && data.privacyRetentionDays >= 7 && data.privacyRetentionDays <= 3650)) &&
         (!('showPricingPublic' in data) || data.showPricingPublic is bool) &&
         isOptionalString(data, 'heroEyebrow', 120) &&
@@ -258,24 +265,71 @@ service cloud.firestore {
           'coverImageUrl', 'galleryUrls', 'isSample', 'sortOrder', 'active', 'updatedAt'
         ]) &&
         data.keys().hasOnly([
-          'id', 'title', 'category', 'summary', 'description',
-          'coverImageUrl', 'galleryUrls', 'videoUrl', 'documentUrl', 'documentLabel',
-          'deliverablesLabel', 'isSample', 'sortOrder', 'active', 'updatedAt'
+          'id', 'title', 'slug', 'category', 'categoryId', 'projectType', 'clientName',
+          'completionDate', 'summary', 'description', 'coverImageUrl', 'mainMediaId',
+          'thumbnailUrl', 'thumbnailMediaId', 'galleryUrls', 'galleryItems', 'videoUrl',
+          'documentUrl', 'documentLabel', 'deliverablesLabel', 'servicesProvided',
+          'technologiesUsed', 'objectives', 'challenges', 'solution', 'results',
+          'liveUrl', 'externalUrl', 'caseStudyUrl', 'featured', 'featuredOrder',
+          'publicationStatus', 'createdBy', 'isSample', 'sortOrder', 'active',
+          'createdAt', 'updatedAt'
         ]) &&
         isValidId(data.id) &&
         data.title is string && data.title.size() >= 2 && data.title.size() <= 140 &&
+        (!('slug' in data) || (data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 120 && data.slug.matches('^[a-z0-9\\-]+$'))) &&
         data.category is string && data.category.size() >= 2 && data.category.size() <= 80 &&
+        isOptionalString(data, 'categoryId', 128) &&
+        isOptionalString(data, 'projectType', 80) &&
+        isOptionalString(data, 'clientName', 120) &&
+        isOptionalString(data, 'completionDate', 32) &&
         data.summary is string && data.summary.size() <= 360 &&
-        data.description is string && data.description.size() <= 2000 &&
+        data.description is string && data.description.size() <= 4000 &&
         isSafeUrlOrEmpty(data.coverImageUrl, 1000) &&
-        isValidStringList(data.galleryUrls, 8) &&
+        isOptionalString(data, 'mainMediaId', 128) &&
+        isOptionalSafeUrl(data, 'thumbnailUrl', 1000) &&
+        isOptionalString(data, 'thumbnailMediaId', 128) &&
+        isValidStringList(data.galleryUrls, 12) &&
+        (!('galleryItems' in data) || (data.galleryItems is list && data.galleryItems.size() <= 12 && (data.galleryItems.size() == 0 || data.galleryItems[0] is map))) &&
         isOptionalSafeUrl(data, 'videoUrl', 500) &&
         isOptionalSafeUrl(data, 'documentUrl', 1000) &&
         isOptionalString(data, 'documentLabel', 120) &&
         isOptionalString(data, 'deliverablesLabel', 200) &&
+        (!('servicesProvided' in data) || isValidStringList(data.servicesProvided, 12)) &&
+        (!('technologiesUsed' in data) || isValidStringList(data.technologiesUsed, 16)) &&
+        isOptionalString(data, 'objectives', 2000) &&
+        isOptionalString(data, 'challenges', 2000) &&
+        isOptionalString(data, 'solution', 2000) &&
+        isOptionalString(data, 'results', 2000) &&
+        isOptionalSafeUrl(data, 'liveUrl', 500) &&
+        isOptionalSafeUrl(data, 'externalUrl', 500) &&
+        isOptionalSafeUrl(data, 'caseStudyUrl', 500) &&
+        (!('featured' in data) || data.featured is bool) &&
+        (!('featuredOrder' in data) || (data.featuredOrder is number && data.featuredOrder >= 0 && data.featuredOrder <= 1000)) &&
+        (!('publicationStatus' in data) || data.publicationStatus in ['draft', 'published', 'unpublished', 'archived']) &&
+        (!('publicationStatus' in data) || data.publicationStatus == 'published' || data.active == false) &&
+        isOptionalString(data, 'createdBy', 160) &&
         data.isSample is bool &&
         data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 1000 &&
         data.active is bool &&
+        (!('createdAt' in data) || data.createdAt is timestamp) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPortfolioCategory(data) {
+      return data.keys().hasAll([
+          'id', 'name', 'slug', 'description', 'sortOrder', 'active', 'archived', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'name', 'slug', 'description', 'sortOrder', 'active', 'archived', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 80 &&
+        data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 80 && data.slug.matches('^[a-z0-9\\-]+$') &&
+        data.description is string && data.description.size() <= 400 &&
+        data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 500 &&
+        data.active is bool &&
+        data.archived is bool &&
+        (!('createdAt' in data) || data.createdAt is timestamp) &&
         data.updatedAt is timestamp;
     }
 
@@ -550,20 +604,42 @@ service cloud.firestore {
           'features', 'featured', 'active', 'sortOrder', 'updatedAt'
         ]) &&
         data.keys().hasOnly([
-          'id', 'name', 'category', 'description', 'priceKes', 'quoteOnly', 'billingLabel',
-          'features', 'featured', 'active', 'sortOrder', 'updatedAt'
+          'id', 'name', 'slug', 'category', 'serviceId', 'serviceTitle', 'shortDescription',
+          'description', 'imageUrl', 'mediaId', 'pricingType', 'currency', 'priceKes',
+          'originalPrice', 'billingInterval', 'pricingNotes', 'taxNote', 'quoteOnly',
+          'billingLabel', 'features', 'featureItems', 'featured', 'popular', 'customLabel',
+          'publicationStatus', 'active', 'sortOrder', 'createdBy', 'createdAt', 'updatedAt'
         ]) &&
         isValidId(data.id) &&
         data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+        (!('slug' in data) || (data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 120 && data.slug.matches('^[a-z0-9\\-]+$'))) &&
         data.category is string && data.category.size() <= 80 &&
-        data.description is string && data.description.size() <= 600 &&
+        isOptionalString(data, 'serviceId', 128) &&
+        isOptionalString(data, 'serviceTitle', 140) &&
+        isOptionalString(data, 'shortDescription', 300) &&
+        data.description is string && data.description.size() <= 2000 &&
+        isOptionalSafeUrl(data, 'imageUrl', 1000) &&
+        isOptionalString(data, 'mediaId', 128) &&
+        (!('pricingType' in data) || data.pricingType in ['Fixed Price', 'Starting From', 'Hourly', 'Monthly', 'Yearly', 'Custom Quote', 'Free']) &&
+        (!('currency' in data) || data.currency in ['KES', 'USD', 'EUR', 'GBP']) &&
         data.priceKes is number && data.priceKes >= 0 && data.priceKes <= 100000000 &&
+        (!('originalPrice' in data) || (data.originalPrice is number && data.originalPrice >= 0 && data.originalPrice <= 100000000)) &&
+        isOptionalString(data, 'billingInterval', 60) &&
+        isOptionalString(data, 'pricingNotes', 400) &&
+        isOptionalString(data, 'taxNote', 200) &&
         data.quoteOnly is bool &&
         data.billingLabel is string && data.billingLabel.size() <= 60 &&
-        isValidStringList(data.features, 12) &&
+        isValidStringList(data.features, 24) &&
+        (!('featureItems' in data) || (data.featureItems is list && data.featureItems.size() <= 24 && (data.featureItems.size() == 0 || data.featureItems[0] is map))) &&
         data.featured is bool &&
+        (!('popular' in data) || data.popular is bool) &&
+        isOptionalString(data, 'customLabel', 40) &&
+        (!('publicationStatus' in data) || data.publicationStatus in ['draft', 'published', 'unpublished', 'archived']) &&
+        (!('publicationStatus' in data) || data.publicationStatus == 'published' || data.active == false) &&
         data.active is bool &&
         data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 1000 &&
+        isOptionalString(data, 'createdBy', 160) &&
+        (!('createdAt' in data) || data.createdAt is timestamp) &&
         data.updatedAt is timestamp;
     }
 
@@ -861,10 +937,12 @@ service cloud.firestore {
       allow get: if isValidId(settingId) && settingId == 'site';
       allow create: if isValidId(settingId) && settingId == 'site' && isValidSiteSettings(incoming()) && incoming().updatedAt == request.time && isAdmin();
       allow update: if isValidId(settingId) && settingId == 'site' && isValidSiteSettings(incoming()) && incoming().updatedAt == request.time && isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
-        'businessName', 'location', 'email', 'phoneDisplay', 'whatsappDisplay', 'whatsappDigits',
+        'businessName', 'location', 'email', 'phoneDisplay', 'altPhoneDisplay',
+        'physicalAddress', 'googleMapsUrl', 'workingHours',
+        'whatsappDisplay', 'whatsappDigits',
         'tagline', 'aboutOverview', 'missionStatement', 'footerNote', 'currency', 'taxRatePct',
         'quoteValidityDays', 'quoteTerms', 'documentPrefix', 'tiktokUrl', 'xUrl',
-        'instagramUrl', 'linkedinUrl', 'facebookUrl', 'privacyRetentionDays', 'showPricingPublic', 'heroEyebrow', 'heroHeadline',
+        'instagramUrl', 'linkedinUrl', 'facebookUrl', 'youtubeUrl', 'privacyRetentionDays', 'showPricingPublic', 'heroEyebrow', 'heroHeadline',
         'heroDescription', 'heroPrimaryCta', 'heroPrimaryCtaRoute', 'heroSecondaryCta',
         'heroSecondaryCtaRoute', 'heroBgImageUrl', 'heroLaptopImageUrl', 'heroPhoneImageUrl',
         'promoBannerActive', 'promoBannerText', 'promoBannerCtaLabel', 'promoBannerCtaRoute',
@@ -901,15 +979,29 @@ service cloud.firestore {
     }
 
     match /portfolio/{projectId} {
-      allow get: if isValidId(projectId) && (existing().active == true || isAdmin());
+      allow get: if isValidId(projectId) && ((existing().active == true && existing().get('publicationStatus', 'published') == 'published') || isAdmin());
       allow list: if resource.data.active == true || isAdmin();
       allow create: if isValidId(projectId) && isValidPortfolioItem(incoming()) && incoming().id == projectId && incoming().updatedAt == request.time && isAdmin();
       allow update: if isValidId(projectId) && isValidPortfolioItem(incoming()) && incoming().id == existing().id && incoming().updatedAt == request.time && isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
-        'title', 'category', 'summary', 'description',
-        'coverImageUrl', 'galleryUrls', 'videoUrl', 'documentUrl', 'documentLabel',
-        'deliverablesLabel', 'isSample', 'sortOrder', 'active', 'updatedAt'
+        'title', 'slug', 'category', 'categoryId', 'projectType', 'clientName',
+        'completionDate', 'summary', 'description', 'coverImageUrl', 'mainMediaId',
+        'thumbnailUrl', 'thumbnailMediaId', 'galleryUrls', 'galleryItems', 'videoUrl',
+        'documentUrl', 'documentLabel', 'deliverablesLabel', 'servicesProvided',
+        'technologiesUsed', 'objectives', 'challenges', 'solution', 'results',
+        'liveUrl', 'externalUrl', 'caseStudyUrl', 'featured', 'featuredOrder',
+        'publicationStatus', 'createdBy', 'isSample', 'sortOrder', 'active', 'updatedAt'
       ]);
       allow delete: if isValidId(projectId) && isAdmin();
+    }
+
+    match /portfolioCategories/{categoryId} {
+      allow get: if isValidId(categoryId) && ((existing().active == true && existing().archived == false) || isAdmin());
+      allow list: if (resource.data.active == true && resource.data.archived == false) || isAdmin();
+      allow create: if isValidId(categoryId) && isValidPortfolioCategory(incoming()) && incoming().id == categoryId && incoming().updatedAt == request.time && isAdmin();
+      allow update: if isValidId(categoryId) && isValidPortfolioCategory(incoming()) && incoming().id == existing().id && incoming().updatedAt == request.time && isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+        'name', 'slug', 'description', 'sortOrder', 'active', 'archived', 'updatedAt'
+      ]);
+      allow delete: if isValidId(categoryId) && isAdmin();
     }
 
     match /faqs/{faqId} {
@@ -1075,10 +1167,16 @@ service cloud.firestore {
     }
 
     match /pricingPackages/{packageId} {
-      allow get: if isValidId(packageId) && (existing().active == true || isAdmin());
+      allow get: if isValidId(packageId) && ((existing().active == true && existing().get('publicationStatus', 'published') == 'published') || isAdmin());
       allow list: if resource.data.active == true || isAdmin();
       allow create: if isValidId(packageId) && isValidPricingPackage(incoming()) && incoming().id == packageId && incoming().updatedAt == request.time && isAdmin();
-      allow update: if isValidId(packageId) && isValidPricingPackage(incoming()) && incoming().id == existing().id && incoming().updatedAt == request.time && isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'category', 'description', 'priceKes', 'quoteOnly', 'billingLabel', 'features', 'featured', 'active', 'sortOrder', 'updatedAt']);
+      allow update: if isValidId(packageId) && isValidPricingPackage(incoming()) && incoming().id == existing().id && incoming().updatedAt == request.time && isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+        'name', 'slug', 'category', 'serviceId', 'serviceTitle', 'shortDescription',
+        'description', 'imageUrl', 'mediaId', 'pricingType', 'currency', 'priceKes',
+        'originalPrice', 'billingInterval', 'pricingNotes', 'taxNote', 'quoteOnly',
+        'billingLabel', 'features', 'featureItems', 'featured', 'popular', 'customLabel',
+        'publicationStatus', 'active', 'sortOrder', 'updatedAt'
+      ]);
       allow delete: if isValidId(packageId) && isAdmin();
     }
 

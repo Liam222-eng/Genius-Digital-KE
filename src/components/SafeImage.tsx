@@ -7,9 +7,16 @@ interface SafeImageProps {
   alt: string;
   className?: string;
   fallbackLabel?: string;
+  priority?: boolean;
 }
 
-export function SafeImage({ src, alt, className = '', fallbackLabel }: SafeImageProps) {
+export function SafeImage({
+  src,
+  alt,
+  className = '',
+  fallbackLabel,
+  priority = false,
+}: SafeImageProps) {
   const [failed, setFailed] = useState(false);
   const trimmed = (src || '').trim();
   const assetId = extractMediaAssetId(trimmed);
@@ -25,8 +32,9 @@ export function SafeImage({ src, alt, className = '', fallbackLabel }: SafeImage
       setResolvedSrc(trimmed);
       return undefined;
     }
+    setResolvedSrc('');
     let active = true;
-    fetchMediaDataUrl(assetId).then((dataUrl) => {
+    fetchMediaDataUrl(trimmed).then((dataUrl) => {
       if (active) {
         if (dataUrl) setResolvedSrc(dataUrl);
         else setFailed(true);
@@ -51,14 +59,16 @@ export function SafeImage({ src, alt, className = '', fallbackLabel }: SafeImage
   }
 
   if (!resolvedSrc) {
-    return <div className={`bg-[#0F2532] ${className}`} aria-label={alt} />;
+    return <div className={`bg-[#0F2532] animate-pulse ${className}`} aria-label={alt} />;
   }
 
   return (
     <img
       src={resolvedSrc}
       alt={alt}
-      loading="lazy"
+      loading={priority ? 'eager' : 'lazy'}
+      decoding={priority ? 'sync' : 'async'}
+      fetchPriority={priority ? 'high' : undefined}
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
       className={className}

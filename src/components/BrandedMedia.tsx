@@ -11,6 +11,7 @@ interface BrandedMediaProps {
   showBrandMark?: boolean;
   brandSize?: 'sm' | 'md';
   zoomOnHover?: boolean;
+  priority?: boolean;
 }
 
 /**
@@ -27,6 +28,7 @@ export function BrandedMedia({
   showBrandMark = true,
   brandSize = 'sm',
   zoomOnHover = true,
+  priority = false,
 }: BrandedMediaProps) {
   const logoHeightClass = brandSize === 'md' ? 'h-5 sm:h-6' : 'h-4 sm:h-[18px]';
   const zoomClass = zoomOnHover ? 'transition-transform duration-500 ease-out group-hover:scale-[1.03]' : '';
@@ -37,6 +39,7 @@ export function BrandedMedia({
         src={src}
         alt={alt}
         fallbackLabel={fallbackLabel}
+        priority={priority}
         className={`w-full h-full object-cover ${zoomClass} ${imgClassName}`}
       />
       <div
@@ -48,6 +51,8 @@ export function BrandedMedia({
           src={OFFICIAL_LOGO_WHITE_URL}
           alt=""
           aria-hidden="true"
+          loading={priority ? 'eager' : 'lazy'}
+          decoding="async"
           draggable={false}
           className={`pointer-events-none select-none absolute bottom-3 left-3.5 ${logoHeightClass} w-auto object-contain opacity-85 drop-shadow-[0_1px_6px_rgba(0,0,0,0.75)]`}
         />
