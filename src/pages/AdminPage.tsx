@@ -94,6 +94,7 @@ import { downloadQuotationPdf } from '../lib/pdf';
 import { AdminPortalPanel } from '../components/admin/AdminPortalPanel';
 import { AdminSettingsRolesModule } from '../components/admin/AdminSettingsRolesModule';
 import { AdminCyberServicesModule } from '../components/admin/AdminCyberServicesModule';
+import { AdminWebsiteInfoModule } from '../components/admin/AdminWebsiteInfoModule';
 import {
   AdminAnalyticsPanel,
   AdminCustomersPanel,
@@ -103,7 +104,6 @@ import {
   AdminMessagesPanel,
   AdminOverviewPanel,
   AdminPaymentsPanel,
-  AdminWebsiteContentPanel,
   type OverviewQuickAction,
 } from '../components/admin/AdminBusinessPanels';
 import { AdminBlogPanel } from '../components/admin/AdminCmsPanels';
@@ -174,6 +174,7 @@ function readAdminTabFromPath(): AdminTab {
   const parts = window.location.pathname.replace(/\/+$/, '').toLowerCase().split('/').filter(Boolean);
   if (parts[0] === 'admin' && parts[1] && parts[1] !== 'login') {
     if (parts[1] === 'cyber-services') return 'cyber';
+    if (parts[1] === 'website-info') return 'content';
     if (ADMIN_TABS.has(parts[1] as AdminTab)) {
       return parts[1] as AdminTab;
     }
@@ -811,7 +812,12 @@ export function AdminPage({
         emailVerified: Boolean(user?.emailVerified),
         isOwnerEmail: isOwner,
         member: currentMember,
-        moduleKey: moduleKey === 'cyber' ? 'cyberServices' : moduleKey,
+        moduleKey:
+          moduleKey === 'cyber'
+            ? 'cyberServices'
+            : moduleKey === 'content'
+              ? 'websiteInfo'
+              : moduleKey,
       }),
     [user?.emailVerified, isOwner, currentMember],
   );
@@ -1824,15 +1830,28 @@ export function AdminPage({
                 />
               )}
 
-              {tab === 'content' && settings && (
-                <AdminWebsiteContentPanel
+              {tab === 'content' && !canAccessModule('content') && (
+                <div
+                  role="alert"
+                  className="rounded-xl border border-amber-500/40 bg-amber-950/40 p-6 text-sm text-amber-100 space-y-1.5"
+                >
+                  <p className="font-semibold">Restricted Website Info Access</p>
+                  <p className="text-xs text-amber-200/90">
+                    Your current role does not have the websiteInfo permission required to manage company profile, About Us content, team profiles, or public documents. Contact an active Super Administrator to request access.
+                  </p>
+                </div>
+              )}
+
+              {tab === 'content' && canAccessModule('content') && settings && (
+                <AdminWebsiteInfoModule
                   settings={settings}
-                  onSaveSettings={async (next) => {
-                    await saveSiteSettings(next);
-                    await handleReloadAll();
-                    notify('Updated website hero content.');
-                  }}
+                  mediaAssets={mediaAssets}
+                  admins={admins}
+                  canEditGlobalSettings={canAccessModule('settings')}
+                  onReloadAll={handleReloadAll}
+                  onNotify={notify}
                   onJumpServices={() => setTab('services')}
+                  onJumpSettings={() => setTab('settings')}
                 />
               )}
 

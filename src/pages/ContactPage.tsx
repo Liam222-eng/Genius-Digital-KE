@@ -1,16 +1,20 @@
 import React, { useState } from 'react';
-import { CheckCircle2, Clock, ExternalLink, Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
-import type { PageRoute, SiteSettings } from '../types/models';
+import { CheckCircle2, Clock, Download, ExternalLink, Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
+import type { PageRoute, SiteSettings, WebsiteInfoContentRecord } from '../types/models';
 import { buildMailtoUrl, buildTelUrl, buildWhatsAppUrl, isValidSafeUrl, makeReferenceId } from '../lib/format';
 import { submitContactEnquiry } from '../lib/repository';
+import { filterPublicCompanyDocuments } from '../lib/websiteInfoUtils';
 import { SocialLinksBar } from '../components/SocialLinksBar';
 
 interface ContactPageProps {
   settings: SiteSettings;
+  websiteInfo?: WebsiteInfoContentRecord | null;
   onNavigate: (route: PageRoute) => void;
 }
 
-export function ContactPage({ settings, onNavigate }: ContactPageProps) {
+export function ContactPage({ settings, websiteInfo, onNavigate }: ContactPageProps) {
+  const publicDocs =
+    websiteInfo?.status === 'published' ? filterPublicCompanyDocuments(websiteInfo.documents) : [];
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -209,6 +213,26 @@ export function ContactPage({ settings, onNavigate }: ContactPageProps) {
                 <p className="text-xs font-medium text-[#00F6C5]">Connect on social media</p>
                 <SocialLinksBar settings={settings} showLabels />
               </div>
+
+              {publicDocs.length > 0 && (
+                <div className="pt-5 border-t border-[#16404A] space-y-2.5">
+                  <p className="text-xs font-medium text-[#00F6C5]">Company Documents</p>
+                  <div className="space-y-2">
+                    {publicDocs.slice(0, 3).map((d) => (
+                      <a
+                        key={d.id}
+                        href={d.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center justify-between gap-2 text-xs text-[#F4F7FA] hover:text-[#00F6C5] transition-colors"
+                      >
+                        <span className="truncate">{d.title}</span>
+                        <Download className="w-3.5 h-3.5 shrink-0 text-[#00F6C5]" aria-hidden="true" />
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               <div className="pt-5 border-t border-[#16404A]">
                 <button

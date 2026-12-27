@@ -563,7 +563,7 @@ export const ADMIN_PERMISSION_MODULES = [
   { key: 'portfolio', label: 'Portfolio' },
   { key: 'pricing', label: 'Pricing Packages' },
   { key: 'blog', label: 'Blog' },
-  { key: 'content', label: 'Website Info' },
+  { key: 'websiteInfo', label: 'Website Info' },
   { key: 'customers', label: 'Customers' },
   { key: 'enquiries', label: 'Enquiries' },
   { key: 'quotes', label: 'Quotations' },
@@ -698,7 +698,7 @@ export const ADMIN_DEFAULT_PERMISSIONS_BY_ROLE: Record<AdminRole, string[]> = {
   super_admin: ALL_ADMIN_MODULE_KEYS,
   owner: ALL_ADMIN_MODULE_KEYS,
   admin: ALL_ADMIN_MODULE_KEYS.filter((key) => key !== 'settings'),
-  content_manager: ['overview', 'homepage', 'services', 'media', 'portfolio', 'pricing', 'blog', 'content'],
+  content_manager: ['overview', 'homepage', 'services', 'media', 'portfolio', 'pricing', 'blog', 'websiteInfo'],
   editor: ['overview', 'homepage', 'services', 'media', 'portfolio', 'blog'],
   staff: ['overview', 'enquiries', 'quotes', 'cyberServices'],
 };
@@ -1441,3 +1441,112 @@ export interface CyberRequestDocumentRecord {
   createdAt?: string;
 }
 
+// =========================================================================
+// MODULE 09 — WEBSITE INFO (Draft / Published Public Company Content & Team)
+// =========================================================================
+
+export const WEBSITE_INFO_PUBLICATION_STATUSES = [
+  'draft',
+  'published',
+  'unpublished',
+] as const;
+export type WebsiteInfoPublicationStatus = (typeof WEBSITE_INFO_PUBLICATION_STATUSES)[number];
+
+export const WEBSITE_DOC_CATEGORIES = [
+  'Company Profile PDF',
+  'Brochure',
+  'Service Overview PDF',
+  'Public Information Document',
+] as const;
+export type WebsiteDocCategory = (typeof WEBSITE_DOC_CATEGORIES)[number];
+
+export interface WebsiteInfoValueItem {
+  title: string;
+  body: string;
+}
+
+export interface CompanyProfileContent {
+  shortIntro: string;
+  fullOverview: string;
+  mission: string;
+  vision: string;
+  coreValues: WebsiteInfoValueItem[];
+  businessDescription: string;
+  industry: string;
+  yearEstablished?: string;
+  profileImageUrl?: string;
+  publicationStatus: WebsiteInfoPublicationStatus;
+}
+
+export interface AboutPageContent {
+  heading: string;
+  heroIntro: string;
+  companyStory: string;
+  whoWeAre: string;
+  whatWeDo: string;
+  mission: string;
+  vision: string;
+  coreValues: WebsiteInfoValueItem[];
+  whyChooseUs: WebsiteInfoValueItem[];
+  closingStatement: string;
+  ctaText: string;
+  ctaRoute: string;
+  secondaryCtaText?: string;
+  secondaryCtaRoute?: string;
+  heroImageUrl?: string;
+  secondaryImageUrl?: string;
+  publicationStatus: WebsiteInfoPublicationStatus;
+}
+
+export interface WebsiteInfoDocumentItem {
+  id: string;
+  title: string;
+  category: WebsiteDocCategory;
+  description?: string;
+  mediaAssetId?: string;
+  url: string;
+  visibility: 'public';
+  published: boolean;
+}
+
+export interface WebsiteInfoPageSeo {
+  seoTitle?: string;
+  metaDescription?: string;
+  ogImageUrl?: string;
+  canonicalUrl?: string;
+  robotsIndexing?: 'index, follow' | 'noindex, nofollow' | 'noindex, follow';
+}
+
+export interface WebsiteInfoSeoMap {
+  about: WebsiteInfoPageSeo;
+  contact: WebsiteInfoPageSeo;
+  companyProfile: WebsiteInfoPageSeo;
+}
+
+export interface WebsiteInfoContentRecord {
+  id: 'draft' | 'published';
+  status: WebsiteInfoPublicationStatus;
+  companyProfile: CompanyProfileContent;
+  aboutPage: AboutPageContent;
+  documents: WebsiteInfoDocumentItem[];
+  seo: WebsiteInfoSeoMap;
+  updatedByUid?: string;
+  updatedByEmail?: string;
+  updatedAt?: string;
+  publishedByUid?: string;
+  publishedByEmail?: string;
+  publishedAt?: string;
+}
+
+export interface TeamMemberRecord {
+  id: string;
+  name: string;
+  jobTitle: string;
+  bio: string;
+  photoUrl?: string;
+  sortOrder: number;
+  published: boolean;
+  archived: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+}

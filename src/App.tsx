@@ -15,6 +15,7 @@ import { fetchPublicCmsData } from './lib/cmsRepository';
 import { fetchPublishedHomepageConfig } from './lib/homepageRepository';
 import { fetchPublicServiceCategories } from './lib/servicesRepository';
 import { fetchPublicPortfolioCategories } from './lib/portfolioRepository';
+import { fetchPublishedTeamMembers, fetchPublishedWebsiteInfo } from './lib/websiteInfoRepository';
 import { trackPageView } from './lib/analytics';
 import { buildCanonicalUrl, buildRoutePath, resolveLocation } from './lib/routing';
 import type {
@@ -28,6 +29,8 @@ import type {
   ServiceCategoryRecord,
   ServiceItem,
   SiteSettings,
+  TeamMemberRecord,
+  WebsiteInfoContentRecord,
 } from './types/models';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Navbar } from './components/Navbar';
@@ -119,6 +122,8 @@ export default function App() {
   const [homepageConfig, setHomepageConfig] = useState<HomepageConfigRecord | null>(null);
   const [serviceCategories, setServiceCategories] = useState<ServiceCategoryRecord[]>([]);
   const [portfolioCategories, setPortfolioCategories] = useState<PortfolioCategoryRecord[]>([]);
+  const [websiteInfo, setWebsiteInfo] = useState<WebsiteInfoContentRecord | null>(null);
+  const [teamMembers, setTeamMembers] = useState<TeamMemberRecord[]>([]);
 
   const [preselectedServiceId, setPreselectedServiceId] = useState<string | null>(null);
   const [preselectedPackage, setPreselectedPackage] = useState<PricingPackageRecord | null>(null);
@@ -128,12 +133,22 @@ export default function App() {
   const loadCatalog = useCallback(async () => {
     setRetryingCatalog(true);
     try {
-      const [data, cms, publishedHome, publicCategories, publicPortfolioCategories] = await Promise.all([
+      const [
+        data,
+        cms,
+        publishedHome,
+        publicCategories,
+        publicPortfolioCategories,
+        publishedInfo,
+        publishedTeam,
+      ] = await Promise.all([
         fetchPublicCatalog(),
         fetchPublicCmsData(),
         fetchPublishedHomepageConfig(),
         fetchPublicServiceCategories(),
         fetchPublicPortfolioCategories(),
+        fetchPublishedWebsiteInfo(),
+        fetchPublishedTeamMembers(),
       ]);
       setSettings(data.settings);
       setServices(data.services);
@@ -144,6 +159,8 @@ export default function App() {
       setHomepageConfig(publishedHome);
       setServiceCategories(publicCategories);
       setPortfolioCategories(publicPortfolioCategories);
+      setWebsiteInfo(publishedInfo);
+      setTeamMembers(publishedTeam);
       setCatalogError(Boolean(data.hadError));
       setCatalogLoaded(true);
     } catch {
@@ -169,8 +186,17 @@ export default function App() {
       return;
     }
     const seo = route === 'home' ? homepageConfig?.seo : undefined;
-    const title = seo?.seoTitle || settings.metaTitle;
-    const description = seo?.metaDescription || settings.metaDescription;
+    const pageInfoSeo =
+      websiteInfo?.status === 'published'
+        ? route === 'about'
+          ? websiteInfo.seo.about
+          : route === 'contact'
+            ? websiteInfo.seo.contact
+            : undefined
+        : undefined;
+    const title = pageInfoSeo?.seoTitle?.trim() || seo?.seoTitle || settings.metaTitle;
+    const description =
+      pageInfoSeo?.metaDescription?.trim() || seo?.metaDescription || settings.metaDescription;
     if (title) document.title = title;
 
     const setMeta = (selector: string, content: string | undefined) => {
@@ -192,7 +218,7 @@ export default function App() {
 
     setMeta('meta[name="description"]', description);
     upsertMeta('name', 'keywords', settings.metaKeywords?.trim() || undefined);
-    upsertMeta('name', 'robots', settings.robotsIndexing || undefined);
+    upsertMeta('name', 'robots', pageInfoSeo?.robotsIndexing || settings.robotsIndexing || undefined);
     upsertMeta('name', 'google-site-verification', settings.googleSiteVerification?.trim() || undefined);
     setMeta('meta[property="og:title"]', seo?.ogTitle || title);
     setMeta('meta[property="og:description"]', seo?.ogDescription || description);
@@ -204,9 +230,11 @@ export default function App() {
       cyberSlug: route === 'cyber-services' ? cyberSlug : '',
     });
     const finalCanonical =
-      route === 'home' && seo?.canonicalUrl && /^https:\/\//i.test(seo.canonicalUrl)
-        ? seo.canonicalUrl
-        : routeCanonical;
+      pageInfoSeo?.canonicalUrl && /^https:\/\//i.test(pageInfoSeo.canonicalUrl)
+        ? pageInfoSeo.canonicalUrl
+        : route === 'home' && seo?.canonicalUrl && /^https:\/\//i.test(seo.canonicalUrl)
+          ? seo.canonicalUrl
+          : routeCanonical;
     if (finalCanonical) {
       const canonical = document.querySelector('link[rel="canonical"]');
       if (canonical) canonical.setAttribute('href', finalCanonical);
@@ -214,6 +242,7 @@ export default function App() {
     }
 
     const effectiveOgImage =
+      (pageInfoSeo?.ogImageUrl && /^https?:\/\//i.test(pageInfoSeo.ogImageUrl) ? pageInfoSeo.ogImageUrl : undefined) ||
       (seo?.ogImageUrl && /^https:\/\//i.test(seo.ogImageUrl) ? seo.ogImageUrl : undefined) ||
       (settings.ogImageUrl && /^https?:\/\//i.test(settings.ogImageUrl) ? settings.ogImageUrl : undefined);
     if (effectiveOgImage) {
@@ -258,6 +287,7 @@ export default function App() {
     settings.ogImageUrl,
     settings.faviconUrl,
     homepageConfig,
+    websiteInfo,
   ]);
 
   useEffect(() => {
@@ -492,6 +522,7 @@ export default function App() {
                   portfolio={portfolio}
                   blogPosts={blogPosts}
                   homepageConfig={homepageConfig}
+                  websiteInfo={websiteInfo}
                   onNavigate={navigate}
                   onStartQuoteWithService={handleStartQuoteWithService}
                   onOpenProject={setActiveProject}
@@ -500,7 +531,12 @@ export default function App() {
               )}
 
               {route === 'about' && (
-                <AboutPage settings={settings} onNavigate={navigate} />
+                <AboutPage
+                  settings={settings}
+                  websiteInfo={websiteInfo}
+                  teamMembers={teamMembers}
+                  onNavigate={navigate}
+                />
               )}
 
               {route === 'services' && (
@@ -567,7 +603,7 @@ export default function App() {
               )}
 
               {route === 'contact' && (
-                <ContactPage settings={settings} onNavigate={navigate} />
+                <ContactPage settings={settings} websiteInfo={websiteInfo} onNavigate={navigate} />
               )}
 
               {route === 'privacy' && <PrivacyPage settings={settings} />}
@@ -582,7 +618,7 @@ export default function App() {
             </Suspense>
           </main>
 
-          <Footer settings={settings} onNavigate={navigate} />
+          <Footer settings={settings} websiteInfo={websiteInfo} onNavigate={navigate} />
 
           {activeProject && (
             <Suspense fallback={null}>

@@ -67,7 +67,7 @@ service cloud.firestore {
     }
 
     function canManageSettings() {
-      return hasAnyModule(['settings', 'content', 'homepage', 'starter']);
+      return hasAnyModule(['settings', 'homepage', 'starter']);
     }
 
     function portalIsActive(tokenHash) {
@@ -546,6 +546,40 @@ service cloud.firestore {
         isOptionalString(data, 'adminNotes', 1500) &&
         data.privacyAccepted == true &&
         data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidWebsiteInfoDoc(data, docId) {
+      return data.keys().hasAll([
+          'id', 'status', 'companyProfile', 'aboutPage', 'documents', 'seo', 'updatedAt'
+        ]) &&
+        data.id == docId &&
+        data.status in ['draft', 'published', 'unpublished'] &&
+        data.companyProfile is map &&
+        data.aboutPage is map &&
+        data.documents is list && data.documents.size() <= 20 &&
+        data.seo is map &&
+        isOptionalString(data, 'updatedByUid', 128) &&
+        isOptionalString(data, 'updatedByEmail', 160) &&
+        isOptionalString(data, 'publishedByUid', 128) &&
+        isOptionalString(data, 'publishedByEmail', 160) &&
+        isOptionalString(data, 'publishedAt', 64) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTeamMember(data) {
+      return data.keys().hasAll([
+          'id', 'name', 'jobTitle', 'bio', 'sortOrder', 'published', 'archived', 'updatedAt'
+        ]) &&
+        data.id is string && isValidId(data.id) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+        data.jobTitle is string && data.jobTitle.size() >= 2 && data.jobTitle.size() <= 120 &&
+        data.bio is string && data.bio.size() <= 1500 &&
+        (!('photoUrl' in data) || isSafeUrlOrEmpty(data.photoUrl, 1000)) &&
+        data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 999 &&
+        data.published is bool &&
+        data.archived is bool &&
+        (!('createdAt' in data) || data.createdAt is timestamp) &&
         data.updatedAt is timestamp;
     }
 
@@ -1612,6 +1646,38 @@ service cloud.firestore {
         incoming().createdAt == request.time &&
         hasAnyModule(['homepage', 'starter']);
       allow update, delete: if false;
+    }
+
+    match /websiteInfo/{docId} {
+      // Strictly isolate draft content: ONLY 'published' is readable publicly; 'draft' is strictly websiteInfo admins only.
+      allow get: if (docId == 'published' && existing().status == 'published') || hasAnyModule(['websiteInfo']);
+      allow list: if hasAnyModule(['websiteInfo']);
+      allow create, update: if docId in ['draft', 'published'] &&
+        isValidWebsiteInfoDoc(incoming(), docId) &&
+        incoming().updatedAt == request.time &&
+        hasAnyModule(['websiteInfo']);
+      allow delete: if false;
+    }
+
+    match /teamMembers/{memberId} {
+      allow get: if isValidId(memberId) && ((existing().published == true && existing().archived == false) || hasAnyModule(['websiteInfo']));
+      allow list: if (resource.data.published == true && resource.data.archived == false) || hasAnyModule(['websiteInfo']);
+      allow create: if isValidId(memberId) &&
+        isValidTeamMember(incoming()) &&
+        incoming().id == memberId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        hasAnyModule(['websiteInfo']);
+      allow update: if isValidId(memberId) &&
+        isValidTeamMember(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        hasAnyModule(['websiteInfo']) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'jobTitle', 'bio', 'photoUrl', 'sortOrder', 'published', 'archived', 'updatedAt'
+        ]);
+      allow delete: if isValidId(memberId) && hasAnyModule(['websiteInfo']);
     }
 
     // --- Client Project Portal Collections ---

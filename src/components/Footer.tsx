@@ -1,5 +1,5 @@
 import React from 'react';
-import type { PageRoute, SiteSettings } from '../types/models';
+import type { PageRoute, SiteSettings, WebsiteInfoContentRecord } from '../types/models';
 import { buildMailtoUrl, buildTelUrl, buildWhatsAppUrl, isValidSafeUrl } from '../lib/format';
 import { buildRoutePath, isPlainLeftClick } from '../lib/routing';
 import { BrandMark } from './BrandMark';
@@ -8,10 +8,11 @@ import { StaticNetworkWatermark } from './StaticNetworkWatermark';
 
 interface FooterProps {
   settings: SiteSettings;
+  websiteInfo?: WebsiteInfoContentRecord | null;
   onNavigate: (route: PageRoute) => void;
 }
 
-export function Footer({ settings, onNavigate }: FooterProps) {
+export function Footer({ settings, websiteInfo, onNavigate }: FooterProps) {
   const year = new Date().getFullYear();
 
   const handleLinkClick = (e: React.MouseEvent<HTMLAnchorElement>, route: PageRoute) => {
@@ -36,7 +37,8 @@ export function Footer({ settings, onNavigate }: FooterProps) {
               alt={settings.businessName}
             />
             <p className="text-sm text-[#AABBC7] leading-relaxed max-w-sm">
-              {settings.tagline ||
+              {(websiteInfo?.status === 'published' && websiteInfo.companyProfile.shortIntro?.trim()) ||
+                settings.tagline ||
                 'Creative and digital solutions for individuals, startups, SMEs, churches, and organisations across Nairobi and Kenya.'}
             </p>
             <p className="text-xs text-[#00F6C5] font-medium">

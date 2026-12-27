@@ -1046,6 +1046,44 @@
         "snapshot",
         "createdAt"
       ]
+    },
+    "WebsiteInfoContent": {
+      "title": "WebsiteInfoContent",
+      "description": "Draft and published Website Info CMS documents for Company Profile, About Us page, approved public company documents, and page SEO overrides.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "enum": ["draft", "published"] },
+        "status": { "type": "string", "enum": ["draft", "published", "unpublished"] },
+        "companyProfile": { "type": "object" },
+        "aboutPage": { "type": "object" },
+        "documents": { "type": "array" },
+        "seo": { "type": "object" },
+        "updatedByUid": { "type": "string", "maxLength": 128 },
+        "updatedByEmail": { "type": "string", "maxLength": 160 },
+        "publishedByUid": { "type": "string", "maxLength": 128 },
+        "publishedByEmail": { "type": "string", "maxLength": 160 },
+        "publishedAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "status", "companyProfile", "aboutPage", "documents", "seo", "updatedAt"]
+    },
+    "TeamMember": {
+      "title": "TeamMember",
+      "description": "Optional leadership/team member profile managed under Website Info; public sees published, non-archived members only.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 120 },
+        "jobTitle": { "type": "string", "maxLength": 120 },
+        "bio": { "type": "string", "maxLength": 1500 },
+        "photoUrl": { "type": "string", "maxLength": 1000 },
+        "sortOrder": { "type": "number" },
+        "published": { "type": "boolean" },
+        "archived": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "jobTitle", "bio", "sortOrder", "published", "archived", "updatedAt"]
     }
   },
   "firestore": {
@@ -1192,6 +1230,14 @@
     "/portalSpaces/{tokenHash}/messages/{messageId}": {
       "schema": { "$ref": "#/entities/PortalMessage" },
       "description": "Client-admin project messages; clients may read and create sender='client' messages only."
+    },
+    "/websiteInfo/{docId}": {
+      "schema": { "$ref": "#/entities/WebsiteInfoContent" },
+      "description": "Website Info CMS documents ('published' publicly readable when status == 'published'; 'draft' strictly websiteInfo admins only)."
+    },
+    "/teamMembers/{memberId}": {
+      "schema": { "$ref": "#/entities/TeamMember" },
+      "description": "Optional team & leadership profiles; public reads published, non-archived profiles only."
     }
   }
 }

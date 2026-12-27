@@ -15,6 +15,7 @@ import type {
   PortfolioItem,
   ServiceItem,
   SiteSettings,
+  WebsiteInfoContentRecord,
 } from '../types/models';
 import { SERVICE_CATEGORIES } from '../types/models';
 import {
@@ -35,6 +36,7 @@ interface HomePageProps {
   portfolio: PortfolioItem[];
   blogPosts?: BlogPostRecord[];
   homepageConfig?: HomepageConfigRecord | null;
+  websiteInfo?: WebsiteInfoContentRecord | null;
   isDraftPreview?: boolean;
   onNavigate: (route: PageRoute) => void;
   onStartQuoteWithService: (serviceId: string) => void;
@@ -79,6 +81,7 @@ export function HomePage({
   portfolio,
   blogPosts = [],
   homepageConfig,
+  websiteInfo,
   isDraftPreview = false,
   onNavigate,
   onStartQuoteWithService,
@@ -442,11 +445,15 @@ export function HomePage({
                     {config.about.heading}
                   </h2>
                   <p className="text-sm sm:text-base text-[#334155] leading-relaxed whitespace-pre-line">
-                    {config.about.description}
+                    {config.about.description ||
+                      (websiteInfo?.status === 'published' && websiteInfo.companyProfile.shortIntro?.trim()) ||
+                      settings.aboutOverview}
                   </p>
-                  {config.about.supportingContent && (
+                  {(config.about.supportingContent ||
+                    (websiteInfo?.status === 'published' && websiteInfo.companyProfile.mission?.trim())) && (
                     <p className="text-sm text-[#475569] leading-relaxed border-l-2 border-[#00BFA5] pl-4">
-                      {config.about.supportingContent}
+                      {config.about.supportingContent ||
+                        (websiteInfo?.status === 'published' ? websiteInfo.companyProfile.mission : '')}
                     </p>
                   )}
                   {config.about.ctaText && (
