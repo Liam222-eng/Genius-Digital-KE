@@ -21,25 +21,27 @@ import {
   DEFAULT_SERVICES,
   DEFAULT_SITE_SETTINGS,
 } from '../data/defaults';
-import type {
-  AdminMemberRecord,
-  AdminRole,
-  AuditLogRecord,
-  ChatHandoffRecord,
-  CyberRequestStatus,
-  CyberServiceRequestRecord,
-  EnquiryHistoryEntry,
-  EnquiryHistoryKind,
-  EnquiryRecord,
-  EnquiryStatus,
-  FaqItem,
-  HandoffStatus,
-  PortfolioItem,
-  QuoteRecord,
-  QuoteStatus,
-  SelectedServiceLine,
-  ServiceItem,
-  SiteSettings,
+import {
+  ALL_ADMIN_MODULE_KEYS,
+  isSuperAdminRole,
+  type AdminMemberRecord,
+  type AdminRole,
+  type AuditLogRecord,
+  type ChatHandoffRecord,
+  type CyberRequestStatus,
+  type CyberServiceRequestRecord,
+  type EnquiryHistoryEntry,
+  type EnquiryHistoryKind,
+  type EnquiryRecord,
+  type EnquiryStatus,
+  type FaqItem,
+  type HandoffStatus,
+  type PortfolioItem,
+  type QuoteRecord,
+  type QuoteStatus,
+  type SelectedServiceLine,
+  type ServiceItem,
+  type SiteSettings,
 } from '../types/models';
 import { auth, db, handleFirestoreError, isOwnerAccountEmail, OperationType } from './firebase';
 import { isValidSafeUrl, normalizeSocialUrl } from './format';
@@ -1213,7 +1215,9 @@ export async function addAdminMember(member: {
     throw new Error('Enter a valid email address for the admin member.');
   }
   const cleanName = (member.displayName || cleanEmail).trim().slice(0, 120);
-  const cleanPerms = member.permissions?.filter(Boolean).slice(0, 25);
+  const cleanPerms = isSuperAdminRole(member.role)
+    ? ALL_ADMIN_MODULE_KEYS
+    : (member.permissions || []).filter(Boolean).slice(0, 25);
 
   try {
     await setDoc(
@@ -1223,7 +1227,7 @@ export async function addAdminMember(member: {
         email: cleanEmail,
         displayName: cleanName,
         role: member.role,
-        permissions: cleanPerms && cleanPerms.length > 0 ? cleanPerms : undefined,
+        permissions: cleanPerms,
         active: member.active !== false,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
@@ -1252,12 +1256,19 @@ export async function updateAdminMember(member: {
   if (!cleanName) {
     throw new Error('Display name is required.');
   }
+  const currentUser = auth.currentUser;
+  if (currentUser && currentUser.uid === cleanUid && member.active === false) {
+    throw new Error('You cannot deactivate your own active administrator account.');
+  }
+  const cleanPerms = isSuperAdminRole(member.role)
+    ? ALL_ADMIN_MODULE_KEYS
+    : (member.permissions || []).filter(Boolean).slice(0, 25);
 
   try {
     await updateDoc(doc(db, 'admins', cleanUid), {
       displayName: cleanName,
       role: member.role,
-      permissions: member.permissions.filter(Boolean).slice(0, 25),
+      permissions: cleanPerms,
       active: member.active !== false,
       updatedAt: serverTimestamp(),
     });

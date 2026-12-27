@@ -55,18 +55,19 @@ service cloud.firestore {
       );
     }
 
-    function canManageSettings() {
-      return isOwnerEmail() || (
+    function hasAnyModule(moduleKeys) {
+      return isSuperAdmin() || (
         isVerified() &&
         exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
-        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.get('active', true) != false && (
-          get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role in ['super_admin', 'owner', 'admin', 'content_manager'] ||
-          ('permissions' in get(/databases/$(database)/documents/admins/$(request.auth.uid)).data &&
-            ('settings' in get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.permissions ||
-             'content' in get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.permissions ||
-             'homepage' in get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.permissions))
-        )
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.get('active', true) != false &&
+        'permissions' in get(/databases/$(database)/documents/admins/$(request.auth.uid)).data &&
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.permissions is list &&
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.permissions.hasAny(moduleKeys)
       );
+    }
+
+    function canManageSettings() {
+      return hasAnyModule(['settings', 'content', 'homepage', 'starter']);
     }
 
     function portalIsActive(tokenHash) {
@@ -984,8 +985,8 @@ service cloud.firestore {
     match /services/{serviceId} {
       allow get: if isValidId(serviceId) && (existing().active == true || isAdmin());
       allow list: if resource.data.active == true || isAdmin();
-      allow create: if isValidId(serviceId) && isValidServiceItem(incoming()) && incoming().id == serviceId && incoming().updatedAt == request.time && isAdmin();
-      allow update: if isValidId(serviceId) && isValidServiceItem(incoming()) && incoming().id == existing().id && incoming().updatedAt == request.time && isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+      allow create: if isValidId(serviceId) && isValidServiceItem(incoming()) && incoming().id == serviceId && incoming().updatedAt == request.time && hasAnyModule(['services', 'starter']);
+      allow update: if isValidId(serviceId) && isValidServiceItem(incoming()) && incoming().id == existing().id && incoming().updatedAt == request.time && hasAnyModule(['services', 'starter']) && incoming().diff(existing()).affectedKeys().hasOnly([
         'title', 'slug', 'category', 'shortSummary', 'description',
         'deliverables', 'processNote', 'startingPriceKes', 'unitLabel',
         'scopeNote', 'pricingType', 'quoteOnly', 'currency', 'showPricePublic',
@@ -993,24 +994,24 @@ service cloud.firestore {
         'ogImageUrl', 'imageUrl', 'galleryUrls', 'featuredOnHome', 'archived',
         'sortOrder', 'active', 'updatedAt'
       ]);
-      allow delete: if isValidId(serviceId) && isAdmin();
+      allow delete: if isValidId(serviceId) && hasAnyModule(['services', 'starter']);
     }
 
     match /serviceCategories/{categoryId} {
       allow get: if isValidId(categoryId) && ((existing().published == true && existing().archived == false) || isAdmin());
       allow list: if (resource.data.published == true && resource.data.archived == false) || isAdmin();
-      allow create: if isValidId(categoryId) && isValidServiceCategory(incoming()) && incoming().id == categoryId && incoming().updatedAt == request.time && isAdmin();
-      allow update: if isValidId(categoryId) && isValidServiceCategory(incoming()) && incoming().id == existing().id && incoming().updatedAt == request.time && isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+      allow create: if isValidId(categoryId) && isValidServiceCategory(incoming()) && incoming().id == categoryId && incoming().updatedAt == request.time && hasAnyModule(['services', 'starter']);
+      allow update: if isValidId(categoryId) && isValidServiceCategory(incoming()) && incoming().id == existing().id && incoming().updatedAt == request.time && hasAnyModule(['services', 'starter']) && incoming().diff(existing()).affectedKeys().hasOnly([
         'name', 'slug', 'description', 'imageUrl', 'sortOrder', 'published', 'archived', 'updatedAt'
       ]);
-      allow delete: if isValidId(categoryId) && isAdmin();
+      allow delete: if isValidId(categoryId) && hasAnyModule(['services', 'starter']);
     }
 
     match /portfolio/{projectId} {
       allow get: if isValidId(projectId) && ((existing().active == true && existing().get('publicationStatus', 'published') == 'published') || isAdmin());
       allow list: if resource.data.active == true || isAdmin();
-      allow create: if isValidId(projectId) && isValidPortfolioItem(incoming()) && incoming().id == projectId && incoming().updatedAt == request.time && isAdmin();
-      allow update: if isValidId(projectId) && isValidPortfolioItem(incoming()) && incoming().id == existing().id && incoming().updatedAt == request.time && isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+      allow create: if isValidId(projectId) && isValidPortfolioItem(incoming()) && incoming().id == projectId && incoming().updatedAt == request.time && hasAnyModule(['portfolio', 'starter']);
+      allow update: if isValidId(projectId) && isValidPortfolioItem(incoming()) && incoming().id == existing().id && incoming().updatedAt == request.time && hasAnyModule(['portfolio', 'starter']) && incoming().diff(existing()).affectedKeys().hasOnly([
         'title', 'slug', 'category', 'categoryId', 'projectType', 'clientName',
         'completionDate', 'summary', 'description', 'coverImageUrl', 'mainMediaId',
         'thumbnailUrl', 'thumbnailMediaId', 'galleryUrls', 'galleryItems', 'videoUrl',
@@ -1019,27 +1020,27 @@ service cloud.firestore {
         'liveUrl', 'externalUrl', 'caseStudyUrl', 'featured', 'featuredOrder',
         'publicationStatus', 'createdBy', 'isSample', 'sortOrder', 'active', 'updatedAt'
       ]);
-      allow delete: if isValidId(projectId) && isAdmin();
+      allow delete: if isValidId(projectId) && hasAnyModule(['portfolio', 'starter']);
     }
 
     match /portfolioCategories/{categoryId} {
       allow get: if isValidId(categoryId) && ((existing().active == true && existing().archived == false) || isAdmin());
       allow list: if (resource.data.active == true && resource.data.archived == false) || isAdmin();
-      allow create: if isValidId(categoryId) && isValidPortfolioCategory(incoming()) && incoming().id == categoryId && incoming().updatedAt == request.time && isAdmin();
-      allow update: if isValidId(categoryId) && isValidPortfolioCategory(incoming()) && incoming().id == existing().id && incoming().updatedAt == request.time && isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+      allow create: if isValidId(categoryId) && isValidPortfolioCategory(incoming()) && incoming().id == categoryId && incoming().updatedAt == request.time && hasAnyModule(['portfolio', 'starter']);
+      allow update: if isValidId(categoryId) && isValidPortfolioCategory(incoming()) && incoming().id == existing().id && incoming().updatedAt == request.time && hasAnyModule(['portfolio', 'starter']) && incoming().diff(existing()).affectedKeys().hasOnly([
         'name', 'slug', 'description', 'sortOrder', 'active', 'archived', 'updatedAt'
       ]);
-      allow delete: if isValidId(categoryId) && isAdmin();
+      allow delete: if isValidId(categoryId) && hasAnyModule(['portfolio', 'starter']);
     }
 
     match /faqs/{faqId} {
       allow get: if isValidId(faqId) && (existing().active == true || isAdmin());
       allow list: if resource.data.active == true || isAdmin();
-      allow create: if isValidId(faqId) && isValidFaqItem(incoming()) && incoming().id == faqId && incoming().updatedAt == request.time && isAdmin();
-      allow update: if isValidId(faqId) && isValidFaqItem(incoming()) && incoming().id == existing().id && incoming().updatedAt == request.time && isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+      allow create: if isValidId(faqId) && isValidFaqItem(incoming()) && incoming().id == faqId && incoming().updatedAt == request.time && hasAnyModule(['settings', 'starter']);
+      allow update: if isValidId(faqId) && isValidFaqItem(incoming()) && incoming().id == existing().id && incoming().updatedAt == request.time && hasAnyModule(['settings', 'starter']) && incoming().diff(existing()).affectedKeys().hasOnly([
         'question', 'answer', 'category', 'keywords', 'sortOrder', 'active', 'updatedAt'
       ]);
-      allow delete: if isValidId(faqId) && isAdmin();
+      allow delete: if isValidId(faqId) && hasAnyModule(['settings', 'starter']);
     }
 
     match /quotes/{quoteId} {
@@ -1064,13 +1065,13 @@ service cloud.firestore {
         incoming().referenceId == existing().referenceId &&
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time &&
-        isAdmin() &&
+        hasAnyModule(['quotes']) &&
         incoming().diff(existing()).affectedKeys().hasOnly([
           'selectedServices', 'subtotalKes', 'discountKes', 'discountLabel',
           'taxRatePct', 'taxAmountKes', 'totalKes', 'validityDays',
           'status', 'adminNotes', 'sentAt', 'clientDecisionNote', 'updatedAt'
         ]);
-      allow delete: if isValidId(quoteId) && isAdmin();
+      allow delete: if isValidId(quoteId) && hasAnyModule(['quotes']);
     }
 
     match /enquiries/{enquiryId} {
@@ -1089,18 +1090,18 @@ service cloud.firestore {
         incoming().referenceId == existing().referenceId &&
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time &&
-        isAdmin() &&
+        hasAnyModule(['enquiries']) &&
         incoming().diff(existing()).affectedKeys().hasOnly([
           'status', 'adminNotes', 'assignedToUid', 'assignedToName', 'updatedAt'
         ]);
-      allow delete: if isValidId(enquiryId) && isAdmin();
+      allow delete: if isValidId(enquiryId) && hasAnyModule(['enquiries']);
 
       match /history/{entryId} {
         allow get: if isValidId(enquiryId) && isValidId(entryId) && isAdmin();
         allow list: if isAdmin();
-        allow create: if isValidId(enquiryId) && isValidId(entryId) && isValidEnquiryHistory(incoming()) && incoming().createdAt == request.time && isAdmin();
+        allow create: if isValidId(enquiryId) && isValidId(entryId) && isValidEnquiryHistory(incoming()) && incoming().createdAt == request.time && hasAnyModule(['enquiries']);
         allow update: if false;
-        allow delete: if isValidId(enquiryId) && isValidId(entryId) && isAdmin();
+        allow delete: if isValidId(enquiryId) && isValidId(entryId) && hasAnyModule(['enquiries']);
       }
     }
 
@@ -1109,7 +1110,7 @@ service cloud.firestore {
       allow list: if isAdmin();
       allow create: if isValidId(eventId) && isValidAnalyticsEvent(incoming()) && incoming().createdAt == request.time;
       allow update: if false;
-      allow delete: if isValidId(eventId) && isAdmin();
+      allow delete: if isValidId(eventId) && hasAnyModule(['analytics']);
     }
 
     match /cyberRequests/{requestId} {
@@ -1127,9 +1128,9 @@ service cloud.firestore {
         incoming().referenceId == existing().referenceId &&
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time &&
-        isAdmin() &&
+        hasAnyModule(['cyber']) &&
         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'serviceFeeKes', 'clientStatusNote', 'adminNotes', 'updatedAt']);
-      allow delete: if isValidId(requestId) && isAdmin();
+      allow delete: if isValidId(requestId) && hasAnyModule(['cyber']);
     }
 
     match /chatHandoffs/{handoffId} {
@@ -1144,9 +1145,9 @@ service cloud.firestore {
         isValidChatHandoff(incoming()) &&
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time &&
-        isAdmin() &&
+        hasAnyModule(['settings']) &&
         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
-      allow delete: if isValidId(handoffId) && isAdmin();
+      allow delete: if isValidId(handoffId) && hasAnyModule(['settings']);
     }
 
     match /auditLogs/{logId} {
@@ -1164,56 +1165,56 @@ service cloud.firestore {
       allow get: if isValidId(adminUid) && isVerified() && (request.auth.uid == adminUid || isAdmin());
       allow list: if isAdmin();
       allow create: if isValidId(adminUid) && isValidAdminMember(incoming()) && incoming().uid == adminUid && incoming().createdAt == request.time && isSuperAdmin();
-      allow update: if isValidId(adminUid) && isValidAdminMember(incoming()) && incoming().uid == existing().uid && incoming().createdAt == existing().createdAt && isSuperAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'permissions', 'active', 'updatedAt']) && (!('updatedAt' in incoming()) || incoming().updatedAt == request.time) && !(adminUid == request.auth.uid && (incoming().get('active', true) == false || !(incoming().role in ['super_admin', 'owner'])));
+      allow update: if isValidId(adminUid) && isValidAdminMember(incoming()) && incoming().uid == existing().uid && incoming().createdAt == existing().createdAt && isSuperAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'permissions', 'active', 'updatedAt']) && (!('updatedAt' in incoming()) || incoming().updatedAt == request.time) && !(adminUid == request.auth.uid && (incoming().get('active', true) == false || incoming().role != existing().role || !(incoming().role in ['super_admin', 'owner'])));
       allow delete: if isValidId(adminUid) && isSuperAdmin() && adminUid != request.auth.uid;
     }
 
     match /mediaAssets/{assetId} {
       allow get: if isValidId(assetId) && (resource.data.get('visibility', 'public') == 'public' || isAdmin());
       allow list: if isAdmin();
-      allow create: if isValidId(assetId) && isValidMediaAsset(incoming()) && incoming().id == assetId && incoming().createdAt == request.time && incoming().updatedAt == request.time && isAdmin();
-      allow update: if isValidId(assetId) && isValidMediaAsset(incoming()) && incoming().id == existing().id && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time && isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+      allow create: if isValidId(assetId) && isValidMediaAsset(incoming()) && incoming().id == assetId && incoming().createdAt == request.time && incoming().updatedAt == request.time && hasAnyModule(['media', 'starter']);
+      allow update: if isValidId(assetId) && isValidMediaAsset(incoming()) && incoming().id == existing().id && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time && hasAnyModule(['media', 'starter']) && incoming().diff(existing()).affectedKeys().hasOnly([
         'title', 'folder', 'fileName', 'originalFileName', 'mimeType', 'mediaKind',
         'sizeBytes', 'storageType', 'url', 'altText', 'caption', 'description',
         'tags', 'uploadedBy', 'visibility', 'status', 'updatedAt'
       ]);
-      allow delete: if isValidId(assetId) && isAdmin();
+      allow delete: if isValidId(assetId) && hasAnyModule(['media', 'starter']);
 
       match /content/{contentId} {
         allow get: if isValidId(assetId) && contentId == 'data' && (resource.data.get('visibility', 'public') == 'public' || isAdmin());
         allow list: if false;
-        allow create, update: if isValidId(assetId) && contentId == 'data' && isValidMediaAssetContent(incoming()) && incoming().assetId == assetId && incoming().createdAt == request.time && isAdmin();
-        allow delete: if isValidId(assetId) && contentId == 'data' && isAdmin();
+        allow create, update: if isValidId(assetId) && contentId == 'data' && isValidMediaAssetContent(incoming()) && incoming().assetId == assetId && incoming().createdAt == request.time && hasAnyModule(['media', 'starter']);
+        allow delete: if isValidId(assetId) && contentId == 'data' && hasAnyModule(['media', 'starter']);
       }
     }
 
     match /mediaFolders/{folderId} {
       allow get, list: if isAdmin();
-      allow create: if isValidId(folderId) && isValidMediaFolder(incoming()) && incoming().id == folderId && incoming().createdAt == request.time && incoming().updatedAt == request.time && isAdmin();
-      allow update: if isValidId(folderId) && isValidMediaFolder(incoming()) && incoming().id == existing().id && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time && isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'slug', 'description', 'isDefault', 'sortOrder', 'updatedAt']);
-      allow delete: if isValidId(folderId) && isAdmin();
+      allow create: if isValidId(folderId) && isValidMediaFolder(incoming()) && incoming().id == folderId && incoming().createdAt == request.time && incoming().updatedAt == request.time && hasAnyModule(['media', 'starter']);
+      allow update: if isValidId(folderId) && isValidMediaFolder(incoming()) && incoming().id == existing().id && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time && hasAnyModule(['media', 'starter']) && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'slug', 'description', 'isDefault', 'sortOrder', 'updatedAt']);
+      allow delete: if isValidId(folderId) && hasAnyModule(['media', 'starter']);
     }
 
     match /pricingPackages/{packageId} {
       allow get: if isValidId(packageId) && ((existing().active == true && existing().get('publicationStatus', 'published') == 'published') || isAdmin());
       allow list: if resource.data.active == true || isAdmin();
-      allow create: if isValidId(packageId) && isValidPricingPackage(incoming()) && incoming().id == packageId && incoming().updatedAt == request.time && isAdmin();
-      allow update: if isValidId(packageId) && isValidPricingPackage(incoming()) && incoming().id == existing().id && incoming().updatedAt == request.time && isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+      allow create: if isValidId(packageId) && isValidPricingPackage(incoming()) && incoming().id == packageId && incoming().updatedAt == request.time && hasAnyModule(['pricing', 'starter']);
+      allow update: if isValidId(packageId) && isValidPricingPackage(incoming()) && incoming().id == existing().id && incoming().updatedAt == request.time && hasAnyModule(['pricing', 'starter']) && incoming().diff(existing()).affectedKeys().hasOnly([
         'name', 'slug', 'category', 'serviceId', 'serviceTitle', 'shortDescription',
         'description', 'imageUrl', 'mediaId', 'pricingType', 'currency', 'priceKes',
         'originalPrice', 'billingInterval', 'pricingNotes', 'taxNote', 'quoteOnly',
         'billingLabel', 'features', 'featureItems', 'featured', 'popular', 'customLabel',
         'publicationStatus', 'active', 'sortOrder', 'updatedAt'
       ]);
-      allow delete: if isValidId(packageId) && isAdmin();
+      allow delete: if isValidId(packageId) && hasAnyModule(['pricing', 'starter']);
     }
 
     match /blogPosts/{postId} {
       allow get: if isValidId(postId) && (existing().published == true || isAdmin());
       allow list: if resource.data.published == true || isAdmin();
-      allow create: if isValidId(postId) && isValidBlogPost(incoming()) && incoming().id == postId && incoming().updatedAt == request.time && isAdmin();
-      allow update: if isValidId(postId) && isValidBlogPost(incoming()) && incoming().id == existing().id && incoming().updatedAt == request.time && isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'slug', 'category', 'excerpt', 'content', 'featuredImageUrl', 'authorName', 'publishedAt', 'seoTitle', 'seoDescription', 'published', 'updatedAt']);
-      allow delete: if isValidId(postId) && isAdmin();
+      allow create: if isValidId(postId) && isValidBlogPost(incoming()) && incoming().id == postId && incoming().updatedAt == request.time && hasAnyModule(['blog', 'starter']);
+      allow update: if isValidId(postId) && isValidBlogPost(incoming()) && incoming().id == existing().id && incoming().updatedAt == request.time && hasAnyModule(['blog', 'starter']) && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'slug', 'category', 'excerpt', 'content', 'featuredImageUrl', 'authorName', 'publishedAt', 'seoTitle', 'seoDescription', 'published', 'updatedAt']);
+      allow delete: if isValidId(postId) && hasAnyModule(['blog', 'starter']);
     }
 
     // --- Homepage CMS (MODULE 03): strict draft/published separation ---
@@ -1332,7 +1333,7 @@ service cloud.firestore {
         isValidHomepageConfigCore(incoming()) &&
         incoming().status == configId &&
         incoming().updatedAt == request.time &&
-        isAdmin();
+        hasAnyModule(['homepage', 'starter']);
       allow delete: if false;
     }
 
@@ -1343,7 +1344,7 @@ service cloud.firestore {
         isValidHomepageRevision(incoming()) &&
         incoming().id == revId &&
         incoming().createdAt == request.time &&
-        isAdmin();
+        hasAnyModule(['homepage', 'starter']);
       allow update, delete: if false;
     }
 
@@ -1352,28 +1353,28 @@ service cloud.firestore {
     match /clients/{clientId} {
       allow get: if isValidId(clientId) && isAdmin();
       allow list: if isAdmin();
-      allow create: if isValidId(clientId) && isValidClientRecord(incoming()) && incoming().id == clientId && incoming().createdAt == request.time && incoming().updatedAt == request.time && isAdmin();
-      allow update: if isValidId(clientId) && isValidClientRecord(incoming()) && incoming().id == existing().id && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time && isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'businessName', 'email', 'phone', 'notes', 'updatedAt']);
-      allow delete: if isValidId(clientId) && isAdmin();
+      allow create: if isValidId(clientId) && isValidClientRecord(incoming()) && incoming().id == clientId && incoming().createdAt == request.time && incoming().updatedAt == request.time && hasAnyModule(['customers']);
+      allow update: if isValidId(clientId) && isValidClientRecord(incoming()) && incoming().id == existing().id && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time && hasAnyModule(['customers']) && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'businessName', 'email', 'phone', 'notes', 'updatedAt']);
+      allow delete: if isValidId(clientId) && hasAnyModule(['customers']);
     }
 
     match /projects/{projectId} {
       allow get: if isValidId(projectId) && isAdmin();
       allow list: if isAdmin();
-      allow create: if isValidId(projectId) && isValidPortalProject(incoming()) && incoming().id == projectId && incoming().createdAt == request.time && incoming().updatedAt == request.time && isAdmin();
-      allow update: if isValidId(projectId) && isValidPortalProject(incoming()) && incoming().id == existing().id && incoming().projectRef == existing().projectRef && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time && isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+      allow create: if isValidId(projectId) && isValidPortalProject(incoming()) && incoming().id == projectId && incoming().createdAt == request.time && incoming().updatedAt == request.time && hasAnyModule(['projects']);
+      allow update: if isValidId(projectId) && isValidPortalProject(incoming()) && incoming().id == existing().id && incoming().projectRef == existing().projectRef && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time && hasAnyModule(['projects']) && incoming().diff(existing()).affectedKeys().hasOnly([
         'clientId', 'clientName', 'businessName', 'clientEmail', 'title', 'serviceCategory',
         'description', 'startDate', 'expectedCompletionDate', 'expiresAt', 'progressPct', 'status',
         'currentSpaceHash', 'linkStatus', 'tokenPrefix', 'adminNotes', 'visibility',
         'tokenCreatedAt', 'lastTokenRotatedAt', 'updatedAt'
       ]);
-      allow delete: if isValidId(projectId) && isAdmin();
+      allow delete: if isValidId(projectId) && hasAnyModule(['projects']);
 
       match /tokenHistory/{tokenHash} {
         allow get: if isValidId(projectId) && isValidTokenHash(tokenHash) && isAdmin();
         allow list: if isAdmin();
-        allow create: if isValidId(projectId) && isValidTokenHash(tokenHash) && isValidTokenHistory(incoming()) && incoming().tokenHash == tokenHash && incoming().createdAt == request.time && isAdmin();
-        allow update: if isValidId(projectId) && isValidTokenHash(tokenHash) && isValidTokenHistory(incoming()) && incoming().tokenHash == existing().tokenHash && incoming().createdAt == existing().createdAt && isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'revokedAt']);
+        allow create: if isValidId(projectId) && isValidTokenHash(tokenHash) && isValidTokenHistory(incoming()) && incoming().tokenHash == tokenHash && incoming().createdAt == request.time && hasAnyModule(['links', 'projects']);
+        allow update: if isValidId(projectId) && isValidTokenHash(tokenHash) && isValidTokenHistory(incoming()) && incoming().tokenHash == existing().tokenHash && incoming().createdAt == existing().createdAt && hasAnyModule(['links', 'projects']) && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'revokedAt']);
         allow delete: if false;
       }
     }
@@ -1382,41 +1383,41 @@ service cloud.firestore {
       // Strictly NO listing/enumeration of client portal links
       allow list: if false;
       allow get: if isValidTokenHash(tokenHash) && (existing().active == true || isAdmin());
-      allow create: if isValidTokenHash(tokenHash) && isValidPortalSpace(incoming()) && incoming().updatedAt == request.time && isAdmin();
-      allow update: if isValidTokenHash(tokenHash) && isValidPortalSpace(incoming()) && incoming().projectId == existing().projectId && incoming().projectRef == existing().projectRef && incoming().updatedAt == request.time && isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+      allow create: if isValidTokenHash(tokenHash) && isValidPortalSpace(incoming()) && incoming().updatedAt == request.time && hasAnyModule(['links', 'projects']);
+      allow update: if isValidTokenHash(tokenHash) && isValidPortalSpace(incoming()) && incoming().projectId == existing().projectId && incoming().projectRef == existing().projectRef && incoming().updatedAt == request.time && hasAnyModule(['links', 'projects']) && incoming().diff(existing()).affectedKeys().hasOnly([
         'clientName', 'businessName', 'title', 'serviceCategory', 'description',
         'startDate', 'expectedCompletionDate', 'expiresAt', 'progressPct', 'status',
         'active', 'visibility', 'revokedAt', 'updatedAt'
       ]);
-      allow delete: if isValidTokenHash(tokenHash) && isAdmin();
+      allow delete: if isValidTokenHash(tokenHash) && hasAnyModule(['links', 'projects']);
 
       match /milestones/{milestoneId} {
         allow get: if isValidTokenHash(tokenHash) && isValidId(milestoneId) && (portalIsActive(tokenHash) || isAdmin());
         allow list: if portalIsActive(tokenHash) || isAdmin();
-        allow create: if isValidTokenHash(tokenHash) && isValidId(milestoneId) && isValidPortalMilestone(incoming()) && incoming().id == milestoneId && incoming().updatedAt == request.time && isAdmin();
-        allow update: if isValidTokenHash(tokenHash) && isValidId(milestoneId) && isValidPortalMilestone(incoming()) && incoming().id == existing().id && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time && isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'dueDate', 'completedDate', 'status', 'sortOrder', 'updatedAt']);
-        allow delete: if isValidTokenHash(tokenHash) && isValidId(milestoneId) && isAdmin();
+        allow create: if isValidTokenHash(tokenHash) && isValidId(milestoneId) && isValidPortalMilestone(incoming()) && incoming().id == milestoneId && incoming().updatedAt == request.time && hasAnyModule(['projects']);
+        allow update: if isValidTokenHash(tokenHash) && isValidId(milestoneId) && isValidPortalMilestone(incoming()) && incoming().id == existing().id && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time && hasAnyModule(['projects']) && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'dueDate', 'completedDate', 'status', 'sortOrder', 'updatedAt']);
+        allow delete: if isValidTokenHash(tokenHash) && isValidId(milestoneId) && hasAnyModule(['projects']);
       }
 
       match /updates/{updateId} {
         allow get: if isValidTokenHash(tokenHash) && isValidId(updateId) && (portalIsActive(tokenHash) || isAdmin());
         allow list: if portalIsActive(tokenHash) || isAdmin();
-        allow create: if isValidTokenHash(tokenHash) && isValidId(updateId) && isValidPortalUpdate(incoming()) && incoming().id == updateId && isAdmin();
-        allow update: if isValidTokenHash(tokenHash) && isValidId(updateId) && isValidPortalUpdate(incoming()) && incoming().id == existing().id && incoming().createdAt == existing().createdAt && isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'body', 'statusSnapshot', 'progressPctSnapshot']);
-        allow delete: if isValidTokenHash(tokenHash) && isValidId(updateId) && isAdmin();
+        allow create: if isValidTokenHash(tokenHash) && isValidId(updateId) && isValidPortalUpdate(incoming()) && incoming().id == updateId && hasAnyModule(['projects']);
+        allow update: if isValidTokenHash(tokenHash) && isValidId(updateId) && isValidPortalUpdate(incoming()) && incoming().id == existing().id && incoming().createdAt == existing().createdAt && hasAnyModule(['projects']) && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'body', 'statusSnapshot', 'progressPctSnapshot']);
+        allow delete: if isValidTokenHash(tokenHash) && isValidId(updateId) && hasAnyModule(['projects']);
       }
 
       match /quotations/{quoteId} {
         allow get: if isValidTokenHash(tokenHash) && isValidId(quoteId) && (portalIsActive(tokenHash) || isAdmin());
         allow list: if portalIsActive(tokenHash) || isAdmin();
-        allow create: if isValidTokenHash(tokenHash) && isValidId(quoteId) && isValidPortalQuotation(incoming()) && incoming().id == quoteId && incoming().updatedAt == request.time && isAdmin();
+        allow create: if isValidTokenHash(tokenHash) && isValidId(quoteId) && isValidPortalQuotation(incoming()) && incoming().id == quoteId && incoming().updatedAt == request.time && hasAnyModule(['quotes', 'projects']);
         // Tiered updates: Admin full edit OR active client strictly accepting/declining a Sent quotation
         allow update: if isValidTokenHash(tokenHash) && isValidId(quoteId) && isValidPortalQuotation(incoming()) &&
           incoming().id == existing().id &&
           incoming().referenceId == existing().referenceId &&
           incoming().createdAt == existing().createdAt &&
           incoming().updatedAt == request.time && (
-            (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            (hasAnyModule(['quotes', 'projects']) && incoming().diff(existing()).affectedKeys().hasOnly([
               'title', 'description', 'clientName', 'businessName', 'clientEmail', 'clientPhone',
               'selectedServices', 'subtotalKes', 'taxRatePct', 'taxAmountKes', 'totalKes',
               'issueDate', 'expiryDate', 'validityDays', 'terms', 'status', 'updatedAt'
@@ -1428,38 +1429,38 @@ service cloud.firestore {
               incoming().diff(existing()).affectedKeys().hasOnly(['status', 'clientDecisionNote', 'clientDecisionAt', 'updatedAt'])
             )
           );
-        allow delete: if isValidTokenHash(tokenHash) && isValidId(quoteId) && isAdmin();
+        allow delete: if isValidTokenHash(tokenHash) && isValidId(quoteId) && hasAnyModule(['quotes', 'projects']);
       }
 
       match /invoices/{invoiceId} {
         allow get: if isValidTokenHash(tokenHash) && isValidId(invoiceId) && (portalIsActive(tokenHash) || isAdmin());
         allow list: if portalIsActive(tokenHash) || isAdmin();
-        allow create: if isValidTokenHash(tokenHash) && isValidId(invoiceId) && isValidPortalInvoice(incoming()) && incoming().id == invoiceId && incoming().updatedAt == request.time && isAdmin();
-        allow update: if isValidTokenHash(tokenHash) && isValidId(invoiceId) && isValidPortalInvoice(incoming()) && incoming().id == existing().id && incoming().invoiceNumber == existing().invoiceNumber && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time && isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+        allow create: if isValidTokenHash(tokenHash) && isValidId(invoiceId) && isValidPortalInvoice(incoming()) && incoming().id == invoiceId && incoming().updatedAt == request.time && hasAnyModule(['invoices', 'projects']);
+        allow update: if isValidTokenHash(tokenHash) && isValidId(invoiceId) && isValidPortalInvoice(incoming()) && incoming().id == existing().id && incoming().invoiceNumber == existing().invoiceNumber && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time && hasAnyModule(['invoices', 'projects']) && incoming().diff(existing()).affectedKeys().hasOnly([
           'projectName', 'clientName', 'businessName', 'clientEmail', 'lineItems',
           'subtotalKes', 'taxRatePct', 'taxAmountKes', 'totalKes',
           'amountPaidKes', 'balanceKes', 'issueDate', 'dueDate', 'paymentStatus', 'notes', 'updatedAt'
         ]);
-        allow delete: if isValidTokenHash(tokenHash) && isValidId(invoiceId) && isAdmin();
+        allow delete: if isValidTokenHash(tokenHash) && isValidId(invoiceId) && hasAnyModule(['invoices', 'projects']);
       }
 
       match /payments/{paymentId} {
         allow get: if isValidTokenHash(tokenHash) && isValidId(paymentId) && (portalIsActive(tokenHash) || isAdmin());
         allow list: if portalIsActive(tokenHash) || isAdmin();
         // Payments are strictly admin/server-verified only; clients can NEVER record or confirm payment
-        allow create: if isValidTokenHash(tokenHash) && isValidId(paymentId) && isValidPortalPayment(incoming()) && incoming().id == paymentId && isAdmin();
-        allow update: if isValidTokenHash(tokenHash) && isValidId(paymentId) && isValidPortalPayment(incoming()) && incoming().id == existing().id && incoming().invoiceId == existing().invoiceId && incoming().createdAt == existing().createdAt && isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'mpesaReceiptNumber', 'verifiedBy', 'paidAt', 'notes']);
-        allow delete: if isValidTokenHash(tokenHash) && isValidId(paymentId) && isAdmin();
+        allow create: if isValidTokenHash(tokenHash) && isValidId(paymentId) && isValidPortalPayment(incoming()) && incoming().id == paymentId && hasAnyModule(['payments', 'invoices']);
+        allow update: if isValidTokenHash(tokenHash) && isValidId(paymentId) && isValidPortalPayment(incoming()) && incoming().id == existing().id && incoming().invoiceId == existing().invoiceId && incoming().createdAt == existing().createdAt && hasAnyModule(['payments', 'invoices']) && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'mpesaReceiptNumber', 'verifiedBy', 'paidAt', 'notes']);
+        allow delete: if isValidTokenHash(tokenHash) && isValidId(paymentId) && hasAnyModule(['payments', 'invoices']);
       }
 
       match /files/{fileId} {
         allow get: if isValidTokenHash(tokenHash) && isValidId(fileId) && (isAdmin() || (portalIsActive(tokenHash) && existing().approvedForClient == true));
         allow list: if isAdmin() || (portalIsActive(tokenHash) && resource.data.approvedForClient == true);
-        allow create: if isValidTokenHash(tokenHash) && isValidId(fileId) && isValidPortalFile(incoming()) && incoming().id == fileId && incoming().updatedAt == request.time && isAdmin();
-        allow update: if isValidTokenHash(tokenHash) && isValidId(fileId) && isValidPortalFile(incoming()) && incoming().id == existing().id && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time && isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+        allow create: if isValidTokenHash(tokenHash) && isValidId(fileId) && isValidPortalFile(incoming()) && incoming().id == fileId && incoming().updatedAt == request.time && hasAnyModule(['files', 'projects']);
+        allow update: if isValidTokenHash(tokenHash) && isValidId(fileId) && isValidPortalFile(incoming()) && incoming().id == existing().id && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time && hasAnyModule(['files', 'projects']) && incoming().diff(existing()).affectedKeys().hasOnly([
           'title', 'fileName', 'category', 'storageType', 'externalUrl', 'mimeType', 'sizeBytes', 'description', 'approvedForClient', 'updatedAt'
         ]);
-        allow delete: if isValidTokenHash(tokenHash) && isValidId(fileId) && isAdmin();
+        allow delete: if isValidTokenHash(tokenHash) && isValidId(fileId) && hasAnyModule(['files', 'projects']);
       }
 
       match /fileContents/{fileId} {
@@ -1471,20 +1472,20 @@ service cloud.firestore {
             get(/databases/$(database)/documents/portalSpaces/$(tokenHash)/files/$(fileId)).data.approvedForClient == true
           )
         );
-        allow create: if isValidTokenHash(tokenHash) && isValidId(fileId) && isValidPortalFileContent(incoming()) && incoming().fileId == fileId && isAdmin();
+        allow create: if isValidTokenHash(tokenHash) && isValidId(fileId) && isValidPortalFileContent(incoming()) && incoming().fileId == fileId && hasAnyModule(['files', 'projects']);
         allow update: if false;
-        allow delete: if isValidTokenHash(tokenHash) && isValidId(fileId) && isAdmin();
+        allow delete: if isValidTokenHash(tokenHash) && isValidId(fileId) && hasAnyModule(['files', 'projects']);
       }
 
       match /messages/{messageId} {
         allow get: if isValidTokenHash(tokenHash) && isValidId(messageId) && (portalIsActive(tokenHash) || isAdmin());
         allow list: if portalIsActive(tokenHash) || isAdmin();
         allow create: if isValidTokenHash(tokenHash) && isValidId(messageId) && isValidPortalMessage(incoming()) && incoming().id == messageId && incoming().createdAt == request.time && (
-          isAdmin() ||
+          hasAnyModule(['messages', 'projects']) ||
           (portalIsActive(tokenHash) && incoming().sender == 'client' && (!('readByAdmin' in incoming()) || incoming().readByAdmin == false))
         );
-        allow update: if isValidTokenHash(tokenHash) && isValidId(messageId) && isValidPortalMessage(incoming()) && incoming().id == existing().id && incoming().sender == existing().sender && incoming().createdAt == existing().createdAt && isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['readByAdmin']);
-        allow delete: if isValidTokenHash(tokenHash) && isValidId(messageId) && isAdmin();
+        allow update: if isValidTokenHash(tokenHash) && isValidId(messageId) && isValidPortalMessage(incoming()) && incoming().id == existing().id && incoming().sender == existing().sender && incoming().createdAt == existing().createdAt && hasAnyModule(['messages', 'projects']) && incoming().diff(existing()).affectedKeys().hasOnly(['readByAdmin']);
+        allow delete: if isValidTokenHash(tokenHash) && isValidId(messageId) && hasAnyModule(['messages', 'projects']);
       }
     }
   }

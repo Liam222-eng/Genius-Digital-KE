@@ -34,7 +34,8 @@ import {
   X,
 } from 'lucide-react';
 import {
-  ADMIN_DEFAULT_PERMISSIONS_BY_ROLE,
+  evaluateAdminModuleAccess,
+  isEffectiveSuperAdmin,
   ENQUIRY_HISTORY_KINDS,
   ENQUIRY_PRIMARY_STATUSES,
   ENQUIRY_STATUSES,
@@ -779,28 +780,23 @@ export function AdminPage({
   }, [enquiries, enquirySearch, enquiryStatusFilter]);
 
   const isOwner = Boolean(user?.emailVerified && isOwnerAccountEmail(user.email));
-  const currentMember = useMemo(
-    () =>
-      user
-        ? admins.find(
-            (m) =>
-              m.id === user.uid ||
-              (Boolean(user.email) &&
-                typeof m.email === 'string' &&
-                m.email.toLowerCase() === user.email?.toLowerCase()),
-          )
-        : undefined,
-    [admins, user],
-  );
-  const isSuperAdmin =
-    isOwner ||
-    Boolean(
-      currentMember &&
-        currentMember.active !== false &&
-        (currentMember.role === 'super_admin' || currentMember.role === 'owner'),
+  const currentMember = useMemo(() => {
+    if (!user) return undefined;
+    const byUid = admins.find((m) => m.id === user.uid);
+    if (byUid) return byUid;
+    if (!user.email) return undefined;
+    const targetEmail = user.email.toLowerCase();
+    return admins.find(
+      (m) => typeof m.email === 'string' && m.email.toLowerCase() === targetEmail,
     );
+  }, [admins, user]);
+  const isSuperAdmin = isEffectiveSuperAdmin({
+    emailVerified: Boolean(user?.emailVerified),
+    isOwnerEmail: isOwner,
+    member: currentMember,
+  });
 
-  const fullyAuthenticated = Boolean(sessionAuthenticated && user && isAdmin);
+  const fullyAuthenticated = Boolean(sessionAuthenticated && user && user.emailVerified && isAdmin);
   // Enforce clean URL separation between /admin/login and /admin ONLY after session checks complete
   useEffect(() => {
     if (!sessionChecked || serverMode === 'loading' || !authReady) return;
@@ -812,22 +808,14 @@ export function AdminPage({
   }, [sessionChecked, serverMode, authReady, fullyAuthenticated, routeMode, onNavigatePath]);
 
   const canAccessModule = useCallback(
-    (moduleKey: AdminTab): boolean => {
-      if (isSuperAdmin) return true;
-      if (!currentMember || currentMember.active === false) return false;
-      if (currentMember.role === 'admin') return true;
-      const perms =
-        Array.isArray(currentMember.permissions) && currentMember.permissions.length > 0
-          ? currentMember.permissions
-          : currentMember.role === 'content_manager'
-            ? ADMIN_DEFAULT_PERMISSIONS_BY_ROLE.content_manager
-            : [];
-      if (moduleKey === 'starter') {
-        return perms.includes('settings') || perms.includes('services') || perms.includes('portfolio');
-      }
-      return perms.includes(moduleKey);
-    },
-    [isSuperAdmin, currentMember],
+    (moduleKey: AdminTab): boolean =>
+      evaluateAdminModuleAccess({
+        emailVerified: Boolean(user?.emailVerified),
+        isOwnerEmail: isOwner,
+        member: currentMember,
+        moduleKey,
+      }),
+    [user?.emailVerified, isOwner, currentMember],
   );
 
   if (!sessionChecked || serverMode === 'loading' || !authReady) {

@@ -18,9 +18,13 @@ import {
   ADMIN_PERMISSION_MODULES,
   ADMIN_ROLE_LABELS,
   ADMIN_ROLE_OPTIONS,
+  ALL_ADMIN_MODULE_KEYS,
   HANDOFF_STATUSES,
+  isSuperAdminRole,
+  resolveMemberAccessSummary,
   SERVICE_CATEGORIES,
   SERVICE_PRICING_TYPES,
+  SUPER_ADMIN_ACCESS_LABEL,
   type AdminMemberRecord,
   type AdminRole,
   type AuditLogRecord,
@@ -2713,7 +2717,7 @@ export function AuditAndAdminsPanel({
     typeof val === 'string' ? val.trim().toLowerCase() : '';
   const safePermissions = (val: unknown): string[] =>
     Array.isArray(val) ? val.filter((item): item is string => typeof item === 'string') : [];
-  const isSuperRole = (r: unknown): boolean => r === 'super_admin' || r === 'owner';
+  const isSuperRole = isSuperAdminRole;
   const formatRoleLabel = (r: unknown): string => {
     if (typeof r !== 'string' || !r.trim()) return 'Staff';
     return ADMIN_ROLE_LABELS[r as AdminRole] || r.replace(/_/g, ' ');
@@ -2770,9 +2774,7 @@ export function AuditAndAdminsPanel({
         displayName: displayName || email,
         role,
         active: true,
-        permissions: isSuperRole(role)
-          ? ADMIN_PERMISSION_MODULES.map((mod) => mod.key)
-          : permissions,
+        permissions: isSuperRole(role) ? ALL_ADMIN_MODULE_KEYS : permissions,
       });
       setUid('');
       setEmail('');
@@ -2801,6 +2803,10 @@ export function AuditAndAdminsPanel({
       setRoleError('Cannot demote or deactivate the last active Super Administrator.');
       return;
     }
+    if (editingMember.id === currentUserUid && original && editingMember.role !== original.role) {
+      setRoleError('You cannot change your own administrator role.');
+      return;
+    }
     if (editingMember.id === currentUserUid && !willBeActiveSuper) {
       setRoleError('You cannot deactivate or remove Super Administrator access from your own active account.');
       return;
@@ -2814,7 +2820,7 @@ export function AuditAndAdminsPanel({
         role: editingMember.role,
         active: editingMember.active !== false,
         permissions: isSuperRole(editingMember.role)
-          ? ADMIN_PERMISSION_MODULES.map((m) => m.key)
+          ? ALL_ADMIN_MODULE_KEYS
           : safePermissions(editingMember.permissions),
       });
       const updatedName = safeText(editingMember.displayName, safeText(editingMember.email, editingMember.id));
@@ -2980,7 +2986,14 @@ export function AuditAndAdminsPanel({
             <p className="text-[11px] text-[#AABBC7]">
               {ADMIN_ROLE_OPTIONS.find((opt) => opt.value === role)?.description}
             </p>
-            {!isSuperRole(role) && (
+            {isSuperRole(role) ? (
+              <div className="pt-3 border-t border-[#16404A] rounded-lg bg-[#091929]/70 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-[#00F6C5]">{SUPER_ADMIN_ACCESS_LABEL}</span>
+                <span className="text-[11px] text-[#AABBC7]">
+                  Granted automatically — no manual module selection required.
+                </span>
+              </div>
+            ) : (
               <div className="pt-3 border-t border-[#16404A] space-y-2">
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-[#00F6C5]">Assigned Module Permissions</p>
                 <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-2">
@@ -3006,13 +3019,17 @@ export function AuditAndAdminsPanel({
             <div key={ownerEmail} className="p-4 flex flex-wrap items-center justify-between gap-2 text-sm">
               <div>
                 <p className="font-medium text-[#F4F7FA]">Primary Owner Account</p>
-                <p className="text-xs text-[#AABBC7]">{ownerEmail}</p>
+                <p className="text-xs text-[#AABBC7]">
+                  {ownerEmail} · Super Administrator · {SUPER_ADMIN_ACCESS_LABEL}
+                </p>
               </div>
               <div className="flex items-center gap-2">
                 <span className="px-2 py-0.5 text-[11px] font-medium rounded border border-[#00BFA5]/50 text-[#00F6C5]">
                   Active
                 </span>
-                <span className="text-xs font-medium text-[#00F6C5]">Super Administrator</span>
+                <span className="px-2.5 py-0.5 text-[11px] font-semibold rounded border border-[#00F6C5]/40 bg-[#091929] text-[#00F6C5]">
+                  {SUPER_ADMIN_ACCESS_LABEL}
+                </span>
               </div>
             </div>
           ))}
@@ -3022,8 +3039,14 @@ export function AuditAndAdminsPanel({
             const memberDisplayName = safeText(m?.displayName, memberEmail);
             const memberPermissions = safePermissions(m?.permissions);
             const isActive = m?.active !== false;
+            const isSuper = isSuperRole(m?.role);
             const isSelf = Boolean(currentUserUid && memberId === currentUserUid);
-            const isLastActiveSuper = isActive && isSuperRole(m?.role) && activeSuperAdminCount <= 1;
+            const isLastActiveSuper = isActive && isSuper && activeSuperAdminCount <= 1;
+            const accessSummary = resolveMemberAccessSummary({
+              role: m?.role,
+              active: isActive,
+              permissions: memberPermissions,
+            });
             return (
               <div key={memberId} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm">
                 <div className="min-w-0">
@@ -3040,13 +3063,17 @@ export function AuditAndAdminsPanel({
                     >
                       {isActive ? 'Active' : 'Inactive'}
                     </span>
+                    {isSuper && isActive && (
+                      <span className="px-2 py-0.5 text-[10px] font-semibold rounded border border-[#00F6C5]/40 bg-[#091929] text-[#00F6C5]">
+                        {SUPER_ADMIN_ACCESS_LABEL}
+                      </span>
+                    )}
                     {isSelf && (
                       <span className="text-[10px] text-[#AABBC7]">(You)</span>
                     )}
                   </div>
                   <p className="text-xs text-[#AABBC7] mt-0.5 truncate">
-                    {memberEmail} · {formatRoleLabel(m?.role)}
-                    {!isSuperRole(m?.role) && ` · ${memberPermissions.length} modules`}
+                    {memberEmail} · {formatRoleLabel(m?.role)} · {accessSummary}
                   </p>
                 </div>
                 {isOwner && (
@@ -3080,7 +3107,7 @@ export function AuditAndAdminsPanel({
                             ? 'You cannot deactivate your own active account'
                             : isLastActiveSuper
                               ? 'Cannot deactivate the last active Super Administrator'
-                              : `Deactivate ${m.email}`
+                              : `Deactivate ${memberEmail}`
                         }
                         onClick={() => setConfirmAction({ kind: 'deactivate', member: m })}
                         className="px-3 py-1 text-xs rounded-lg border border-[#16404A] text-amber-200 hover:border-amber-400/60 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
@@ -3104,11 +3131,11 @@ export function AuditAndAdminsPanel({
                           ? 'You cannot remove your own active account'
                           : isLastActiveSuper
                             ? 'Cannot remove the last active Super Administrator'
-                            : `Remove ${m.email}`
+                            : `Remove ${memberEmail}`
                       }
                       onClick={() => setConfirmAction({ kind: 'delete', member: m })}
                       className="text-[#AABBC7] hover:text-red-300 p-1.5 rounded-md cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
-                      aria-label={`Remove ${m.email}`}
+                      aria-label={`Remove ${memberEmail}`}
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -3143,6 +3170,7 @@ export function AuditAndAdminsPanel({
                 <span className="text-xs font-medium text-[#F4F7FA]">Assigned Role</span>
                 <select
                   value={editingMember.role}
+                  disabled={Boolean(currentUserUid && editingMember.id === currentUserUid)}
                   onChange={(e) => {
                     const nextRole = e.target.value as AdminRole;
                     setEditingMember({
@@ -3150,13 +3178,13 @@ export function AuditAndAdminsPanel({
                       role: nextRole,
                       permissions:
                         isSuperRole(nextRole)
-                          ? ADMIN_PERMISSION_MODULES.map((mod) => mod.key)
+                          ? ALL_ADMIN_MODULE_KEYS
                           : safePermissions(editingMember.permissions).length > 0
                             ? safePermissions(editingMember.permissions)
                             : ADMIN_DEFAULT_PERMISSIONS_BY_ROLE[nextRole] || [],
                     });
                   }}
-                  className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                  className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   {ADMIN_ROLE_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>
@@ -3164,17 +3192,28 @@ export function AuditAndAdminsPanel({
                     </option>
                   ))}
                 </select>
+                {currentUserUid && editingMember.id === currentUserUid && (
+                  <p className="text-[11px] text-[#AABBC7]">You cannot change your own role.</p>
+                )}
               </label>
               <label className="flex items-center gap-2 text-xs text-[#F4F7FA] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={editingMember.active !== false}
+                  disabled={Boolean(currentUserUid && editingMember.id === currentUserUid)}
                   onChange={(e) => setEditingMember({ ...editingMember, active: e.target.checked })}
                   className="accent-[#00F6C5]"
                 />
                 <span>Account active (unchecking revokes backend access immediately)</span>
               </label>
-              {!isSuperRole(editingMember.role) && (
+              {isSuperRole(editingMember.role) ? (
+                <div className="space-y-1 pt-3 border-t border-[#16404A] rounded-lg bg-[#091929]/70 px-3.5 py-2.5">
+                  <p className="text-xs font-semibold text-[#00F6C5]">{SUPER_ADMIN_ACCESS_LABEL}</p>
+                  <p className="text-[11px] text-[#AABBC7]">
+                    Super Administrators automatically receive unrestricted access to every admin module even if stored permissions are empty or incomplete.
+                  </p>
+                </div>
+              ) : (
                 <div className="space-y-2 pt-2 border-t border-[#16404A]">
                   <p className="text-[11px] font-semibold uppercase tracking-wider text-[#00F6C5]">Module Permissions</p>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -3253,19 +3292,36 @@ export function AuditAndAdminsPanel({
           {safeAuditLogs.length === 0 ? (
             <p className="py-8 px-5 text-center text-sm text-[#AABBC7]">No admin activity logged yet.</p>
           ) : (
-            safeAuditLogs.map((log, idx) => (
-              <div key={safeText(log?.id, `audit-${idx}`)} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-                <div>
-                  <p className="font-medium text-[#F4F7FA]">{safeText(log?.summary, 'Activity logged')}</p>
-                  <p className="text-[#AABBC7] mt-0.5">
-                    {safeText(log?.actorEmail, 'Unknown user')} · {safeText(log?.action, 'action')}
-                  </p>
+            safeAuditLogs.map((log, idx) => {
+              const actorEmail = safeText(log?.actorEmail, 'Unknown user');
+              const actorEmailLower = safeEmailLower(actorEmail);
+              const actorMember =
+                safeAdmins.find((m) => m?.id === log?.actorUid) ??
+                safeAdmins.find((m) => safeEmailLower(m?.email) === actorEmailLower);
+              const actorIsSuper =
+                OWNER_EMAILS.some((oe) => oe.toLowerCase() === actorEmailLower) ||
+                Boolean(actorMember && isSuperRole(actorMember?.role));
+              return (
+                <div key={safeText(log?.id, `audit-${idx}`)} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="font-medium text-[#F4F7FA]">{safeText(log?.summary, 'Activity logged')}</p>
+                      {actorIsSuper && (
+                        <span className="px-1.5 py-0.5 text-[10px] font-semibold rounded border border-[#00F6C5]/40 bg-[#091929] text-[#00F6C5]">
+                          Super Administrator · {SUPER_ADMIN_ACCESS_LABEL}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[#AABBC7] mt-0.5">
+                      {actorEmail} · {safeText(log?.action, 'action')}
+                    </p>
+                  </div>
+                  <span className="text-[#AABBC7] tabular-nums shrink-0">
+                    {formatDateTime(typeof log?.createdAt === 'string' ? log.createdAt : undefined)}
+                  </span>
                 </div>
-                <span className="text-[#AABBC7] tabular-nums shrink-0">
-                  {formatDateTime(typeof log?.createdAt === 'string' ? log.createdAt : undefined)}
-                </span>
-              </div>
-            ))
+              );
+            })
           )}
         </div>
       </div>

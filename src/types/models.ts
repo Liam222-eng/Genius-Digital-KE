@@ -530,6 +530,7 @@ export interface AuditLogRecord {
 
 export const ADMIN_PERMISSION_MODULES = [
   { key: 'overview', label: 'Overview' },
+  { key: 'starter', label: 'Starter Content' },
   { key: 'homepage', label: 'Homepage CMS' },
   { key: 'services', label: 'Services' },
   { key: 'media', label: 'Media Library' },
@@ -551,6 +552,11 @@ export const ADMIN_PERMISSION_MODULES = [
   { key: 'settings', label: 'Settings & Permissions' },
 ] as const;
 
+export type AdminModuleKey = (typeof ADMIN_PERMISSION_MODULES)[number]['key'];
+
+export const ALL_ADMIN_MODULE_KEYS: string[] = ADMIN_PERMISSION_MODULES.map((m) => m.key);
+export const SUPER_ADMIN_ACCESS_LABEL = `Full Access — All ${ADMIN_PERMISSION_MODULES.length} Modules`;
+
 export type AdminRole =
   | 'super_admin'
   | 'owner'
@@ -558,6 +564,55 @@ export type AdminRole =
   | 'content_manager'
   | 'editor'
   | 'staff';
+
+export function isSuperAdminRole(role: unknown): boolean {
+  return role === 'super_admin' || role === 'owner';
+}
+
+export function isEffectiveSuperAdmin(params: {
+  emailVerified: boolean;
+  isOwnerEmail: boolean;
+  member?: Partial<AdminMemberRecord> | null;
+}): boolean {
+  if (!params.emailVerified) return false;
+  if (params.isOwnerEmail) return true;
+  if (!params.member || params.member.active === false) return false;
+  return isSuperAdminRole(params.member.role);
+}
+
+export function evaluateAdminModuleAccess(params: {
+  emailVerified: boolean;
+  isOwnerEmail: boolean;
+  member?: Partial<AdminMemberRecord> | null;
+  moduleKey: string;
+}): boolean {
+  if (!params.emailVerified) return false;
+  if (params.isOwnerEmail) return true;
+  if (!params.member || params.member.active === false) return false;
+  if (isSuperAdminRole(params.member.role)) return true;
+  const assigned = Array.isArray(params.member.permissions)
+    ? params.member.permissions.filter((p): p is string => typeof p === 'string')
+    : [];
+  return assigned.includes(params.moduleKey);
+}
+
+export function resolveMemberAccessSummary(member: {
+  role?: unknown;
+  active?: boolean;
+  permissions?: unknown;
+}): string {
+  if (member.active === false) return 'Inactive — Access Disabled';
+  if (isSuperAdminRole(member.role)) return SUPER_ADMIN_ACCESS_LABEL;
+  const assigned = Array.isArray(member.permissions)
+    ? new Set(
+        member.permissions.filter(
+          (p): p is string => typeof p === 'string' && ALL_ADMIN_MODULE_KEYS.includes(p),
+        ),
+      )
+    : new Set<string>();
+  const count = assigned.size;
+  return `${count} assigned ${count === 1 ? 'module' : 'modules'}`;
+}
 
 export const ADMIN_ROLE_OPTIONS: ReadonlyArray<{
   value: AdminRole;
@@ -567,17 +622,17 @@ export const ADMIN_ROLE_OPTIONS: ReadonlyArray<{
   {
     value: 'super_admin',
     label: 'Super Administrator',
-    description: 'Full unrestricted access including admin accounts, roles, and permissions.',
+    description: `${SUPER_ADMIN_ACCESS_LABEL}. Unrestricted access including admin accounts, roles, and permissions.`,
   },
   {
     value: 'admin',
     label: 'Administrator',
-    description: 'Full operational access across settings, content, clients, and billing (cannot manage admins).',
+    description: 'Access strictly limited to assigned modules (cannot manage admin accounts or roles).',
   },
   {
     value: 'content_manager',
     label: 'Content Manager',
-    description: 'Manages website info, homepage, services, portfolio, pricing, blog, and media.',
+    description: 'Restricted to assigned content modules (website info, homepage, services, portfolio, pricing, blog, and media).',
   },
   {
     value: 'editor',
@@ -592,7 +647,7 @@ export const ADMIN_ROLE_OPTIONS: ReadonlyArray<{
   {
     value: 'owner',
     label: 'Owner',
-    description: 'Legacy super administrator role with full unrestricted access.',
+    description: `${SUPER_ADMIN_ACCESS_LABEL}. Legacy super administrator role with unrestricted access.`,
   },
 ];
 
@@ -606,9 +661,9 @@ export const ADMIN_ROLE_LABELS: Record<AdminRole, string> = {
 };
 
 export const ADMIN_DEFAULT_PERMISSIONS_BY_ROLE: Record<AdminRole, string[]> = {
-  super_admin: ADMIN_PERMISSION_MODULES.map((m) => m.key),
-  owner: ADMIN_PERMISSION_MODULES.map((m) => m.key),
-  admin: ADMIN_PERMISSION_MODULES.map((m) => m.key),
+  super_admin: ALL_ADMIN_MODULE_KEYS,
+  owner: ALL_ADMIN_MODULE_KEYS,
+  admin: ALL_ADMIN_MODULE_KEYS.filter((key) => key !== 'settings'),
   content_manager: ['overview', 'homepage', 'services', 'media', 'portfolio', 'pricing', 'blog', 'content'],
   editor: ['overview', 'homepage', 'services', 'media', 'portfolio', 'blog'],
   staff: ['overview', 'enquiries', 'quotes', 'cyber'],
