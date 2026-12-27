@@ -14,7 +14,10 @@ import {
   X,
 } from 'lucide-react';
 import {
+  ADMIN_DEFAULT_PERMISSIONS_BY_ROLE,
   ADMIN_PERMISSION_MODULES,
+  ADMIN_ROLE_LABELS,
+  ADMIN_ROLE_OPTIONS,
   HANDOFF_STATUSES,
   SERVICE_CATEGORIES,
   SERVICE_PRICING_TYPES,
@@ -31,12 +34,14 @@ import {
   type SiteSettings,
 } from '../../types/models';
 import { DEFAULT_FAQS, DEFAULT_PORTFOLIO, DEFAULT_SERVICES, PORTFOLIO_CATEGORIES } from '../../data/defaults';
+import { formatFirestoreErrorMessage, OWNER_EMAIL } from '../../lib/firebase';
 import {
   buildWhatsAppUrl,
   formatDateTime,
   formatKes,
   formatServicePriceLabel,
   isValidSafeUrl,
+  MAX_SOCIAL_URL_LEN,
   normalizeSocialUrl,
   slugifyId,
 } from '../../lib/format';
@@ -2030,6 +2035,7 @@ export function SettingsAdminPanel({
   const [saveError, setSaveError] = useState('');
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   useEffect(() => {
     if (!dirty) {
@@ -2041,7 +2047,21 @@ export function SettingsAdminPanel({
     setDirty(true);
     setSaveError('');
     setSavedAt(null);
+    setFieldErrors((prev) => {
+      if (!(key in prev)) return prev;
+      const next = { ...prev };
+      delete next[key as string];
+      return next;
+    });
     setForm((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const handleCancel = () => {
+    setForm(settings);
+    setDirty(false);
+    setSaveError('');
+    setFieldErrors({});
+    setSavedAt(null);
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -2049,8 +2069,11 @@ export function SettingsAdminPanel({
     setSaveError('');
     setSavedAt(null);
 
+    const nextErrors: Record<string, string> = {};
+
     const validateSocial = (
       platform: 'tiktok' | 'facebook' | 'x' | 'linkedin' | 'instagram' | 'youtube',
+      key: keyof SiteSettings,
       label: string,
       raw?: string,
     ): string => {
@@ -2058,62 +2081,131 @@ export function SettingsAdminPanel({
       if (!trimmed) return '';
       const normalized = normalizeSocialUrl(platform, trimmed);
       if (!normalized) {
-        throw new Error(`Enter a valid ${label} profile URL (https://...) or handle.`);
+        nextErrors[key as string] = `Enter a valid ${label} URL (https://..., max ${MAX_SOCIAL_URL_LEN} chars) or @handle.`;
+        return '';
       }
       return normalized;
     };
 
+    const cleanBusinessName = (form.businessName || '').trim();
+    if (cleanBusinessName.length < 2) {
+      nextErrors.businessName = 'Business name must be at least 2 characters.';
+    }
+    const cleanLocation = (form.location || '').trim();
+    if (cleanLocation.length < 2) {
+      nextErrors.location = 'Location must be at least 2 characters.';
+    }
+    const cleanEmail = (form.email || '').trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      nextErrors.email = 'Enter a valid official contact email address.';
+    }
+    const cleanWhatsappDisplay = (form.whatsappDisplay || '').trim();
+    if (cleanWhatsappDisplay.length < 6) {
+      nextErrors.whatsappDisplay = 'WhatsApp display number must be at least 6 characters.';
+    }
+    const cleanDigits = (form.whatsappDigits || '').replace(/[^0-9]/g, '');
+    if (cleanDigits.length < 6) {
+      nextErrors.whatsappDigits = 'Enter at least 6 digits for WhatsApp wa.me links.';
+    }
+    const cleanMapsRaw = (form.googleMapsUrl || '').trim();
+    if (cleanMapsRaw && (!/^https?:\/\//i.test(cleanMapsRaw) || !isValidSafeUrl(cleanMapsRaw) || cleanMapsRaw.length > 500)) {
+      nextErrors.googleMapsUrl = 'Google Maps URL must start with https:// or http:// (max 500 chars).';
+    }
+    const cleanLogoRaw = (form.logoUrl || '').trim();
+    if (cleanLogoRaw && (!isValidSafeUrl(cleanLogoRaw) || cleanLogoRaw.length > 1000)) {
+      nextErrors.logoUrl = 'Logo path must start with https://, http://, or / (max 1000 chars).';
+    }
+    const cleanFaviconRaw = (form.faviconUrl || '').trim();
+    if (cleanFaviconRaw && (!isValidSafeUrl(cleanFaviconRaw) || cleanFaviconRaw.length > 1000)) {
+      nextErrors.faviconUrl = 'Favicon path must start with https://, http://, or / (max 1000 chars).';
+    }
+
+    const tiktokUrl = validateSocial('tiktok', 'tiktokUrl', 'TikTok', form.tiktokUrl);
+    const facebookUrl = validateSocial('facebook', 'facebookUrl', 'Facebook', form.facebookUrl);
+    const xUrl = validateSocial('x', 'xUrl', 'X (Twitter)', form.xUrl);
+    const linkedinUrl = validateSocial('linkedin', 'linkedinUrl', 'LinkedIn', form.linkedinUrl);
+    const instagramUrl = validateSocial('instagram', 'instagramUrl', 'Instagram', form.instagramUrl);
+    const youtubeUrl = validateSocial('youtube', 'youtubeUrl', 'YouTube', form.youtubeUrl);
+
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors);
+      setSaveError(Object.values(nextErrors)[0]);
+      return;
+    }
+
     setSaving(true);
     try {
-      const cleanMapsRaw = (form.googleMapsUrl || '').trim();
-      if (cleanMapsRaw && !/^https?:\/\//i.test(cleanMapsRaw)) {
-        throw new Error('Google Maps URL must start with https:// or http://');
-      }
-      const cleanEmail = form.email.trim();
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-        throw new Error('Enter a valid official contact email address.');
-      }
-      const cleanDigits = (form.whatsappDigits || '').replace(/[^0-9]/g, '');
-      if (cleanDigits.length < 6) {
-        throw new Error('Enter a valid WhatsApp digits-only number (at least 6 digits).');
-      }
-
       const normalizedForm: SiteSettings = {
         ...form,
+        businessName: cleanBusinessName,
+        location: cleanLocation,
         email: cleanEmail,
+        whatsappDisplay: cleanWhatsappDisplay,
         whatsappDigits: cleanDigits,
         googleMapsUrl: cleanMapsRaw || undefined,
-        tiktokUrl: validateSocial('tiktok', 'TikTok', form.tiktokUrl),
-        facebookUrl: validateSocial('facebook', 'Facebook', form.facebookUrl),
-        xUrl: validateSocial('x', 'X (Twitter)', form.xUrl),
-        linkedinUrl: validateSocial('linkedin', 'LinkedIn', form.linkedinUrl),
-        instagramUrl: validateSocial('instagram', 'Instagram', form.instagramUrl),
-        youtubeUrl: validateSocial('youtube', 'YouTube', form.youtubeUrl),
+        logoUrl: cleanLogoRaw || undefined,
+        faviconUrl: cleanFaviconRaw || undefined,
+        tiktokUrl,
+        facebookUrl,
+        xUrl,
+        linkedinUrl,
+        instagramUrl,
+        youtubeUrl,
       };
       await saveSiteSettings(normalizedForm);
       setForm(normalizedForm);
       setDirty(false);
+      setFieldErrors({});
       await onReload();
       setSavedAt(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
-      onNotify('Saved and published contact details, social links, and site settings.');
+      onNotify('Saved and published settings, contact details, and social links.');
     } catch (err) {
-      const message =
-        err instanceof Error && err.message
-          ? err.message
-          : 'Could not save settings. Your unsaved edits are preserved — please review and try again.';
-      setSaveError(message);
+      setSaveError(
+        formatFirestoreErrorMessage(
+          err,
+          'Could not save settings. Your unsaved edits are preserved — please review and try again.',
+        ),
+      );
     } finally {
       setSaving(false);
     }
   };
 
+  const socialFields: Array<{
+    key: 'tiktokUrl' | 'facebookUrl' | 'xUrl' | 'linkedinUrl' | 'instagramUrl' | 'youtubeUrl';
+    platform: 'tiktok' | 'facebook' | 'x' | 'linkedin' | 'instagram' | 'youtube';
+    label: string;
+    placeholder: string;
+  }> = [
+    { key: 'tiktokUrl', platform: 'tiktok', label: 'TikTok', placeholder: '@geniusdigital or https://tiktok.com/@...' },
+    { key: 'facebookUrl', platform: 'facebook', label: 'Facebook', placeholder: 'geniusdigital or https://facebook.com/...' },
+    { key: 'xUrl', platform: 'x', label: 'X (Twitter)', placeholder: '@geniusdigital or https://x.com/...' },
+    { key: 'linkedinUrl', platform: 'linkedin', label: 'LinkedIn', placeholder: 'company/geniusdigital or https://linkedin.com/...' },
+    { key: 'instagramUrl', platform: 'instagram', label: 'Instagram', placeholder: '@geniusdigital or https://instagram.com/...' },
+    { key: 'youtubeUrl', platform: 'youtube', label: 'YouTube', placeholder: '@geniusdigital or https://youtube.com/@...' },
+  ];
+
+  const previewLogo = form.logoUrl?.trim() && isValidSafeUrl(form.logoUrl.trim())
+    ? form.logoUrl.trim()
+    : '/assets/aistudio/genius-logo-dark.png';
+  const previewFavicon = form.faviconUrl?.trim() && isValidSafeUrl(form.faviconUrl.trim())
+    ? form.faviconUrl.trim()
+    : '/favicon.png';
+
   return (
-    <form onSubmit={handleSave} className="bg-[#0F2532] border border-[#16404A] rounded-xl p-6 sm:p-8 space-y-6">
-      <div>
-        <h2 className="text-xl font-semibold text-[#F4F7FA]">Website Contact, Social &amp; Quotation Settings</h2>
-        <p className="text-xs text-[#AABBC7] mt-0.5">
-          Update approved business details, contact channels, working hours, social links, and quotation defaults. Changes publish immediately to the public website after saving.
-        </p>
+    <form onSubmit={handleSave} noValidate className="bg-[#0F2532] border border-[#16404A] rounded-xl p-6 sm:p-8 space-y-8">
+      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+        <div>
+          <h2 className="text-xl font-semibold text-[#F4F7FA]">General Website, Contact &amp; Social Settings</h2>
+          <p className="text-xs text-[#AABBC7] mt-1">
+            Single source of truth stored in <code className="text-[#00F6C5]">settings/site</code>. Saved changes sync live to the website header, footer, Contact page, quotations, and SEO metadata.
+          </p>
+        </div>
+        {dirty && (
+          <span className="inline-flex items-center self-start px-2.5 py-1 text-[11px] font-semibold rounded-md border border-amber-400/50 bg-amber-950/50 text-amber-200 shrink-0">
+            Unsaved changes
+          </span>
+        )}
       </div>
 
       {saveError && (
@@ -2123,6 +2215,7 @@ export function SettingsAdminPanel({
         >
           <p className="font-semibold">Settings could not be saved</p>
           <p className="text-xs text-red-200 mt-0.5">{saveError}</p>
+          <p className="text-[11px] text-red-300/90 mt-1">Your unsaved edits are still in the form below.</p>
         </div>
       )}
 
@@ -2131,64 +2224,265 @@ export function SettingsAdminPanel({
           role="status"
           className="rounded-xl border border-[#00BFA5]/50 bg-[#091929]/70 px-4 py-3 text-xs text-[#00F6C5]"
         >
-          Published to the live website at {savedAt}. Public pages now read these updated contact and social details.
+          Saved and published to Firestore at {savedAt}. Public pages now read these updated settings.
         </div>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <label className="block space-y-1">
-          <span className="text-xs font-medium text-[#F4F7FA]">Business Name</span>
-          <input
-            type="text"
-            required
-            value={form.businessName}
-            onChange={(e) => updateField('businessName', e.target.value)}
-            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
-          />
-        </label>
-        <label className="block space-y-1">
-          <span className="text-xs font-medium text-[#F4F7FA]">Location</span>
-          <input
-            type="text"
-            required
-            value={form.location}
-            onChange={(e) => updateField('location', e.target.value)}
-            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
-          />
-        </label>
-        <label className="block space-y-1">
-          <span className="text-xs font-medium text-[#F4F7FA]">Contact Email</span>
-          <input
-            type="email"
-            required
-            value={form.email}
-            onChange={(e) => updateField('email', e.target.value)}
-            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
-          />
-        </label>
-        <label className="block space-y-1">
-          <span className="text-xs font-medium text-[#F4F7FA]">WhatsApp Display Number</span>
-          <input
-            type="text"
-            required
-            value={form.whatsappDisplay}
-            onChange={(e) => updateField('whatsappDisplay', e.target.value)}
-            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
-          />
-        </label>
-        <label className="block space-y-1">
-          <span className="text-xs font-medium text-[#F4F7FA]">WhatsApp Digits Only (for wa.me)</span>
-          <input
-            type="text"
-            required
-            value={form.whatsappDigits}
-            onChange={(e) => updateField('whatsappDigits', e.target.value.replace(/[^0-9]/g, ''))}
-            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg font-mono"
-          />
-        </label>
-        <div className="grid grid-cols-3 gap-3">
+      {/* Section 1: Business Identity & Brand Assets */}
+      <div className="space-y-4">
+        <h3 className="text-xs font-bold uppercase tracking-wider text-[#00F6C5]">1. Business Identity &amp; Brand Assets</h3>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-[#F4F7FA]">Tax %</span>
+            <span className="text-xs font-medium text-[#F4F7FA]">Business Name *</span>
+            <input
+              type="text"
+              required
+              maxLength={100}
+              value={form.businessName}
+              onChange={(e) => updateField('businessName', e.target.value)}
+              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+            />
+            {fieldErrors.businessName && <span className="block text-[11px] text-red-300">{fieldErrors.businessName}</span>}
+          </label>
+          <label className="block space-y-1">
+            <span className="text-xs font-medium text-[#F4F7FA]">Tagline</span>
+            <input
+              type="text"
+              maxLength={220}
+              value={form.tagline}
+              onChange={(e) => updateField('tagline', e.target.value)}
+              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+            />
+          </label>
+          <label className="block space-y-1 sm:col-span-2">
+            <span className="text-xs font-medium text-[#F4F7FA]">About Overview</span>
+            <textarea
+              rows={3}
+              maxLength={2000}
+              value={form.aboutOverview}
+              onChange={(e) => updateField('aboutOverview', e.target.value)}
+              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+            />
+          </label>
+          <label className="block space-y-1 sm:col-span-2">
+            <span className="text-xs font-medium text-[#F4F7FA]">Mission Statement</span>
+            <textarea
+              rows={2}
+              maxLength={800}
+              value={form.missionStatement}
+              onChange={(e) => updateField('missionStatement', e.target.value)}
+              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+            />
+          </label>
+
+          <div className="space-y-2 bg-[#091929]/50 border border-[#16404A] rounded-xl p-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-[#F4F7FA]">Logo Reference URL (optional)</span>
+              <img
+                src={previewLogo}
+                alt="Logo preview"
+                className="h-7 w-auto max-w-[96px] object-contain rounded bg-[#0F2532] px-1.5 py-0.5 border border-[#16404A]"
+              />
+            </div>
+            <input
+              type="text"
+              maxLength={1000}
+              value={form.logoUrl || ''}
+              onChange={(e) => updateField('logoUrl', e.target.value)}
+              placeholder="/assets/aistudio/genius-logo-dark.png or https://..."
+              className="w-full px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg font-mono"
+            />
+            {fieldErrors.logoUrl && <span className="block text-[11px] text-red-300">{fieldErrors.logoUrl}</span>}
+          </div>
+
+          <div className="space-y-2 bg-[#091929]/50 border border-[#16404A] rounded-xl p-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-[#F4F7FA]">Favicon Reference URL (optional)</span>
+              <img
+                src={previewFavicon}
+                alt="Favicon preview"
+                className="h-7 w-7 object-contain rounded bg-[#0F2532] p-0.5 border border-[#16404A]"
+              />
+            </div>
+            <input
+              type="text"
+              maxLength={1000}
+              value={form.faviconUrl || ''}
+              onChange={(e) => updateField('faviconUrl', e.target.value)}
+              placeholder="/favicon.png or https://..."
+              className="w-full px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg font-mono"
+            />
+            {fieldErrors.faviconUrl && <span className="block text-[11px] text-red-300">{fieldErrors.faviconUrl}</span>}
+          </div>
+        </div>
+      </div>
+
+      {/* Section 2: Contact Information & Working Hours */}
+      <div className="space-y-4 pt-6 border-t border-[#16404A]">
+        <h3 className="text-xs font-bold uppercase tracking-wider text-[#00F6C5]">2. Contact Information &amp; Location</h3>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <label className="block space-y-1">
+            <span className="text-xs font-medium text-[#F4F7FA]">Contact Email *</span>
+            <input
+              type="email"
+              required
+              maxLength={160}
+              value={form.email}
+              onChange={(e) => updateField('email', e.target.value)}
+              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+            />
+            {fieldErrors.email && <span className="block text-[11px] text-red-300">{fieldErrors.email}</span>}
+          </label>
+          <label className="block space-y-1">
+            <span className="text-xs font-medium text-[#F4F7FA]">Location *</span>
+            <input
+              type="text"
+              required
+              maxLength={140}
+              value={form.location}
+              onChange={(e) => updateField('location', e.target.value)}
+              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+            />
+            {fieldErrors.location && <span className="block text-[11px] text-red-300">{fieldErrors.location}</span>}
+          </label>
+          <label className="block space-y-1">
+            <span className="text-xs font-medium text-[#F4F7FA]">WhatsApp Display Number *</span>
+            <input
+              type="text"
+              required
+              maxLength={32}
+              value={form.whatsappDisplay}
+              onChange={(e) => updateField('whatsappDisplay', e.target.value)}
+              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+            />
+            {fieldErrors.whatsappDisplay && <span className="block text-[11px] text-red-300">{fieldErrors.whatsappDisplay}</span>}
+          </label>
+          <label className="block space-y-1">
+            <span className="text-xs font-medium text-[#F4F7FA]">WhatsApp Digits Only (for wa.me) *</span>
+            <input
+              type="text"
+              required
+              maxLength={20}
+              value={form.whatsappDigits}
+              onChange={(e) => updateField('whatsappDigits', e.target.value.replace(/[^0-9]/g, ''))}
+              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg font-mono"
+            />
+            {fieldErrors.whatsappDigits && <span className="block text-[11px] text-red-300">{fieldErrors.whatsappDigits}</span>}
+            {form.whatsappDigits && !fieldErrors.whatsappDigits && (
+              <span className="block text-[11px] text-[#AABBC7] truncate">
+                {buildWhatsAppUrl(form.whatsappDigits, 'Hello Genius Digital')}
+              </span>
+            )}
+          </label>
+          <label className="block space-y-1">
+            <span className="text-xs font-medium text-[#F4F7FA]">Primary Phone Number Display</span>
+            <input
+              type="text"
+              maxLength={32}
+              value={form.phoneDisplay || ''}
+              onChange={(e) => updateField('phoneDisplay', e.target.value)}
+              placeholder="+254 7XX XXX XXX"
+              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+            />
+          </label>
+          <label className="block space-y-1">
+            <span className="text-xs font-medium text-[#F4F7FA]">Alternative Phone Number (optional)</span>
+            <input
+              type="text"
+              maxLength={32}
+              value={form.altPhoneDisplay || ''}
+              onChange={(e) => updateField('altPhoneDisplay', e.target.value)}
+              placeholder="Optional secondary line"
+              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+            />
+          </label>
+          <label className="block space-y-1">
+            <span className="text-xs font-medium text-[#F4F7FA]">Physical / Office Address (optional)</span>
+            <input
+              type="text"
+              maxLength={240}
+              value={form.physicalAddress || ''}
+              onChange={(e) => updateField('physicalAddress', e.target.value)}
+              placeholder="Building, street, or floor (leave blank if remote)"
+              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+            />
+          </label>
+          <label className="block space-y-1">
+            <span className="text-xs font-medium text-[#F4F7FA]">Working Hours (optional)</span>
+            <input
+              type="text"
+              maxLength={200}
+              value={form.workingHours || ''}
+              onChange={(e) => updateField('workingHours', e.target.value)}
+              placeholder="e.g. Mon – Fri: 8:00 AM – 6:00 PM EAT"
+              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+            />
+          </label>
+          <label className="block space-y-1 sm:col-span-2">
+            <span className="text-xs font-medium text-[#F4F7FA]">Google Maps Link (optional)</span>
+            <input
+              type="url"
+              maxLength={500}
+              value={form.googleMapsUrl || ''}
+              onChange={(e) => updateField('googleMapsUrl', e.target.value)}
+              placeholder="https://maps.google.com/..."
+              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+            />
+            {fieldErrors.googleMapsUrl && <span className="block text-[11px] text-red-300">{fieldErrors.googleMapsUrl}</span>}
+          </label>
+        </div>
+      </div>
+
+      {/* Section 3: Social Media Links */}
+      <div className="space-y-4 pt-6 border-t border-[#16404A]">
+        <div>
+          <h3 className="text-xs font-bold uppercase tracking-wider text-[#00F6C5]">
+            3. Social Media Profile Links
+          </h3>
+          <p className="text-xs text-[#AABBC7] mt-0.5">
+            Enter a full profile URL (https://..., up to {MAX_SOCIAL_URL_LEN} characters) or an @handle. Saved links sync directly to the public website footer and Contact page.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {socialFields.map(({ key, platform, label, placeholder }) => {
+            const rawVal = form[key] || '';
+            const previewUrl = rawVal.trim() ? normalizeSocialUrl(platform, rawVal) : '';
+            return (
+              <label key={key} className="block space-y-1.5 bg-[#091929]/50 border border-[#16404A] rounded-xl p-3.5">
+                <span className="flex items-center gap-2 text-xs font-medium text-[#F4F7FA]">
+                  <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-[#0F2532] border border-[#16404A] text-[#00F6C5]">
+                    <SocialIcon platform={platform} className="w-3.5 h-3.5" />
+                  </span>
+                  {label}
+                </span>
+                <input
+                  type="text"
+                  maxLength={MAX_SOCIAL_URL_LEN}
+                  value={rawVal}
+                  onChange={(e) => updateField(key, e.target.value)}
+                  placeholder={placeholder}
+                  className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                />
+                {fieldErrors[key] ? (
+                  <span className="block text-[11px] text-red-300">{fieldErrors[key]}</span>
+                ) : previewUrl ? (
+                  <span className="block text-[11px] text-[#00F6C5]/85 truncate" title={previewUrl}>
+                    Resolves to: {previewUrl}
+                  </span>
+                ) : null}
+              </label>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Section 4: General, Quotation & Maintenance */}
+      <div className="space-y-4 pt-6 border-t border-[#16404A]">
+        <h3 className="text-xs font-bold uppercase tracking-wider text-[#00F6C5]">4. General Configuration, Quotations &amp; Maintenance</h3>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <label className="block space-y-1">
+            <span className="text-xs font-medium text-[#F4F7FA]">Tax Rate %</span>
             <input
               type="number"
               min={0}
@@ -2200,7 +2494,7 @@ export function SettingsAdminPanel({
             />
           </label>
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-[#F4F7FA]">Validity (days)</span>
+            <span className="text-xs font-medium text-[#F4F7FA]">Quote Validity (days)</span>
             <input
               type="number"
               min={1}
@@ -2211,7 +2505,7 @@ export function SettingsAdminPanel({
             />
           </label>
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-[#F4F7FA]">Retention (days)</span>
+            <span className="text-xs font-medium text-[#F4F7FA]">Data Retention (days)</span>
             <input
               type="number"
               min={7}
@@ -2221,263 +2515,20 @@ export function SettingsAdminPanel({
               className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg tabular-nums"
             />
           </label>
-        </div>
-      </div>
-
-      <label className="block space-y-1">
-        <span className="text-xs font-medium text-[#F4F7FA]">Tagline</span>
-        <input
-          type="text"
-          maxLength={220}
-          value={form.tagline}
-          onChange={(e) => updateField('tagline', e.target.value)}
-          className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
-        />
-      </label>
-
-      <label className="block space-y-1">
-        <span className="text-xs font-medium text-[#F4F7FA]">About Overview</span>
-        <textarea
-          rows={3}
-          maxLength={2000}
-          value={form.aboutOverview}
-          onChange={(e) => updateField('aboutOverview', e.target.value)}
-          className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
-        />
-      </label>
-
-      <label className="block space-y-1">
-        <span className="text-xs font-medium text-[#F4F7FA]">Mission Statement</span>
-        <textarea
-          rows={2}
-          maxLength={800}
-          value={form.missionStatement}
-          onChange={(e) => updateField('missionStatement', e.target.value)}
-          className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
-        />
-      </label>
-
-      <label className="block space-y-1">
-        <span className="text-xs font-medium text-[#F4F7FA]">Quotation PDF Terms & Notes</span>
-        <textarea
-          rows={5}
-          maxLength={2500}
-          value={form.quoteTerms}
-          onChange={(e) => updateField('quoteTerms', e.target.value)}
-          className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
-        />
-      </label>
-
-      <div className="space-y-4 pt-4 border-t border-[#16404A]">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-          <div>
-            <h3 className="text-xs font-bold uppercase tracking-wider text-[#00F6C5]">
-              Social Media Handle Links
-            </h3>
-            <p className="text-xs text-[#AABBC7] mt-0.5">
-              Enter either a full profile link (https://...) or an @handle. Saved links automatically display as icons in the website footer and Contact page.
-            </p>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <label className="block space-y-1.5 bg-[#091929]/50 border border-[#16404A] rounded-xl p-3.5">
-            <span className="flex items-center gap-2 text-xs font-medium text-[#F4F7FA]">
-              <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-[#0F2532] border border-[#16404A] text-[#00F6C5]">
-                <SocialIcon platform="tiktok" className="w-3.5 h-3.5" />
-              </span>
-              TikTok
-            </span>
+          <label className="block space-y-1">
+            <span className="text-xs font-medium text-[#F4F7FA]">Document Prefix</span>
             <input
               type="text"
-              maxLength={240}
-              value={form.tiktokUrl || ''}
-              onChange={(e) => updateField('tiktokUrl', e.target.value)}
-              placeholder="@geniusdigital or https://tiktok.com/@..."
-              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
-            />
-          </label>
-
-          <label className="block space-y-1.5 bg-[#091929]/50 border border-[#16404A] rounded-xl p-3.5">
-            <span className="flex items-center gap-2 text-xs font-medium text-[#F4F7FA]">
-              <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-[#0F2532] border border-[#16404A] text-[#00F6C5]">
-                <SocialIcon platform="facebook" className="w-3.5 h-3.5" />
-              </span>
-              Facebook
-            </span>
-            <input
-              type="text"
-              maxLength={240}
-              value={form.facebookUrl || ''}
-              onChange={(e) => updateField('facebookUrl', e.target.value)}
-              placeholder="geniusdigital or https://facebook.com/..."
-              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
-            />
-          </label>
-
-          <label className="block space-y-1.5 bg-[#091929]/50 border border-[#16404A] rounded-xl p-3.5">
-            <span className="flex items-center gap-2 text-xs font-medium text-[#F4F7FA]">
-              <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-[#0F2532] border border-[#16404A] text-[#00F6C5]">
-                <SocialIcon platform="x" className="w-3.5 h-3.5" />
-              </span>
-              X (Twitter)
-            </span>
-            <input
-              type="text"
-              maxLength={240}
-              value={form.xUrl || ''}
-              onChange={(e) => updateField('xUrl', e.target.value)}
-              placeholder="@geniusdigital or https://x.com/..."
-              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
-            />
-          </label>
-
-          <label className="block space-y-1.5 bg-[#091929]/50 border border-[#16404A] rounded-xl p-3.5">
-            <span className="flex items-center gap-2 text-xs font-medium text-[#F4F7FA]">
-              <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-[#0F2532] border border-[#16404A] text-[#00F6C5]">
-                <SocialIcon platform="linkedin" className="w-3.5 h-3.5" />
-              </span>
-              LinkedIn
-            </span>
-            <input
-              type="text"
-              maxLength={240}
-              value={form.linkedinUrl || ''}
-              onChange={(e) => updateField('linkedinUrl', e.target.value)}
-              placeholder="company/geniusdigital or https://linkedin.com/..."
-              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
-            />
-          </label>
-
-          <label className="block space-y-1.5 bg-[#091929]/50 border border-[#16404A] rounded-xl p-3.5">
-            <span className="flex items-center gap-2 text-xs font-medium text-[#F4F7FA]">
-              <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-[#0F2532] border border-[#16404A] text-[#00F6C5]">
-                <SocialIcon platform="whatsapp" className="w-3.5 h-3.5" />
-              </span>
-              WhatsApp Number (wa.me)
-            </span>
-            <input
-              type="text"
-              maxLength={20}
-              value={form.whatsappDigits || ''}
-              onChange={(e) =>
-                updateField('whatsappDigits', e.target.value.replace(/[^0-9]/g, ''))
-              }
-              placeholder="254790774787"
+              maxLength={16}
+              value={form.documentPrefix || ''}
+              onChange={(e) => updateField('documentPrefix', e.target.value.toUpperCase())}
+              placeholder="GD"
               className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg font-mono"
             />
-            {form.whatsappDigits && (
-              <span className="block text-[11px] text-[#AABBC7] truncate">
-                {buildWhatsAppUrl(form.whatsappDigits, 'Hello Genius Digital')}
-              </span>
-            )}
-          </label>
-
-          <label className="block space-y-1.5 bg-[#091929]/50 border border-[#16404A] rounded-xl p-3.5">
-            <span className="flex items-center gap-2 text-xs font-medium text-[#F4F7FA]">
-              <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-[#0F2532] border border-[#16404A] text-[#00F6C5]">
-                <SocialIcon platform="instagram" className="w-3.5 h-3.5" />
-              </span>
-              Instagram (optional)
-            </span>
-            <input
-              type="text"
-              maxLength={240}
-              value={form.instagramUrl || ''}
-              onChange={(e) => updateField('instagramUrl', e.target.value)}
-              placeholder="@geniusdigital or https://instagram.com/..."
-              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
-            />
-          </label>
-
-          <label className="block space-y-1.5 bg-[#091929]/50 border border-[#16404A] rounded-xl p-3.5">
-            <span className="flex items-center gap-2 text-xs font-medium text-[#F4F7FA]">
-              <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-[#0F2532] border border-[#16404A] text-[#00F6C5]">
-                <SocialIcon platform="youtube" className="w-3.5 h-3.5" />
-              </span>
-              YouTube (optional)
-            </span>
-            <input
-              type="text"
-              maxLength={240}
-              value={form.youtubeUrl || ''}
-              onChange={(e) => updateField('youtubeUrl', e.target.value)}
-              placeholder="@geniusdigital or https://youtube.com/@..."
-              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
-            />
           </label>
         </div>
-      </div>
 
-      {/* Extra Website Info, Contact Channels, Document Prefix, Footer & SEO Metadata */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-[#16404A]">
         <label className="block space-y-1">
-          <span className="text-xs font-medium text-[#F4F7FA]">Primary Phone Number Display</span>
-          <input
-            type="text"
-            maxLength={32}
-            value={form.phoneDisplay || ''}
-            onChange={(e) => updateField('phoneDisplay', e.target.value)}
-            placeholder="+254 7XX XXX XXX"
-            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
-          />
-        </label>
-        <label className="block space-y-1">
-          <span className="text-xs font-medium text-[#F4F7FA]">Alternative Phone Number (optional)</span>
-          <input
-            type="text"
-            maxLength={32}
-            value={form.altPhoneDisplay || ''}
-            onChange={(e) => updateField('altPhoneDisplay', e.target.value)}
-            placeholder="Optional secondary line"
-            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
-          />
-        </label>
-        <label className="block space-y-1">
-          <span className="text-xs font-medium text-[#F4F7FA]">Physical / Office Address (optional)</span>
-          <input
-            type="text"
-            maxLength={240}
-            value={form.physicalAddress || ''}
-            onChange={(e) => updateField('physicalAddress', e.target.value)}
-            placeholder="Building, street, or floor (leave blank if remote)"
-            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
-          />
-        </label>
-        <label className="block space-y-1">
-          <span className="text-xs font-medium text-[#F4F7FA]">Working Hours (optional)</span>
-          <input
-            type="text"
-            maxLength={200}
-            value={form.workingHours || ''}
-            onChange={(e) => updateField('workingHours', e.target.value)}
-            placeholder="e.g. Mon – Fri: 8:00 AM – 6:00 PM EAT"
-            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
-          />
-        </label>
-        <label className="block space-y-1">
-          <span className="text-xs font-medium text-[#F4F7FA]">Google Maps Link (optional)</span>
-          <input
-            type="url"
-            maxLength={500}
-            value={form.googleMapsUrl || ''}
-            onChange={(e) => updateField('googleMapsUrl', e.target.value)}
-            placeholder="https://maps.google.com/..."
-            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
-          />
-        </label>
-        <label className="block space-y-1">
-          <span className="text-xs font-medium text-[#F4F7FA]">Document Reference Prefix</span>
-          <input
-            type="text"
-            maxLength={16}
-            value={form.documentPrefix || ''}
-            onChange={(e) => updateField('documentPrefix', e.target.value.toUpperCase())}
-            placeholder="GD"
-            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg font-mono"
-          />
-        </label>
-        <label className="block space-y-1 sm:col-span-2">
           <span className="text-xs font-medium text-[#F4F7FA]">Footer Notice / Extra Information</span>
           <input
             type="text"
@@ -2488,34 +2539,89 @@ export function SettingsAdminPanel({
             className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
           />
         </label>
+
         <label className="block space-y-1">
-          <span className="text-xs font-medium text-[#F4F7FA]">SEO Site Title</span>
-          <input
-            type="text"
-            maxLength={120}
-            value={form.metaTitle || ''}
-            onChange={(e) => updateField('metaTitle', e.target.value)}
-            placeholder="Genius Digital — Digital Solutions & Brand Design"
+          <span className="text-xs font-medium text-[#F4F7FA]">Quotation PDF Terms &amp; Notes</span>
+          <textarea
+            rows={4}
+            maxLength={2500}
+            value={form.quoteTerms}
+            onChange={(e) => updateField('quoteTerms', e.target.value)}
             className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
           />
         </label>
-        <label className="block space-y-1">
-          <span className="text-xs font-medium text-[#F4F7FA]">SEO Meta Description</span>
-          <input
-            type="text"
-            maxLength={300}
-            value={form.metaDescription || ''}
-            onChange={(e) => updateField('metaDescription', e.target.value)}
-            placeholder="Web development, brand design, data solutions and online cyber services in Kenya."
-            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
-          />
-        </label>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <label className="flex items-start gap-3 p-3.5 rounded-xl bg-[#091929]/50 border border-[#16404A] cursor-pointer">
+            <input
+              type="checkbox"
+              checked={form.showPricingPublic !== false}
+              onChange={(e) => updateField('showPricingPublic', e.target.checked)}
+              className="mt-0.5 accent-[#00F6C5]"
+            />
+            <span className="space-y-0.5">
+              <span className="block text-xs font-semibold text-[#F4F7FA]">Show Public Pricing Packages</span>
+              <span className="block text-[11px] text-[#AABBC7]">When off, the Pricing page operates in Quote-Only mode.</span>
+            </span>
+          </label>
+
+          <label className="flex items-start gap-3 p-3.5 rounded-xl bg-[#091929]/50 border border-[#16404A] cursor-pointer">
+            <input
+              type="checkbox"
+              checked={Boolean(form.maintenanceMode)}
+              onChange={(e) => updateField('maintenanceMode', e.target.checked)}
+              className="mt-0.5 accent-[#00F6C5]"
+            />
+            <span className="space-y-0.5">
+              <span className="block text-xs font-semibold text-[#F4F7FA]">Maintenance Notice Banner</span>
+              <span className="block text-[11px] text-[#AABBC7]">Displays a maintenance notice on public pages without locking out /admin.</span>
+            </span>
+          </label>
+        </div>
+
+        {form.maintenanceMode && (
+          <label className="block space-y-1">
+            <span className="text-xs font-medium text-[#F4F7FA]">Maintenance Notice Message</span>
+            <input
+              type="text"
+              maxLength={400}
+              value={form.maintenanceMessage || ''}
+              onChange={(e) => updateField('maintenanceMessage', e.target.value)}
+              placeholder="We are currently performing scheduled website updates. Enquiries remain open via WhatsApp and email."
+              className="w-full px-3 py-2 text-sm bg-[#091929] border border-amber-500/40 text-[#F4F7FA] rounded-lg"
+            />
+          </label>
+        )}
       </div>
 
-      {/* Navigation Labels */}
-      <div className="space-y-3 pt-4 border-t border-[#16404A]">
-        <h3 className="text-xs font-bold uppercase tracking-wider text-[#00F6C5]">Public Navigation Labels</h3>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      {/* Section 5: SEO Defaults & Navigation Labels */}
+      <div className="space-y-4 pt-6 border-t border-[#16404A]">
+        <h3 className="text-xs font-bold uppercase tracking-wider text-[#00F6C5]">5. SEO Defaults &amp; Navigation Labels</h3>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <label className="block space-y-1">
+            <span className="text-xs font-medium text-[#F4F7FA]">SEO Site Title</span>
+            <input
+              type="text"
+              maxLength={120}
+              value={form.metaTitle || ''}
+              onChange={(e) => updateField('metaTitle', e.target.value)}
+              placeholder="Genius Digital — Digital Solutions & Brand Design"
+              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+            />
+          </label>
+          <label className="block space-y-1">
+            <span className="text-xs font-medium text-[#F4F7FA]">SEO Meta Description</span>
+            <input
+              type="text"
+              maxLength={300}
+              value={form.metaDescription || ''}
+              onChange={(e) => updateField('metaDescription', e.target.value)}
+              placeholder="Web development, brand design, data solutions and online cyber services in Kenya."
+              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+            />
+          </label>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
           {([
             ['home', 'Home'],
             ['about', 'About'],
@@ -2542,14 +2648,24 @@ export function SettingsAdminPanel({
         </div>
       </div>
 
-      <button
-        type="submit"
-        disabled={saving}
-        className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-[#091929] bg-[#00F6C5] hover:bg-[#00BFA5] rounded-lg cursor-pointer"
-      >
-        <Check className="w-4 h-4" />
-        {saving ? 'Saving...' : 'Save Settings'}
-      </button>
+      <div className="flex flex-wrap items-center gap-3 pt-4 border-t border-[#16404A]">
+        <button
+          type="submit"
+          disabled={saving}
+          className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-[#091929] bg-[#00F6C5] hover:bg-[#00BFA5] rounded-lg cursor-pointer disabled:opacity-60"
+        >
+          <Check className="w-4 h-4" />
+          {saving ? 'Saving...' : 'Save Settings'}
+        </button>
+        <button
+          type="button"
+          disabled={saving || !dirty}
+          onClick={handleCancel}
+          className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium gd-btn-secondary rounded-lg cursor-pointer disabled:opacity-40"
+        >
+          Cancel / Revert
+        </button>
+      </div>
     </form>
   );
 }
@@ -2558,12 +2674,14 @@ export function AuditAndAdminsPanel({
   auditLogs,
   admins,
   isOwner,
+  currentUserUid,
   onReload,
   onNotify,
 }: {
   auditLogs: AuditLogRecord[];
   admins: AdminMemberRecord[];
   isOwner: boolean;
+  currentUserUid?: string;
   onReload: () => Promise<void>;
   onNotify: (msg: string) => void;
 }) {
@@ -2571,60 +2689,194 @@ export function AuditAndAdminsPanel({
   const [email, setEmail] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [role, setRole] = useState<AdminRole>('editor');
-  const [permissions, setPermissions] = useState<string[]>(['overview', 'homepage', 'services', 'media', 'portfolio', 'blog']);
+  const [permissions, setPermissions] = useState<string[]>(ADMIN_DEFAULT_PERMISSIONS_BY_ROLE.editor);
+  const [savingAdd, setSavingAdd] = useState(false);
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [roleError, setRoleError] = useState('');
   const [editingMember, setEditingMember] = useState<AdminMemberRecord | null>(null);
+  const [confirmAction, setConfirmAction] = useState<
+    | { kind: 'delete'; member: AdminMemberRecord }
+    | { kind: 'deactivate'; member: AdminMemberRecord }
+    | null
+  >(null);
+  const [actionBusy, setActionBusy] = useState(false);
+
+  const isSuperRole = (r: AdminRole) => r === 'super_admin' || r === 'owner';
+
+  const activeSuperAdminCount = useMemo(() => {
+    const ownerPresentInList = admins.some(
+      (m) => m.email.toLowerCase() === OWNER_EMAIL.toLowerCase() && m.active !== false && isSuperRole(m.role),
+    );
+    const listSuperCount = admins.filter((m) => m.active !== false && isSuperRole(m.role)).length;
+    return ownerPresentInList ? listSuperCount : listSuperCount + 1;
+  }, [admins]);
 
   const togglePerm = (list: string[], key: string): string[] =>
     list.includes(key) ? list.filter((k) => k !== key) : [...list, key];
 
+  const handleRoleSelectChange = (nextRole: AdminRole) => {
+    setRole(nextRole);
+    setPermissions(ADMIN_DEFAULT_PERMISSIONS_BY_ROLE[nextRole]);
+  };
+
   const handleAddAdmin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!uid.trim() || !email.trim()) return;
+    setRoleError('');
+    if (!uid.trim() || !email.trim()) {
+      setRoleError('Firebase User UID and email address are required.');
+      return;
+    }
+    setSavingAdd(true);
     try {
       await addAdminMember({
         uid,
         email,
         displayName: displayName || email,
         role,
-        permissions: role === 'super_admin' || role === 'owner' ? undefined : permissions,
+        active: true,
+        permissions: isSuperRole(role) ? undefined : permissions,
       });
       setUid('');
       setEmail('');
       setDisplayName('');
+      setRole('editor');
+      setPermissions(ADMIN_DEFAULT_PERMISSIONS_BY_ROLE.editor);
       await onReload();
-      onNotify('Added staff admin member.');
-    } catch {
-      onNotify('Only a Super Administrator can manage staff permissions.');
+      onNotify(`Added ${ADMIN_ROLE_LABELS[role]} account for ${email.trim()}.`);
+    } catch (err) {
+      setRoleError(formatFirestoreErrorMessage(err, 'Could not add admin user.'));
+    } finally {
+      setSavingAdd(false);
     }
   };
 
   const handleSaveMemberPerms = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingMember) return;
+    setRoleError('');
+
+    const original = admins.find((m) => m.id === editingMember.id);
+    const wasActiveSuper = Boolean(original && original.active !== false && isSuperRole(original.role));
+    const willBeActiveSuper = editingMember.active !== false && isSuperRole(editingMember.role);
+
+    if (wasActiveSuper && !willBeActiveSuper && activeSuperAdminCount <= 1) {
+      setRoleError('Cannot demote or deactivate the last active Super Administrator.');
+      return;
+    }
+    if (editingMember.id === currentUserUid && !willBeActiveSuper) {
+      setRoleError('You cannot deactivate or remove Super Administrator access from your own active account.');
+      return;
+    }
+
+    setSavingEdit(true);
     try {
       await updateAdminMember({
         uid: editingMember.id,
         displayName: editingMember.displayName,
         role: editingMember.role,
-        permissions: editingMember.permissions || [],
+        active: editingMember.active !== false,
+        permissions: isSuperRole(editingMember.role) ? ADMIN_PERMISSION_MODULES.map((m) => m.key) : editingMember.permissions || [],
       });
+      const updatedName = editingMember.displayName;
       setEditingMember(null);
       await onReload();
-      onNotify(`Updated permissions for ${editingMember.displayName}.`);
-    } catch {
-      onNotify('Could not update member permissions.');
+      onNotify(`Updated access for ${updatedName}.`);
+    } catch (err) {
+      setRoleError(formatFirestoreErrorMessage(err, 'Could not update member permissions.'));
+    } finally {
+      setSavingEdit(false);
     }
   };
 
+  const executeConfirmedAction = async () => {
+    if (!confirmAction) return;
+    setRoleError('');
+    setActionBusy(true);
+    try {
+      const { member, kind } = confirmAction;
+      if (kind === 'delete') {
+        await removeAdminMember(member.id, member.email);
+        onNotify(`Removed admin account ${member.email}.`);
+      } else {
+        await updateAdminMember({
+          uid: member.id,
+          displayName: member.displayName,
+          role: member.role,
+          permissions: member.permissions || [],
+          active: false,
+        });
+        onNotify(`Deactivated admin account ${member.email}.`);
+      }
+      setConfirmAction(null);
+      await onReload();
+    } catch (err) {
+      setRoleError(formatFirestoreErrorMessage(err, 'Could not complete the requested account action.'));
+      setConfirmAction(null);
+    } finally {
+      setActionBusy(false);
+    }
+  };
+
+  const handleReactivate = async (member: AdminMemberRecord) => {
+    setRoleError('');
+    try {
+      await updateAdminMember({
+        uid: member.id,
+        displayName: member.displayName,
+        role: member.role,
+        permissions: member.permissions || [],
+        active: true,
+      });
+      await onReload();
+      onNotify(`Reactivated admin account ${member.email}.`);
+    } catch (err) {
+      setRoleError(formatFirestoreErrorMessage(err, 'Could not reactivate admin account.'));
+    }
+  };
+
+  const activeCount = admins.filter((m) => m.active !== false).length;
+  const inactiveCount = admins.length - activeCount;
+
   return (
     <div className="space-y-10">
-      <div className="space-y-4">
-        <div>
-          <h2 className="text-xl font-semibold text-[#F4F7FA]">Admin Users &amp; Role Permissions</h2>
-          <p className="text-xs text-[#AABBC7] mt-0.5">
-            Super Administrators have full unrestricted access. Editors and Staff can be limited to specific modules.
-          </p>
+      <div className="space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h2 className="text-xl font-semibold text-[#F4F7FA]">Admin Users, Roles &amp; Permissions</h2>
+            <p className="text-xs text-[#AABBC7] mt-0.5">
+              Access rules are enforced server-side in Firestore Security Rules. Passwords, keys, and tokens are never stored or exposed here.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2 text-[11px]">
+            <span className="px-2.5 py-1 rounded-md border border-[#16404A] bg-[#0F2532] text-[#F4F7FA]">
+              Total: <strong className="tabular-nums">{admins.length + 1}</strong>
+            </span>
+            <span className="px-2.5 py-1 rounded-md border border-[#00BFA5]/40 bg-[#091929] text-[#00F6C5]">
+              Active: <strong className="tabular-nums">{activeCount + 1}</strong>
+            </span>
+            <span className="px-2.5 py-1 rounded-md border border-[#16404A] bg-[#091929] text-[#AABBC7]">
+              Super Admins: <strong className="tabular-nums">{activeSuperAdminCount}</strong>
+            </span>
+            {inactiveCount > 0 && (
+              <span className="px-2.5 py-1 rounded-md border border-amber-500/40 bg-amber-950/40 text-amber-200">
+                Inactive: <strong className="tabular-nums">{inactiveCount}</strong>
+              </span>
+            )}
+          </div>
         </div>
+
+        {roleError && (
+          <div role="alert" className="rounded-xl border border-red-500/50 bg-red-950/60 px-4 py-3 text-xs text-red-100">
+            {roleError}
+          </div>
+        )}
+
+        {!isOwner && (
+          <div className="rounded-xl border border-[#16404A] bg-[#0F2532] px-4 py-3 text-xs text-[#AABBC7]">
+            Read-only view: Only an active Super Administrator can create, modify, deactivate, or remove admin accounts and role assignments.
+          </div>
+        )}
+
         {isOwner && (
           <form
             onSubmit={handleAddAdmin}
@@ -2632,22 +2884,24 @@ export function AuditAndAdminsPanel({
           >
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
               <label className="block space-y-1">
-                <span className="text-xs font-medium text-[#F4F7FA]">Firebase User UID</span>
+                <span className="text-xs font-medium text-[#F4F7FA]">Firebase User UID *</span>
                 <input
                   type="text"
                   required
                   value={uid}
                   onChange={(e) => setUid(e.target.value)}
+                  placeholder="Exact UID from Firebase Auth"
                   className="w-full px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg font-mono"
                 />
               </label>
               <label className="block space-y-1">
-                <span className="text-xs font-medium text-[#F4F7FA]">Email</span>
+                <span className="text-xs font-medium text-[#F4F7FA]">Email *</span>
                 <input
                   type="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
+                  placeholder="user@company.com"
                   className="w-full px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
                 />
               </label>
@@ -2657,6 +2911,7 @@ export function AuditAndAdminsPanel({
                   type="text"
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
+                  placeholder="Full name"
                   className="w-full px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
                 />
               </label>
@@ -2664,25 +2919,30 @@ export function AuditAndAdminsPanel({
                 <span className="text-xs font-medium text-[#F4F7FA]">Role</span>
                 <select
                   value={role}
-                  onChange={(e) => setRole(e.target.value as AdminRole)}
+                  onChange={(e) => handleRoleSelectChange(e.target.value as AdminRole)}
                   className="w-full px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
                 >
-                  <option value="super_admin">Super Administrator</option>
-                  <option value="owner">Owner</option>
-                  <option value="editor">Editor</option>
-                  <option value="staff">Staff</option>
+                  {ADMIN_ROLE_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
                 </select>
               </label>
               <button
                 type="submit"
-                className="py-2 px-4 text-xs font-semibold text-[#091929] bg-[#00F6C5] hover:bg-[#00BFA5] rounded-lg cursor-pointer"
+                disabled={savingAdd}
+                className="py-2 px-4 text-xs font-semibold text-[#091929] bg-[#00F6C5] hover:bg-[#00BFA5] rounded-lg cursor-pointer disabled:opacity-60"
               >
-                Add Staff
+                {savingAdd ? 'Adding...' : 'Add Admin User'}
               </button>
             </div>
-            {(role === 'editor' || role === 'staff') && (
+            <p className="text-[11px] text-[#AABBC7]">
+              {ADMIN_ROLE_OPTIONS.find((opt) => opt.value === role)?.description}
+            </p>
+            {!isSuperRole(role) && (
               <div className="pt-3 border-t border-[#16404A] space-y-2">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#00F6C5]">Allowed Modules</p>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#00F6C5]">Assigned Module Permissions</p>
                 <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-2">
                   {ADMIN_PERMISSION_MODULES.map((mod) => (
                     <label key={mod.key} className="flex items-center gap-1.5 text-xs text-[#AABBC7] cursor-pointer">
@@ -2702,47 +2962,109 @@ export function AuditAndAdminsPanel({
         )}
 
         <div className="bg-[#0F2532] border border-[#16404A] rounded-xl divide-y divide-[#16404A]">
-          <div className="p-4 flex items-center justify-between text-sm">
+          <div className="p-4 flex flex-wrap items-center justify-between gap-2 text-sm">
             <div>
               <p className="font-medium text-[#F4F7FA]">Primary Owner Account</p>
-              <p className="text-xs text-[#AABBC7]">bonfacenyakundi222@gmail.com</p>
+              <p className="text-xs text-[#AABBC7]">{OWNER_EMAIL}</p>
             </div>
-            <span className="text-xs font-medium text-[#00F6C5]">Super Administrator</span>
+            <div className="flex items-center gap-2">
+              <span className="px-2 py-0.5 text-[11px] font-medium rounded border border-[#00BFA5]/50 text-[#00F6C5]">
+                Active
+              </span>
+              <span className="text-xs font-medium text-[#00F6C5]">Super Administrator</span>
+            </div>
           </div>
-          {admins.map((m) => (
-            <div key={m.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm">
-              <div>
-                <p className="font-medium text-[#F4F7FA]">{m.displayName}</p>
-                <p className="text-xs text-[#AABBC7]">
-                  {m.email} · {m.role.replace('_', ' ')}
-                  {m.permissions && m.permissions.length > 0 && ` · ${m.permissions.length} modules`}
-                </p>
-              </div>
-              {isOwner && (
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setEditingMember({ ...m, permissions: m.permissions || [] })}
-                    className="px-3 py-1 text-xs rounded-lg border border-[#16404A] text-[#00F6C5] hover:border-[#00F6C5] cursor-pointer"
-                  >
-                    Permissions
-                  </button>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      await removeAdminMember(m.id, m.email);
-                      await onReload();
-                      onNotify(`Removed ${m.email}.`);
-                    }}
-                    className="text-[#AABBC7] hover:text-[#00F6C5] p-1.5 rounded-md cursor-pointer"
-                    aria-label={`Remove ${m.email}`}
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+          {admins.map((m) => {
+            const isActive = m.active !== false;
+            const isSelf = Boolean(currentUserUid && m.id === currentUserUid);
+            const isLastActiveSuper = isActive && isSuperRole(m.role) && activeSuperAdminCount <= 1;
+            return (
+              <div key={m.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className={`font-medium ${isActive ? 'text-[#F4F7FA]' : 'text-[#AABBC7] line-through'}`}>
+                      {m.displayName}
+                    </p>
+                    <span
+                      className={`px-2 py-0.5 text-[10px] font-semibold rounded border ${
+                        isActive
+                          ? 'border-[#00BFA5]/50 text-[#00F6C5] bg-[#091929]/60'
+                          : 'border-amber-500/40 text-amber-200 bg-amber-950/40'
+                      }`}
+                    >
+                      {isActive ? 'Active' : 'Inactive'}
+                    </span>
+                    {isSelf && (
+                      <span className="text-[10px] text-[#AABBC7]">(You)</span>
+                    )}
+                  </div>
+                  <p className="text-xs text-[#AABBC7] mt-0.5 truncate">
+                    {m.email} · {ADMIN_ROLE_LABELS[m.role] || m.role.replace('_', ' ')}
+                    {!isSuperRole(m.role) && ` · ${(m.permissions || []).length} modules`}
+                  </p>
                 </div>
-              )}
-            </div>
-          ))}
+                {isOwner && (
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setRoleError('');
+                        setEditingMember({
+                          ...m,
+                          active: m.active !== false,
+                          permissions: m.permissions || [],
+                        });
+                      }}
+                      className="px-3 py-1 text-xs rounded-lg border border-[#16404A] text-[#00F6C5] hover:border-[#00F6C5] cursor-pointer"
+                    >
+                      Edit Access
+                    </button>
+                    {isActive ? (
+                      <button
+                        type="button"
+                        disabled={isSelf || isLastActiveSuper}
+                        title={
+                          isSelf
+                            ? 'You cannot deactivate your own active account'
+                            : isLastActiveSuper
+                              ? 'Cannot deactivate the last active Super Administrator'
+                              : `Deactivate ${m.email}`
+                        }
+                        onClick={() => setConfirmAction({ kind: 'deactivate', member: m })}
+                        className="px-3 py-1 text-xs rounded-lg border border-[#16404A] text-amber-200 hover:border-amber-400/60 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                      >
+                        Deactivate
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => void handleReactivate(m)}
+                        className="px-3 py-1 text-xs rounded-lg border border-[#00BFA5]/50 text-[#00F6C5] hover:bg-[#00F6C5]/10 cursor-pointer"
+                      >
+                        Activate
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      disabled={isSelf || isLastActiveSuper}
+                      title={
+                        isSelf
+                          ? 'You cannot remove your own active account'
+                          : isLastActiveSuper
+                            ? 'Cannot remove the last active Super Administrator'
+                            : `Remove ${m.email}`
+                      }
+                      onClick={() => setConfirmAction({ kind: 'delete', member: m })}
+                      className="text-[#AABBC7] hover:text-red-300 p-1.5 rounded-md cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                      aria-label={`Remove ${m.email}`}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
 
         {editingMember && (
@@ -2750,43 +3072,125 @@ export function AuditAndAdminsPanel({
             <form onSubmit={handleSaveMemberPerms} className="w-full max-w-xl rounded-2xl border border-[#16404A] bg-[#0F2532] p-6 space-y-4">
               <div className="flex items-center justify-between">
                 <h3 className="text-base font-bold text-[#F4F7FA]">Edit Access: {editingMember.displayName}</h3>
-                <button type="button" onClick={() => setEditingMember(null)} className="text-[#AABBC7] hover:text-[#F4F7FA] cursor-pointer"><X className="w-5 h-5" /></button>
+                <button type="button" onClick={() => setEditingMember(null)} className="text-[#AABBC7] hover:text-[#F4F7FA] cursor-pointer">
+                  <X className="w-5 h-5" />
+                </button>
               </div>
-              <select
-                value={editingMember.role}
-                onChange={(e) => setEditingMember({ ...editingMember, role: e.target.value as AdminRole })}
-                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
-              >
-                <option value="super_admin">Super Administrator</option>
-                <option value="owner">Owner</option>
-                <option value="editor">Editor</option>
-                <option value="staff">Staff</option>
-              </select>
-              {(editingMember.role === 'editor' || editingMember.role === 'staff') && (
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-2">
-                  {ADMIN_PERMISSION_MODULES.map((mod) => (
-                    <label key={mod.key} className="flex items-center gap-1.5 text-xs text-[#AABBC7] cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={(editingMember.permissions || []).includes(mod.key)}
-                        onChange={() =>
-                          setEditingMember({
-                            ...editingMember,
-                            permissions: togglePerm(editingMember.permissions || [], mod.key),
-                          })
-                        }
-                        className="accent-[#00F6C5]"
-                      />
-                      <span>{mod.label}</span>
-                    </label>
+              <label className="block space-y-1">
+                <span className="text-xs font-medium text-[#F4F7FA]">Display Name</span>
+                <input
+                  type="text"
+                  required
+                  maxLength={120}
+                  value={editingMember.displayName}
+                  onChange={(e) => setEditingMember({ ...editingMember, displayName: e.target.value })}
+                  className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-xs font-medium text-[#F4F7FA]">Assigned Role</span>
+                <select
+                  value={editingMember.role}
+                  onChange={(e) => {
+                    const nextRole = e.target.value as AdminRole;
+                    setEditingMember({
+                      ...editingMember,
+                      role: nextRole,
+                      permissions:
+                        isSuperRole(nextRole)
+                          ? ADMIN_PERMISSION_MODULES.map((mod) => mod.key)
+                          : editingMember.permissions && editingMember.permissions.length > 0
+                            ? editingMember.permissions
+                            : ADMIN_DEFAULT_PERMISSIONS_BY_ROLE[nextRole],
+                    });
+                  }}
+                  className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                >
+                  {ADMIN_ROLE_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
                   ))}
+                </select>
+              </label>
+              <label className="flex items-center gap-2 text-xs text-[#F4F7FA] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={editingMember.active !== false}
+                  onChange={(e) => setEditingMember({ ...editingMember, active: e.target.checked })}
+                  className="accent-[#00F6C5]"
+                />
+                <span>Account active (unchecking revokes backend access immediately)</span>
+              </label>
+              {!isSuperRole(editingMember.role) && (
+                <div className="space-y-2 pt-2 border-t border-[#16404A]">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#00F6C5]">Module Permissions</p>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    {ADMIN_PERMISSION_MODULES.map((mod) => (
+                      <label key={mod.key} className="flex items-center gap-1.5 text-xs text-[#AABBC7] cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={(editingMember.permissions || []).includes(mod.key)}
+                          onChange={() =>
+                            setEditingMember({
+                              ...editingMember,
+                              permissions: togglePerm(editingMember.permissions || [], mod.key),
+                            })
+                          }
+                          className="accent-[#00F6C5]"
+                        />
+                        <span>{mod.label}</span>
+                      </label>
+                    ))}
+                  </div>
                 </div>
               )}
               <div className="flex justify-end gap-2 pt-2">
-                <button type="button" onClick={() => setEditingMember(null)} className="px-4 py-2 text-sm gd-btn-secondary cursor-pointer">Cancel</button>
-                <button type="submit" className="px-4 py-2 text-sm gd-btn-primary cursor-pointer">Save Access</button>
+                <button type="button" onClick={() => setEditingMember(null)} className="px-4 py-2 text-sm gd-btn-secondary cursor-pointer">
+                  Cancel
+                </button>
+                <button type="submit" disabled={savingEdit} className="px-4 py-2 text-sm gd-btn-primary cursor-pointer disabled:opacity-60">
+                  {savingEdit ? 'Saving...' : 'Save Access'}
+                </button>
               </div>
             </form>
+          </div>
+        )}
+
+        {confirmAction && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" role="dialog" aria-modal="true">
+            <div className="w-full max-w-md rounded-2xl border border-[#16404A] bg-[#0F2532] p-6 space-y-4">
+              <h3 className="text-base font-bold text-[#F4F7FA]">
+                {confirmAction.kind === 'delete' ? 'Remove Admin Account?' : 'Deactivate Admin Account?'}
+              </h3>
+              <p className="text-xs text-[#AABBC7] leading-relaxed">
+                {confirmAction.kind === 'delete'
+                  ? `Are you sure you want to permanently remove "${confirmAction.member.displayName}" (${confirmAction.member.email})? They will immediately lose all admin portal and Firestore write access.`
+                  : `Deactivating "${confirmAction.member.displayName}" (${confirmAction.member.email}) immediately blocks their access without deleting their record. You can reactivate them later.`}
+              </p>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  disabled={actionBusy}
+                  onClick={() => setConfirmAction(null)}
+                  className="px-4 py-2 text-xs gd-btn-secondary cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={actionBusy}
+                  onClick={() => void executeConfirmedAction()}
+                  className="px-4 py-2 text-xs font-semibold rounded-lg bg-red-600 hover:bg-red-500 text-white cursor-pointer disabled:opacity-60"
+                >
+                  {actionBusy
+                    ? 'Processing...'
+                    : confirmAction.kind === 'delete'
+                      ? 'Confirm Remove'
+                      : 'Confirm Deactivate'}
+                </button>
+              </div>
+            </div>
           </div>
         )}
       </div>

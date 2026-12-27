@@ -37,7 +37,9 @@ service cloud.firestore {
 
     function isAdmin() {
       return isOwnerEmail() || (
-        isVerified() && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        isVerified() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.get('active', true) != false
       );
     }
 
@@ -45,7 +47,22 @@ service cloud.firestore {
       return isOwnerEmail() || (
         isVerified() &&
         exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.get('active', true) != false &&
         get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role in ['super_admin', 'owner']
+      );
+    }
+
+    function canManageSettings() {
+      return isOwnerEmail() || (
+        isVerified() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.get('active', true) != false && (
+          get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role in ['super_admin', 'owner', 'admin', 'content_manager'] ||
+          ('permissions' in get(/databases/$(database)/documents/admins/$(request.auth.uid)).data &&
+            ('settings' in get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.permissions ||
+             'content' in get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.permissions ||
+             'homepage' in get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.permissions))
+        )
       );
     }
 
@@ -141,7 +158,8 @@ service cloud.firestore {
           'promoBannerActive', 'promoBannerText', 'promoBannerCtaLabel', 'promoBannerCtaRoute',
           'servicesSectionHeading', 'servicesSectionDesc', 'portfolioSectionHeading',
           'portfolioSectionDesc', 'processSectionHeading', 'ctaHeading', 'ctaDescription',
-          'homeSections', 'navLabels', 'metaTitle', 'metaDescription', 'updatedAt'
+          'homeSections', 'navLabels', 'metaTitle', 'metaDescription',
+          'logoUrl', 'faviconUrl', 'maintenanceMode', 'maintenanceMessage', 'updatedAt'
         ]) &&
         data.businessName is string && data.businessName.size() >= 2 && data.businessName.size() <= 100 &&
         data.location is string && data.location.size() >= 2 && data.location.size() <= 140 &&
@@ -162,12 +180,12 @@ service cloud.firestore {
         data.quoteValidityDays is number && data.quoteValidityDays >= 1 && data.quoteValidityDays <= 180 &&
         data.quoteTerms is string && data.quoteTerms.size() <= 2500 &&
         isOptionalString(data, 'documentPrefix', 16) &&
-        isOptionalSafeUrl(data, 'tiktokUrl', 240) &&
-        isOptionalSafeUrl(data, 'xUrl', 240) &&
-        isOptionalSafeUrl(data, 'instagramUrl', 240) &&
-        isOptionalSafeUrl(data, 'linkedinUrl', 240) &&
-        isOptionalSafeUrl(data, 'facebookUrl', 240) &&
-        isOptionalSafeUrl(data, 'youtubeUrl', 240) &&
+        isOptionalSafeUrl(data, 'tiktokUrl', 500) &&
+        isOptionalSafeUrl(data, 'xUrl', 500) &&
+        isOptionalSafeUrl(data, 'instagramUrl', 500) &&
+        isOptionalSafeUrl(data, 'linkedinUrl', 500) &&
+        isOptionalSafeUrl(data, 'facebookUrl', 500) &&
+        isOptionalSafeUrl(data, 'youtubeUrl', 500) &&
         (!('privacyRetentionDays' in data) || (data.privacyRetentionDays is number && data.privacyRetentionDays >= 7 && data.privacyRetentionDays <= 3650)) &&
         (!('showPricingPublic' in data) || data.showPricingPublic is bool) &&
         isOptionalString(data, 'heroEyebrow', 120) &&
@@ -195,6 +213,10 @@ service cloud.firestore {
         isValidNavLabelsMap(data) &&
         isOptionalString(data, 'metaTitle', 120) &&
         isOptionalString(data, 'metaDescription', 300) &&
+        isOptionalSafeUrl(data, 'logoUrl', 1000) &&
+        isOptionalSafeUrl(data, 'faviconUrl', 1000) &&
+        (!('maintenanceMode' in data) || data.maintenanceMode is bool) &&
+        isOptionalString(data, 'maintenanceMessage', 400) &&
         data.updatedAt is timestamp;
     }
 
@@ -521,13 +543,15 @@ service cloud.firestore {
 
     function isValidAdminMember(data) {
       return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'createdAt']) &&
-        data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'permissions', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'permissions', 'active', 'createdAt', 'updatedAt']) &&
         isValidId(data.uid) &&
         isValidEmail(data.email) &&
         data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
-        data.role in ['super_admin', 'owner', 'editor', 'staff'] &&
+        data.role in ['super_admin', 'owner', 'admin', 'content_manager', 'editor', 'staff'] &&
         (!('permissions' in data) || isValidStringList(data.permissions, 25)) &&
-        data.createdAt is timestamp;
+        (!('active' in data) || data.active is bool) &&
+        data.createdAt is timestamp &&
+        (!('updatedAt' in data) || data.updatedAt is timestamp);
     }
 
     function isValidMediaAsset(data) {
@@ -935,8 +959,8 @@ service cloud.firestore {
 
     match /settings/{settingId} {
       allow get: if isValidId(settingId) && settingId == 'site';
-      allow create: if isValidId(settingId) && settingId == 'site' && isValidSiteSettings(incoming()) && incoming().updatedAt == request.time && isAdmin();
-      allow update: if isValidId(settingId) && settingId == 'site' && isValidSiteSettings(incoming()) && incoming().updatedAt == request.time && isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+      allow create: if isValidId(settingId) && settingId == 'site' && isValidSiteSettings(incoming()) && incoming().updatedAt == request.time && canManageSettings();
+      allow update: if isValidId(settingId) && settingId == 'site' && isValidSiteSettings(incoming()) && incoming().updatedAt == request.time && canManageSettings() && incoming().diff(existing()).affectedKeys().hasOnly([
         'businessName', 'location', 'email', 'phoneDisplay', 'altPhoneDisplay',
         'physicalAddress', 'googleMapsUrl', 'workingHours',
         'whatsappDisplay', 'whatsappDigits',
@@ -948,7 +972,8 @@ service cloud.firestore {
         'promoBannerActive', 'promoBannerText', 'promoBannerCtaLabel', 'promoBannerCtaRoute',
         'servicesSectionHeading', 'servicesSectionDesc', 'portfolioSectionHeading',
         'portfolioSectionDesc', 'processSectionHeading', 'ctaHeading', 'ctaDescription',
-        'homeSections', 'navLabels', 'metaTitle', 'metaDescription', 'updatedAt'
+        'homeSections', 'navLabels', 'metaTitle', 'metaDescription',
+        'logoUrl', 'faviconUrl', 'maintenanceMode', 'maintenanceMessage', 'updatedAt'
       ]);
       allow delete: if false;
     }
@@ -1136,7 +1161,7 @@ service cloud.firestore {
       allow get: if isValidId(adminUid) && isVerified() && (request.auth.uid == adminUid || isAdmin());
       allow list: if isAdmin();
       allow create: if isValidId(adminUid) && isValidAdminMember(incoming()) && incoming().uid == adminUid && incoming().createdAt == request.time && isSuperAdmin();
-      allow update: if isValidId(adminUid) && isValidAdminMember(incoming()) && incoming().uid == existing().uid && incoming().createdAt == existing().createdAt && isSuperAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'permissions']);
+      allow update: if isValidId(adminUid) && isValidAdminMember(incoming()) && incoming().uid == existing().uid && incoming().createdAt == existing().createdAt && isSuperAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'permissions', 'active', 'updatedAt']) && (!('updatedAt' in incoming()) || incoming().updatedAt == request.time) && !(adminUid == request.auth.uid && (incoming().get('active', true) == false || !(incoming().role in ['super_admin', 'owner'])));
       allow delete: if isValidId(adminUid) && isSuperAdmin() && adminUid != request.auth.uid;
     }
 

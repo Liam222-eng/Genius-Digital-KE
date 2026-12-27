@@ -34,6 +34,7 @@ import {
   X,
 } from 'lucide-react';
 import {
+  ADMIN_DEFAULT_PERMISSIONS_BY_ROLE,
   ENQUIRY_HISTORY_KINDS,
   ENQUIRY_PRIMARY_STATUSES,
   ENQUIRY_STATUSES,
@@ -783,10 +784,14 @@ export function AdminPage({
     [admins, user],
   );
   const isSuperAdmin =
-    isOwner || currentMember?.role === 'super_admin' || currentMember?.role === 'owner';
+    isOwner ||
+    Boolean(
+      currentMember &&
+        currentMember.active !== false &&
+        (currentMember.role === 'super_admin' || currentMember.role === 'owner'),
+    );
 
   const fullyAuthenticated = Boolean(sessionAuthenticated && user && isAdmin);
-
   // Enforce clean URL separation between /admin/login and /admin ONLY after session checks complete
   useEffect(() => {
     if (!sessionChecked || serverMode === 'loading' || !authReady) return;
@@ -800,8 +805,14 @@ export function AdminPage({
   const canAccessModule = useCallback(
     (moduleKey: AdminTab): boolean => {
       if (isSuperAdmin) return true;
-      const perms = currentMember?.permissions;
-      if (!perms || perms.length === 0) return true;
+      if (!currentMember || currentMember.active === false) return false;
+      if (currentMember.role === 'admin') return true;
+      const perms =
+        currentMember.permissions && currentMember.permissions.length > 0
+          ? currentMember.permissions
+          : currentMember.role === 'content_manager'
+            ? ADMIN_DEFAULT_PERMISSIONS_BY_ROLE.content_manager
+            : [];
       if (moduleKey === 'starter') {
         return perms.includes('settings') || perms.includes('services') || perms.includes('portfolio');
       }
@@ -1298,6 +1309,13 @@ export function AdminPage({
           {loading ? (
             <div className="bg-[#0F2532] border border-[#16404A] rounded-xl p-10 text-center text-sm text-[#AABBC7]">
               Loading workspace records...
+            </div>
+          ) : !canAccessModule(tab) ? (
+            <div role="alert" className="bg-[#0F2532] border border-amber-500/40 rounded-xl p-6 text-sm text-[#F4F7FA] space-y-2">
+              <h2 className="text-lg font-semibold text-amber-200">Access Restricted</h2>
+              <p className="text-xs text-[#AABBC7]">
+                Your current role does not have permission to view this module. Contact a Super Administrator if you need access.
+              </p>
             </div>
           ) : (
             <>
@@ -1836,7 +1854,14 @@ export function AdminPage({
                     <ChatbotAdminPanel faqs={faqs} handoffs={handoffs} onReload={handleReloadAll} onNotify={notify} />
                   )}
                   {settingsSubTab === 'audit' && (
-                    <AuditAndAdminsPanel auditLogs={auditLogs} admins={admins} isOwner={isSuperAdmin} onReload={loadData} onNotify={notify} />
+                    <AuditAndAdminsPanel
+                      auditLogs={auditLogs}
+                      admins={admins}
+                      isOwner={isSuperAdmin}
+                      currentUserUid={user?.uid}
+                      onReload={loadData}
+                      onNotify={notify}
+                    />
                   )}
                 </div>
               )}

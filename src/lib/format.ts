@@ -70,6 +70,8 @@ export function isValidSafeUrl(url: string): boolean {
 
 export type SocialPlatform = 'tiktok' | 'facebook' | 'x' | 'linkedin' | 'instagram' | 'youtube' | 'whatsapp';
 
+export const MAX_SOCIAL_URL_LEN = 500;
+
 export function normalizeSocialUrl(
   platform: Exclude<SocialPlatform, 'whatsapp'>,
   raw?: string,
@@ -77,40 +79,52 @@ export function normalizeSocialUrl(
   const value = (raw || '').trim();
   if (!value) return '';
   if (/^https?:\/\//i.test(value)) {
-    return isValidSafeUrl(value) ? value.slice(0, 240) : '';
+    if (!isValidSafeUrl(value) || value.length > MAX_SOCIAL_URL_LEN) return '';
+    return value;
   }
-  // Reject non-http schemes such as javascript: or data:
+  // Reject non-http schemes such as javascript:, data:, mailto:, ftp:
   if (/^[a-z][a-z0-9+.-]*:/i.test(value)) return '';
   const stripped = value.replace(/^@+/, '').replace(/^\/+|\/+$/g, '');
   if (!stripped) return '';
   if (
-    /^(www\.)?(tiktok\.com|facebook\.com|fb\.com|x\.com|twitter\.com|linkedin\.com|instagram\.com|youtube\.com|youtu\.be)\//i.test(
+    /^((www|m|mobile|web|vm|vt)\.)?(tiktok\.com|facebook\.com|fb\.com|fb\.me|x\.com|twitter\.com|t\.co|linkedin\.com|lnkd\.in|instagram\.com|instagr\.am|youtube\.com|youtu\.be)\//i.test(
       stripped,
     )
   ) {
     const candidate = `https://${stripped}`;
-    return isValidSafeUrl(candidate) ? candidate.slice(0, 240) : '';
+    if (!isValidSafeUrl(candidate) || candidate.length > MAX_SOCIAL_URL_LEN) return '';
+    return candidate;
   }
-  const cleanPath = stripped.replace(/[^a-zA-Z0-9._\-/]/g, '');
+  // Reject arbitrary strings containing whitespace if not a full URL
+  if (/\s/.test(stripped)) return '';
+  const cleanPath = stripped.replace(/[^a-zA-Z0-9._\-/?=&%#]/g, '');
   if (!cleanPath) return '';
+  let result = '';
   switch (platform) {
     case 'tiktok':
-      return `https://www.tiktok.com/@${cleanPath.split('/')[0]}`.slice(0, 240);
+      result = `https://www.tiktok.com/@${cleanPath.split('/')[0]}`;
+      break;
     case 'facebook':
-      return `https://www.facebook.com/${cleanPath}`.slice(0, 240);
+      result = `https://www.facebook.com/${cleanPath}`;
+      break;
     case 'x':
-      return `https://x.com/${cleanPath.split('/')[0]}`.slice(0, 240);
+      result = `https://x.com/${cleanPath.split('/')[0]}`;
+      break;
     case 'linkedin':
-      return cleanPath.includes('/')
-        ? `https://www.linkedin.com/${cleanPath}`.slice(0, 240)
-        : `https://www.linkedin.com/in/${cleanPath}`.slice(0, 240);
+      result = cleanPath.includes('/')
+        ? `https://www.linkedin.com/${cleanPath}`
+        : `https://www.linkedin.com/in/${cleanPath}`;
+      break;
     case 'instagram':
-      return `https://www.instagram.com/${cleanPath.split('/')[0]}`.slice(0, 240);
+      result = `https://www.instagram.com/${cleanPath.split('/')[0]}`;
+      break;
     case 'youtube':
-      return cleanPath.includes('/')
-        ? `https://www.youtube.com/${cleanPath}`.slice(0, 240)
-        : `https://www.youtube.com/@${cleanPath}`.slice(0, 240);
+      result = cleanPath.includes('/')
+        ? `https://www.youtube.com/${cleanPath}`
+        : `https://www.youtube.com/@${cleanPath}`;
+      break;
   }
+  return result.length <= MAX_SOCIAL_URL_LEN && isValidSafeUrl(result) ? result : '';
 }
 
 export function buildTelUrl(phone?: string): string {

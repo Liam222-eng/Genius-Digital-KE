@@ -22,7 +22,7 @@ import {
   CATEGORY_DESCRIPTIONS,
   getServiceImage,
 } from '../data/defaults';
-import { buildWhatsAppUrl, formatKes, isValidSafeUrl } from '../lib/format';
+import { buildWhatsAppUrl, isValidSafeUrl } from '../lib/format';
 import { getProjectDisplayImage, isPortfolioPubliclyVisible } from '../lib/portfolioRepository';
 import { BrandedMedia } from '../components/BrandedMedia';
 import { CmsImage } from '../components/CmsImage';
@@ -86,7 +86,6 @@ export function HomePage({
   onOpenServicesCategory,
 }: HomePageProps) {
   const config = homepageConfig || buildHomepageConfigFromSettings(settings);
-  const showPricingPublic = settings.showPricingPublic !== false;
 
   // Strictly enforce published-only visibility on the live public website.
   const orderedSections: HomepageSectionConfig[] = [...config.sections]
@@ -537,18 +536,16 @@ export function HomePage({
                       </div>
 
                       <div className="pt-4 border-t border-[#16404A] flex items-center justify-between gap-4">
-                        <div className="text-xs text-[#AABBC7]">
-                          {service.quoteOnly || !showPricingPublic ? (
-                            <span className="text-sm font-semibold text-[#00F6C5]">Quote Only</span>
-                          ) : (
-                            <>
-                              <span className="block">Guide from</span>
-                              <span className="text-sm font-semibold text-white tabular-nums">
-                                {formatKes(service.startingPriceKes)}
-                              </span>
-                            </>
-                          )}
-                        </div>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onNavigate('contact');
+                          }}
+                          className="text-xs font-medium text-[#AABBC7] hover:text-white transition-colors underline underline-offset-4 whitespace-nowrap shrink-0 cursor-pointer"
+                        >
+                          Discuss Your Project
+                        </button>
                         <button
                           type="button"
                           onClick={(e) => {
@@ -557,7 +554,7 @@ export function HomePage({
                           }}
                           className="inline-flex items-center gap-1 text-sm font-semibold text-[#00F6C5] group-hover:text-[#00BFA5] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                         >
-                          <span>Get a Quote</span>
+                          <span>Request a Quote</span>
                           <ArrowRight
                             className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
                             aria-hidden="true"

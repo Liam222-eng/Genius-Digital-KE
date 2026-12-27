@@ -14,6 +14,7 @@ import {
   ShieldAlert,
   Trash2,
 } from 'lucide-react';
+import { formatFirestoreErrorMessage } from '../../lib/firebase';
 import {
   CYBER_REQUEST_STATUSES,
   DEFAULT_PORTAL_VISIBILITY,
@@ -1698,13 +1699,35 @@ export function AdminWebsiteContentPanel({
   onJumpServices: () => void;
 }) {
   const [draft, setDraft] = useState<SiteSettings>({ ...settings });
+  const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
+  const [savedMsg, setSavedMsg] = useState('');
+
+  useEffect(() => {
+    if (!dirty) {
+      setDraft({ ...settings });
+    }
+  }, [settings, dirty]);
+
+  const updateDraft = <K extends keyof SiteSettings>(key: K, value: SiteSettings[K]) => {
+    setDirty(true);
+    setSaveError('');
+    setSavedMsg('');
+    setDraft((prev) => ({ ...prev, [key]: value }));
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
+    setSaveError('');
+    setSavedMsg('');
     try {
       await onSaveSettings(draft);
+      setDirty(false);
+      setSavedMsg('Website content saved and published live.');
+    } catch (err) {
+      setSaveError(formatFirestoreErrorMessage(err, 'Could not save website content.'));
     } finally {
       setSaving(false);
     }
@@ -1716,7 +1739,7 @@ export function AdminWebsiteContentPanel({
         <div>
           <h2 className="text-xl font-semibold text-[#F4F7FA]">Website Content</h2>
           <p className="text-xs text-[#AABBC7] mt-0.5">
-            Update homepage hero messaging, call-to-action labels, and brand overview without changing code.
+            Update homepage hero messaging and call-to-action labels. Saves to the shared <code className="text-[#00F6C5]">settings/site</code> record.
           </p>
         </div>
         <button type="button" onClick={onJumpServices} className="px-4 py-2 text-xs gd-btn-secondary cursor-pointer">
@@ -1724,14 +1747,26 @@ export function AdminWebsiteContentPanel({
         </button>
       </div>
 
+      {saveError && (
+        <div role="alert" className="rounded-xl border border-red-500/50 bg-red-950/60 px-4 py-3 text-xs text-red-100">
+          {saveError}
+        </div>
+      )}
+      {savedMsg && !saveError && (
+        <div role="status" className="rounded-xl border border-[#00BFA5]/50 bg-[#091929]/70 px-4 py-3 text-xs text-[#00F6C5]">
+          {savedMsg}
+        </div>
+      )}
+
       <form onSubmit={handleSubmit} className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-6 space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <label className="block space-y-1">
             <span className="text-xs font-medium text-[#F4F7FA]">Hero Eyebrow</span>
             <input
               type="text"
+              maxLength={120}
               value={draft.heroEyebrow || ''}
-              onChange={(e) => setDraft({ ...draft, heroEyebrow: e.target.value })}
+              onChange={(e) => updateDraft('heroEyebrow', e.target.value)}
               className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
             />
           </label>
@@ -1739,8 +1774,9 @@ export function AdminWebsiteContentPanel({
             <span className="text-xs font-medium text-[#F4F7FA]">Primary CTA Label</span>
             <input
               type="text"
+              maxLength={60}
               value={draft.heroPrimaryCta || ''}
-              onChange={(e) => setDraft({ ...draft, heroPrimaryCta: e.target.value })}
+              onChange={(e) => updateDraft('heroPrimaryCta', e.target.value)}
               className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
             />
           </label>
@@ -1749,8 +1785,9 @@ export function AdminWebsiteContentPanel({
           <span className="text-xs font-medium text-[#F4F7FA]">Hero Headline</span>
           <input
             type="text"
+            maxLength={180}
             value={draft.heroHeadline || ''}
-            onChange={(e) => setDraft({ ...draft, heroHeadline: e.target.value })}
+            onChange={(e) => updateDraft('heroHeadline', e.target.value)}
             className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
           />
         </label>
@@ -1758,8 +1795,9 @@ export function AdminWebsiteContentPanel({
           <span className="text-xs font-medium text-[#F4F7FA]">Hero Description</span>
           <textarea
             rows={3}
+            maxLength={600}
             value={draft.heroDescription || ''}
-            onChange={(e) => setDraft({ ...draft, heroDescription: e.target.value })}
+            onChange={(e) => updateDraft('heroDescription', e.target.value)}
             className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
           />
         </label>
@@ -1767,15 +1805,31 @@ export function AdminWebsiteContentPanel({
           <span className="text-xs font-medium text-[#F4F7FA]">Secondary CTA Label</span>
           <input
             type="text"
+            maxLength={60}
             value={draft.heroSecondaryCta || ''}
-            onChange={(e) => setDraft({ ...draft, heroSecondaryCta: e.target.value })}
+            onChange={(e) => updateDraft('heroSecondaryCta', e.target.value)}
             className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
           />
         </label>
-        <button type="submit" disabled={saving} className="inline-flex items-center gap-1.5 px-5 py-2.5 text-xs gd-btn-primary cursor-pointer">
-          <Check className="w-3.5 h-3.5" />
-          {saving ? 'Saving...' : 'Save Website Content'}
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5 pt-2">
+          <button type="submit" disabled={saving} className="inline-flex items-center gap-1.5 px-5 py-2.5 text-xs gd-btn-primary cursor-pointer disabled:opacity-60">
+            <Check className="w-3.5 h-3.5" />
+            {saving ? 'Saving...' : 'Save Website Content'}
+          </button>
+          <button
+            type="button"
+            disabled={saving || !dirty}
+            onClick={() => {
+              setDraft({ ...settings });
+              setDirty(false);
+              setSaveError('');
+              setSavedMsg('');
+            }}
+            className="px-4 py-2.5 text-xs gd-btn-secondary cursor-pointer disabled:opacity-40"
+          >
+            Cancel
+          </button>
+        </div>
       </form>
     </div>
   );

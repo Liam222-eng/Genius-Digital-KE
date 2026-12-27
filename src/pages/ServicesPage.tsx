@@ -17,7 +17,7 @@ import type {
 } from '../types/models';
 import { SERVICE_CATEGORIES } from '../types/models';
 import { CATEGORY_DESCRIPTIONS, CYBER_SERVICES_DISCLAIMER, getServiceImage } from '../data/defaults';
-import { buildWhatsAppUrl, formatServicePriceLabel, makeReferenceId } from '../lib/format';
+import { buildWhatsAppUrl, makeReferenceId } from '../lib/format';
 import { BrandedMedia } from '../components/BrandedMedia';
 import { CmsImage } from '../components/CmsImage';
 import { submitCyberRequest } from '../lib/repository';
@@ -223,7 +223,7 @@ export function ServicesPage({
             Four service divisions for <span className="gd-mint-text-glow">digital growth</span> and everyday online tasks
           </h1>
           <p className="text-base text-[#475569] leading-relaxed max-w-3xl">
-            Browse all {publishedServices.length} services by category or search directly below. View full deliverables, compare guide fees in KES, request an itemised quotation, or submit an online cyber assistance request.
+            Browse all {publishedServices.length} services by category or search directly below. View full deliverables, discuss your project requirements, request a tailored quotation, or submit an online cyber assistance request.
           </p>
         </div>
       </section>
@@ -363,27 +363,6 @@ export function ServicesPage({
                             <p className="text-sm text-[#AABBC7] leading-relaxed">
                               {service.shortSummary}
                             </p>
-                            <div className="pt-2 text-xs text-[#AABBC7]">
-                              {(() => {
-                                const label = formatServicePriceLabel(
-                                  service,
-                                  settings.showPricingPublic !== false,
-                                );
-                                if (label === 'Custom Quote' || label === 'Price on Request') {
-                                  return <span className="font-semibold text-[#00F6C5]">{label}</span>;
-                                }
-                                return (
-                                  <>
-                                    <span className="font-semibold text-white tabular-nums">
-                                      {label}
-                                    </span>
-                                    {service.unitLabel && (
-                                      <span className="text-[#AABBC7]"> · {service.unitLabel}</span>
-                                    )}
-                                  </>
-                                );
-                              })()}
-                            </div>
                           </div>
 
                           <div className="pt-4 border-t border-[#16404A] flex flex-wrap items-center gap-2.5">
@@ -595,48 +574,59 @@ export function ServicesPage({
                 </div>
 
                 <div className="md:col-span-5 bg-[#091929]/60 border border-[#16404A] rounded-xl p-5 space-y-4 h-fit">
-                  <div>
-                    <p className="text-xs text-[#AABBC7]">
-                      {detailService.pricingType || (detailService.quoteOnly ? 'Custom Quote' : 'Starting From')}
-                      {detailService.unitLabel ? ` · ${detailService.unitLabel}` : ''}
+                  <div className="space-y-2">
+                    <p className="text-xs font-semibold text-[#00F6C5] uppercase tracking-wider">
+                      Tailored Quotation
                     </p>
-                    <p className="text-2xl font-semibold text-[#F4F7FA] tabular-nums mt-0.5">
-                      {formatServicePriceLabel(detailService, settings.showPricingPublic !== false)}
+                    <p className="text-base font-semibold text-white leading-snug">
+                      Discuss Your Project
+                    </p>
+                    <p className="text-xs text-[#AABBC7] leading-relaxed">
+                      Every project is scoped individually. Share your goals and requirements to receive a personalised quotation.
                     </p>
                     {detailService.scopeNote && (
-                      <p className="text-xs text-[#AABBC7] mt-2 leading-relaxed">{detailService.scopeNote}</p>
-                    )}
-                    {detailService.pricingNotes && (
-                      <p className="text-xs text-[#AABBC7]/90 mt-2 leading-relaxed border-t border-[#16404A]/70 pt-2">
-                        {detailService.pricingNotes}
+                      <p className="text-xs text-[#AABBC7] pt-2 border-t border-[#16404A]/70 leading-relaxed">
+                        {detailService.scopeNote}
                       </p>
                     )}
                   </div>
-                  {detailService.category === CYBER_CATEGORY ? (
+                  <div className="space-y-2.5">
+                    {detailService.category === CYBER_CATEGORY ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const target = detailService;
+                          setDetailService(null);
+                          openCyberModal(target);
+                        }}
+                        className="w-full px-4 py-2.5 text-sm gd-btn-primary cursor-pointer"
+                      >
+                        Request Assistance
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const id = detailService.id;
+                          setDetailService(null);
+                          onStartQuoteWithService(id);
+                        }}
+                        className="w-full px-4 py-2.5 text-sm gd-btn-primary cursor-pointer"
+                      >
+                        Request a Quote
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => {
-                        const target = detailService;
                         setDetailService(null);
-                        openCyberModal(target);
+                        onNavigate('contact');
                       }}
-                      className="w-full px-4 py-2.5 text-sm gd-btn-primary cursor-pointer"
+                      className="w-full px-4 py-2.5 text-sm gd-btn-secondary-dark cursor-pointer"
                     >
-                      Request Assistance
+                      Discuss Your Project
                     </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const id = detailService.id;
-                        setDetailService(null);
-                        onStartQuoteWithService(id);
-                      }}
-                      className="w-full px-4 py-2.5 text-sm gd-btn-primary cursor-pointer"
-                    >
-                      Request a Quote
-                    </button>
-                  )}
+                  </div>
                 </div>
               </div>
 
@@ -654,8 +644,8 @@ export function ServicesPage({
                         className="text-left p-3.5 rounded-xl bg-[#091929]/70 border border-[#16404A] hover:border-[#00F6C5]/60 transition-colors cursor-pointer"
                       >
                         <p className="text-sm font-semibold text-[#F4F7FA]">{rel.title}</p>
-                        <p className="text-xs text-[#00BFA5] tabular-nums mt-1">
-                          {formatServicePriceLabel(rel, settings.showPricingPublic !== false)}
+                        <p className="text-xs text-[#00F6C5] mt-1 inline-flex items-center gap-1">
+                          View details <ArrowRight className="w-3 h-3" aria-hidden="true" />
                         </p>
                       </button>
                     ))}
@@ -737,7 +727,7 @@ export function ServicesPage({
               ) : (
                 <form onSubmit={handleCyberSubmit} className="space-y-4">
                   <div className="bg-[#091929]/70 border border-[#00BFA5]/40 rounded-xl p-3.5 text-xs text-[#AABBC7] leading-relaxed">
-                    Assistance fee guide: <strong className="text-[#F4F7FA]">{formatServicePriceLabel(cyberTarget, settings.showPricingPublic !== false)}</strong> (excludes statutory portal fees). Do not paste passwords, eCitizen/iTax PINs, or ID scans here.
+                    We will confirm scope and requirements with you before starting (excludes any statutory portal fees). Do not paste passwords, eCitizen/iTax PINs, or ID scans here.
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">

@@ -197,7 +197,11 @@ export default function App() {
     if (seo?.twitterImageUrl && /^https:\/\//i.test(seo.twitterImageUrl)) {
       setMeta('meta[name="twitter:image"]', seo.twitterImageUrl);
     }
-  }, [route, blogSlug, settings.businessName, settings.metaTitle, settings.metaDescription, homepageConfig]);
+    if (settings.faviconUrl && (/^https?:\/\//i.test(settings.faviconUrl) || settings.faviconUrl.startsWith('/'))) {
+      const iconEl = document.querySelector('link[rel="icon"]');
+      if (iconEl) iconEl.setAttribute('href', settings.faviconUrl);
+    }
+  }, [route, blogSlug, settings.businessName, settings.metaTitle, settings.metaDescription, settings.faviconUrl, homepageConfig]);
 
   useEffect(() => {
     trackPageView(route === 'blog' && blogSlug ? `blog/${blogSlug}` : route);
@@ -325,6 +329,18 @@ export default function App() {
             onNavigate={navigate}
             navLabels={settings.navLabels}
           />
+
+          {settings.maintenanceMode && (
+            <div
+              role="status"
+              className="bg-amber-50 border-b border-amber-300 px-5 py-2.5 text-xs text-amber-950"
+            >
+              <div className="max-w-7xl mx-auto text-center font-medium">
+                {settings.maintenanceMessage?.trim() ||
+                  'Scheduled website maintenance is underway. Enquiries remain open via WhatsApp and email.'}
+              </div>
+            </div>
+          )}
 
           {catalogError && (
             <div

@@ -231,6 +231,10 @@ export interface SiteSettings {
   navLabels?: NavLabelsConfig;
   metaTitle?: string;
   metaDescription?: string;
+  logoUrl?: string;
+  faviconUrl?: string;
+  maintenanceMode?: boolean;
+  maintenanceMessage?: string;
   updatedAt?: string;
 }
 
@@ -547,7 +551,68 @@ export const ADMIN_PERMISSION_MODULES = [
   { key: 'settings', label: 'Settings & Permissions' },
 ] as const;
 
-export type AdminRole = 'super_admin' | 'owner' | 'editor' | 'staff';
+export type AdminRole =
+  | 'super_admin'
+  | 'owner'
+  | 'admin'
+  | 'content_manager'
+  | 'editor'
+  | 'staff';
+
+export const ADMIN_ROLE_OPTIONS: ReadonlyArray<{
+  value: AdminRole;
+  label: string;
+  description: string;
+}> = [
+  {
+    value: 'super_admin',
+    label: 'Super Administrator',
+    description: 'Full unrestricted access including admin accounts, roles, and permissions.',
+  },
+  {
+    value: 'admin',
+    label: 'Administrator',
+    description: 'Full operational access across settings, content, clients, and billing (cannot manage admins).',
+  },
+  {
+    value: 'content_manager',
+    label: 'Content Manager',
+    description: 'Manages website info, homepage, services, portfolio, pricing, blog, and media.',
+  },
+  {
+    value: 'editor',
+    label: 'Editor',
+    description: 'Access strictly limited to assigned modules.',
+  },
+  {
+    value: 'staff',
+    label: 'Staff',
+    description: 'Legacy restricted role limited to assigned modules.',
+  },
+  {
+    value: 'owner',
+    label: 'Owner',
+    description: 'Legacy super administrator role with full unrestricted access.',
+  },
+];
+
+export const ADMIN_ROLE_LABELS: Record<AdminRole, string> = {
+  super_admin: 'Super Administrator',
+  owner: 'Owner',
+  admin: 'Administrator',
+  content_manager: 'Content Manager',
+  editor: 'Editor',
+  staff: 'Staff',
+};
+
+export const ADMIN_DEFAULT_PERMISSIONS_BY_ROLE: Record<AdminRole, string[]> = {
+  super_admin: ADMIN_PERMISSION_MODULES.map((m) => m.key),
+  owner: ADMIN_PERMISSION_MODULES.map((m) => m.key),
+  admin: ADMIN_PERMISSION_MODULES.map((m) => m.key),
+  content_manager: ['overview', 'homepage', 'services', 'media', 'portfolio', 'pricing', 'blog', 'content'],
+  editor: ['overview', 'homepage', 'services', 'media', 'portfolio', 'blog'],
+  staff: ['overview', 'enquiries', 'quotes', 'cyber'],
+};
 
 export interface AdminMemberRecord {
   id: string;
@@ -556,7 +621,9 @@ export interface AdminMemberRecord {
   displayName: string;
   role: AdminRole;
   permissions?: string[];
+  active?: boolean;
   createdAt?: string;
+  updatedAt?: string;
 }
 
 export const SUGGESTED_MEDIA_FOLDERS = [

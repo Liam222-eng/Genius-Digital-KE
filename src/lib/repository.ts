@@ -23,6 +23,7 @@ import {
 } from '../data/defaults';
 import type {
   AdminMemberRecord,
+  AdminRole,
   AuditLogRecord,
   ChatHandoffRecord,
   CyberRequestStatus,
@@ -147,7 +148,9 @@ export async function checkIsCurrentUserAdmin(): Promise<boolean> {
   if (user.email === OWNER_EMAIL) return true;
   try {
     const snap = await getDoc(doc(db, 'admins', user.uid));
-    return snap.exists();
+    if (!snap.exists()) return false;
+    const data = snap.data();
+    return data.active !== false;
   } catch {
     return false;
   }
@@ -421,7 +424,9 @@ export async function fetchAdminDashboardData(): Promise<{
       admins: adminsSnap.docs.map((d) => ({
         ...(d.data() as AdminMemberRecord),
         id: d.id,
+        active: d.data().active !== false,
         createdAt: tsToIso(d.data().createdAt),
+        updatedAt: tsToIso(d.data().updatedAt),
       })),
     };
   } catch (err) {
@@ -625,95 +630,144 @@ export async function publishSelectedStarterContent(options: {
 // --- Admin Mutations ---
 
 export async function saveSiteSettings(settings: SiteSettings): Promise<void> {
-  try {
-    const cleanMapsUrl = validateOptionalUrl(settings.googleMapsUrl, 'Google Maps URL');
-    if (cleanMapsUrl && cleanMapsUrl.length > 500) {
-      throw new Error('Google Maps URL must be 500 characters or fewer.');
+  const validateSocialField = (
+    platform: 'tiktok' | 'facebook' | 'x' | 'linkedin' | 'instagram' | 'youtube',
+    label: string,
+    raw?: string,
+  ): string => {
+    const trimmed = (raw || '').trim();
+    if (!trimmed) return '';
+    const normalized = normalizeSocialUrl(platform, trimmed);
+    if (!normalized) {
+      throw new Error(`Enter a valid ${label} profile URL (https://..., up to 500 characters) or @handle.`);
     }
-    const cleanMapsExternal =
-      cleanMapsUrl && /^https?:\/\//i.test(cleanMapsUrl) ? cleanMapsUrl : undefined;
-    if (cleanMapsUrl && !cleanMapsExternal) {
-      throw new Error('Google Maps URL must start with https:// or http://');
-    }
+    return normalized;
+  };
 
-    const data = cleanOptional({
-      businessName: settings.businessName.trim().slice(0, 100),
-      location: settings.location.trim().slice(0, 140),
-      email: settings.email.trim().slice(0, 160),
-      phoneDisplay: settings.phoneDisplay?.trim().slice(0, 32) || undefined,
-      altPhoneDisplay: settings.altPhoneDisplay?.trim().slice(0, 32) || undefined,
-      physicalAddress: settings.physicalAddress?.trim().slice(0, 240) || undefined,
-      googleMapsUrl: cleanMapsExternal,
-      workingHours: settings.workingHours?.trim().slice(0, 200) || undefined,
-      whatsappDisplay: settings.whatsappDisplay.trim().slice(0, 32),
-      whatsappDigits: settings.whatsappDigits.replace(/[^0-9]/g, '').slice(0, 20),
-      tagline: settings.tagline.trim().slice(0, 220),
-      aboutOverview: settings.aboutOverview.trim().slice(0, 2000),
-      missionStatement: settings.missionStatement.trim().slice(0, 800),
-      footerNote: settings.footerNote?.trim().slice(0, 400) || undefined,
-      currency: 'KES',
-      taxRatePct: Math.max(0, Math.min(35, Number(settings.taxRatePct) || 0)),
-      quoteValidityDays: Math.max(1, Math.min(180, Math.round(Number(settings.quoteValidityDays) || 30))),
-      quoteTerms: settings.quoteTerms.slice(0, 2500),
-      documentPrefix: settings.documentPrefix?.trim().toUpperCase().slice(0, 16) || undefined,
-      tiktokUrl: normalizeSocialUrl('tiktok', settings.tiktokUrl),
-      xUrl: normalizeSocialUrl('x', settings.xUrl),
-      instagramUrl: normalizeSocialUrl('instagram', settings.instagramUrl),
-      linkedinUrl: normalizeSocialUrl('linkedin', settings.linkedinUrl),
-      facebookUrl: normalizeSocialUrl('facebook', settings.facebookUrl),
-      youtubeUrl: normalizeSocialUrl('youtube', settings.youtubeUrl),
-      privacyRetentionDays: Math.max(7, Math.min(3650, Math.round(Number(settings.privacyRetentionDays) || 365))),
-      showPricingPublic: settings.showPricingPublic !== undefined ? Boolean(settings.showPricingPublic) : undefined,
-      heroEyebrow: settings.heroEyebrow?.trim().slice(0, 120) || undefined,
-      heroHeadline: settings.heroHeadline?.trim().slice(0, 180) || undefined,
-      heroDescription: settings.heroDescription?.trim().slice(0, 600) || undefined,
-      heroPrimaryCta: settings.heroPrimaryCta?.trim().slice(0, 60) || undefined,
-      heroPrimaryCtaRoute: settings.heroPrimaryCtaRoute?.trim().slice(0, 40) || undefined,
-      heroSecondaryCta: settings.heroSecondaryCta?.trim().slice(0, 60) || undefined,
-      heroSecondaryCtaRoute: settings.heroSecondaryCtaRoute?.trim().slice(0, 40) || undefined,
-      heroBgImageUrl: validateOptionalUrl(settings.heroBgImageUrl, 'Hero background image URL'),
-      heroLaptopImageUrl: validateOptionalUrl(settings.heroLaptopImageUrl, 'Hero laptop image URL'),
-      heroPhoneImageUrl: validateOptionalUrl(settings.heroPhoneImageUrl, 'Hero phone image URL'),
-      promoBannerActive: settings.promoBannerActive !== undefined ? Boolean(settings.promoBannerActive) : undefined,
-      promoBannerText: settings.promoBannerText?.trim().slice(0, 240) || undefined,
-      promoBannerCtaLabel: settings.promoBannerCtaLabel?.trim().slice(0, 60) || undefined,
-      promoBannerCtaRoute: settings.promoBannerCtaRoute?.trim().slice(0, 40) || undefined,
-      servicesSectionHeading: settings.servicesSectionHeading?.trim().slice(0, 160) || undefined,
-      servicesSectionDesc: settings.servicesSectionDesc?.trim().slice(0, 400) || undefined,
-      portfolioSectionHeading: settings.portfolioSectionHeading?.trim().slice(0, 160) || undefined,
-      portfolioSectionDesc: settings.portfolioSectionDesc?.trim().slice(0, 400) || undefined,
-      processSectionHeading: settings.processSectionHeading?.trim().slice(0, 160) || undefined,
-      ctaHeading: settings.ctaHeading?.trim().slice(0, 180) || undefined,
-      ctaDescription: settings.ctaDescription?.trim().slice(0, 400) || undefined,
-      homeSections: settings.homeSections
-        ? {
-            showHeroCards: Boolean(settings.homeSections.showHeroCards),
-            showPromoBanner: Boolean(settings.homeSections.showPromoBanner),
-            showServices: Boolean(settings.homeSections.showServices),
-            showPortfolio: Boolean(settings.homeSections.showPortfolio),
-            showProcess: Boolean(settings.homeSections.showProcess),
-            showCta: Boolean(settings.homeSections.showCta),
-          }
-        : undefined,
-      navLabels: settings.navLabels
-        ? cleanOptional({
-            home: settings.navLabels.home?.trim().slice(0, 32) || undefined,
-            about: settings.navLabels.about?.trim().slice(0, 32) || undefined,
-            services: settings.navLabels.services?.trim().slice(0, 32) || undefined,
-            portfolio: settings.navLabels.portfolio?.trim().slice(0, 32) || undefined,
-            pricing: settings.navLabels.pricing?.trim().slice(0, 32) || undefined,
-            blog: settings.navLabels.blog?.trim().slice(0, 32) || undefined,
-            contact: settings.navLabels.contact?.trim().slice(0, 32) || undefined,
-          })
-        : undefined,
-      metaTitle: settings.metaTitle?.trim().slice(0, 120) || undefined,
-      metaDescription: settings.metaDescription?.trim().slice(0, 300) || undefined,
-      updatedAt: serverTimestamp(),
-    });
+  const cleanBusinessName = (settings.businessName || '').trim().slice(0, 100);
+  if (cleanBusinessName.length < 2) {
+    throw new Error('Business name must be at least 2 characters.');
+  }
+  const cleanLocation = (settings.location || '').trim().slice(0, 140);
+  if (cleanLocation.length < 2) {
+    throw new Error('Location must be at least 2 characters.');
+  }
+  const cleanEmail = (settings.email || '').trim().slice(0, 160);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    throw new Error('Enter a valid official contact email address.');
+  }
+  const cleanWhatsappDisplay = (settings.whatsappDisplay || '').trim().slice(0, 32);
+  if (cleanWhatsappDisplay.length < 6) {
+    throw new Error('WhatsApp display number must be at least 6 characters.');
+  }
+  const cleanWhatsappDigits = (settings.whatsappDigits || '').replace(/[^0-9]/g, '').slice(0, 20);
+  if (cleanWhatsappDigits.length < 6) {
+    throw new Error('WhatsApp digits-only number must contain at least 6 digits.');
+  }
+
+  const cleanMapsUrl = validateOptionalUrl(settings.googleMapsUrl, 'Google Maps URL');
+  if (cleanMapsUrl && cleanMapsUrl.length > 500) {
+    throw new Error('Google Maps URL must be 500 characters or fewer.');
+  }
+  const cleanMapsExternal =
+    cleanMapsUrl && /^https?:\/\//i.test(cleanMapsUrl) ? cleanMapsUrl : undefined;
+  if (cleanMapsUrl && !cleanMapsExternal) {
+    throw new Error('Google Maps URL must start with https:// or http://');
+  }
+
+  const cleanLogoUrl = validateOptionalUrl(settings.logoUrl, 'Website logo URL');
+  const cleanFaviconUrl = validateOptionalUrl(settings.faviconUrl, 'Website favicon URL');
+
+  const data = cleanOptional({
+    businessName: cleanBusinessName,
+    location: cleanLocation,
+    email: cleanEmail,
+    phoneDisplay: settings.phoneDisplay?.trim().slice(0, 32) || undefined,
+    altPhoneDisplay: settings.altPhoneDisplay?.trim().slice(0, 32) || undefined,
+    physicalAddress: settings.physicalAddress?.trim().slice(0, 240) || undefined,
+    googleMapsUrl: cleanMapsExternal,
+    workingHours: settings.workingHours?.trim().slice(0, 200) || undefined,
+    whatsappDisplay: cleanWhatsappDisplay,
+    whatsappDigits: cleanWhatsappDigits,
+    tagline: (settings.tagline || '').trim().slice(0, 220),
+    aboutOverview: (settings.aboutOverview || '').trim().slice(0, 2000),
+    missionStatement: (settings.missionStatement || '').trim().slice(0, 800),
+    footerNote: settings.footerNote?.trim().slice(0, 400) || undefined,
+    currency: 'KES',
+    taxRatePct: Math.max(0, Math.min(35, Number(settings.taxRatePct) || 0)),
+    quoteValidityDays: Math.max(1, Math.min(180, Math.round(Number(settings.quoteValidityDays) || 30))),
+    quoteTerms: (settings.quoteTerms || '').slice(0, 2500),
+    documentPrefix: settings.documentPrefix?.trim().toUpperCase().slice(0, 16) || undefined,
+    tiktokUrl: validateSocialField('tiktok', 'TikTok', settings.tiktokUrl),
+    xUrl: validateSocialField('x', 'X (Twitter)', settings.xUrl),
+    instagramUrl: validateSocialField('instagram', 'Instagram', settings.instagramUrl),
+    linkedinUrl: validateSocialField('linkedin', 'LinkedIn', settings.linkedinUrl),
+    facebookUrl: validateSocialField('facebook', 'Facebook', settings.facebookUrl),
+    youtubeUrl: validateSocialField('youtube', 'YouTube', settings.youtubeUrl),
+    privacyRetentionDays: Math.max(7, Math.min(3650, Math.round(Number(settings.privacyRetentionDays) || 365))),
+    showPricingPublic: settings.showPricingPublic !== undefined ? Boolean(settings.showPricingPublic) : undefined,
+    heroEyebrow: settings.heroEyebrow?.trim().slice(0, 120) || undefined,
+    heroHeadline: settings.heroHeadline?.trim().slice(0, 180) || undefined,
+    heroDescription: settings.heroDescription?.trim().slice(0, 600) || undefined,
+    heroPrimaryCta: settings.heroPrimaryCta?.trim().slice(0, 60) || undefined,
+    heroPrimaryCtaRoute: settings.heroPrimaryCtaRoute?.trim().slice(0, 40) || undefined,
+    heroSecondaryCta: settings.heroSecondaryCta?.trim().slice(0, 60) || undefined,
+    heroSecondaryCtaRoute: settings.heroSecondaryCtaRoute?.trim().slice(0, 40) || undefined,
+    heroBgImageUrl: validateOptionalUrl(settings.heroBgImageUrl, 'Hero background image URL'),
+    heroLaptopImageUrl: validateOptionalUrl(settings.heroLaptopImageUrl, 'Hero laptop image URL'),
+    heroPhoneImageUrl: validateOptionalUrl(settings.heroPhoneImageUrl, 'Hero phone image URL'),
+    promoBannerActive: settings.promoBannerActive !== undefined ? Boolean(settings.promoBannerActive) : undefined,
+    promoBannerText: settings.promoBannerText?.trim().slice(0, 240) || undefined,
+    promoBannerCtaLabel: settings.promoBannerCtaLabel?.trim().slice(0, 60) || undefined,
+    promoBannerCtaRoute: settings.promoBannerCtaRoute?.trim().slice(0, 40) || undefined,
+    servicesSectionHeading: settings.servicesSectionHeading?.trim().slice(0, 160) || undefined,
+    servicesSectionDesc: settings.servicesSectionDesc?.trim().slice(0, 400) || undefined,
+    portfolioSectionHeading: settings.portfolioSectionHeading?.trim().slice(0, 160) || undefined,
+    portfolioSectionDesc: settings.portfolioSectionDesc?.trim().slice(0, 400) || undefined,
+    processSectionHeading: settings.processSectionHeading?.trim().slice(0, 160) || undefined,
+    ctaHeading: settings.ctaHeading?.trim().slice(0, 180) || undefined,
+    ctaDescription: settings.ctaDescription?.trim().slice(0, 400) || undefined,
+    homeSections: settings.homeSections
+      ? {
+          showHeroCards: Boolean(settings.homeSections.showHeroCards),
+          showPromoBanner: Boolean(settings.homeSections.showPromoBanner),
+          showServices: Boolean(settings.homeSections.showServices),
+          showPortfolio: Boolean(settings.homeSections.showPortfolio),
+          showProcess: Boolean(settings.homeSections.showProcess),
+          showCta: Boolean(settings.homeSections.showCta),
+        }
+      : undefined,
+    navLabels: settings.navLabels
+      ? cleanOptional({
+          home: settings.navLabels.home?.trim().slice(0, 32) || undefined,
+          about: settings.navLabels.about?.trim().slice(0, 32) || undefined,
+          services: settings.navLabels.services?.trim().slice(0, 32) || undefined,
+          portfolio: settings.navLabels.portfolio?.trim().slice(0, 32) || undefined,
+          pricing: settings.navLabels.pricing?.trim().slice(0, 32) || undefined,
+          blog: settings.navLabels.blog?.trim().slice(0, 32) || undefined,
+          contact: settings.navLabels.contact?.trim().slice(0, 32) || undefined,
+        })
+      : undefined,
+    metaTitle: settings.metaTitle?.trim().slice(0, 120) || undefined,
+    metaDescription: settings.metaDescription?.trim().slice(0, 300) || undefined,
+    logoUrl: cleanLogoUrl,
+    faviconUrl: cleanFaviconUrl,
+    maintenanceMode: settings.maintenanceMode !== undefined ? Boolean(settings.maintenanceMode) : undefined,
+    maintenanceMessage: settings.maintenanceMessage?.trim().slice(0, 400) || undefined,
+    updatedAt: serverTimestamp(),
+  });
+
+  try {
     await setDoc(doc(db, 'settings', 'site'), data);
-    await logAudit('update_settings', 'settings', 'site', `Updated site settings and CMS configuration.`);
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, 'settings/site');
+  }
+
+  // Non-fatal audit trail write: never report settings save as failed after Firestore write succeeded.
+  try {
+    await logAudit('update_settings', 'settings', 'site', 'Updated site settings, social links, and configuration.');
+  } catch (auditErr) {
+    console.warn('Settings saved, but audit log entry could not be written:', auditErr);
   }
 }
 
@@ -1088,51 +1142,93 @@ export async function addAdminMember(member: {
   uid: string;
   email: string;
   displayName: string;
-  role: 'super_admin' | 'owner' | 'editor' | 'staff';
+  role: AdminRole;
   permissions?: string[];
+  active?: boolean;
 }): Promise<void> {
+  const cleanUid = member.uid.trim();
+  if (!/^[a-zA-Z0-9_-]{1,128}$/.test(cleanUid)) {
+    throw new Error('Firebase User UID may only contain letters, numbers, hyphens, and underscores.');
+  }
+  const cleanEmail = member.email.trim().slice(0, 160);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    throw new Error('Enter a valid email address for the admin member.');
+  }
+  const cleanName = (member.displayName || cleanEmail).trim().slice(0, 120);
+  const cleanPerms = member.permissions?.filter(Boolean).slice(0, 25);
+
   try {
-    const cleanPerms = member.permissions?.filter(Boolean).slice(0, 25);
     await setDoc(
-      doc(db, 'admins', member.uid.trim()),
+      doc(db, 'admins', cleanUid),
       cleanOptional({
-        uid: member.uid.trim(),
-        email: member.email.trim().slice(0, 160),
-        displayName: member.displayName.trim().slice(0, 120),
+        uid: cleanUid,
+        email: cleanEmail,
+        displayName: cleanName,
         role: member.role,
         permissions: cleanPerms && cleanPerms.length > 0 ? cleanPerms : undefined,
+        active: member.active !== false,
         createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
       }),
     );
-    await logAudit('add_admin', 'admin', member.uid, `Added admin member ${member.email} (${member.role}).`);
   } catch (err) {
-    handleFirestoreError(err, OperationType.CREATE, `admins/${member.uid}`);
+    handleFirestoreError(err, OperationType.CREATE, `admins/${cleanUid}`);
+  }
+
+  try {
+    await logAudit('add_admin', 'admin', cleanUid, `Added admin member ${cleanEmail} (${member.role}).`);
+  } catch (auditErr) {
+    console.warn('Admin member added, but audit log entry could not be written:', auditErr);
   }
 }
 
 export async function updateAdminMember(member: {
   uid: string;
   displayName: string;
-  role: 'super_admin' | 'owner' | 'editor' | 'staff';
+  role: AdminRole;
   permissions: string[];
+  active?: boolean;
 }): Promise<void> {
+  const cleanUid = member.uid.trim();
+  const cleanName = member.displayName.trim().slice(0, 120);
+  if (!cleanName) {
+    throw new Error('Display name is required.');
+  }
+
   try {
-    await updateDoc(doc(db, 'admins', member.uid.trim()), {
-      displayName: member.displayName.trim().slice(0, 120),
+    await updateDoc(doc(db, 'admins', cleanUid), {
+      displayName: cleanName,
       role: member.role,
       permissions: member.permissions.filter(Boolean).slice(0, 25),
+      active: member.active !== false,
+      updatedAt: serverTimestamp(),
     });
-    await logAudit('update_admin', 'admin', member.uid, `Updated permissions for admin ${member.displayName} (${member.role}).`);
   } catch (err) {
-    handleFirestoreError(err, OperationType.UPDATE, `admins/${member.uid}`);
+    handleFirestoreError(err, OperationType.UPDATE, `admins/${cleanUid}`);
+  }
+
+  try {
+    await logAudit(
+      'update_admin',
+      'admin',
+      cleanUid,
+      `Updated access for ${cleanName} (${member.role}, ${member.active !== false ? 'active' : 'inactive'}).`,
+    );
+  } catch (auditErr) {
+    console.warn('Admin member updated, but audit log entry could not be written:', auditErr);
   }
 }
 
 export async function removeAdminMember(uid: string, email: string): Promise<void> {
   try {
     await deleteDoc(doc(db, 'admins', uid));
-    await logAudit('remove_admin', 'admin', uid, `Removed admin member ${email}.`);
   } catch (err) {
     handleFirestoreError(err, OperationType.DELETE, `admins/${uid}`);
+  }
+
+  try {
+    await logAudit('remove_admin', 'admin', uid, `Removed admin member ${email}.`);
+  } catch (auditErr) {
+    console.warn('Admin member removed, but audit log entry could not be written:', auditErr);
   }
 }
