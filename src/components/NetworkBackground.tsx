@@ -93,10 +93,10 @@ export function NetworkBackground({
         ? Math.min(210, Math.max(130, width * 0.145))
         : Math.min(185, Math.max(120, width * 0.13));
 
-      // Subtle architectural grid lines in hero mode (soft teal refraction)
+      // Subtle architectural grid lines in hero mode
       if (isHero) {
         const gridSpacing = 96;
-        ctx.strokeStyle = 'rgba(0, 246, 197, 0.045)';
+        ctx.strokeStyle = 'rgba(9, 25, 41, 0.045)';
         ctx.lineWidth = 0.6;
         ctx.beginPath();
         for (let gx = gridSpacing / 2; gx < width; gx += gridSpacing) {
@@ -110,8 +110,8 @@ export function NetworkBackground({
         ctx.stroke();
       }
 
-      // Connecting lines — translucent aqua/teal refraction on Midnight Ocean
-      const lineAlphaScale = isHero ? 0.16 : 0.08;
+      // Connecting lines — subtle Midnight Ocean lattice on crisp white canvas
+      const lineAlphaScale = isHero ? 0.14 : 0.07;
       ctx.lineWidth = isHero ? 0.8 : 0.6;
       for (let i = 0; i < nodes.length; i++) {
         const a = nodes[i];
@@ -125,7 +125,7 @@ export function NetworkBackground({
             const strength = 1 - dist / linkDist;
             const depthWeight = (a.depth + b.depth) * 0.5;
             const alpha = Math.max(0.015, strength * depthWeight * lineAlphaScale);
-            ctx.strokeStyle = `rgba(0, 246, 197, ${alpha.toFixed(3)})`;
+            ctx.strokeStyle = `rgba(9, 25, 41, ${alpha.toFixed(3)})`;
             ctx.beginPath();
             ctx.moveTo(a.x, a.y);
             ctx.lineTo(b.x, b.y);
@@ -134,25 +134,25 @@ export function NetworkBackground({
         }
       }
 
-      // Nodes & outer anchor rings — subtle ice/mint highlights
-      const nodeAlphaScale = isHero ? 0.34 : 0.16;
+      // Nodes & outer anchor rings — Midnight Ocean with delicate teal accents
+      const nodeAlphaScale = isHero ? 0.24 : 0.12;
       for (let i = 0; i < nodes.length; i++) {
         const node = nodes[i];
         const alpha = node.depth * nodeAlphaScale;
 
         // Subtle crisp outer ring on select anchor nodes in hero mode
         if (isHero && i % 5 === 0) {
-          ctx.strokeStyle = `rgba(0, 246, 197, ${(alpha * 0.48).toFixed(3)})`;
-          ctx.lineWidth = 0.75;
+          ctx.strokeStyle = `rgba(0, 191, 165, ${(alpha * 0.92).toFixed(3)})`;
+          ctx.lineWidth = 0.8;
           ctx.beginPath();
           ctx.arc(node.x, node.y, node.radius + 3.2, 0, Math.PI * 2);
           ctx.stroke();
         }
 
-        // Translucent mint/ice node point
+        // Translucent teal/navy node point
         ctx.fillStyle = i % 3 === 0
-          ? `rgba(0, 246, 197, ${(alpha * 0.92).toFixed(3)})`
-          : `rgba(215, 245, 250, ${(alpha * 0.72).toFixed(3)})`;
+          ? `rgba(0, 191, 165, ${(alpha * 1.15).toFixed(3)})`
+          : `rgba(9, 25, 41, ${(alpha * 0.88).toFixed(3)})`;
         ctx.beginPath();
         ctx.arc(node.x, node.y, node.radius, 0, Math.PI * 2);
         ctx.fill();

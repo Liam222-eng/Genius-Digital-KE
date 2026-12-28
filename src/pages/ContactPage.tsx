@@ -80,17 +80,17 @@ export function ContactPage({ settings, websiteInfo, onNavigate }: ContactPagePr
 
   return (
     <div className="pb-16">
-      <section className="gd-ambient-hero border-b border-white/10">
+      <section className="gd-ambient-hero border-b border-[#DCE5EE]">
         <div className="gd-liquid-sheen-layer" aria-hidden="true" />
         <div className="relative z-10 max-w-7xl mx-auto px-5 sm:px-8 py-14 space-y-4">
-          <p className="text-sm font-semibold text-[#00F6C5]">Contact</p>
+          <p className="text-sm font-semibold text-[#008975]">Contact</p>
           <h1
-            className="font-semibold tracking-tight leading-[1.08] text-white max-w-2xl"
+            className="font-semibold tracking-tight leading-[1.08] text-[#091929] max-w-2xl"
             style={{ fontSize: 'clamp(2.15rem, 3.8vw, 3.35rem)' }}
           >
             Let’s talk about <span className="gd-mint-text-glow">your project</span>
           </h1>
-          <p className="text-base text-[#CBD5E1] leading-relaxed max-w-2xl">
+          <p className="text-base text-[#334155] leading-relaxed max-w-2xl">
             {settings.contactPageIntro?.trim() ||
               'Reach out directly on WhatsApp or email, or send a general enquiry using the form below. For itemised project pricing, use our Request a Quote page.'}
           </p>

@@ -8,14 +8,14 @@ interface PrivacyPageProps {
 export function PrivacyPage({ settings }: PrivacyPageProps) {
   return (
     <div className="pb-16">
-      <section className="gd-ambient-hero border-b border-white/10">
+      <section className="gd-ambient-hero border-b border-[#DCE5EE]">
         <div className="gd-liquid-sheen-layer" aria-hidden="true" />
         <div className="relative z-10 max-w-3xl mx-auto px-5 sm:px-8 py-14 space-y-3">
-          <p className="text-sm font-semibold text-[#00F6C5]">Privacy &amp; Data Notice</p>
-          <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-white">
+          <p className="text-sm font-semibold text-[#008975]">Privacy &amp; Data Notice</p>
+          <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[#091929]">
             How we handle visitor and <span className="gd-mint-text-glow">enquiry data</span>
           </h1>
-          <p className="text-sm text-[#AABBC7]">
+          <p className="text-sm text-[#475569]">
             Last updated: 23 December 2026 · Owner-reviewed prior to public launch.
           </p>
         </div>

@@ -102,16 +102,16 @@ export function BlogPage({
 
   return (
     <div className="pb-16">
-      <section className="gd-ambient-hero border-b border-white/10">
+      <section className="gd-ambient-hero border-b border-[#DCE5EE]">
         <div className="gd-liquid-sheen-layer" aria-hidden="true" />
         <div className="relative z-10 max-w-7xl mx-auto px-5 sm:px-8 py-14 space-y-4">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#00F6C5]">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#008975]">
             Insights &amp; Guides
           </p>
-          <h1 className="text-4xl sm:text-5xl font-extrabold text-white tracking-tight leading-tight max-w-2xl">
+          <h1 className="text-4xl sm:text-5xl font-extrabold text-[#091929] tracking-tight leading-tight max-w-2xl">
             Genius Digital Blog
           </h1>
-          <p className="text-base text-[#CBD5E1] leading-relaxed max-w-2xl">
+          <p className="text-base text-[#334155] leading-relaxed max-w-2xl">
             Practical guides on software development, brand design, data systems, and digital growth for businesses across Kenya.
           </p>
         </div>
@@ -121,7 +121,7 @@ export function BlogPage({
         {/* Filters */}
         <div className="flex flex-wrap items-center gap-3">
           <div className="relative flex-1 min-w-[220px] max-w-md">
-            <Search className="w-4 h-4 text-[#AABBC7] absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-[#475569] absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={search}
@@ -139,7 +139,7 @@ export function BlogPage({
                 className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                   category === cat
                     ? 'gd-btn-primary'
-                    : 'gd-btn-secondary text-[#CBD5E1]'
+                    : 'gd-btn-secondary'
                 }`}
               >
                 {cat}
@@ -149,11 +149,11 @@ export function BlogPage({
         </div>
 
         {missingSlug && (
-          <div className="rounded-2xl border border-amber-400/40 bg-amber-500/12 p-6 flex flex-wrap items-center justify-between gap-4">
+          <div className="rounded-2xl border border-amber-300 bg-amber-50 p-6 flex flex-wrap items-center justify-between gap-4">
             <div className="space-y-1">
-              <p className="text-sm font-semibold text-white">Article not found</p>
-              <p className="text-xs text-[#CBD5E1]">
-                No published article matches <code className="font-mono text-[#00F6C5]">/blog/{effectiveSlug}</code>.
+              <p className="text-sm font-semibold text-amber-950">Article not found</p>
+              <p className="text-xs text-amber-900">
+                No published article matches <code className="font-mono text-[#008975]">/blog/{effectiveSlug}</code>.
               </p>
             </div>
             <button

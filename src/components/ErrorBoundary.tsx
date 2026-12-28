@@ -28,7 +28,7 @@ export class ErrorBoundary extends React.Component<
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen gd-ocean-canvas text-white flex items-center justify-center px-6 py-16">
+        <div className="min-h-screen gd-ocean-canvas text-[#091929] flex items-center justify-center px-6 py-16">
           <div className="gd-glass-card max-w-md w-full p-8">
             <h1 className="text-xl font-semibold text-white mb-2">Something went wrong</h1>
             <p className="text-sm text-[#CBD5E1] mb-6 leading-relaxed">

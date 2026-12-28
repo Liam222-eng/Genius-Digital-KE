@@ -48,7 +48,7 @@ export function Navbar({ activeRoute, onNavigate, navLabels, logoUrl, businessNa
           className="cursor-pointer focus-visible:outline-2 focus-visible:outline-[#00F6C5] rounded-md shrink-0 transition-opacity hover:opacity-90"
           aria-label={`${businessName || 'Genius Digital'} home`}
         >
-          <BrandMark inverted size="sm" priority logoUrl={logoUrl} alt={businessName || 'Genius Digital'} />
+          <BrandMark size="sm" priority logoUrl={logoUrl} alt={businessName || 'Genius Digital'} />
         </a>
 
         {/* Zone 2: Centered Navigation Links */}
@@ -65,8 +65,8 @@ export function Navbar({ activeRoute, onNavigate, navLabels, logoUrl, businessNa
                 onClick={(e) => handleLinkClick(e, link.route)}
                 className={`relative text-sm font-medium whitespace-nowrap shrink-0 cursor-pointer py-1 transition-colors border-b-2 ${
                   isActive
-                    ? 'text-white border-[#00F6C5] font-semibold'
-                    : 'text-[#CBD5E1] border-transparent hover:text-[#00F6C5] hover:border-[#00F6C5]/50'
+                    ? 'text-[#091929] border-[#00BFA5] font-semibold'
+                    : 'text-[#334155] border-transparent hover:text-[#008975] hover:border-[#00BFA5]/50'
                 }`}
               >
                 {link.label}
@@ -101,7 +101,7 @@ export function Navbar({ activeRoute, onNavigate, navLabels, logoUrl, businessNa
       {/* Mobile navigation drawer */}
       {menuOpen && (
         <nav
-          className="md:hidden border-t border-[#00F6C5]/18 gd-glass-panel px-5 py-4 space-y-1 shadow-2xl shadow-[#010810]/70"
+          className="md:hidden border-t border-[#DCE5EE] bg-white/95 backdrop-blur-md px-5 py-4 space-y-1 shadow-xl shadow-[#091929]/12"
           aria-label="Mobile navigation"
         >
           {navLinks.map((link) => (
@@ -111,14 +111,14 @@ export function Navbar({ activeRoute, onNavigate, navLabels, logoUrl, businessNa
               onClick={(e) => handleLinkClick(e, link.route)}
               className={`block w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors cursor-pointer ${
                 activeRoute === link.route
-                  ? 'bg-[#00F6C5]/16 border border-[#00F6C5]/40 text-[#00F6C5]'
-                  : 'text-[#CBD5E1] border border-transparent hover:bg-white/6 hover:text-white'
+                  ? 'bg-[#00BFA5]/12 border border-[#00BFA5]/35 text-[#091929] font-semibold'
+                  : 'text-[#334155] border border-transparent hover:bg-[#F4F7FA] hover:text-[#091929]'
               }`}
             >
               {link.label}
             </a>
           ))}
-          <div className="pt-3 border-t border-white/12 mt-2 flex flex-col gap-2">
+          <div className="pt-3 border-t border-[#DCE5EE] mt-2 flex flex-col gap-2">
             <a
               href={buildRoutePath('contact')}
               onClick={(e) => handleLinkClick(e, 'contact')}

@@ -491,8 +491,8 @@ export default function App() {
 
   return (
     <ErrorBoundary>
-      <div className="gd-dark-surface gd-ocean-canvas relative min-h-screen flex flex-col text-white">
-        {/* Global subtle aqua refraction network mesh behind all pages */}
+      <div className="gd-ocean-canvas relative min-h-screen flex flex-col text-[#091929]">
+        {/* Global subtle Midnight Ocean network mesh behind all pages */}
         <NetworkBackground variant="global" />
 
         <div className="relative z-10 min-h-screen flex flex-col">
@@ -507,7 +507,7 @@ export default function App() {
           {(settings.maintenanceMode || settings.siteVisibility === 'maintenance') && (
             <div
               role="status"
-              className="bg-amber-500/14 backdrop-blur-md border-b border-amber-400/35 px-5 py-2.5 text-xs text-amber-100"
+              className="bg-amber-50 border-b border-amber-200 px-5 py-2.5 text-xs text-amber-950"
             >
               <div className="max-w-7xl mx-auto text-center font-medium">
                 {settings.maintenanceMessage?.trim() ||
@@ -520,7 +520,7 @@ export default function App() {
             settings.promoBannerText?.trim() &&
             route !== 'home' &&
             route !== 'portal' && (
-              <div className="bg-[#0F2532]/72 backdrop-blur-md border-b border-[#00F6C5]/18 px-5 py-2 text-xs text-[#F4F7FA]">
+              <div className="gd-dark-surface bg-[#091929] border-b border-[#00F6C5]/20 px-5 py-2 text-xs text-[#F4F7FA]">
                 <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-center gap-3 text-center">
                   <span>{settings.promoBannerText.trim()}</span>
                   {settings.promoBannerCtaLabel?.trim() && (
@@ -547,10 +547,10 @@ export default function App() {
           {catalogError && (
             <div
               role="status"
-              className="bg-[#0F2532]/78 backdrop-blur-md border-b border-amber-400/40 px-5 py-2.5 text-xs text-[#F4F7FA]"
+              className="bg-[#F4F7FA] border-b border-amber-300 px-5 py-2.5 text-xs text-[#091929]"
             >
               <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
-                <span className="text-[#CBD5E1]">
+                <span className="text-[#334155]">
                   Connection appears slow or interrupted. Showing cached content until live data reconnects.
                 </span>
                 <div className="flex items-center gap-3 shrink-0">
@@ -558,14 +558,14 @@ export default function App() {
                     type="button"
                     disabled={retryingCatalog}
                     onClick={() => void loadCatalog()}
-                    className="font-semibold text-[#00F6C5] hover:text-white cursor-pointer disabled:opacity-60"
+                    className="font-semibold text-[#008975] hover:text-[#091929] cursor-pointer disabled:opacity-60"
                   >
                     {retryingCatalog ? 'Retrying…' : 'Retry'}
                   </button>
                   <button
                     type="button"
                     onClick={() => setCatalogError(false)}
-                    className="text-[#AABBC7] hover:text-white cursor-pointer"
+                    className="text-[#475569] hover:text-[#091929] cursor-pointer"
                   >
                     Dismiss
                   </button>

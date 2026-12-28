@@ -1,9 +1,9 @@
 @import "tailwindcss";
 
 @theme {
-  /* Official Genius Digital Midnight Ocean Liquid Glass Brand Palette */
-  --color-gd-page: #091929;
-  --color-gd-soft: #0F2532;
+  /* Official Genius Digital White Canvas + Midnight Ocean Liquid Glass Brand Palette */
+  --color-gd-page: #FFFFFF;
+  --color-gd-soft: #F4F7FA;
   --color-gd-navy: #091929;
   --color-gd-deep: #06121F;
   --color-gd-surface: #0F2532;
@@ -11,22 +11,22 @@
   --color-gd-mint: #00F6C5;
   --color-gd-mint-hover: #00BFA5;
   --color-gd-teal: #00BFA5;
-  --color-gd-teal-hover: #00F6C5;
-  --color-gd-ink: #FFFFFF;
-  --color-gd-body: #CBD5E1;
+  --color-gd-teal-hover: #008975;
+  --color-gd-ink: #091929;
+  --color-gd-body: #334155;
   --color-gd-ink-light: #FFFFFF;
-  --color-gd-muted: #AABBC7;
-  --color-gd-border: rgba(0, 246, 197, 0.16);
+  --color-gd-muted: #64748B;
+  --color-gd-border: #DCE5EE;
   --color-gd-border-light: rgba(255, 255, 255, 0.14);
 
   /* Semantic aliases */
-  --color-gd-bg: #091929;
+  --color-gd-bg: #FFFFFF;
   --color-gd-bg-deep: #06121F;
-  --color-gd-bg-secondary: #0F2532;
+  --color-gd-bg-secondary: #F4F7FA;
   --color-gd-accent: #00F6C5;
   --color-gd-accent-secondary: #00BFA5;
-  --color-gd-text: #FFFFFF;
-  --color-gd-text-muted: #AABBC7;
+  --color-gd-text: #091929;
+  --color-gd-text-muted: #475569;
 
   /* Typography — Poppins primary system */
   --font-display: "Poppins", ui-sans-serif, system-ui, sans-serif;
@@ -38,22 +38,17 @@
   html {
     scroll-behavior: auto;
     font-family: var(--font-sans);
-    background-color: #091929;
-    color: #FFFFFF;
-    color-scheme: dark;
+    background-color: #FFFFFF;
+    color: #091929;
+    color-scheme: light;
     overflow-x: hidden;
   }
 
   body {
     font-family: var(--font-sans);
     font-weight: 400;
-    background:
-      radial-gradient(960px circle at 12% 0%, rgba(0, 191, 165, 0.12), transparent 56%),
-      radial-gradient(880px circle at 88% 18%, rgba(0, 246, 197, 0.08), transparent 58%),
-      radial-gradient(900px circle at 50% 100%, rgba(15, 37, 50, 0.92), transparent 64%),
-      #091929;
-    background-attachment: fixed;
-    color: #FFFFFF;
+    background-color: #FFFFFF;
+    color: #091929;
     overflow-x: hidden;
   }
 
@@ -83,21 +78,33 @@
 
   input::placeholder,
   textarea::placeholder {
-    color: rgba(170, 187, 199, 0.64);
+    color: #64748B;
   }
 
   select option {
-    background-color: #0F2532;
-    color: #F4F7FA;
+    background-color: #FFFFFF;
+    color: #091929;
   }
 
-  /* Keep readable placeholders & options inside explicit dark surfaces */
+  /* Keep readable placeholders & options inside explicit dark glass surfaces */
   .gd-dark-surface input::placeholder,
-  .gd-dark-surface textarea::placeholder {
-    color: rgba(170, 187, 199, 0.64);
+  .gd-dark-surface textarea::placeholder,
+  .gd-glass-card input::placeholder,
+  .gd-glass-card textarea::placeholder,
+  .gd-glass-soft input::placeholder,
+  .gd-glass-soft textarea::placeholder,
+  .gd-glass-panel input::placeholder,
+  .gd-glass-panel textarea::placeholder,
+  .gd-ambient-cta input::placeholder,
+  .gd-ambient-cta textarea::placeholder {
+    color: rgba(170, 187, 199, 0.72);
   }
 
-  .gd-dark-surface select option {
+  .gd-dark-surface select option,
+  .gd-glass-card select option,
+  .gd-glass-soft select option,
+  .gd-glass-panel select option,
+  .gd-ambient-cta select option {
     background-color: #0F2532;
     color: #F4F7FA;
   }
@@ -114,7 +121,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid #00F6C5;
+    outline: 2px solid #00BFA5;
     outline-offset: 2px;
   }
 
@@ -135,39 +142,35 @@
 }
 
 /* =====================================================================
-   Midnight Ocean Liquid Glass Foundation & Ambient Water Caustics
+   White Site Canvas + Subtle Aqua Refraction Atmosphere
    ===================================================================== */
 .gd-ocean-canvas {
-  background:
-    radial-gradient(1080px circle at 14% -6%, rgba(0, 191, 165, 0.14), transparent 54%),
-    radial-gradient(880px circle at 88% 12%, rgba(0, 246, 197, 0.09), transparent 52%),
-    radial-gradient(1040px circle at 50% 62%, rgba(15, 37, 50, 0.78), transparent 64%),
-    linear-gradient(180deg, #071523 0%, #091929 45%, #071625 100%);
-  color: #FFFFFF;
+  background-color: #FFFFFF;
+  color: #091929;
 }
 
 .gd-ambient-hero {
   position: relative;
   overflow: hidden;
   background:
-    radial-gradient(760px circle at 82% 24%, rgba(0, 246, 197, 0.13), transparent 58%),
-    radial-gradient(560px circle at 12% 10%, rgba(0, 191, 165, 0.11), transparent 56%),
-    linear-gradient(180deg, rgba(15, 37, 50, 0.62) 0%, rgba(9, 25, 41, 0.90) 100%);
+    radial-gradient(760px circle at 84% 18%, rgba(0, 191, 165, 0.08), transparent 58%),
+    radial-gradient(560px circle at 10% 10%, rgba(0, 246, 197, 0.06), transparent 56%),
+    linear-gradient(180deg, #FFFFFF 0%, #F8FCFC 100%);
 }
 
 /* Restrained caustic light drift layer for hero / feature backdrops */
 @keyframes gdCausticDrift {
   0% {
     transform: translate3d(-2%, -1%, 0) scale(1);
-    opacity: 0.72;
+    opacity: 0.55;
   }
   50% {
     transform: translate3d(2%, 2%, 0) scale(1.04);
-    opacity: 0.94;
+    opacity: 0.78;
   }
   100% {
     transform: translate3d(-2%, -1%, 0) scale(1);
-    opacity: 0.72;
+    opacity: 0.55;
   }
 }
 
@@ -176,29 +179,30 @@
   position: absolute;
   inset: -12%;
   background:
-    radial-gradient(520px circle at 22% 28%, rgba(0, 246, 197, 0.085), transparent 60%),
-    radial-gradient(480px circle at 78% 66%, rgba(0, 191, 165, 0.095), transparent 62%),
-    radial-gradient(380px circle at 54% 18%, rgba(255, 255, 255, 0.045), transparent 58%);
+    radial-gradient(520px circle at 22% 28%, rgba(0, 191, 165, 0.065), transparent 60%),
+    radial-gradient(480px circle at 78% 66%, rgba(0, 246, 197, 0.055), transparent 62%),
+    radial-gradient(380px circle at 54% 18%, rgba(9, 25, 41, 0.02), transparent 58%);
   animation: gdCausticDrift 16s ease-in-out infinite;
   will-change: transform, opacity;
 }
 
-/* Selective Liquid Glass CTA Banner */
+/* Selective Midnight Ocean Liquid Glass CTA Banner */
 .gd-ambient-cta {
   position: relative;
   overflow: hidden;
   background:
-    radial-gradient(560px circle at 92% 6%, rgba(0, 246, 197, 0.17), transparent 58%),
-    radial-gradient(420px circle at 8% 92%, rgba(0, 191, 165, 0.14), transparent 60%),
-    linear-gradient(145deg, rgba(18, 49, 66, 0.72) 0%, rgba(9, 25, 41, 0.78) 65%, rgba(12, 34, 49, 0.74) 100%);
-  border: 1px solid rgba(0, 246, 197, 0.24);
+    radial-gradient(560px circle at 92% 6%, rgba(0, 246, 197, 0.19), transparent 58%),
+    radial-gradient(420px circle at 8% 92%, rgba(0, 191, 165, 0.16), transparent 60%),
+    linear-gradient(145deg, rgba(16, 44, 60, 0.94) 0%, rgba(9, 25, 41, 0.96) 65%, rgba(12, 34, 49, 0.95) 100%);
+  border: 1px solid rgba(0, 246, 197, 0.28);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.18),
-    inset 0 -1px 0 rgba(0, 191, 165, 0.10),
-    0 24px 52px -24px rgba(1, 8, 16, 0.72);
+    inset 0 1px 0 rgba(255, 255, 255, 0.20),
+    inset 0 -1px 0 rgba(0, 191, 165, 0.12),
+    0 24px 48px -22px rgba(9, 25, 41, 0.36);
   backdrop-filter: blur(12px) saturate(135%);
   -webkit-backdrop-filter: blur(12px) saturate(135%);
   color: #FFFFFF;
+  color-scheme: dark;
 }
 
 /* =====================================================================
@@ -208,17 +212,17 @@
   position: relative;
   overflow: hidden;
   background:
-    linear-gradient(180deg, rgba(0, 246, 197, 0.94) 0%, rgba(0, 214, 180, 0.88) 48%, rgba(0, 191, 165, 0.90) 100%);
+    linear-gradient(180deg, rgba(0, 246, 197, 0.96) 0%, rgba(0, 214, 180, 0.92) 48%, rgba(0, 191, 165, 0.94) 100%);
   color: #051622;
   font-family: var(--font-sans);
   font-weight: 600;
-  border: 1px solid rgba(255, 255, 255, 0.42);
+  border: 1px solid rgba(0, 168, 145, 0.45);
   border-radius: 0.75rem;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.65),
-    inset 0 -2px 6px rgba(4, 34, 42, 0.20),
-    0 10px 26px -12px rgba(0, 246, 197, 0.50),
-    0 2px 6px -1px rgba(0, 191, 165, 0.28);
+    inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    inset 0 -2px 6px rgba(4, 34, 42, 0.16),
+    0 10px 24px -10px rgba(0, 191, 165, 0.45),
+    0 2px 6px -1px rgba(9, 25, 41, 0.12);
   transition:
     background 180ms cubic-bezier(0.16, 1, 0.3, 1),
     border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
@@ -233,24 +237,24 @@
   pointer-events: none;
   background: linear-gradient(
     115deg,
-    rgba(255, 255, 255, 0.38) 0%,
+    rgba(255, 255, 255, 0.40) 0%,
     rgba(255, 255, 255, 0.08) 38%,
     transparent 55%
   );
-  opacity: 0.75;
+  opacity: 0.78;
   transition: opacity 200ms ease, transform 280ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .gd-btn-primary:hover:not(:disabled) {
   background:
-    linear-gradient(180deg, rgba(102, 255, 224, 0.96) 0%, rgba(0, 246, 197, 0.92) 55%, rgba(0, 206, 178, 0.94) 100%);
+    linear-gradient(180deg, rgba(102, 255, 224, 0.98) 0%, rgba(0, 246, 197, 0.94) 55%, rgba(0, 206, 178, 0.96) 100%);
   color: #04131E;
-  border-color: rgba(255, 255, 255, 0.68);
+  border-color: rgba(0, 168, 145, 0.68);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.80),
-    inset 0 -2px 6px rgba(4, 34, 42, 0.16),
-    0 14px 30px -10px rgba(0, 246, 197, 0.56),
-    0 4px 10px -2px rgba(0, 191, 165, 0.32);
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 0 -2px 6px rgba(4, 34, 42, 0.14),
+    0 14px 28px -10px rgba(0, 191, 165, 0.52),
+    0 4px 10px -2px rgba(9, 25, 41, 0.14);
   transform: translateY(-1px);
 }
 
@@ -262,22 +266,90 @@
 .gd-btn-primary:active:not(:disabled) {
   transform: translateY(0) scale(0.985);
   box-shadow:
-    inset 0 2px 5px rgba(4, 34, 42, 0.28),
-    0 4px 12px -6px rgba(0, 191, 165, 0.42);
+    inset 0 2px 5px rgba(4, 34, 42, 0.24),
+    0 4px 12px -6px rgba(0, 191, 165, 0.38);
 }
 
-/* Transparent Water-Glass Secondary Button */
-.gd-btn-secondary,
-.gd-btn-secondary-dark,
-.gd-dark-surface .gd-btn-secondary {
+/* Light frosted water-glass secondary button (for white canvas) */
+.gd-btn-secondary {
   position: relative;
   overflow: hidden;
   background:
-    linear-gradient(145deg, rgba(255, 255, 255, 0.11) 0%, rgba(16, 44, 60, 0.46) 52%, rgba(0, 191, 165, 0.11) 100%);
+    linear-gradient(145deg, rgba(255, 255, 255, 0.94) 0%, rgba(240, 247, 249, 0.88) 54%, rgba(0, 191, 165, 0.08) 100%);
+  color: #091929;
+  font-family: var(--font-sans);
+  font-weight: 500;
+  border: 1px solid rgba(9, 25, 41, 0.18);
+  border-radius: 0.75rem;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(0, 191, 165, 0.10),
+    0 6px 18px -10px rgba(9, 25, 41, 0.18);
+  backdrop-filter: blur(8px) saturate(125%);
+  -webkit-backdrop-filter: blur(8px) saturate(125%);
+  transition:
+    background 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.gd-btn-secondary::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    rgba(255, 255, 255, 0.55) 0%,
+    rgba(0, 246, 197, 0.06) 35%,
+    transparent 60%
+  );
+  opacity: 0.75;
+  transition: opacity 200ms ease, transform 280ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.gd-btn-secondary:hover:not(:disabled) {
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, 0.98) 0%, rgba(226, 248, 244, 0.90) 56%, rgba(0, 191, 165, 0.14) 100%);
+  border-color: rgba(0, 191, 165, 0.58);
+  color: #091929;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    inset 0 -1px 0 rgba(0, 191, 165, 0.18),
+    0 10px 22px -12px rgba(0, 191, 165, 0.28);
+  transform: translateY(-1px);
+}
+
+.gd-btn-secondary:hover:not(:disabled)::before {
+  opacity: 1;
+  transform: translateX(4%);
+}
+
+.gd-btn-secondary:active:not(:disabled) {
+  transform: translateY(0) scale(0.985);
+  box-shadow:
+    inset 0 2px 5px rgba(9, 25, 41, 0.10),
+    0 4px 10px -6px rgba(9, 25, 41, 0.16);
+}
+
+/* Transparent Dark Water-Glass Secondary Button (inside Midnight Ocean cards/panels/footer) */
+.gd-btn-secondary-dark,
+.gd-dark-surface .gd-btn-secondary,
+.gd-glass-card .gd-btn-secondary,
+.gd-glass-soft .gd-btn-secondary,
+.gd-glass-panel .gd-btn-secondary,
+.gd-ambient-cta .gd-btn-secondary,
+footer .gd-btn-secondary {
+  position: relative;
+  overflow: hidden;
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, 0.11) 0%, rgba(16, 44, 60, 0.52) 52%, rgba(0, 191, 165, 0.11) 100%);
   color: #FFFFFF;
   font-family: var(--font-sans);
   font-weight: 500;
-  border: 1px solid rgba(0, 246, 197, 0.28);
+  border: 1px solid rgba(0, 246, 197, 0.30);
   border-radius: 0.75rem;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.24),
@@ -293,9 +365,13 @@
     transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.gd-btn-secondary::before,
 .gd-btn-secondary-dark::before,
-.gd-dark-surface .gd-btn-secondary::before {
+.gd-dark-surface .gd-btn-secondary::before,
+.gd-glass-card .gd-btn-secondary::before,
+.gd-glass-soft .gd-btn-secondary::before,
+.gd-glass-panel .gd-btn-secondary::before,
+.gd-ambient-cta .gd-btn-secondary::before,
+footer .gd-btn-secondary::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -310,11 +386,15 @@
   transition: opacity 200ms ease, transform 280ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.gd-btn-secondary:hover:not(:disabled),
 .gd-btn-secondary-dark:hover:not(:disabled),
-.gd-dark-surface .gd-btn-secondary:hover:not(:disabled) {
+.gd-dark-surface .gd-btn-secondary:hover:not(:disabled),
+.gd-glass-card .gd-btn-secondary:hover:not(:disabled),
+.gd-glass-soft .gd-btn-secondary:hover:not(:disabled),
+.gd-glass-panel .gd-btn-secondary:hover:not(:disabled),
+.gd-ambient-cta .gd-btn-secondary:hover:not(:disabled),
+footer .gd-btn-secondary:hover:not(:disabled) {
   background:
-    linear-gradient(145deg, rgba(0, 246, 197, 0.16) 0%, rgba(18, 52, 68, 0.56) 54%, rgba(0, 191, 165, 0.20) 100%);
+    linear-gradient(145deg, rgba(0, 246, 197, 0.16) 0%, rgba(18, 52, 68, 0.62) 54%, rgba(0, 191, 165, 0.20) 100%);
   border-color: rgba(0, 246, 197, 0.58);
   color: #EFFFFA;
   box-shadow:
@@ -324,31 +404,39 @@
   transform: translateY(-1px);
 }
 
-.gd-btn-secondary:hover:not(:disabled)::before,
 .gd-btn-secondary-dark:hover:not(:disabled)::before,
-.gd-dark-surface .gd-btn-secondary:hover:not(:disabled)::before {
+.gd-dark-surface .gd-btn-secondary:hover:not(:disabled)::before,
+.gd-glass-card .gd-btn-secondary:hover:not(:disabled)::before,
+.gd-glass-soft .gd-btn-secondary:hover:not(:disabled)::before,
+.gd-glass-panel .gd-btn-secondary:hover:not(:disabled)::before,
+.gd-ambient-cta .gd-btn-secondary:hover:not(:disabled)::before,
+footer .gd-btn-secondary:hover:not(:disabled)::before {
   opacity: 1;
   transform: translateX(4%);
 }
 
-.gd-btn-secondary:active:not(:disabled),
 .gd-btn-secondary-dark:active:not(:disabled),
-.gd-dark-surface .gd-btn-secondary:active:not(:disabled) {
+.gd-dark-surface .gd-btn-secondary:active:not(:disabled),
+.gd-glass-card .gd-btn-secondary:active:not(:disabled),
+.gd-glass-soft .gd-btn-secondary:active:not(:disabled),
+.gd-glass-panel .gd-btn-secondary:active:not(:disabled),
+.gd-ambient-cta .gd-btn-secondary:active:not(:disabled),
+footer .gd-btn-secondary:active:not(:disabled) {
   transform: translateY(0) scale(0.985);
   box-shadow:
     inset 0 2px 6px rgba(2, 10, 20, 0.42),
     0 4px 10px -6px rgba(0, 191, 165, 0.24);
 }
 
-/* Ghost water-glass utility button (Share, icons, secondary chips) */
+/* Ghost water-glass utility button (Share, icons, secondary chips) — crisp on both white and photo surfaces */
 .gd-btn-glass {
   position: relative;
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.10) 0%, rgba(15, 37, 50, 0.52) 100%);
-  border: 1px solid rgba(0, 246, 197, 0.30);
+  background: linear-gradient(145deg, rgba(15, 37, 50, 0.88) 0%, rgba(9, 25, 41, 0.92) 100%);
+  border: 1px solid rgba(0, 246, 197, 0.34);
   color: #00F6C5;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
-    0 6px 16px -10px rgba(2, 10, 20, 0.65);
+    inset 0 1px 0 rgba(255, 255, 255, 0.20),
+    0 6px 16px -8px rgba(9, 25, 41, 0.42);
   backdrop-filter: blur(8px) saturate(130%);
   -webkit-backdrop-filter: blur(8px) saturate(130%);
   transition:
@@ -359,8 +447,8 @@
 }
 
 .gd-btn-glass:hover:not(:disabled) {
-  background: linear-gradient(145deg, rgba(0, 246, 197, 0.90) 0%, rgba(0, 191, 165, 0.85) 100%);
-  border-color: rgba(255, 255, 255, 0.52);
+  background: linear-gradient(145deg, rgba(0, 246, 197, 0.94) 0%, rgba(0, 191, 165, 0.90) 100%);
+  border-color: rgba(0, 168, 145, 0.65);
   color: #051622;
   transform: translateY(-1px);
 }
@@ -370,57 +458,58 @@
 }
 
 /* =====================================================================
-   Liquid Water-Glass Cards & Panels
+   Midnight Ocean Liquid Glass Cards & Panels (floating over White canvas)
    ===================================================================== */
 .gd-card,
 .gd-glass-card {
   background:
     radial-gradient(320px circle at 10% 0%, rgba(255, 255, 255, 0.08), transparent 62%),
-    radial-gradient(380px circle at 100% 100%, rgba(0, 191, 165, 0.09), transparent 62%),
-    linear-gradient(155deg, rgba(20, 52, 68, 0.56) 0%, rgba(11, 30, 46, 0.46) 54%, rgba(9, 25, 41, 0.62) 100%);
-  border: 1px solid rgba(0, 246, 197, 0.17);
+    radial-gradient(380px circle at 100% 100%, rgba(0, 191, 165, 0.14), transparent 62%),
+    linear-gradient(155deg, rgba(16, 44, 60, 0.94) 0%, rgba(9, 25, 41, 0.95) 56%, rgba(12, 34, 49, 0.96) 100%);
+  border: 1px solid rgba(0, 246, 197, 0.24);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.16),
-    inset 0 -1px 0 rgba(0, 191, 165, 0.08),
-    0 18px 40px -20px rgba(2, 9, 18, 0.70);
-  backdrop-filter: blur(10px) saturate(130%);
-  -webkit-backdrop-filter: blur(10px) saturate(130%);
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 -1px 0 rgba(0, 191, 165, 0.10),
+    0 18px 36px -20px rgba(9, 25, 41, 0.32),
+    0 4px 12px -6px rgba(9, 25, 41, 0.14);
+  backdrop-filter: blur(12px) saturate(130%);
+  -webkit-backdrop-filter: blur(12px) saturate(130%);
   color: #FFFFFF;
+  color-scheme: dark;
 }
 
 .gd-card-soft,
 .gd-glass-soft {
   background:
-    linear-gradient(155deg, rgba(255, 255, 255, 0.065) 0%, rgba(15, 37, 50, 0.36) 58%, rgba(9, 25, 41, 0.42) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.13);
+    linear-gradient(155deg, rgba(18, 48, 64, 0.90) 0%, rgba(12, 33, 48, 0.92) 58%, rgba(9, 25, 41, 0.94) 100%);
+  border: 1px solid rgba(0, 191, 165, 0.20);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.13),
-    0 14px 32px -18px rgba(2, 9, 18, 0.55);
-  backdrop-filter: blur(8px) saturate(125%);
-  -webkit-backdrop-filter: blur(8px) saturate(125%);
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 14px 28px -18px rgba(9, 25, 41, 0.26);
+  backdrop-filter: blur(10px) saturate(125%);
+  -webkit-backdrop-filter: blur(10px) saturate(125%);
   color: #FFFFFF;
+  color-scheme: dark;
 }
 
 .gd-glass-panel {
   background:
-    radial-gradient(480px circle at 8% 0%, rgba(0, 246, 197, 0.09), transparent 58%),
-    radial-gradient(420px circle at 96% 100%, rgba(0, 191, 165, 0.10), transparent 60%),
-    linear-gradient(155deg, rgba(17, 46, 62, 0.86) 0%, rgba(10, 28, 44, 0.88) 56%, rgba(8, 22, 36, 0.92) 100%);
-  border: 1px solid rgba(0, 246, 197, 0.24);
+    radial-gradient(480px circle at 8% 0%, rgba(0, 246, 197, 0.12), transparent 58%),
+    radial-gradient(420px circle at 96% 100%, rgba(0, 191, 165, 0.12), transparent 60%),
+    linear-gradient(155deg, rgba(16, 44, 60, 0.95) 0%, rgba(10, 28, 44, 0.96) 56%, rgba(8, 22, 36, 0.97) 100%);
+  border: 1px solid rgba(0, 246, 197, 0.28);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.20),
-    inset 0 -1px 0 rgba(0, 191, 165, 0.10),
-    0 28px 64px -22px rgba(1, 8, 16, 0.78);
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0 rgba(0, 191, 165, 0.12),
+    0 28px 64px -22px rgba(9, 25, 41, 0.44);
   color: #FFFFFF;
+  color-scheme: dark;
 }
 
 .gd-glass-nav {
-  background:
-    linear-gradient(180deg, rgba(14, 38, 54, 0.76) 0%, rgba(9, 25, 41, 0.72) 100%);
-  border-bottom: 1px solid rgba(0, 246, 197, 0.16);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.10),
-    0 12px 30px -20px rgba(1, 8, 16, 0.75);
+  background: rgba(255, 255, 255, 0.90);
+  border-bottom: 1px solid rgba(9, 25, 41, 0.09);
+  box-shadow: 0 8px 24px -18px rgba(9, 25, 41, 0.14);
   backdrop-filter: blur(14px) saturate(135%);
   -webkit-backdrop-filter: blur(14px) saturate(135%);
 }
@@ -437,47 +526,83 @@
 @media (hover: hover) and (pointer: fine) {
   .gd-card-hover:hover {
     transform: translateY(-3px);
-    border-color: rgba(0, 246, 197, 0.42);
+    border-color: rgba(0, 246, 197, 0.50);
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.24),
-      inset 0 -1px 0 rgba(0, 246, 197, 0.14),
-      0 22px 44px -18px rgba(0, 12, 22, 0.78),
-      0 0 0 1px rgba(0, 246, 197, 0.12);
+      inset 0 -1px 0 rgba(0, 246, 197, 0.16),
+      0 22px 42px -18px rgba(9, 25, 41, 0.38),
+      0 0 0 1px rgba(0, 191, 165, 0.18);
   }
 }
 
 .gd-card-hover:focus-within {
-  border-color: rgba(0, 246, 197, 0.55);
+  border-color: rgba(0, 246, 197, 0.58);
 }
 
-/* Water-glass filter bar container */
+/* Water-glass filter bar container on white canvas */
 .gd-glass-tabs {
-  background: linear-gradient(155deg, rgba(255, 255, 255, 0.06) 0%, rgba(15, 37, 50, 0.44) 100%);
-  border: 1px solid rgba(0, 246, 197, 0.16);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10);
+  background: linear-gradient(155deg, rgba(244, 247, 250, 0.94) 0%, rgba(235, 244, 246, 0.88) 100%);
+  border: 1px solid rgba(9, 25, 41, 0.10);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 8px 20px -14px rgba(9, 25, 41, 0.16);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
 }
 
-/* Inputs — translucent ocean glass with crisp Teal focus ring */
-.gd-input,
-.gd-dark-surface .gd-input {
-  background: linear-gradient(180deg, rgba(6, 19, 32, 0.66) 0%, rgba(11, 30, 46, 0.56) 100%);
-  border: 1px solid rgba(0, 246, 197, 0.20);
-  color: #F4F7FA;
+.gd-dark-surface .gd-glass-tabs,
+.gd-glass-card .gd-glass-tabs,
+.gd-glass-soft .gd-glass-tabs,
+.gd-glass-panel .gd-glass-tabs,
+.gd-ambient-cta .gd-glass-tabs {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.06) 0%, rgba(15, 37, 50, 0.56) 100%);
+  border: 1px solid rgba(0, 246, 197, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10);
+}
+
+/* Default input on white canvas */
+.gd-input {
+  background: #F8FAFC;
+  border: 1px solid #CBD5E1;
+  color: #091929;
   border-radius: 0.625rem;
-  box-shadow: inset 0 1px 2px rgba(2, 8, 16, 0.35);
+  box-shadow: inset 0 1px 2px rgba(9, 25, 41, 0.04);
   transition:
     border-color 160ms ease,
     background-color 160ms ease,
     box-shadow 160ms ease;
 }
 
-.gd-input:focus,
-.gd-dark-surface .gd-input:focus {
+.gd-input:focus {
+  outline: none;
+  border-color: #00BFA5;
+  background: #FFFFFF;
+  box-shadow:
+    inset 0 1px 2px rgba(9, 25, 41, 0.02),
+    0 0 0 3px rgba(0, 191, 165, 0.16);
+}
+
+/* Translucent ocean glass inputs inside dark cards/panels/admin */
+.gd-dark-surface .gd-input,
+.gd-glass-card .gd-input,
+.gd-glass-soft .gd-input,
+.gd-glass-panel .gd-input,
+.gd-ambient-cta .gd-input {
+  background: linear-gradient(180deg, rgba(6, 19, 32, 0.68) 0%, rgba(11, 30, 46, 0.58) 100%);
+  border: 1px solid rgba(0, 246, 197, 0.22);
+  color: #F4F7FA;
+  border-radius: 0.625rem;
+  box-shadow: inset 0 1px 2px rgba(2, 8, 16, 0.35);
+}
+
+.gd-dark-surface .gd-input:focus,
+.gd-glass-card .gd-input:focus,
+.gd-glass-soft .gd-input:focus,
+.gd-glass-panel .gd-input:focus,
+.gd-ambient-cta .gd-input:focus {
   outline: none;
   border-color: rgba(0, 246, 197, 0.72);
-  background: linear-gradient(180deg, rgba(6, 19, 32, 0.78) 0%, rgba(14, 38, 56, 0.68) 100%);
+  background: linear-gradient(180deg, rgba(6, 19, 32, 0.80) 0%, rgba(14, 38, 56, 0.70) 100%);
   box-shadow:
     inset 0 1px 2px rgba(2, 8, 16, 0.28),
     0 0 0 3px rgba(0, 246, 197, 0.14);
@@ -487,8 +612,17 @@
   color-scheme: dark;
 }
 
-/* Electric Mint highlight accent text — high contrast on Midnight Ocean */
+/* Electric Mint / Deep Teal highlight text — high contrast on both white and Midnight Ocean */
 .gd-mint-text-glow {
+  color: #008975;
+}
+
+.gd-dark-surface .gd-mint-text-glow,
+.gd-glass-card .gd-mint-text-glow,
+.gd-glass-soft .gd-mint-text-glow,
+.gd-glass-panel .gd-mint-text-glow,
+.gd-ambient-cta .gd-mint-text-glow,
+footer .gd-mint-text-glow {
   color: #00F6C5;
   text-shadow: 0 0 22px rgba(0, 246, 197, 0.20);
 }

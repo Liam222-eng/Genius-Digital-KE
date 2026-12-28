@@ -339,7 +339,7 @@ export function ServicesPage({
   if (activeSlug) {
     if (!servicesLoaded && !routeService) {
       return (
-        <div className="max-w-5xl mx-auto px-5 sm:px-8 py-24 text-center text-sm text-[#CBD5E1]">
+        <div className="max-w-5xl mx-auto px-5 sm:px-8 py-24 text-center text-sm text-[#475569]">
           Loading service details…
         </div>
       );
@@ -351,9 +351,9 @@ export function ServicesPage({
           <div className="w-12 h-12 rounded-2xl gd-glass-soft flex items-center justify-center mx-auto text-[#00F6C5]">
             <Search className="w-6 h-6" />
           </div>
-          <h1 className="text-2xl sm:text-3xl font-semibold text-white">Service Not Found</h1>
-          <p className="text-sm text-[#CBD5E1] leading-relaxed">
-            No published service matches <code className="font-mono text-[#00F6C5]">/services/{activeSlug}</code>.
+          <h1 className="text-2xl sm:text-3xl font-semibold text-[#091929]">Service Not Found</h1>
+          <p className="text-sm text-[#475569] leading-relaxed">
+            No published service matches <code className="font-mono text-[#008975]">/services/{activeSlug}</code>.
           </p>
           <a
             href={buildRoutePath('services')}
@@ -381,7 +381,7 @@ export function ServicesPage({
 
     return (
       <div className="pb-16">
-        <section className="gd-ambient-hero relative overflow-hidden text-white border-b border-[#00F6C5]/14">
+        <section className="gd-ambient-hero relative overflow-hidden border-b border-[#DCE5EE]">
           <div className="gd-liquid-sheen-layer" aria-hidden="true" />
           <div className="relative max-w-7xl mx-auto px-5 sm:px-8 py-12 md:py-16 space-y-6">
             <a
@@ -392,7 +392,7 @@ export function ServicesPage({
                   closeServiceDetails();
                 }
               }}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#00F6C5] hover:text-white transition-colors"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#008975] hover:text-[#091929] transition-colors"
             >
               <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
               All Services
@@ -400,16 +400,16 @@ export function ServicesPage({
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
               <div className="lg:col-span-6 space-y-5">
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#00F6C5]">
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#008975]">
                   {routeService.category}
                 </p>
                 <h1
-                  className="font-semibold tracking-tight leading-[1.08] text-white"
+                  className="font-semibold tracking-tight leading-[1.08] text-[#091929]"
                   style={{ fontSize: 'clamp(2rem, 3.6vw, 3.1rem)' }}
                 >
                   {routeService.title}
                 </h1>
-                <p className="text-sm sm:text-base text-[#AABBC7] leading-relaxed">
+                <p className="text-sm sm:text-base text-[#334155] leading-relaxed">
                   {routeService.shortSummary}
                 </p>
 
@@ -453,7 +453,7 @@ export function ServicesPage({
                   fallbackLabel={routeService.title}
                   priority
                   brandSize="md"
-                  className="aspect-[16/10] rounded-2xl overflow-hidden border border-[#16404A] shadow-2xl shadow-[#091929]/45"
+                  className="aspect-[16/10] rounded-2xl overflow-hidden border border-[#091929]/10 shadow-xl shadow-[#091929]/15"
                 />
                 {images.length > 1 && (
                   <div className="flex items-center gap-2 overflow-x-auto pb-1">
@@ -497,14 +497,14 @@ export function ServicesPage({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
             <div className="lg:col-span-7 space-y-8">
               <div className="space-y-3">
-                <h2 className="text-xl sm:text-2xl font-semibold text-white">Service Overview</h2>
-                <p className="text-sm sm:text-base text-[#CBD5E1] leading-relaxed">
+                <h2 className="text-xl sm:text-2xl font-semibold text-[#091929]">Service Overview</h2>
+                <p className="text-sm sm:text-base text-[#334155] leading-relaxed">
                   {routeService.description}
                 </p>
               </div>
 
               <div className="space-y-4">
-                <h3 className="text-xs font-semibold text-[#00F6C5] uppercase tracking-[0.16em]">
+                <h3 className="text-xs font-semibold text-[#008975] uppercase tracking-[0.16em]">
                   Typical Deliverables
                 </h3>
                 <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -597,12 +597,12 @@ export function ServicesPage({
           </div>
 
           {relatedServices.length > 0 && (
-            <section className="pt-10 border-t border-white/12 space-y-5">
+            <section className="pt-10 border-t border-[#DCE5EE] space-y-5">
               <div className="space-y-1">
-                <p className="text-xs font-semibold uppercase tracking-wider text-[#00F6C5]">
+                <p className="text-xs font-semibold uppercase tracking-wider text-[#008975]">
                   Related Services
                 </p>
-                <h2 className="text-2xl font-semibold text-white">Explore more in {routeService.category}</h2>
+                <h2 className="text-2xl font-semibold text-[#091929]">Explore more in {routeService.category}</h2>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
                 {relatedServices.map((rel) => {
@@ -784,17 +784,17 @@ export function ServicesPage({
   return (
     <div className="pb-16">
       {/* Header */}
-      <section className="gd-ambient-hero relative overflow-hidden border-b border-[#00F6C5]/14">
+      <section className="gd-ambient-hero relative overflow-hidden border-b border-[#DCE5EE]">
         <div className="gd-liquid-sheen-layer" aria-hidden="true" />
         <div className="relative max-w-7xl mx-auto px-5 sm:px-8 py-14 space-y-5">
-          <p className="text-sm font-semibold text-[#00F6C5]">Services Directory</p>
+          <p className="text-sm font-semibold text-[#008975]">Services Directory</p>
           <h1
-            className="font-semibold tracking-tight leading-[1.08] text-white max-w-4xl"
+            className="font-semibold tracking-tight leading-[1.08] text-[#091929] max-w-4xl"
             style={{ fontSize: 'clamp(2.15rem, 3.8vw, 3.35rem)' }}
           >
             Four service divisions for <span className="gd-mint-text-glow">digital growth</span> and everyday online tasks
           </h1>
-          <p className="text-base text-[#CBD5E1] leading-relaxed max-w-3xl">
+          <p className="text-base text-[#334155] leading-relaxed max-w-3xl">
             Browse all {publishedServices.length} services by category or search directly below. View full deliverables, discuss your project requirements, request a tailored quotation, or submit an online cyber assistance request.
           </p>
         </div>
@@ -805,7 +805,7 @@ export function ServicesPage({
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="relative w-full lg:max-w-md">
             <Search
-              className="w-4 h-4 text-[#00F6C5]/75 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              className="w-4 h-4 text-[#008975] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
             />
             <input
@@ -839,7 +839,7 @@ export function ServicesPage({
                   className={`px-3.5 py-2 text-xs font-semibold rounded-lg transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                     active
                       ? 'gd-btn-primary !shadow-none'
-                      : 'text-[#CBD5E1] hover:text-white hover:bg-white/8'
+                      : 'text-[#334155] hover:text-[#091929] hover:bg-[#091929]/5'
                   }`}
                 >
                   {shortLabel}
@@ -873,22 +873,22 @@ export function ServicesPage({
               const catDescription = catMeta?.description || CATEGORY_DESCRIPTIONS[group.category];
               return (
                 <section key={group.category} className="space-y-6">
-                  <div className="border-b border-white/12 pb-4 flex flex-col md:flex-row md:items-end justify-between gap-4">
+                  <div className="border-b border-[#DCE5EE] pb-4 flex flex-col md:flex-row md:items-end justify-between gap-4">
                     <div className="space-y-1.5 max-w-3xl">
-                      <p className="text-xs font-mono font-semibold tabular-nums text-[#00F6C5]">
+                      <p className="text-xs font-mono font-semibold tabular-nums text-[#008975]">
                         {group.items.length} service{group.items.length === 1 ? '' : 's'}
                       </p>
-                      <h2 className="text-2xl sm:text-3xl font-semibold text-white">
+                      <h2 className="text-2xl sm:text-3xl font-semibold text-[#091929]">
                         {group.category}
                       </h2>
                       {catDescription && (
-                        <p className="text-sm text-[#CBD5E1] leading-relaxed">
+                        <p className="text-sm text-[#475569] leading-relaxed">
                           {catDescription}
                         </p>
                       )}
                     </div>
                     {catMeta?.imageUrl && (
-                      <div className="w-full md:w-40 h-20 rounded-xl overflow-hidden border border-[#00F6C5]/20 bg-[#091929] shrink-0">
+                      <div className="w-full md:w-40 h-20 rounded-xl overflow-hidden border border-[#DCE5EE] bg-[#F4F7FA] shrink-0">
                         <CmsImage
                           src={catMeta.imageUrl}
                           alt={group.category}
@@ -1027,10 +1027,10 @@ export function ServicesPage({
 
         {/* Services FAQs */}
         {faqs.length > 0 && (
-          <section className="pt-10 border-t border-white/12 space-y-6">
+          <section className="pt-10 border-t border-[#DCE5EE] space-y-6">
             <div className="max-w-2xl space-y-2">
-              <p className="text-sm font-semibold text-[#00F6C5]">Frequently Asked Questions</p>
-              <h2 className="text-2xl sm:text-3xl font-semibold text-white">
+              <p className="text-sm font-semibold text-[#008975]">Frequently Asked Questions</p>
+              <h2 className="text-2xl sm:text-3xl font-semibold text-[#091929]">
                 Common questions about our services and process
               </h2>
             </div>
@@ -1067,14 +1067,14 @@ export function ServicesPage({
           </section>
         )}
 
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-6 border-t border-white/12">
-          <p className="text-sm text-[#CBD5E1]">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-6 border-t border-[#DCE5EE]">
+          <p className="text-sm text-[#475569]">
             Need multiple services in one proposal? Combine them inside a single quotation request.
           </p>
           <button
             type="button"
             onClick={() => onNavigate('pricing')}
-            className="text-sm font-semibold text-[#00F6C5] hover:text-white underline underline-offset-4 cursor-pointer whitespace-nowrap shrink-0 transition-colors"
+            className="text-sm font-semibold text-[#008975] hover:text-[#091929] underline underline-offset-4 cursor-pointer whitespace-nowrap shrink-0 transition-colors"
           >
             View full pricing guide
           </button>

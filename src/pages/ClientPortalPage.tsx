@@ -164,8 +164,8 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
   if (state === 'loading') {
     return (
       <div className="max-w-6xl mx-auto px-5 sm:px-8 py-24 text-center space-y-3">
-        <RefreshCw className="w-6 h-6 text-[#00F6C5] animate-spin mx-auto" />
-        <p className="text-sm text-[#CBD5E1]">Opening your private project workspace...</p>
+        <RefreshCw className="w-6 h-6 text-[#008975] animate-spin mx-auto" />
+        <p className="text-sm text-[#475569]">Opening your private project workspace...</p>
       </div>
     );
   }
@@ -431,7 +431,7 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
             className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
               activeTab === t.id
                 ? 'gd-btn-primary !shadow-none'
-                : 'text-[#CBD5E1] hover:bg-white/8 hover:text-white'
+                : 'text-[#334155] hover:bg-[#091929]/5 hover:text-[#091929]'
             }`}
           >
             {t.icon}
@@ -911,7 +911,7 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
                 className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg cursor-pointer transition-all ${
                   fileCategory === cat
                     ? 'gd-btn-primary !shadow-none'
-                    : 'text-[#CBD5E1] hover:bg-white/8 hover:text-white'
+                    : 'text-[#334155] hover:bg-[#091929]/5 hover:text-[#091929]'
                 }`}
               >
                 {cat}

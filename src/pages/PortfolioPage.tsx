@@ -54,17 +54,17 @@ export function PortfolioPage({
 
   return (
     <div className="pb-16">
-      <section className="gd-ambient-hero border-b border-white/10">
+      <section className="gd-ambient-hero border-b border-[#DCE5EE]">
         <div className="gd-liquid-sheen-layer" aria-hidden="true" />
         <div className="relative z-10 max-w-7xl mx-auto px-5 sm:px-8 py-14 space-y-4">
-          <p className="text-sm font-semibold text-[#00F6C5]">Our Work &amp; Portfolio</p>
+          <p className="text-sm font-semibold text-[#008975]">Our Work &amp; Portfolio</p>
           <h1
-            className="font-semibold tracking-tight leading-[1.08] text-white max-w-3xl"
+            className="font-semibold tracking-tight leading-[1.08] text-[#091929] max-w-3xl"
             style={{ fontSize: 'clamp(2.15rem, 3.8vw, 3.35rem)' }}
           >
             Selected projects, <span className="gd-mint-text-glow">visual direction,</span> and documentation
           </h1>
-          <p className="text-base text-[#CBD5E1] leading-relaxed max-w-3xl">
+          <p className="text-base text-[#334155] leading-relaxed max-w-3xl">
             Browse published work by category and open any project to inspect image galleries, technologies, outcomes, or approved supporting documentation.
           </p>
         </div>
@@ -84,7 +84,7 @@ export function PortfolioPage({
                   className={`px-3.5 py-2 text-xs font-semibold rounded-lg transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                     active
                       ? 'gd-btn-primary'
-                      : 'text-[#CBD5E1] hover:text-white'
+                      : 'text-[#334155] hover:text-[#091929] hover:bg-[#091929]/5'
                   }`}
                 >
                   {cat}

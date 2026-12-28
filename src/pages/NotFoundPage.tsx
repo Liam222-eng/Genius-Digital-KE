@@ -34,14 +34,14 @@ export function NotFoundPage({ missingPath, onNavigate }: NotFoundPageProps) {
 
         <div className="space-y-4">
           <h1
-            className="font-bold tracking-tight text-white"
+            className="font-bold tracking-tight text-[#091929]"
             style={{ fontSize: 'clamp(2.2rem, 4.5vw, 3.6rem)' }}
           >
             We couldn&apos;t find that page
           </h1>
-          <p className="text-base text-[#CBD5E1] max-w-xl mx-auto leading-relaxed">
+          <p className="text-base text-[#334155] max-w-xl mx-auto leading-relaxed">
             The address{' '}
-            <code className="px-2 py-0.5 rounded bg-white/8 border border-white/14 text-[#00F6C5] font-mono text-sm break-all">
+            <code className="px-2 py-0.5 rounded bg-[#F4F7FA] border border-[#DCE5EE] text-[#008975] font-mono text-sm break-all">
               {missingPath || '/'}
             </code>{' '}
             does not exist or may have moved.

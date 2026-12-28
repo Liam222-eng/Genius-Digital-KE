@@ -279,7 +279,7 @@ export function HomePage({
         return (
           <section
             key={sec.id}
-            className="relative overflow-hidden gd-ambient-hero border-b border-white/10"
+            className="relative overflow-hidden gd-ambient-hero border-b border-[#DCE5EE]"
           >
             <div className="gd-liquid-sheen-layer" aria-hidden="true" />
             {hero.bgImageUrl && isValidSafeUrl(hero.bgImageUrl) && (
@@ -312,15 +312,15 @@ export function HomePage({
                 <div className="lg:col-span-5 flex flex-col justify-center relative z-20 space-y-6 gd-hero-fade">
                   {hero.eyebrow && (
                     <div className="flex items-center gap-3">
-                      <span className="h-px w-8 bg-[#00F6C5] shrink-0" aria-hidden="true" />
-                      <p className="text-[11px] sm:text-xs font-semibold tracking-[0.2em] text-[#00F6C5] uppercase">
+                      <span className="h-px w-8 bg-[#00BFA5] shrink-0" aria-hidden="true" />
+                      <p className="text-[11px] sm:text-xs font-semibold tracking-[0.2em] text-[#008975] uppercase">
                         {hero.eyebrow}
                       </p>
                     </div>
                   )}
 
                   <h1
-                    className="text-white font-bold tracking-tight leading-[1.06]"
+                    className="text-[#091929] font-bold tracking-tight leading-[1.06]"
                     style={{ fontSize: 'clamp(2.35rem, 4.1vw, 3.65rem)' }}
                   >
                     {headlineParts.length >= 3 ? (
@@ -334,7 +334,7 @@ export function HomePage({
                     )}
                   </h1>
 
-                  <p className="text-base sm:text-[17px] text-[#CBD5E1] font-normal leading-relaxed max-w-xl">
+                  <p className="text-base sm:text-[17px] text-[#334155] font-normal leading-relaxed max-w-xl">
                     {hero.description}
                   </p>
 
@@ -361,13 +361,13 @@ export function HomePage({
                   </div>
 
                   {hero.locationNote && (
-                    <p className="text-xs text-[#AABBC7]">{hero.locationNote}</p>
+                    <p className="text-xs text-[#475569]">{hero.locationNote}</p>
                   )}
                 </div>
 
                 {/* Right Photographic Hero Visual */}
                 <div className="lg:col-span-7 flex items-center justify-center relative z-10 gd-hero-fade">
-                  <figure className="w-full overflow-hidden rounded-2xl border border-[#00F6C5]/22 bg-[#0F2532]/50 shadow-[0_28px_64px_-22px_rgba(1,8,16,0.78)] ring-1 ring-white/10 aspect-[1672/941]">
+                  <figure className="w-full overflow-hidden rounded-2xl border border-[#091929]/10 bg-white shadow-[0_24px_56px_-22px_rgba(9,25,41,0.28)] ring-1 ring-[#091929]/5 aspect-[1672/941]">
                     <picture className="block w-full h-full">
                       <source
                         type="image/avif"
@@ -425,15 +425,15 @@ export function HomePage({
               )}
 
               {/* Subtle Static Scroll Indicator */}
-              <div className="mt-9 flex items-center justify-center gap-4 text-xs text-[#AABBC7]">
-                <span className="h-px w-16 sm:w-28 bg-white/15" aria-hidden="true" />
+              <div className="mt-9 flex items-center justify-center gap-4 text-xs text-[#475569]">
+                <span className="h-px w-16 sm:w-28 bg-[#091929]/12" aria-hidden="true" />
                 <div className="inline-flex items-center gap-2.5 whitespace-nowrap">
-                  <span className="w-5 h-8 rounded-full border border-[#00F6C5]/35 flex items-start justify-center pt-1.5 bg-white/5 backdrop-blur-sm">
-                    <span className="w-1 h-1.5 rounded-full bg-[#00F6C5]" />
+                  <span className="w-5 h-8 rounded-full border border-[#091929]/25 flex items-start justify-center pt-1.5 bg-white/80 backdrop-blur-sm">
+                    <span className="w-1 h-1.5 rounded-full bg-[#00BFA5]" />
                   </span>
                   <span>Scroll to explore</span>
                 </div>
-                <span className="h-px w-16 sm:w-28 bg-white/15" aria-hidden="true" />
+                <span className="h-px w-16 sm:w-28 bg-[#091929]/12" aria-hidden="true" />
               </div>
             </div>
           </section>
@@ -497,17 +497,17 @@ export function HomePage({
       case 'services': {
         if (homeFeaturedServices.length === 0) return null;
         return (
-          <section key={sec.id} className="bg-[#071625]/60 py-20 border-y border-white/10">
+          <section key={sec.id} className="bg-[#F4F7FA]/75 py-20 border-y border-[#DCE5EE]">
             <div className="max-w-7xl mx-auto px-5 sm:px-8">
               <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
                 <div className="max-w-2xl">
-                  <p className="text-sm font-semibold text-[#00F6C5] mb-2">
+                  <p className="text-sm font-semibold text-[#008975] mb-2">
                     {config.servicesPreview.eyebrow || 'Service Divisions'}
                   </p>
-                  <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-white">
+                  <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[#091929]">
                     {config.servicesPreview.heading || 'Four core divisions built for real progress'}
                   </h2>
-                  <p className="text-sm text-[#AABBC7] mt-3 leading-relaxed">
+                  <p className="text-sm text-[#475569] mt-3 leading-relaxed">
                     {config.servicesPreview.description ||
                       `Explore ${publishedServices.length} structured services across software engineering, brand design, data & digital growth, and online cyber assistance.`}
                   </p>
@@ -515,7 +515,7 @@ export function HomePage({
                 <button
                   type="button"
                   onClick={() => onNavigate('services')}
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#00F6C5] hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer underline underline-offset-4"
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#008975] hover:text-[#091929] transition-colors whitespace-nowrap shrink-0 cursor-pointer underline underline-offset-4"
                 >
                   View all {publishedServices.length} services
                   <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
@@ -638,13 +638,13 @@ export function HomePage({
             <div className="max-w-7xl mx-auto px-5 sm:px-8">
               <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
                 <div className="max-w-2xl">
-                  <p className="text-sm font-semibold text-[#00F6C5] mb-2">
+                  <p className="text-sm font-semibold text-[#008975] mb-2">
                     {config.portfolioPreview.eyebrow || 'Portfolio Showcase'}
                   </p>
-                  <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-white">
+                  <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[#091929]">
                     {config.portfolioPreview.heading || 'Selected design direction and system previews'}
                   </h2>
-                  <p className="text-sm text-[#AABBC7] mt-3 leading-relaxed">
+                  <p className="text-sm text-[#475569] mt-3 leading-relaxed">
                     {config.portfolioPreview.description ||
                       'Concept showcases preview layout direction, design craft, and real deliverables across web, brand, and digital systems.'}
                   </p>
@@ -652,7 +652,7 @@ export function HomePage({
                 <button
                   type="button"
                   onClick={() => onNavigate('portfolio')}
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#00F6C5] hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer underline underline-offset-4"
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#008975] hover:text-[#091929] transition-colors whitespace-nowrap shrink-0 cursor-pointer underline underline-offset-4"
                 >
                   Browse portfolio
                   <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
@@ -704,17 +704,17 @@ export function HomePage({
       case 'why_choose_us': {
         if (whyItems.length === 0) return null;
         return (
-          <section key={sec.id} className="bg-[#071625]/55 border-t border-white/10 py-20">
+          <section key={sec.id} className="bg-[#F4F7FA]/75 border-t border-[#DCE5EE] py-20">
             <div className="max-w-7xl mx-auto px-5 sm:px-8">
               <div className="max-w-2xl mb-12">
-                <p className="text-sm font-semibold text-[#00F6C5] mb-2">
+                <p className="text-sm font-semibold text-[#008975] mb-2">
                   {config.whyChooseUs.eyebrow || 'Why Work With Us'}
                 </p>
-                <h2 className="text-3xl font-semibold tracking-tight text-white">
+                <h2 className="text-3xl font-semibold tracking-tight text-[#091929]">
                   {config.whyChooseUs.heading}
                 </h2>
                 {config.whyChooseUs.description && (
-                  <p className="text-sm text-[#AABBC7] mt-3 leading-relaxed">
+                  <p className="text-sm text-[#475569] mt-3 leading-relaxed">
                     {config.whyChooseUs.description}
                   </p>
                 )}
@@ -746,13 +746,13 @@ export function HomePage({
       case 'process': {
         if (processSteps.length === 0) return null;
         return (
-          <section key={sec.id} className="border-t border-white/10 py-20">
+          <section key={sec.id} className="border-t border-[#DCE5EE] py-20">
             <div className="max-w-7xl mx-auto px-5 sm:px-8">
               <div className="max-w-2xl mb-12">
-                <p className="text-sm font-semibold text-[#00F6C5] mb-2">
+                <p className="text-sm font-semibold text-[#008975] mb-2">
                   {config.process.eyebrow || 'How We Work'}
                 </p>
-                <h2 className="text-3xl font-semibold tracking-tight text-white">
+                <h2 className="text-3xl font-semibold tracking-tight text-[#091929]">
                   {config.process.heading || 'From brief to handover without guesswork'}
                 </h2>
               </div>
@@ -787,17 +787,17 @@ export function HomePage({
         // Strictly hide if no administrator-verified statistics exist
         if (verifiedStats.length === 0) return null;
         return (
-          <section key={sec.id} className="bg-[#071625]/55 border-t border-white/10 py-20">
+          <section key={sec.id} className="bg-[#F4F7FA]/75 border-t border-[#DCE5EE] py-20">
             <div className="max-w-7xl mx-auto px-5 sm:px-8">
               <div className="max-w-2xl mb-8">
-                <p className="text-sm font-semibold text-[#00F6C5] mb-1.5">
+                <p className="text-sm font-semibold text-[#008975] mb-1.5">
                   {config.statistics.eyebrow || 'Verified Highlights'}
                 </p>
-                <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-white">
+                <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#091929]">
                   {config.statistics.heading}
                 </h2>
                 {config.statistics.description && (
-                  <p className="text-sm text-[#AABBC7] mt-2">{config.statistics.description}</p>
+                  <p className="text-sm text-[#475569] mt-2">{config.statistics.description}</p>
                 )}
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
@@ -833,18 +833,18 @@ export function HomePage({
       case 'blog': {
         if (featuredBlogs.length === 0) return null;
         return (
-          <section key={sec.id} className="bg-[#071625]/55 border-t border-white/10 py-20">
+          <section key={sec.id} className="bg-[#F4F7FA]/75 border-t border-[#DCE5EE] py-20">
             <div className="max-w-7xl mx-auto px-5 sm:px-8">
               <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
                 <div className="max-w-2xl">
-                  <p className="text-sm font-semibold text-[#00F6C5] mb-2">
+                  <p className="text-sm font-semibold text-[#008975] mb-2">
                     {config.blogPreview.eyebrow || 'Insights & Guides'}
                   </p>
-                  <h2 className="text-3xl font-semibold tracking-tight text-white">
+                  <h2 className="text-3xl font-semibold tracking-tight text-[#091929]">
                     {config.blogPreview.heading}
                   </h2>
                   {config.blogPreview.description && (
-                    <p className="text-sm text-[#AABBC7] mt-2 leading-relaxed">
+                    <p className="text-sm text-[#475569] mt-2 leading-relaxed">
                       {config.blogPreview.description}
                     </p>
                   )}
@@ -852,7 +852,7 @@ export function HomePage({
                 <button
                   type="button"
                   onClick={() => onNavigate('blog')}
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#00F6C5] hover:text-white cursor-pointer underline underline-offset-4 whitespace-nowrap shrink-0 transition-colors"
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#008975] hover:text-[#091929] cursor-pointer underline underline-offset-4 whitespace-nowrap shrink-0 transition-colors"
                 >
                   Read all articles
                   <ArrowUpRight className="w-4 h-4" aria-hidden="true" />

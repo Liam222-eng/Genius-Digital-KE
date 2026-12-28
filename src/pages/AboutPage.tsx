@@ -106,29 +106,29 @@ export function AboutPage({
 
   return (
     <div className="pb-16">
-      <section className="gd-ambient-hero border-b border-white/10">
+      <section className="gd-ambient-hero border-b border-[#DCE5EE]">
         <div className="gd-liquid-sheen-layer" aria-hidden="true" />
         <div className="relative z-10 max-w-7xl mx-auto px-5 sm:px-8 py-14 grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
           <div className="lg:col-span-6 space-y-6">
-            <p className="text-sm font-semibold text-[#00F6C5]">About {settings.businessName}</p>
+            <p className="text-sm font-semibold text-[#008975]">About {settings.businessName}</p>
             {heading ? (
               <h1
-                className="font-semibold tracking-tight leading-[1.08] text-white"
+                className="font-semibold tracking-tight leading-[1.08] text-[#091929]"
                 style={{ fontSize: 'clamp(2.15rem, 3.8vw, 3.35rem)' }}
               >
                 {heading}
               </h1>
             ) : (
               <h1
-                className="font-semibold tracking-tight leading-[1.08] text-white"
+                className="font-semibold tracking-tight leading-[1.08] text-[#091929]"
                 style={{ fontSize: 'clamp(2.15rem, 3.8vw, 3.35rem)' }}
               >
                 Design and <span className="gd-mint-text-glow">digital execution</span> built for clarity
               </h1>
             )}
-            <p className="text-base text-[#CBD5E1] leading-relaxed whitespace-pre-line">{heroIntro}</p>
+            <p className="text-base text-[#334155] leading-relaxed whitespace-pre-line">{heroIntro}</p>
             {!whoWeAre && (
-              <p className="text-base text-[#AABBC7] leading-relaxed">
+              <p className="text-base text-[#475569] leading-relaxed">
                 Based in {settings.location}
                 {settings.country ? `, ${settings.country}` : ''}
                 {profile?.yearEstablished ? ` · Established ${profile.yearEstablished}` : ''}
@@ -144,7 +144,7 @@ export function AboutPage({
               fallbackLabel={settings.businessName}
               brandSize="md"
               zoomOnHover={false}
-              className="aspect-[16/10] rounded-2xl border border-[#00F6C5]/22 shadow-2xl shadow-[#010810]/70"
+              className="aspect-[16/10] rounded-2xl border border-[#091929]/10 shadow-xl shadow-[#091929]/15"
             />
           </div>
         </div>
@@ -156,8 +156,8 @@ export function AboutPage({
             <div className={secondaryImageUrl ? 'lg:col-span-7 space-y-8' : 'lg:col-span-12 space-y-8'}>
               {companyStory && (
                 <div className="space-y-2.5">
-                  <p className="text-sm font-semibold text-[#00F6C5]">Our Story</p>
-                  <p className="text-base text-[#CBD5E1] leading-relaxed whitespace-pre-line">{companyStory}</p>
+                  <p className="text-sm font-semibold text-[#008975]">Our Story</p>
+                  <p className="text-base text-[#334155] leading-relaxed whitespace-pre-line">{companyStory}</p>
                 </div>
               )}
               {(whoWeAre || whatWeDo) && (
@@ -185,7 +185,7 @@ export function AboutPage({
                   fallbackLabel={settings.businessName}
                   brandSize="sm"
                   zoomOnHover={false}
-                  className="aspect-[4/3] rounded-2xl border border-[#00F6C5]/20 shadow-xl shadow-[#010810]/60"
+                  className="aspect-[4/3] rounded-2xl border border-[#091929]/10 shadow-xl shadow-[#091929]/15"
                 />
               </div>
             )}
@@ -211,8 +211,8 @@ export function AboutPage({
 
         <section className="space-y-10">
           <div className="max-w-2xl">
-            <p className="text-sm font-semibold text-[#00F6C5] mb-2">Core Values</p>
-            <h2 className="text-3xl font-semibold tracking-tight text-white">
+            <p className="text-sm font-semibold text-[#008975] mb-2">Core Values</p>
+            <h2 className="text-3xl font-semibold tracking-tight text-[#091929]">
               What guides every project
             </h2>
           </div>
@@ -236,8 +236,8 @@ export function AboutPage({
         {whyChooseUs.length > 0 && (
           <section className="space-y-8">
             <div className="max-w-2xl">
-              <p className="text-sm font-semibold text-[#00F6C5] mb-2">Why Choose Us</p>
-              <h2 className="text-3xl font-semibold tracking-tight text-white">
+              <p className="text-sm font-semibold text-[#008975] mb-2">Why Choose Us</p>
+              <h2 className="text-3xl font-semibold tracking-tight text-[#091929]">
                 Built for dependable outcomes
               </h2>
             </div>
@@ -258,11 +258,11 @@ export function AboutPage({
         {publicTeam.length > 0 && (
           <section className="space-y-8">
             <div className="max-w-2xl">
-              <p className="text-sm font-semibold text-[#00F6C5] mb-2 inline-flex items-center gap-1.5">
+              <p className="text-sm font-semibold text-[#008975] mb-2 inline-flex items-center gap-1.5">
                 <Users className="w-4 h-4" />
                 Team &amp; Leadership
               </p>
-              <h2 className="text-3xl font-semibold tracking-tight text-white">
+              <h2 className="text-3xl font-semibold tracking-tight text-[#091929]">
                 People behind {settings.businessName}
               </h2>
             </div>
@@ -306,8 +306,8 @@ export function AboutPage({
         {publicDocs.length > 0 && (
           <section className="space-y-6">
             <div className="max-w-2xl">
-              <p className="text-sm font-semibold text-[#00F6C5] mb-2">Company Documents</p>
-              <h2 className="text-2xl font-semibold tracking-tight text-white">
+              <p className="text-sm font-semibold text-[#008975] mb-2">Company Documents</p>
+              <h2 className="text-2xl font-semibold tracking-tight text-[#091929]">
                 Approved public downloads
               </h2>
             </div>

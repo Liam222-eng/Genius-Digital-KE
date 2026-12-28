@@ -249,7 +249,7 @@ export function CyberServicesPage({
   if (activeSlug) {
     if (loading) {
       return (
-        <div className="max-w-5xl mx-auto px-5 py-20 text-center text-sm text-[#CBD5E1]">
+        <div className="max-w-5xl mx-auto px-5 py-20 text-center text-sm text-[#475569]">
           Loading cybersecurity service details…
         </div>
       );
@@ -261,8 +261,8 @@ export function CyberServicesPage({
           <div className="w-12 h-12 rounded-2xl gd-glass-soft flex items-center justify-center mx-auto text-[#00F6C5]">
             <ShieldCheck className="w-6 h-6" />
           </div>
-          <h1 className="text-2xl font-semibold text-white">Cyber Service Not Found</h1>
-          <p className="text-sm text-[#CBD5E1]">
+          <h1 className="text-2xl font-semibold text-[#091929]">Cyber Service Not Found</h1>
+          <p className="text-sm text-[#475569]">
             This cybersecurity service is unavailable or has not been published yet.
           </p>
           <button
@@ -281,13 +281,13 @@ export function CyberServicesPage({
 
     return (
       <div className="pb-6">
-        <section className="gd-ambient-hero relative overflow-hidden text-white border-b border-[#00F6C5]/14">
+        <section className="gd-ambient-hero relative overflow-hidden border-b border-[#DCE5EE]">
           <div className="gd-liquid-sheen-layer" aria-hidden="true" />
           <div className="relative max-w-6xl mx-auto px-5 py-12 md:py-16 space-y-6">
             <button
               type="button"
               onClick={() => onSlugChange('')}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#00F6C5] hover:text-white cursor-pointer"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#008975] hover:text-[#091929] cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               All Cyber Services
@@ -295,24 +295,24 @@ export function CyberServicesPage({
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
               <div className="lg:col-span-7 space-y-4">
-                <p className="text-xs font-semibold text-[#00F6C5] tracking-wide uppercase">
+                <p className="text-xs font-semibold text-[#008975] tracking-wide uppercase">
                   {activeService.category}
                 </p>
-                <h1 className="text-3xl md:text-4xl font-semibold tracking-tight text-white">
+                <h1 className="text-3xl md:text-4xl font-semibold tracking-tight text-[#091929]">
                   {activeService.title}
                 </h1>
-                <p className="text-sm md:text-base text-[#CBD5E1] leading-relaxed">
+                <p className="text-sm md:text-base text-[#334155] leading-relaxed">
                   {activeService.shortDescription}
                 </p>
-                <div className="flex flex-wrap items-center gap-4 pt-2 text-xs text-white">
+                <div className="flex flex-wrap items-center gap-4 pt-2 text-xs text-[#091929]">
                   {priceLabel && (
                     <span className="px-3 py-1.5 rounded-lg gd-glass-soft font-semibold text-[#00F6C5]">
                       {priceLabel}
                     </span>
                   )}
                   {activeService.estimatedDelivery && (
-                    <span className="inline-flex items-center gap-1.5 text-[#CBD5E1]">
-                      <Clock className="w-3.5 h-3.5 text-[#00F6C5]" />
+                    <span className="inline-flex items-center gap-1.5 text-[#475569]">
+                      <Clock className="w-3.5 h-3.5 text-[#008975]" />
                       Estimated delivery: {activeService.estimatedDelivery}
                     </span>
                   )}
@@ -356,7 +356,7 @@ export function CyberServicesPage({
                   <img
                     src={activeService.imageUrl}
                     alt={activeService.title}
-                    className="w-full h-64 md:h-72 object-cover rounded-2xl border border-[#00F6C5]/22 shadow-2xl shadow-[#040D16]/50"
+                    className="w-full h-64 md:h-72 object-cover rounded-2xl border border-[#091929]/10 shadow-xl shadow-[#091929]/15"
                   />
                 ) : (
                   <div className="w-full h-56 gd-glass-card flex flex-col items-center justify-center gap-3 text-center p-6">
@@ -386,8 +386,8 @@ export function CyberServicesPage({
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
             <div className="lg:col-span-7 space-y-4">
-              <h2 className="text-xl font-semibold text-white">Service Overview</h2>
-              <p className="text-sm text-[#CBD5E1] whitespace-pre-wrap leading-relaxed">
+              <h2 className="text-xl font-semibold text-[#091929]">Service Overview</h2>
+              <p className="text-sm text-[#334155] whitespace-pre-wrap leading-relaxed">
                 {activeService.fullDescription}
               </p>
             </div>
@@ -695,18 +695,18 @@ export function CyberServicesPage({
   return (
     <div className="pb-6">
       {/* Hero */}
-      <section className="gd-ambient-hero relative overflow-hidden text-white border-b border-[#00F6C5]/14">
+      <section className="gd-ambient-hero relative overflow-hidden border-b border-[#DCE5EE]">
         <div className="gd-liquid-sheen-layer" aria-hidden="true" />
         <div className="relative max-w-7xl mx-auto px-5 py-16 md:py-20 space-y-6">
           <div className="max-w-3xl space-y-4">
-            <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#00F6C5]">
+            <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#008975]">
               <ShieldCheck className="w-4 h-4" />
               <span>Authorized Defensive Cybersecurity Services</span>
             </div>
-            <h1 className="text-3xl md:text-5xl font-semibold tracking-tight text-white leading-tight">
+            <h1 className="text-3xl md:text-5xl font-semibold tracking-tight text-[#091929] leading-tight">
               Practical security reviews and hardening for websites and growing organisations.
             </h1>
-            <p className="text-sm md:text-base text-[#CBD5E1] leading-relaxed">
+            <p className="text-sm md:text-base text-[#334155] leading-relaxed">
               Every engagement follows a clear, permission-first process with written client authorization and agreed scope before any technical assessment begins.
             </p>
             <div className="pt-2 flex flex-wrap gap-3">
@@ -747,7 +747,7 @@ export function CyberServicesPage({
                 className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                   categoryFilter === 'All'
                     ? 'gd-btn-primary !shadow-none'
-                    : 'text-[#CBD5E1] hover:text-white hover:bg-white/8'
+                    : 'text-[#334155] hover:text-[#091929] hover:bg-[#091929]/5'
                 }`}
               >
                 All Services
@@ -760,7 +760,7 @@ export function CyberServicesPage({
                   className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                     categoryFilter === cat
                       ? 'gd-btn-primary !shadow-none'
-                      : 'text-[#CBD5E1] hover:text-white hover:bg-white/8'
+                      : 'text-[#334155] hover:text-[#091929] hover:bg-[#091929]/5'
                   }`}
                 >
                   {cat}
@@ -768,7 +768,7 @@ export function CyberServicesPage({
               ))}
             </div>
             <div className="relative w-full md:w-64 shrink-0">
-              <Search className="w-4 h-4 text-[#00F6C5]/75 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-4 h-4 text-[#008975] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={search}
@@ -781,16 +781,16 @@ export function CyberServicesPage({
         )}
 
         {loading && (
-          <div className="py-16 text-center text-sm text-[#CBD5E1]">Loading published cybersecurity services…</div>
+          <div className="py-16 text-center text-sm text-[#475569]">Loading published cybersecurity services…</div>
         )}
 
         {error && !loading && (
-          <div className="rounded-xl border border-rose-400/40 bg-rose-950/50 p-5 text-center space-y-2">
-            <p className="text-sm text-rose-200">{error}</p>
+          <div className="rounded-xl border border-rose-300 bg-rose-50 p-5 text-center space-y-2">
+            <p className="text-sm text-rose-800">{error}</p>
             <button
               type="button"
               onClick={() => void loadServices()}
-              className="text-xs font-semibold text-[#00F6C5] hover:text-white underline cursor-pointer"
+              className="text-xs font-semibold text-[#008975] hover:text-[#091929] underline cursor-pointer"
             >
               Try again
             </button>
@@ -829,7 +829,7 @@ export function CyberServicesPage({
         )}
 
         {!loading && !error && services.length > 0 && filteredServices.length === 0 && (
-          <div className="py-12 text-center text-sm text-[#CBD5E1]">
+          <div className="py-12 text-center text-sm text-[#475569]">
             No published cyber services match your current filter.
           </div>
         )}

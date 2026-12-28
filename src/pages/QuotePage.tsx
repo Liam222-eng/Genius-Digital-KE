@@ -463,7 +463,7 @@ export function QuotePage({
               setDescription('');
               setAdditionalNotes('');
             }}
-            className="text-xs font-semibold text-[#00F6C5] hover:text-white underline underline-offset-2 cursor-pointer"
+            className="text-xs font-semibold text-[#008975] hover:text-[#091929] underline underline-offset-2 cursor-pointer"
           >
             Start another quote
           </button>
@@ -474,17 +474,17 @@ export function QuotePage({
 
   return (
     <div className="space-y-10 pb-6">
-      <section className="gd-ambient-hero relative overflow-hidden border-b border-[#00F6C5]/14">
+      <section className="gd-ambient-hero relative overflow-hidden border-b border-[#DCE5EE]">
         <div className="gd-liquid-sheen-layer" aria-hidden="true" />
         <div className="relative max-w-7xl mx-auto px-5 sm:px-8 py-14 space-y-3">
-          <p className="text-sm font-semibold text-[#00F6C5]">Request a Quote</p>
+          <p className="text-sm font-semibold text-[#008975]">Request a Quote</p>
           <h1
-            className="font-semibold tracking-tight leading-[1.08] text-white max-w-3xl"
+            className="font-semibold tracking-tight leading-[1.08] text-[#091929] max-w-3xl"
             style={{ fontSize: 'clamp(2.15rem, 3.8vw, 3.35rem)' }}
           >
             Build an itemised <span className="gd-mint-text-glow">KES estimate</span>
           </h1>
-          <p className="text-base text-[#CBD5E1] leading-relaxed max-w-3xl">
+          <p className="text-base text-[#334155] leading-relaxed max-w-3xl">
             Select one or more services and share your project brief. Upon submission, you receive a unique reference ID and can download a formatted A4 PDF working estimate immediately.
           </p>
         </div>
@@ -497,7 +497,7 @@ export function QuotePage({
             {errorMsg && (
               <div
                 role="alert"
-                className="bg-rose-950/55 border border-rose-400/45 text-rose-200 text-sm rounded-xl px-4 py-3"
+                className="bg-rose-50 border border-rose-300 text-rose-800 text-sm rounded-xl px-4 py-3"
               >
                 {errorMsg}
               </div>
