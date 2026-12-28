@@ -3,6 +3,7 @@ import dotenv from 'dotenv';
 import crypto from 'crypto';
 import { GoogleGenAI } from '@google/genai';
 import { z } from 'zod';
+import { fetchPublicMediaOgImage, renderServiceOgHtml } from './service-og.mjs';
 
 dotenv.config();
 
@@ -411,6 +412,42 @@ export function createApiApp() {
 
   app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok', runtime: isVercel ? 'vercel-serverless' : 'node-express' });
+  });
+
+  // Crawler-ready initial HTML for /services/:slug and /cyber-services/:slug
+  app.get('/api/og/service', async (req, res) => {
+    const rawSlug = typeof req.query.slug === 'string' ? req.query.slug : '';
+    const kind = req.query.type === 'cyber' ? 'cyber' : 'service';
+    const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
+    const proto = String(req.headers['x-forwarded-proto'] || 'https').split(',')[0].trim();
+    const reqOrigin = host ? `${proto}://${host}` : '';
+
+    try {
+      const { status, html } = await renderServiceOgHtml({ slug: rawSlug, kind, reqOrigin });
+      res.status(status);
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=300, stale-while-revalidate=600');
+      res.send(html);
+    } catch {
+      res.status(500).setHeader('Content-Type', 'text/plain; charset=utf-8').send('Unable to render service metadata.');
+    }
+  });
+
+  // Public HTTPS raster proxy for CMS-hosted service preview images (/media/<assetId>)
+  app.get('/api/media-og/:assetId', async (req, res) => {
+    try {
+      const media = await fetchPublicMediaOgImage(req.params.assetId);
+      if (!media) {
+        res.redirect(302, '/og-image.png');
+        return;
+      }
+      res.status(200);
+      res.setHeader('Content-Type', media.mimeType);
+      res.setHeader('Cache-Control', 'public, max-age=86400, s-maxage=604800');
+      res.send(media.buffer);
+    } catch {
+      res.redirect(302, '/og-image.png');
+    }
   });
 
   app.get('/api/admin/status', (req, res) => {

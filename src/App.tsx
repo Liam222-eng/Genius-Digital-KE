@@ -18,6 +18,7 @@ import { fetchPublicPortfolioCategories } from './lib/portfolioRepository';
 import { fetchPublishedTeamMembers, fetchPublishedWebsiteInfo } from './lib/websiteInfoRepository';
 import { trackPageView } from './lib/analytics';
 import { buildCanonicalUrl, buildRoutePath, resolveLocation } from './lib/routing';
+import { buildServiceSocialMetadata } from './lib/share';
 import type {
   BlogPostRecord,
   FaqItem,
@@ -95,6 +96,7 @@ function readCurrentLocation() {
   return {
     route: resolved.route,
     portalToken: resolved.portalToken,
+    serviceSlug: resolved.serviceSlug,
     blogSlug: resolved.blogSlug,
     cyberSlug: resolved.cyberSlug,
     pathname: resolved.legacyRedirectUrl
@@ -107,6 +109,7 @@ export default function App() {
   const [initialState] = useState(() => readCurrentLocation());
   const [route, setRoute] = useState<PageRoute>(initialState.route);
   const [portalToken, setPortalToken] = useState<string>(initialState.portalToken);
+  const [serviceSlug, setServiceSlug] = useState<string>(initialState.serviceSlug);
   const [blogSlug, setBlogSlug] = useState<string>(initialState.blogSlug);
   const [cyberSlug, setCyberSlug] = useState<string>(initialState.cyberSlug);
   const [missingPath, setMissingPath] = useState<string>(initialState.pathname);
@@ -216,32 +219,60 @@ export default function App() {
       el.setAttribute('content', content);
     };
 
-    setMeta('meta[name="description"]', description);
+    const activeService =
+      route === 'services' && serviceSlug
+        ? services.find(
+            (s) => (s.slug || s.id).toLowerCase() === serviceSlug.trim().toLowerCase(),
+          ) || null
+        : null;
+    const serviceSocial = activeService
+      ? buildServiceSocialMetadata({
+          id: activeService.id,
+          slug: activeService.slug || activeService.id,
+          title: activeService.title,
+          category: activeService.category,
+          shortSummary: activeService.shortSummary,
+          description: activeService.description,
+          imageUrl: activeService.imageUrl,
+          kind: 'service',
+        })
+      : null;
+
+    setMeta('meta[name="description"]', serviceSocial?.description || description);
     upsertMeta('name', 'keywords', settings.metaKeywords?.trim() || undefined);
     upsertMeta('name', 'robots', pageInfoSeo?.robotsIndexing || settings.robotsIndexing || undefined);
     upsertMeta('name', 'google-site-verification', settings.googleSiteVerification?.trim() || undefined);
-    setMeta('meta[property="og:title"]', seo?.ogTitle || title);
-    setMeta('meta[property="og:description"]', seo?.ogDescription || description);
-    setMeta('meta[name="twitter:title"]', seo?.ogTitle || title);
-    setMeta('meta[name="twitter:description"]', seo?.ogDescription || description);
+    setMeta('meta[property="og:title"]', serviceSocial?.title || seo?.ogTitle || title);
+    setMeta('meta[property="og:description"]', serviceSocial?.description || seo?.ogDescription || description);
+    setMeta('meta[name="twitter:title"]', serviceSocial?.title || seo?.ogTitle || title);
+    setMeta('meta[name="twitter:description"]', serviceSocial?.description || seo?.ogDescription || description);
+    if (serviceSocial?.title) document.title = serviceSocial.title;
 
     const routeCanonical = buildCanonicalUrl(route, {
+      serviceSlug: route === 'services' ? serviceSlug : '',
       blogSlug: route === 'blog' ? blogSlug : '',
       cyberSlug: route === 'cyber-services' ? cyberSlug : '',
     });
     const finalCanonical =
-      pageInfoSeo?.canonicalUrl && /^https:\/\//i.test(pageInfoSeo.canonicalUrl)
+      serviceSocial?.canonicalUrl ||
+      (pageInfoSeo?.canonicalUrl && /^https:\/\//i.test(pageInfoSeo.canonicalUrl)
         ? pageInfoSeo.canonicalUrl
         : route === 'home' && seo?.canonicalUrl && /^https:\/\//i.test(seo.canonicalUrl)
           ? seo.canonicalUrl
-          : routeCanonical;
+          : routeCanonical);
     if (finalCanonical) {
-      const canonical = document.querySelector('link[rel="canonical"]');
-      if (canonical) canonical.setAttribute('href', finalCanonical);
+      let canonical = document.querySelector('link[rel="canonical"]');
+      if (!canonical) {
+        canonical = document.createElement('link');
+        canonical.setAttribute('rel', 'canonical');
+        document.head.appendChild(canonical);
+      }
+      canonical.setAttribute('href', finalCanonical);
       setMeta('meta[property="og:url"]', finalCanonical);
     }
 
     const effectiveOgImage =
+      serviceSocial?.ogImageUrl ||
       (pageInfoSeo?.ogImageUrl && /^https?:\/\//i.test(pageInfoSeo.ogImageUrl) ? pageInfoSeo.ogImageUrl : undefined) ||
       (seo?.ogImageUrl && /^https:\/\//i.test(seo.ogImageUrl) ? seo.ogImageUrl : undefined) ||
       (settings.ogImageUrl && /^https?:\/\//i.test(settings.ogImageUrl) ? settings.ogImageUrl : undefined);
@@ -249,6 +280,7 @@ export default function App() {
       setMeta('meta[property="og:image"]', effectiveOgImage);
     }
     const effectiveTwitterImage =
+      serviceSocial?.ogImageUrl ||
       (seo?.twitterImageUrl && /^https:\/\//i.test(seo.twitterImageUrl) ? seo.twitterImageUrl : undefined) ||
       effectiveOgImage;
     if (effectiveTwitterImage) {
@@ -275,8 +307,10 @@ export default function App() {
     }
   }, [
     route,
+    serviceSlug,
     blogSlug,
     cyberSlug,
+    services,
     settings.businessName,
     settings.metaTitle,
     settings.metaDescription,
@@ -292,19 +326,22 @@ export default function App() {
 
   useEffect(() => {
     const viewKey =
-      route === 'blog' && blogSlug
-        ? `blog/${blogSlug}`
-        : route === 'cyber-services' && cyberSlug
-          ? `cyber-services/${cyberSlug}`
-          : route;
+      route === 'services' && serviceSlug
+        ? `services/${serviceSlug}`
+        : route === 'blog' && blogSlug
+          ? `blog/${blogSlug}`
+          : route === 'cyber-services' && cyberSlug
+            ? `cyber-services/${cyberSlug}`
+            : route;
     trackPageView(viewKey);
-  }, [route, blogSlug, cyberSlug]);
+  }, [route, serviceSlug, blogSlug, cyberSlug]);
 
   useEffect(() => {
     const sync = () => {
       const next = readCurrentLocation();
       setRoute(next.route);
       setPortalToken(next.portalToken);
+      setServiceSlug(next.serviceSlug);
       setBlogSlug(next.blogSlug);
       setCyberSlug(next.cyberSlug);
       setMissingPath(next.pathname);
@@ -326,6 +363,7 @@ export default function App() {
     const next = readCurrentLocation();
     setRoute(next.route);
     setPortalToken(next.portalToken);
+    setServiceSlug(next.serviceSlug);
     setBlogSlug(next.blogSlug);
     setCyberSlug(next.cyberSlug);
     setMissingPath(next.pathname);
@@ -339,8 +377,24 @@ export default function App() {
     }
     setRoute(next);
     setPortalToken('');
+    setServiceSlug('');
     setBlogSlug('');
     setCyberSlug('');
+    setMissingPath(targetPath);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const handleServiceSlugChange = useCallback((nextSlug: string, replace = false) => {
+    const targetPath = buildRoutePath('services', { serviceSlug: nextSlug });
+    if (window.location.pathname !== targetPath) {
+      if (replace) {
+        window.history.replaceState({}, '', targetPath);
+      } else {
+        window.history.pushState({}, '', targetPath);
+      }
+    }
+    setRoute('services');
+    setServiceSlug(nextSlug);
     setMissingPath(targetPath);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
@@ -527,6 +581,7 @@ export default function App() {
                   onStartQuoteWithService={handleStartQuoteWithService}
                   onOpenProject={setActiveProject}
                   onOpenServicesCategory={handleOpenServicesCategory}
+                  onOpenServiceDetail={(slug) => handleServiceSlugChange(slug)}
                 />
               )}
 
@@ -545,6 +600,9 @@ export default function App() {
                   services={services}
                   serviceCategories={serviceCategories}
                   faqs={faqs}
+                  activeSlug={serviceSlug}
+                  servicesLoaded={catalogLoaded}
+                  onSlugChange={handleServiceSlugChange}
                   initialCategory={initialServiceCategory}
                   onClearInitialCategory={clearInitialServiceCategory}
                   onStartQuoteWithService={handleStartQuoteWithService}

@@ -7,6 +7,7 @@ import {
   Lock,
   MessageCircle,
   Search,
+  Share2,
   ShieldCheck,
   X,
 } from 'lucide-react';
@@ -22,6 +23,9 @@ import {
 } from '../lib/cyberServicesRepository';
 import { formatCyberPricingLabel } from '../lib/cyberServicesUtils';
 import { buildMailtoUrl, buildWhatsAppUrl } from '../lib/format';
+import { buildRoutePath, isPlainLeftClick } from '../lib/routing';
+import { buildServiceSocialMetadata, type ShareableService } from '../lib/share';
+import { ServiceShareModal } from '../components/ServiceShareModal';
 
 interface CyberServicesPageProps {
   settings: SiteSettings;
@@ -48,6 +52,20 @@ export function CyberServicesPage({
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<string>('All');
+  const [shareTarget, setShareTarget] = useState<ShareableService | null>(null);
+
+  const toShareable = (svc: CyberServiceCatalogItem): ShareableService => ({
+    id: svc.id,
+    slug: svc.slug,
+    title: svc.title,
+    category: svc.category,
+    shortSummary: svc.shortDescription,
+    description: svc.fullDescription,
+    imageUrl: svc.imageUrl,
+    kind: 'cyber',
+    seoTitle: svc.seoTitle,
+    seoDescription: svc.seoDescription,
+  });
 
   // Consultation Modal state
   const [consultationTarget, setConsultationTarget] = useState<ConsultationTarget | null>(null);
@@ -90,17 +108,45 @@ export function CyberServicesPage({
     return services.find((s) => s.slug.toLowerCase() === clean) || null;
   }, [services, activeSlug]);
 
-  // Sync page title & meta description for SEO on /cyber-services and /cyber-services/:slug
+  // Sync page title, canonical, OG, Twitter, and meta description for SEO on /cyber-services and /cyber-services/:slug
   useEffect(() => {
     const title = activeService
-      ? activeService.seoTitle || `${activeService.title} — Cyber Services | ${settings.businessName}`
+      ? activeService.seoTitle || `${activeService.title} | ${settings.businessName}`
       : `Cyber Services — ${settings.businessName}`;
     document.title = title;
     const desc = activeService
       ? activeService.seoDescription || activeService.shortDescription
       : 'Authorized defensive cybersecurity assessments, website hardening, security configuration reviews, and consultation services by Genius Digital.';
-    const metaDesc = document.querySelector('meta[name="description"]');
-    if (metaDesc && desc) metaDesc.setAttribute('content', desc);
+    const setMeta = (selector: string, content: string) => {
+      const el = document.querySelector(selector);
+      if (el && content) el.setAttribute('content', content);
+    };
+    setMeta('meta[name="description"]', desc);
+    if (activeService) {
+      const social = buildServiceSocialMetadata({
+        id: activeService.id,
+        slug: activeService.slug,
+        title: activeService.title,
+        category: activeService.category,
+        shortSummary: activeService.shortDescription,
+        description: activeService.fullDescription,
+        imageUrl: activeService.imageUrl,
+        kind: 'cyber',
+        seoTitle: activeService.seoTitle,
+        seoDescription: activeService.seoDescription,
+      });
+      document.title = social.title;
+      setMeta('meta[name="description"]', social.description);
+      setMeta('meta[property="og:title"]', social.title);
+      setMeta('meta[property="og:description"]', social.description);
+      setMeta('meta[property="og:image"]', social.ogImageUrl);
+      setMeta('meta[property="og:url"]', social.canonicalUrl);
+      setMeta('meta[name="twitter:title"]', social.title);
+      setMeta('meta[name="twitter:description"]', social.description);
+      setMeta('meta[name="twitter:image"]', social.ogImageUrl);
+      const canonical = document.querySelector('link[rel="canonical"]');
+      if (canonical) canonical.setAttribute('href', social.canonicalUrl);
+    }
   }, [activeService, settings.businessName]);
 
   const availableCategories = useMemo(() => {
@@ -271,6 +317,14 @@ export function CyberServicesPage({
                   </button>
                   <button
                     type="button"
+                    onClick={() => setShareTarget(toShareable(activeService))}
+                    className="inline-flex items-center gap-2 px-5 py-3 rounded-lg border border-[#00F6C5]/55 bg-[#0F2532] text-[#00F6C5] text-sm font-semibold hover:bg-[#00F6C5] hover:text-[#091929] transition-colors cursor-pointer"
+                  >
+                    <Share2 className="w-4 h-4" />
+                    Share Service
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => onNavigate('contact')}
                     className="inline-flex items-center gap-2 px-5 py-3 rounded-lg border border-[#16404A] bg-[#0F2532] text-[#F4F7FA] text-sm font-medium hover:border-[#00F6C5]/60 cursor-pointer"
                   >
@@ -373,6 +427,7 @@ export function CyberServicesPage({
         </section>
 
         {renderConsultationModal()}
+        <ServiceShareModal service={shareTarget} onClose={() => setShareTarget(null)} />
       </div>
     );
   }
@@ -787,12 +842,26 @@ export function CyberServicesPage({
                     </div>
 
                     <div className="mt-auto pt-4 border-t border-[#F4F7FA] flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        onClick={() => onSlugChange(svc.slug)}
-                        className="flex-1 px-3.5 py-2 rounded-lg border border-[#091929] text-[#091929] text-xs font-semibold hover:bg-[#F4F7FA] transition-colors cursor-pointer"
+                      <a
+                        href={buildRoutePath('cyber-services', { cyberSlug: svc.slug })}
+                        onClick={(e) => {
+                          if (isPlainLeftClick(e)) {
+                            e.preventDefault();
+                            onSlugChange(svc.slug);
+                          }
+                        }}
+                        className="flex-1 text-center px-3.5 py-2 rounded-lg border border-[#091929] text-[#091929] text-xs font-semibold hover:bg-[#F4F7FA] transition-colors"
                       >
                         View Details
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => setShareTarget(toShareable(svc))}
+                        aria-label={`Share ${svc.title}`}
+                        className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-[#00BFA5] bg-[#091929] text-[#00F6C5] text-xs font-semibold hover:bg-[#00F6C5] hover:text-[#091929] transition-colors cursor-pointer"
+                      >
+                        <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
+                        Share
                       </button>
                       <button
                         type="button"
@@ -818,6 +887,7 @@ export function CyberServicesPage({
       </section>
 
       {renderConsultationModal()}
+      <ServiceShareModal service={shareTarget} onClose={() => setShareTarget(null)} />
     </div>
   );
 }

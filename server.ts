@@ -3,6 +3,7 @@ import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
 import { createApiApp } from './server/api.mjs';
+import { renderServiceOgHtml } from './server/service-og.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -24,9 +25,43 @@ async function startServer() {
       server: { middlewareMode: true, hmr: false },
       appType: 'spa',
     });
+
+    app.get(['/services/:slug', '/cyber-services/:slug'], async (req, res, next) => {
+      try {
+        const slug = String(req.params.slug || '');
+        const kind = req.path.startsWith('/cyber-services/') ? 'cyber' : 'service';
+        const templatePath = path.resolve(__dirname, 'index.html');
+        const rawTemplate = fs.readFileSync(templatePath, 'utf8');
+        const transformed = await vite.transformIndexHtml(req.originalUrl, rawTemplate);
+        const { status, html } = await renderServiceOgHtml({
+          slug,
+          kind,
+          baseHtmlOverride: transformed,
+        });
+        res.status(status).setHeader('Content-Type', 'text/html; charset=utf-8').send(html);
+      } catch (err) {
+        next(err);
+      }
+    });
+
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(__dirname, 'dist');
+    app.get(['/services/:slug', '/cyber-services/:slug'], async (req, res, next) => {
+      try {
+        const slug = String(req.params.slug || '');
+        const kind = req.path.startsWith('/cyber-services/') ? 'cyber' : 'service';
+        const { status, html } = await renderServiceOgHtml({ slug, kind });
+        res
+          .status(status)
+          .setHeader('Content-Type', 'text/html; charset=utf-8')
+          .setHeader('Cache-Control', 'public, max-age=0, must-revalidate')
+          .send(html);
+      } catch (err) {
+        next(err);
+      }
+    });
+
     app.use(
       express.static(distDir, {
         setHeaders: (res, filePath) => {

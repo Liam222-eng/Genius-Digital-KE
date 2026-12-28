@@ -5,6 +5,7 @@ import {
   Code2,
   LineChart,
   Palette,
+  Share2,
   ShieldCheck,
 } from 'lucide-react';
 import type {
@@ -29,6 +30,9 @@ import { BrandedMedia } from '../components/BrandedMedia';
 import { CmsImage } from '../components/CmsImage';
 import { NetworkBackground } from '../components/NetworkBackground';
 import { TestimonialsCarouselSection } from '../components/TestimonialsCarouselSection';
+import { ServiceShareModal } from '../components/ServiceShareModal';
+import { buildRoutePath, isPlainLeftClick } from '../lib/routing';
+import type { ShareableService } from '../lib/share';
 
 interface HomePageProps {
   settings: SiteSettings;
@@ -42,6 +46,7 @@ interface HomePageProps {
   onStartQuoteWithService: (serviceId: string) => void;
   onOpenProject: (item: PortfolioItem) => void;
   onOpenServicesCategory: (category: string) => void;
+  onOpenServiceDetail?: (slug: string) => void;
 }
 
 const VALID_NAV_ROUTES = new Set<string>([
@@ -87,7 +92,9 @@ export function HomePage({
   onStartQuoteWithService,
   onOpenProject,
   onOpenServicesCategory,
+  onOpenServiceDetail,
 }: HomePageProps) {
+  const [shareService, setShareService] = React.useState<ShareableService | null>(null);
   const config = homepageConfig || buildHomepageConfigFromSettings(settings);
 
   // Strictly enforce published-only visibility on the live public website.
@@ -515,63 +522,106 @@ export function HomePage({
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {homeFeaturedServices.map((service, idx) => (
-                  <article
-                    key={service.id}
-                    onClick={() => onStartQuoteWithService(service.id)}
-                    className="group gd-dark-surface bg-[#091929] border border-[#16404A] rounded-2xl overflow-hidden flex flex-col h-full gd-card-hover shadow-lg shadow-[#091929]/10 cursor-pointer"
-                  >
-                    <BrandedMedia
-                      key={getServiceImage(service)}
-                      src={getServiceImage(service)}
-                      alt={`${service.title} — Genius Digital service preview`}
-                      fallbackLabel={service.title}
-                      className="aspect-[4/3] border-b border-[#16404A]"
-                    />
-
-                    <div className="p-6 flex flex-col flex-1 justify-between gap-6">
-                      <div>
-                        <p className="text-xs font-mono tabular-nums text-[#00F6C5] mb-2">
-                          {String(idx + 1).padStart(2, '0')} · {SHORT_CATEGORY_TITLES[service.category] || service.category}
-                        </p>
-                        <h3 className="text-xl font-semibold text-white group-hover:text-[#00F6C5] transition-colors mb-2.5">
-                          {service.title}
-                        </h3>
-                        <p className="text-sm text-[#AABBC7] leading-relaxed">
-                          {service.shortSummary}
-                        </p>
-                      </div>
-
-                      <div className="pt-4 border-t border-[#16404A] flex items-center justify-between gap-4">
+                {homeFeaturedServices.map((service, idx) => {
+                  const serviceSlug = service.slug || service.id;
+                  const serviceHref = buildRoutePath('services', { serviceSlug });
+                  const openShare = (e: React.MouseEvent) => {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    setShareService({
+                      id: service.id,
+                      slug: serviceSlug,
+                      title: service.title,
+                      category: service.category,
+                      shortSummary: service.shortSummary,
+                      description: service.description,
+                      imageUrl: service.imageUrl,
+                      kind: 'service',
+                    });
+                  };
+                  return (
+                    <article
+                      key={service.id}
+                      onClick={() => {
+                        if (onOpenServiceDetail) onOpenServiceDetail(serviceSlug);
+                        else onStartQuoteWithService(service.id);
+                      }}
+                      className="group gd-dark-surface bg-[#091929] border border-[#16404A] rounded-2xl overflow-hidden flex flex-col h-full gd-card-hover shadow-lg shadow-[#091929]/10 cursor-pointer"
+                    >
+                      <div className="relative">
+                        <BrandedMedia
+                          key={getServiceImage(service)}
+                          src={getServiceImage(service)}
+                          alt={`${service.title} — Genius Digital service preview`}
+                          fallbackLabel={service.title}
+                          className="aspect-[4/3] border-b border-[#16404A]"
+                        />
                         <button
                           type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onNavigate('contact');
-                          }}
-                          className="text-xs font-medium text-[#AABBC7] hover:text-white transition-colors underline underline-offset-4 whitespace-nowrap shrink-0 cursor-pointer"
+                          onClick={openShare}
+                          aria-label={`Share ${service.title}`}
+                          title={`Share ${service.title}`}
+                          className="absolute top-3 right-3 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#091929]/85 backdrop-blur-sm border border-[#00F6C5]/45 text-[#00F6C5] hover:bg-[#00F6C5] hover:text-[#091929] text-[11px] font-semibold transition-colors cursor-pointer shadow-md"
                         >
-                          Discuss Your Project
-                        </button>
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onStartQuoteWithService(service.id);
-                          }}
-                          className="inline-flex items-center gap-1 text-sm font-semibold text-[#00F6C5] group-hover:text-[#00BFA5] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                        >
-                          <span>Request a Quote</span>
-                          <ArrowRight
-                            className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
-                            aria-hidden="true"
-                          />
+                          <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>Share</span>
                         </button>
                       </div>
-                    </div>
-                  </article>
-                ))}
+
+                      <div className="p-6 flex flex-col flex-1 justify-between gap-6">
+                        <div>
+                          <p className="text-xs font-mono tabular-nums text-[#00F6C5] mb-2">
+                            {String(idx + 1).padStart(2, '0')} · {SHORT_CATEGORY_TITLES[service.category] || service.category}
+                          </p>
+                          <h3 className="text-xl font-semibold text-white group-hover:text-[#00F6C5] transition-colors mb-2.5">
+                            <a
+                              href={serviceHref}
+                              onClick={(e) => {
+                                if (onOpenServiceDetail && isPlainLeftClick(e)) {
+                                  e.preventDefault();
+                                  e.stopPropagation();
+                                  onOpenServiceDetail(serviceSlug);
+                                }
+                              }}
+                            >
+                              {service.title}
+                            </a>
+                          </h3>
+                          <p className="text-sm text-[#AABBC7] leading-relaxed">
+                            {service.shortSummary}
+                          </p>
+                        </div>
+
+                        <div className="pt-4 border-t border-[#16404A] flex items-center justify-between gap-3">
+                          <button
+                            type="button"
+                            onClick={openShare}
+                            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#AABBC7] hover:text-[#00F6C5] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                          >
+                            <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
+                            Share
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onStartQuoteWithService(service.id);
+                            }}
+                            className="inline-flex items-center gap-1 text-sm font-semibold text-[#00F6C5] group-hover:text-[#00BFA5] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                          >
+                            <span>Request a Quote</span>
+                            <ArrowRight
+                              className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
+                              aria-hidden="true"
+                            />
+                          </button>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
               </div>
+              <ServiceShareModal service={shareService} onClose={() => setShareService(null)} />
             </div>
           </section>
         );
