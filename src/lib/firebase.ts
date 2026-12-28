@@ -33,6 +33,7 @@ export const OWNER_EMAIL = 'bonfacenyakundi222@gmail.com';
 export const OWNER_EMAILS: readonly string[] = [
   OWNER_EMAIL,
   'geniusdigitalcreatives@gmail.com',
+  'geniusdigitalke1@gmail.com',
 ];
 
 /**

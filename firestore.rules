@@ -34,7 +34,8 @@ service cloud.firestore {
     function isProtectedOwnerEmail(email) {
       return email is string && email.lower() in [
         'bonfacenyakundi222@gmail.com',
-        'geniusdigitalcreatives@gmail.com'
+        'geniusdigitalcreatives@gmail.com',
+        'geniusdigitalke1@gmail.com'
       ];
     }
 
