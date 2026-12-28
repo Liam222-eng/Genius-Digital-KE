@@ -339,7 +339,7 @@ export function ServicesPage({
   if (activeSlug) {
     if (!servicesLoaded && !routeService) {
       return (
-        <div className="max-w-5xl mx-auto px-5 sm:px-8 py-24 text-center text-sm text-[#475569]">
+        <div className="max-w-5xl mx-auto px-5 sm:px-8 py-24 text-center text-sm text-[#CBD5E1]">
           Loading service details…
         </div>
       );
@@ -348,12 +348,12 @@ export function ServicesPage({
     if (missingSlug || !routeService) {
       return (
         <div className="max-w-3xl mx-auto px-5 sm:px-8 py-20 text-center space-y-5">
-          <div className="w-12 h-12 rounded-2xl bg-[#F4F7FA] border border-[#DCE5EE] flex items-center justify-center mx-auto text-[#091929]">
-            <Search className="w-6 h-6 text-[#008975]" />
+          <div className="w-12 h-12 rounded-2xl gd-glass-soft flex items-center justify-center mx-auto text-[#00F6C5]">
+            <Search className="w-6 h-6" />
           </div>
-          <h1 className="text-2xl sm:text-3xl font-semibold text-[#091929]">Service Not Found</h1>
-          <p className="text-sm text-[#475569] leading-relaxed">
-            No published service matches <code className="font-mono text-[#091929]">/services/{activeSlug}</code>.
+          <h1 className="text-2xl sm:text-3xl font-semibold text-white">Service Not Found</h1>
+          <p className="text-sm text-[#CBD5E1] leading-relaxed">
+            No published service matches <code className="font-mono text-[#00F6C5]">/services/{activeSlug}</code>.
           </p>
           <a
             href={buildRoutePath('services')}
@@ -380,9 +380,10 @@ export function ServicesPage({
     const isCyberSvc = routeService.category === CYBER_CATEGORY;
 
     return (
-      <div className="bg-white pb-16">
-        <section className="gd-dark-surface bg-[#091929] text-white border-b border-[#16404A]">
-          <div className="max-w-7xl mx-auto px-5 sm:px-8 py-12 md:py-16 space-y-6">
+      <div className="pb-16">
+        <section className="gd-ambient-hero relative overflow-hidden text-white border-b border-[#00F6C5]/14">
+          <div className="gd-liquid-sheen-layer" aria-hidden="true" />
+          <div className="relative max-w-7xl mx-auto px-5 sm:px-8 py-12 md:py-16 space-y-6">
             <a
               href={buildRoutePath('services')}
               onClick={(e) => {
@@ -436,7 +437,7 @@ export function ServicesPage({
                   <button
                     type="button"
                     onClick={() => openShareModal(routeService)}
-                    className="inline-flex items-center gap-2 px-5 py-3 text-sm rounded-xl border border-[#00F6C5]/55 bg-[#0F2532] text-[#00F6C5] hover:bg-[#00F6C5] hover:text-[#091929] font-semibold transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-2 px-5 py-3 text-sm gd-btn-glass cursor-pointer"
                   >
                     <Share2 className="w-4 h-4" aria-hidden="true" />
                     Share Service
@@ -484,11 +485,11 @@ export function ServicesPage({
 
         <div className="max-w-7xl mx-auto px-5 sm:px-8 pt-12 space-y-12">
           {isCyberSvc && (
-            <div className="bg-[#F4F7FA] border border-[#00BFA5]/55 rounded-2xl p-5 flex items-start gap-3.5">
-              <ShieldAlert className="w-5 h-5 text-[#008975] shrink-0 mt-0.5" aria-hidden="true" />
+            <div className="gd-glass-soft border border-[#00F6C5]/30 rounded-2xl p-5 flex items-start gap-3.5">
+              <ShieldAlert className="w-5 h-5 text-[#00F6C5] shrink-0 mt-0.5" aria-hidden="true" />
               <div className="space-y-1">
-                <p className="text-sm font-semibold text-[#091929]">Important Assistance Notice</p>
-                <p className="text-xs sm:text-sm text-[#334155] leading-relaxed">{CYBER_SERVICES_DISCLAIMER}</p>
+                <p className="text-sm font-semibold text-white">Important Assistance Notice</p>
+                <p className="text-xs sm:text-sm text-[#CBD5E1] leading-relaxed">{CYBER_SERVICES_DISCLAIMER}</p>
               </div>
             </div>
           )}
@@ -496,23 +497,23 @@ export function ServicesPage({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
             <div className="lg:col-span-7 space-y-8">
               <div className="space-y-3">
-                <h2 className="text-xl sm:text-2xl font-semibold text-[#091929]">Service Overview</h2>
-                <p className="text-sm sm:text-base text-[#334155] leading-relaxed">
+                <h2 className="text-xl sm:text-2xl font-semibold text-white">Service Overview</h2>
+                <p className="text-sm sm:text-base text-[#CBD5E1] leading-relaxed">
                   {routeService.description}
                 </p>
               </div>
 
               <div className="space-y-4">
-                <h3 className="text-xs font-semibold text-[#008975] uppercase tracking-[0.16em]">
+                <h3 className="text-xs font-semibold text-[#00F6C5] uppercase tracking-[0.16em]">
                   Typical Deliverables
                 </h3>
                 <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {routeService.deliverables.map((d) => (
                     <li
                       key={d}
-                      className="flex items-start gap-2.5 p-3.5 rounded-xl bg-[#F4F7FA] border border-[#DCE5EE] text-sm text-[#091929]"
+                      className="flex items-start gap-2.5 p-3.5 rounded-xl gd-glass-soft text-sm text-white/95"
                     >
-                      <Check className="w-4 h-4 text-[#00BFA5] shrink-0 mt-0.5" aria-hidden="true" />
+                      <Check className="w-4 h-4 text-[#00F6C5] shrink-0 mt-0.5" aria-hidden="true" />
                       <span>{d}</span>
                     </li>
                   ))}
@@ -520,9 +521,9 @@ export function ServicesPage({
               </div>
 
               {routeService.processNote && (
-                <div className="rounded-2xl border border-[#DCE5EE] bg-white p-5 space-y-1.5">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-[#008975]">Process</p>
-                  <p className="text-sm text-[#334155] leading-relaxed">{routeService.processNote}</p>
+                <div className="gd-glass-card p-5 space-y-1.5">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[#00F6C5]">Process</p>
+                  <p className="text-sm text-[#CBD5E1] leading-relaxed">{routeService.processNote}</p>
                 </div>
               )}
 
@@ -531,7 +532,7 @@ export function ServicesPage({
                   {routeService.tags.map((tag) => (
                     <span
                       key={tag}
-                      className="px-3 py-1 rounded-lg bg-[#F4F7FA] border border-[#DCE5EE] text-xs font-medium text-[#334155]"
+                      className="px-3 py-1 rounded-lg gd-glass-soft text-xs font-medium text-[#CBD5E1]"
                     >
                       {tag}
                     </span>
@@ -541,17 +542,17 @@ export function ServicesPage({
             </div>
 
             <div className="lg:col-span-5 space-y-5">
-              <div className="gd-dark-surface rounded-2xl bg-[#091929] border border-[#16404A] p-6 space-y-5 text-white shadow-xl shadow-[#091929]/15">
+              <div className="gd-glass-card p-6 space-y-5 text-white">
                 <div className="space-y-2">
                   <p className="text-xs font-semibold text-[#00F6C5] uppercase tracking-wider">
                     Tailored Quotation
                   </p>
                   <h3 className="text-xl font-semibold text-white">Discuss Your Project</h3>
-                  <p className="text-xs sm:text-sm text-[#AABBC7] leading-relaxed">
+                  <p className="text-xs sm:text-sm text-[#CBD5E1] leading-relaxed">
                     Every engagement is scoped individually. Share your goals and requirements to receive a personalised quotation from {settings.businessName}.
                   </p>
                   {routeService.scopeNote && (
-                    <p className="text-xs text-[#AABBC7] pt-3 border-t border-[#16404A] leading-relaxed">
+                    <p className="text-xs text-[#CBD5E1] pt-3 border-t border-white/12 leading-relaxed">
                       {routeService.scopeNote}
                     </p>
                   )}
@@ -578,14 +579,14 @@ export function ServicesPage({
                   <button
                     type="button"
                     onClick={() => onNavigate('contact')}
-                    className="w-full px-4 py-3 text-sm gd-btn-secondary-dark cursor-pointer"
+                    className="w-full px-4 py-3 text-sm gd-btn-secondary cursor-pointer"
                   >
                     Contact Our Team
                   </button>
                   <button
                     type="button"
                     onClick={() => openShareModal(routeService)}
-                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-[#00F6C5]/45 bg-[#0F2532] text-[#00F6C5] hover:bg-[#00F6C5] hover:text-[#091929] text-xs font-semibold transition-colors cursor-pointer"
+                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs gd-btn-glass cursor-pointer"
                   >
                     <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
                     Share this service
@@ -596,12 +597,12 @@ export function ServicesPage({
           </div>
 
           {relatedServices.length > 0 && (
-            <section className="pt-10 border-t border-[#DCE5EE] space-y-5">
+            <section className="pt-10 border-t border-white/12 space-y-5">
               <div className="space-y-1">
-                <p className="text-xs font-semibold uppercase tracking-wider text-[#008975]">
+                <p className="text-xs font-semibold uppercase tracking-wider text-[#00F6C5]">
                   Related Services
                 </p>
-                <h2 className="text-2xl font-semibold text-[#091929]">Explore more in {routeService.category}</h2>
+                <h2 className="text-2xl font-semibold text-white">Explore more in {routeService.category}</h2>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
                 {relatedServices.map((rel) => {
@@ -609,7 +610,7 @@ export function ServicesPage({
                   return (
                     <article
                       key={rel.id}
-                      className="group gd-dark-surface rounded-2xl bg-[#091929] border border-[#16404A] p-5 flex flex-col justify-between gap-4 hover:border-[#00F6C5]/70 transition-colors"
+                      className="group gd-glass-card gd-card-hover p-5 flex flex-col justify-between gap-4"
                     >
                       <div className="space-y-2">
                         <h3 className="text-base font-semibold text-white group-hover:text-[#00F6C5] transition-colors">
@@ -625,9 +626,9 @@ export function ServicesPage({
                             {rel.title}
                           </a>
                         </h3>
-                        <p className="text-xs text-[#AABBC7] line-clamp-2 leading-relaxed">{rel.shortSummary}</p>
+                        <p className="text-xs text-[#CBD5E1] line-clamp-2 leading-relaxed">{rel.shortSummary}</p>
                       </div>
-                      <div className="flex items-center justify-between gap-2 pt-3 border-t border-[#16404A]">
+                      <div className="flex items-center justify-between gap-2 pt-3 border-t border-white/12">
                         <a
                           href={relHref}
                           onClick={(e) => {
@@ -644,7 +645,7 @@ export function ServicesPage({
                           type="button"
                           onClick={(e) => openShareModal(rel, e)}
                           aria-label={`Share ${rel.title}`}
-                          className="inline-flex items-center gap-1 text-xs font-medium text-[#AABBC7] hover:text-[#00F6C5] cursor-pointer"
+                          className="inline-flex items-center gap-1 text-xs font-medium text-[#CBD5E1] hover:text-[#00F6C5] cursor-pointer"
                         >
                           <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
                           Share
@@ -668,20 +669,20 @@ export function ServicesPage({
             onClick={closeCyberModal}
           >
             <div
-              className="gd-dark-surface gd-modal-panel bg-[#0F2532] text-white border border-[#16404A] rounded-2xl w-full max-w-xl max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-3rem)] flex flex-col overflow-hidden shadow-2xl shadow-[#091929]/45"
+              className="gd-dark-surface gd-modal-panel gd-glass-panel text-white w-full max-w-xl max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-3rem)] flex flex-col overflow-hidden"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="px-5 sm:px-6 py-4 border-b border-[#16404A] flex items-start justify-between gap-4 shrink-0 bg-[#091929]">
+              <div className="px-5 sm:px-6 py-4 border-b border-white/12 flex items-start justify-between gap-4 shrink-0 bg-[#091929]/55">
                 <div>
                   <p className="text-xs text-[#00F6C5]">Online Cyber Assistance Request</p>
-                  <h2 id="cyber-modal-title" className="text-lg font-semibold text-[#F4F7FA] mt-0.5">
+                  <h2 id="cyber-modal-title" className="text-lg font-semibold text-white mt-0.5">
                     {cyberTarget.title}
                   </h2>
                 </div>
                 <button
                   type="button"
                   onClick={closeCyberModal}
-                  className="w-9 h-9 rounded-lg border border-[#16404A] bg-[#0F2532] flex items-center justify-center text-[#AABBC7] hover:text-[#00F6C5] cursor-pointer shrink-0"
+                  className="w-9 h-9 rounded-lg gd-btn-secondary flex items-center justify-center cursor-pointer shrink-0 !p-0"
                   aria-label="Close cyber request form"
                 >
                   <X className="w-4 h-4" />
@@ -781,18 +782,19 @@ export function ServicesPage({
   }
 
   return (
-    <div className="bg-white pb-16">
+    <div className="pb-16">
       {/* Header */}
-      <section className="gd-ambient-hero border-b border-[#DCE5EE]">
-        <div className="max-w-7xl mx-auto px-5 sm:px-8 py-14 space-y-5">
-          <p className="text-sm font-semibold text-[#008975]">Services Directory</p>
+      <section className="gd-ambient-hero relative overflow-hidden border-b border-[#00F6C5]/14">
+        <div className="gd-liquid-sheen-layer" aria-hidden="true" />
+        <div className="relative max-w-7xl mx-auto px-5 sm:px-8 py-14 space-y-5">
+          <p className="text-sm font-semibold text-[#00F6C5]">Services Directory</p>
           <h1
-            className="font-semibold tracking-tight leading-[1.08] text-[#091929] max-w-4xl"
+            className="font-semibold tracking-tight leading-[1.08] text-white max-w-4xl"
             style={{ fontSize: 'clamp(2.15rem, 3.8vw, 3.35rem)' }}
           >
             Four service divisions for <span className="gd-mint-text-glow">digital growth</span> and everyday online tasks
           </h1>
-          <p className="text-base text-[#475569] leading-relaxed max-w-3xl">
+          <p className="text-base text-[#CBD5E1] leading-relaxed max-w-3xl">
             Browse all {publishedServices.length} services by category or search directly below. View full deliverables, discuss your project requirements, request a tailored quotation, or submit an online cyber assistance request.
           </p>
         </div>
@@ -803,7 +805,7 @@ export function ServicesPage({
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="relative w-full lg:max-w-md">
             <Search
-              className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              className="w-4 h-4 text-[#00F6C5]/75 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
             />
             <input
@@ -816,7 +818,7 @@ export function ServicesPage({
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5 p-1 bg-[#F4F7FA] border border-[#DCE5EE] rounded-xl">
+          <div className="flex flex-wrap items-center gap-1.5 p-1.5 gd-glass-tabs">
             {['All', ...orderedCategories].map((cat) => {
               const active = selectedCategory === cat;
               const shortLabel =
@@ -834,10 +836,10 @@ export function ServicesPage({
                   key={cat}
                   type="button"
                   onClick={() => setSelectedCategory(cat)}
-                  className={`px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`px-3.5 py-2 text-xs font-semibold rounded-lg transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                     active
-                      ? 'bg-[#091929] text-white'
-                      : 'text-[#475569] hover:text-[#091929]'
+                      ? 'gd-btn-primary !shadow-none'
+                      : 'text-[#CBD5E1] hover:text-white hover:bg-white/8'
                   }`}
                 >
                   {shortLabel}
@@ -849,9 +851,9 @@ export function ServicesPage({
 
         {/* Grouped Service Categories */}
         {grouped.length === 0 ? (
-          <div className="bg-[#F4F7FA] border border-[#DCE5EE] rounded-2xl p-10 text-center space-y-3">
-            <p className="text-base font-semibold text-[#091929]">No matching services found</p>
-            <p className="text-sm text-[#475569]">Try clearing your search or selecting All categories.</p>
+          <div className="gd-glass-card p-10 text-center space-y-3">
+            <p className="text-base font-semibold text-white">No matching services found</p>
+            <p className="text-sm text-[#CBD5E1]">Try clearing your search or selecting All categories.</p>
             <button
               type="button"
               onClick={() => {
@@ -871,22 +873,22 @@ export function ServicesPage({
               const catDescription = catMeta?.description || CATEGORY_DESCRIPTIONS[group.category];
               return (
                 <section key={group.category} className="space-y-6">
-                  <div className="border-b border-[#DCE5EE] pb-4 flex flex-col md:flex-row md:items-end justify-between gap-4">
+                  <div className="border-b border-white/12 pb-4 flex flex-col md:flex-row md:items-end justify-between gap-4">
                     <div className="space-y-1.5 max-w-3xl">
-                      <p className="text-xs font-mono font-semibold tabular-nums text-[#008975]">
+                      <p className="text-xs font-mono font-semibold tabular-nums text-[#00F6C5]">
                         {group.items.length} service{group.items.length === 1 ? '' : 's'}
                       </p>
-                      <h2 className="text-2xl sm:text-3xl font-semibold text-[#091929]">
+                      <h2 className="text-2xl sm:text-3xl font-semibold text-white">
                         {group.category}
                       </h2>
                       {catDescription && (
-                        <p className="text-sm text-[#475569] leading-relaxed">
+                        <p className="text-sm text-[#CBD5E1] leading-relaxed">
                           {catDescription}
                         </p>
                       )}
                     </div>
                     {catMeta?.imageUrl && (
-                      <div className="w-full md:w-40 h-20 rounded-xl overflow-hidden border border-[#DCE5EE] bg-[#091929] shrink-0">
+                      <div className="w-full md:w-40 h-20 rounded-xl overflow-hidden border border-[#00F6C5]/20 bg-[#091929] shrink-0">
                         <CmsImage
                           src={catMeta.imageUrl}
                           alt={group.category}
@@ -898,13 +900,13 @@ export function ServicesPage({
 
                   {/* Required independent-assistance compliance notice for Cyber & Government Services */}
                   {isCyber && (
-                    <div className="bg-[#F4F7FA] border border-[#00BFA5]/55 rounded-2xl p-5 flex items-start gap-3.5">
-                      <ShieldAlert className="w-5 h-5 text-[#008975] shrink-0 mt-0.5" aria-hidden="true" />
+                    <div className="gd-glass-soft border border-[#00F6C5]/30 rounded-2xl p-5 flex items-start gap-3.5">
+                      <ShieldAlert className="w-5 h-5 text-[#00F6C5] shrink-0 mt-0.5" aria-hidden="true" />
                       <div className="space-y-1">
-                        <p className="text-sm font-semibold text-[#091929]">
+                        <p className="text-sm font-semibold text-white">
                           Important Assistance Notice
                         </p>
-                        <p className="text-xs sm:text-sm text-[#334155] leading-relaxed">
+                        <p className="text-xs sm:text-sm text-[#CBD5E1] leading-relaxed">
                           {CYBER_SERVICES_DISCLAIMER}
                         </p>
                       </div>
@@ -917,7 +919,7 @@ export function ServicesPage({
                       return (
                         <article
                           key={service.id}
-                          className="group gd-dark-surface bg-[#091929] border border-[#16404A] rounded-2xl overflow-hidden flex flex-col h-full gd-card-hover shadow-lg shadow-[#091929]/10"
+                          className="group gd-glass-card overflow-hidden flex flex-col h-full gd-card-hover"
                         >
                           <div className="relative">
                             <a
@@ -935,7 +937,7 @@ export function ServicesPage({
                                 src={getServiceImage(service)}
                                 alt={`${service.title} — Genius Digital`}
                                 fallbackLabel={service.title}
-                                className="aspect-[16/10] border-b border-[#16404A]"
+                                className="aspect-[16/10] border-b border-white/10"
                               />
                             </a>
                             <button
@@ -943,7 +945,7 @@ export function ServicesPage({
                               onClick={(e) => openShareModal(service, e)}
                               aria-label={`Share ${service.title}`}
                               title={`Share ${service.title}`}
-                              className="absolute top-3 right-3 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#091929]/85 backdrop-blur-sm border border-[#00F6C5]/45 text-[#00F6C5] hover:bg-[#00F6C5] hover:text-[#091929] text-[11px] font-semibold transition-colors cursor-pointer shadow-md"
+                              className="absolute top-3 right-3 inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] gd-btn-glass cursor-pointer"
                             >
                               <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
                               <span>Share</span>
@@ -965,12 +967,12 @@ export function ServicesPage({
                                   {service.title}
                                 </a>
                               </h3>
-                              <p className="text-sm text-[#AABBC7] leading-relaxed">
+                              <p className="text-sm text-[#CBD5E1] leading-relaxed">
                                 {service.shortSummary}
                               </p>
                             </div>
 
-                            <div className="pt-4 border-t border-[#16404A] flex flex-wrap items-center gap-2">
+                            <div className="pt-4 border-t border-white/12 flex flex-wrap items-center gap-2">
                               <a
                                 href={detailHref}
                                 onClick={(e) => {
@@ -979,7 +981,7 @@ export function ServicesPage({
                                     openServiceDetails(service);
                                   }
                                 }}
-                                className="px-3.5 py-2 text-xs gd-btn-secondary-dark whitespace-nowrap shrink-0"
+                                className="px-3.5 py-2 text-xs gd-btn-secondary whitespace-nowrap shrink-0"
                               >
                                 View Details
                               </a>
@@ -987,7 +989,7 @@ export function ServicesPage({
                                 type="button"
                                 onClick={(e) => openShareModal(service, e)}
                                 aria-label={`Share ${service.title}`}
-                                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#00F6C5]/40 bg-[#0F2532] text-[#00F6C5] hover:bg-[#00F6C5] hover:text-[#091929] text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs gd-btn-glass whitespace-nowrap shrink-0 cursor-pointer"
                               >
                                 <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
                                 Share
@@ -1025,10 +1027,10 @@ export function ServicesPage({
 
         {/* Services FAQs */}
         {faqs.length > 0 && (
-          <section className="pt-10 border-t border-[#DCE5EE] space-y-6">
+          <section className="pt-10 border-t border-white/12 space-y-6">
             <div className="max-w-2xl space-y-2">
-              <p className="text-sm font-semibold text-[#008975]">Frequently Asked Questions</p>
-              <h2 className="text-2xl sm:text-3xl font-semibold text-[#091929]">
+              <p className="text-sm font-semibold text-[#00F6C5]">Frequently Asked Questions</p>
+              <h2 className="text-2xl sm:text-3xl font-semibold text-white">
                 Common questions about our services and process
               </h2>
             </div>
@@ -1039,7 +1041,7 @@ export function ServicesPage({
                 return (
                   <div
                     key={faq.id}
-                    className="bg-[#F4F7FA] border border-[#DCE5EE] rounded-2xl overflow-hidden"
+                    className="gd-glass-card overflow-hidden"
                   >
                     <button
                       type="button"
@@ -1047,14 +1049,14 @@ export function ServicesPage({
                       className="w-full px-5 py-4 flex items-center justify-between gap-4 text-left cursor-pointer"
                       aria-expanded={open}
                     >
-                      <span className="text-sm font-semibold text-[#091929]">{faq.question}</span>
+                      <span className="text-sm font-semibold text-white">{faq.question}</span>
                       <ChevronDown
-                        className={`w-4 h-4 text-[#008975] shrink-0 transition-transform ${open ? 'rotate-180' : ''}`}
+                        className={`w-4 h-4 text-[#00F6C5] shrink-0 transition-transform ${open ? 'rotate-180' : ''}`}
                         aria-hidden="true"
                       />
                     </button>
                     {open && (
-                      <div className="px-5 pb-4 text-xs sm:text-sm text-[#334155] leading-relaxed border-t border-[#DCE5EE] pt-3">
+                      <div className="px-5 pb-4 text-xs sm:text-sm text-[#CBD5E1] leading-relaxed border-t border-white/10 pt-3">
                         {faq.answer}
                       </div>
                     )}
@@ -1065,14 +1067,14 @@ export function ServicesPage({
           </section>
         )}
 
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-6 border-t border-[#DCE5EE]">
-          <p className="text-sm text-[#475569]">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-6 border-t border-white/12">
+          <p className="text-sm text-[#CBD5E1]">
             Need multiple services in one proposal? Combine them inside a single quotation request.
           </p>
           <button
             type="button"
             onClick={() => onNavigate('pricing')}
-            className="text-sm font-semibold text-[#008975] hover:text-[#091929] underline underline-offset-4 cursor-pointer whitespace-nowrap shrink-0 transition-colors"
+            className="text-sm font-semibold text-[#00F6C5] hover:text-white underline underline-offset-4 cursor-pointer whitespace-nowrap shrink-0 transition-colors"
           >
             View full pricing guide
           </button>
@@ -1089,13 +1091,13 @@ export function ServicesPage({
           onClick={closeDetailModal}
         >
           <div
-            className="gd-dark-surface gd-modal-panel bg-[#0F2532] text-white border border-[#16404A] rounded-2xl w-full max-w-3xl max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-3rem)] flex flex-col overflow-hidden shadow-2xl shadow-[#091929]/45"
+            className="gd-dark-surface gd-modal-panel gd-glass-panel text-white w-full max-w-3xl max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-3rem)] flex flex-col overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-5 sm:px-6 py-4 border-b border-[#16404A] flex items-start justify-between gap-4 shrink-0 bg-[#091929]">
+            <div className="px-5 sm:px-6 py-4 border-b border-white/12 flex items-start justify-between gap-4 shrink-0 bg-[#091929]/55">
               <div className="min-w-0">
                 <p className="text-xs text-[#00F6C5]">{detailService.category}</p>
-                <h2 id="service-detail-title" className="text-xl sm:text-2xl font-semibold text-[#F4F7FA] mt-0.5 truncate">
+                <h2 id="service-detail-title" className="text-xl sm:text-2xl font-semibold text-white mt-0.5 truncate">
                   {detailService.title}
                 </h2>
               </div>
@@ -1103,7 +1105,7 @@ export function ServicesPage({
                 <button
                   type="button"
                   onClick={() => openShareModal(detailService)}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#00F6C5]/50 bg-[#0F2532] text-[#00F6C5] hover:bg-[#00F6C5] hover:text-[#091929] text-xs font-semibold transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs gd-btn-glass cursor-pointer"
                 >
                   <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
                   Share
@@ -1111,7 +1113,7 @@ export function ServicesPage({
                 <button
                   type="button"
                   onClick={closeDetailModal}
-                  className="w-9 h-9 rounded-lg border border-[#16404A] bg-[#0F2532] flex items-center justify-center text-[#AABBC7] hover:text-[#00F6C5] cursor-pointer shrink-0"
+                  className="w-9 h-9 rounded-lg gd-btn-secondary flex items-center justify-center cursor-pointer shrink-0 !p-0"
                   aria-label="Close service details"
                 >
                   <X className="w-4 h-4" />
@@ -1206,7 +1208,7 @@ export function ServicesPage({
                   )}
                 </div>
 
-                <div className="md:col-span-5 bg-[#091929]/60 border border-[#16404A] rounded-xl p-5 space-y-4 h-fit">
+                <div className="md:col-span-5 gd-glass-soft p-5 space-y-4 h-fit">
                   <div className="space-y-2">
                     <p className="text-xs font-semibold text-[#00F6C5] uppercase tracking-wider">
                       Tailored Quotation
@@ -1301,20 +1303,20 @@ export function ServicesPage({
           onClick={closeCyberModal}
         >
           <div
-            className="gd-dark-surface gd-modal-panel bg-[#0F2532] text-white border border-[#16404A] rounded-2xl w-full max-w-xl max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-3rem)] flex flex-col overflow-hidden shadow-2xl shadow-[#091929]/45"
+            className="gd-dark-surface gd-modal-panel gd-glass-panel text-white w-full max-w-xl max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-3rem)] flex flex-col overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-5 sm:px-6 py-4 border-b border-[#16404A] flex items-start justify-between gap-4 shrink-0 bg-[#091929]">
+            <div className="px-5 sm:px-6 py-4 border-b border-white/12 flex items-start justify-between gap-4 shrink-0 bg-[#091929]/55">
               <div>
                 <p className="text-xs text-[#00F6C5]">Online Cyber Assistance Request</p>
-                <h2 id="cyber-modal-title" className="text-lg font-semibold text-[#F4F7FA] mt-0.5">
+                <h2 id="cyber-modal-title" className="text-lg font-semibold text-white mt-0.5">
                   {cyberTarget.title}
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={closeCyberModal}
-                className="w-9 h-9 rounded-lg border border-[#16404A] bg-[#0F2532] flex items-center justify-center text-[#AABBC7] hover:text-[#00F6C5] cursor-pointer shrink-0"
+                className="w-9 h-9 rounded-lg gd-btn-secondary flex items-center justify-center cursor-pointer shrink-0 !p-0"
                 aria-label="Close cyber request form"
               >
                 <X className="w-4 h-4" />

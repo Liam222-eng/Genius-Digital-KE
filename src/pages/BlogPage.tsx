@@ -1,4 +1,6 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { useModalBehavior } from '../lib/useModalBehavior';
 import { ArrowRight, BookOpen, Calendar, Search, User, X } from 'lucide-react';
 import type { BlogPostRecord, PageRoute, SiteSettings } from '../types/models';
 import { CmsImage } from '../components/CmsImage';
@@ -32,7 +34,18 @@ export function BlogPage({
     return posts.find((p) => (p.slug || p.id).toLowerCase() === norm) || null;
   }, [posts, effectiveSlug]);
 
+  const articleScrollRef = useRef<HTMLDivElement | null>(null);
   const missingSlug = Boolean(effectiveSlug && postsLoaded && !activePost);
+
+  useModalBehavior({
+    isOpen: Boolean(activePost),
+    onClose: () => {
+      if (onSlugChange) onSlugChange('');
+      else setLocalActiveSlug('');
+    },
+    scrollContainerRef: articleScrollRef,
+    resetKey: activePost?.id || null,
+  });
 
   const openPost = (post: BlogPostRecord) => {
     const slug = (post.slug || post.id).trim();
@@ -88,16 +101,17 @@ export function BlogPage({
   }, [activePost, settings.businessName]);
 
   return (
-    <div className="bg-white pb-16">
-      <section className="gd-ambient-hero border-b border-[#DCE5EE]">
-        <div className="max-w-7xl mx-auto px-5 sm:px-8 py-14 space-y-4">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#008975]">
+    <div className="pb-16">
+      <section className="gd-ambient-hero border-b border-white/10">
+        <div className="gd-liquid-sheen-layer" aria-hidden="true" />
+        <div className="relative z-10 max-w-7xl mx-auto px-5 sm:px-8 py-14 space-y-4">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#00F6C5]">
             Insights &amp; Guides
           </p>
-          <h1 className="text-4xl sm:text-5xl font-extrabold text-[#091929] tracking-tight leading-tight max-w-2xl">
+          <h1 className="text-4xl sm:text-5xl font-extrabold text-white tracking-tight leading-tight max-w-2xl">
             Genius Digital Blog
           </h1>
-          <p className="text-base text-[#475569] leading-relaxed max-w-2xl">
+          <p className="text-base text-[#CBD5E1] leading-relaxed max-w-2xl">
             Practical guides on software development, brand design, data systems, and digital growth for businesses across Kenya.
           </p>
         </div>
@@ -107,7 +121,7 @@ export function BlogPage({
         {/* Filters */}
         <div className="flex flex-wrap items-center gap-3">
           <div className="relative flex-1 min-w-[220px] max-w-md">
-            <Search className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-[#AABBC7] absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={search}
@@ -122,10 +136,10 @@ export function BlogPage({
                 key={cat}
                 type="button"
                 onClick={() => setCategory(cat)}
-                className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                   category === cat
-                    ? 'bg-[#091929] text-white'
-                    : 'bg-[#F4F7FA] text-[#475569] border border-[#DCE5EE] hover:border-[#00BFA5] hover:text-[#091929]'
+                    ? 'gd-btn-primary'
+                    : 'gd-btn-secondary text-[#CBD5E1]'
                 }`}
               >
                 {cat}
@@ -135,11 +149,11 @@ export function BlogPage({
         </div>
 
         {missingSlug && (
-          <div className="rounded-2xl border border-amber-300 bg-amber-50 p-6 flex flex-wrap items-center justify-between gap-4">
+          <div className="rounded-2xl border border-amber-400/40 bg-amber-500/12 p-6 flex flex-wrap items-center justify-between gap-4">
             <div className="space-y-1">
-              <p className="text-sm font-semibold text-[#091929]">Article not found</p>
-              <p className="text-xs text-[#475569]">
-                No published article matches <code className="font-mono text-[#091929]">/blog/{effectiveSlug}</code>.
+              <p className="text-sm font-semibold text-white">Article not found</p>
+              <p className="text-xs text-[#CBD5E1]">
+                No published article matches <code className="font-mono text-[#00F6C5]">/blog/{effectiveSlug}</code>.
               </p>
             </div>
             <button
@@ -153,10 +167,10 @@ export function BlogPage({
         )}
 
         {filtered.length === 0 ? (
-          <div className="rounded-2xl border border-[#DCE5EE] bg-[#F4F7FA] p-14 text-center space-y-4">
-            <BookOpen className="w-9 h-9 text-[#008975] mx-auto" />
-            <h2 className="text-lg font-bold text-[#091929]">No articles published yet</h2>
-            <p className="text-sm text-[#475569] max-w-md mx-auto">
+          <div className="rounded-2xl gd-glass-card p-14 text-center space-y-4">
+            <BookOpen className="w-9 h-9 text-[#00F6C5] mx-auto" />
+            <h2 className="text-lg font-bold text-white">No articles published yet</h2>
+            <p className="text-sm text-[#AABBC7] max-w-md mx-auto">
               New guides and studio updates will appear here as soon as they are published.
             </p>
             <button
@@ -174,7 +188,7 @@ export function BlogPage({
               return (
                 <article
                   key={post.id}
-                  className="group gd-dark-surface rounded-2xl border border-[#16404A] bg-[#091929] overflow-hidden flex flex-col hover:border-[#00F6C5]/70 transition-colors shadow-lg shadow-[#091929]/10"
+                  className="group gd-dark-surface gd-glass-card gd-card-hover rounded-2xl overflow-hidden flex flex-col"
                 >
                   <a
                     href={postHref}
@@ -219,33 +233,33 @@ export function BlogPage({
         )}
 
         {/* Article Reader Modal */}
-        {activePost && (
+        {activePost && createPortal(
           <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-[#091929]/75 backdrop-blur-sm p-4"
+            className="fixed inset-0 z-[60] flex items-center justify-center bg-[#091929]/55 gd-modal-backdrop p-3 sm:p-6 overflow-hidden"
             role="dialog"
             aria-modal="true"
             onClick={closePost}
           >
             <div
-              className="w-full max-w-3xl max-h-[88vh] overflow-y-auto rounded-2xl border border-[#DCE5EE] bg-white shadow-2xl"
+              className="gd-dark-surface gd-modal-panel gd-glass-panel w-full max-w-3xl max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-3rem)] flex flex-col rounded-2xl overflow-hidden"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="sticky top-0 z-10 px-6 py-4 border-b border-[#DCE5EE] bg-white/95 backdrop-blur flex items-center justify-between gap-3">
-                <span className="text-xs font-semibold text-[#008975] uppercase tracking-wider">
+              <div className="px-6 py-4 border-b border-white/12 bg-[#091929]/55 flex items-center justify-between gap-3 shrink-0">
+                <span className="text-xs font-semibold text-[#00F6C5] uppercase tracking-wider">
                   {activePost.category}
                 </span>
                 <button
                   type="button"
                   onClick={closePost}
-                  className="text-[#475569] hover:text-[#091929] cursor-pointer"
+                  className="w-9 h-9 rounded-xl gd-btn-secondary flex items-center justify-center text-[#CBD5E1] hover:text-[#00F6C5] cursor-pointer"
                   aria-label="Close article"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="w-4 h-4" />
                 </button>
               </div>
-              <div className="p-6 sm:p-8 space-y-6">
+              <div ref={articleScrollRef} className="p-6 sm:p-8 space-y-6 flex-1 min-h-0 overflow-y-auto overscroll-contain">
                 {activePost.featuredImageUrl && (
-                  <div className="aspect-video rounded-xl overflow-hidden border border-[#DCE5EE] bg-[#091929]">
+                  <div className="aspect-video rounded-xl overflow-hidden border border-white/12 bg-[#091929]/60">
                     <CmsImage
                       src={activePost.featuredImageUrl}
                       alt={activePost.title}
@@ -254,25 +268,25 @@ export function BlogPage({
                   </div>
                 )}
                 <div className="space-y-3">
-                  <h2 className="text-2xl sm:text-3xl font-extrabold text-[#091929] leading-tight">
+                  <h2 className="text-2xl sm:text-3xl font-extrabold text-white leading-tight">
                     {activePost.title}
                   </h2>
-                  <div className="flex flex-wrap items-center gap-4 text-xs text-[#475569]">
+                  <div className="flex flex-wrap items-center gap-4 text-xs text-[#AABBC7]">
                     <span className="inline-flex items-center gap-1.5">
-                      <User className="w-3.5 h-3.5 text-[#008975]" />
+                      <User className="w-3.5 h-3.5 text-[#00F6C5]" />
                       {activePost.authorName}
                     </span>
                     <span className="inline-flex items-center gap-1.5">
-                      <Calendar className="w-3.5 h-3.5 text-[#008975]" />
+                      <Calendar className="w-3.5 h-3.5 text-[#00F6C5]" />
                       {activePost.publishedAt}
                     </span>
                   </div>
                 </div>
-                <div className="text-sm sm:text-base text-[#334155] leading-relaxed whitespace-pre-line">
+                <div className="text-sm sm:text-base text-[#CBD5E1] leading-relaxed whitespace-pre-line">
                   {activePost.content}
                 </div>
-                <div className="pt-6 border-t border-[#DCE5EE] flex flex-wrap items-center justify-between gap-4">
-                  <p className="text-xs text-[#475569]">
+                <div className="pt-6 border-t border-white/12 flex flex-wrap items-center justify-between gap-4">
+                  <p className="text-xs text-[#AABBC7]">
                     Need help implementing this for your organisation?
                   </p>
                   <button
@@ -287,7 +301,8 @@ export function BlogPage({
                 </div>
               </div>
             </div>
-          </div>
+          </div>,
+          document.body,
         )}
       </main>
     </div>

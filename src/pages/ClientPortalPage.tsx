@@ -164,8 +164,8 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
   if (state === 'loading') {
     return (
       <div className="max-w-6xl mx-auto px-5 sm:px-8 py-24 text-center space-y-3">
-        <RefreshCw className="w-6 h-6 text-[#008975] animate-spin mx-auto" />
-        <p className="text-sm text-[#475569]">Opening your private project workspace...</p>
+        <RefreshCw className="w-6 h-6 text-[#00F6C5] animate-spin mx-auto" />
+        <p className="text-sm text-[#CBD5E1]">Opening your private project workspace...</p>
       </div>
     );
   }
@@ -173,8 +173,8 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
   if (state === 'invalid' || state === 'revoked' || state === 'expired' || state === 'error' || !bundle) {
     return (
       <div className="max-w-lg mx-auto px-5 py-20">
-        <div className="gd-dark-surface bg-[#091929] border border-[#16404A] text-white rounded-2xl p-8 text-center space-y-5">
-          <div className="w-12 h-12 rounded-xl bg-[#0F2532] border border-[#16404A] text-[#00F6C5] flex items-center justify-center mx-auto">
+        <div className="gd-glass-card text-white p-8 text-center space-y-5">
+          <div className="w-12 h-12 rounded-xl gd-glass-soft text-[#00F6C5] flex items-center justify-center mx-auto">
             <Lock className="w-6 h-6" />
           </div>
           <div className="space-y-2">
@@ -339,7 +339,7 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
   return (
     <div className="max-w-7xl mx-auto px-5 sm:px-8 py-10 space-y-8">
       {/* Private Project Header Card */}
-      <section className="gd-ambient-cta gd-dark-surface border border-[#16404A] text-white rounded-2xl p-6 sm:p-9 space-y-6">
+      <section className="gd-ambient-cta gd-glass-card text-white p-6 sm:p-9 space-y-6">
         <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-6">
           <div className="space-y-2.5 max-w-3xl">
             <div className="flex flex-wrap items-center gap-3 text-xs">
@@ -421,17 +421,17 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
       {/* Navigation Tabs */}
       <nav
         aria-label="Client portal sections"
-        className="flex gap-1.5 overflow-x-auto pb-2 border-b border-[#DCE5EE]"
+        className="flex gap-1.5 overflow-x-auto p-1.5 gd-glass-tabs"
       >
         {tabs.map((t) => (
           <button
             key={t.id}
             type="button"
             onClick={() => setTab(t.id)}
-            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
               activeTab === t.id
-                ? 'bg-[#091929] text-white font-semibold'
-                : 'text-[#475569] hover:bg-[#F4F7FA] hover:text-[#091929]'
+                ? 'gd-btn-primary !shadow-none'
+                : 'text-[#CBD5E1] hover:bg-white/8 hover:text-white'
             }`}
           >
             {t.icon}
@@ -445,32 +445,32 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
         <div className="space-y-8">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             {vis.showProgress && (
-              <div className="gd-dark-surface bg-[#091929] border border-[#16404A] text-white rounded-xl p-5 gd-card-hover">
-                <p className="text-xs text-[#AABBC7]">Progress</p>
+              <div className="gd-glass-card text-white p-5 gd-card-hover">
+                <p className="text-xs text-[#CBD5E1]">Progress</p>
                 <p className="text-3xl font-semibold text-white tabular-nums mt-2">
                   {space.progressPct}%
                 </p>
               </div>
             )}
             {vis.showTimeline && (
-              <div className="gd-dark-surface bg-[#091929] border border-[#16404A] text-white rounded-xl p-5 gd-card-hover">
-                <p className="text-xs text-[#AABBC7]">Milestones Completed</p>
+              <div className="gd-glass-card text-white p-5 gd-card-hover">
+                <p className="text-xs text-[#CBD5E1]">Milestones Completed</p>
                 <p className="text-3xl font-semibold text-white tabular-nums mt-2">
                   {completedMilestones}/{milestones.length}
                 </p>
               </div>
             )}
             {vis.showQuotations && (
-              <div className="gd-dark-surface bg-[#091929] border border-[#16404A] text-white rounded-xl p-5 gd-card-hover">
-                <p className="text-xs text-[#AABBC7]">Awaiting Your Decision</p>
+              <div className="gd-glass-card text-white p-5 gd-card-hover">
+                <p className="text-xs text-[#CBD5E1]">Awaiting Your Decision</p>
                 <p className="text-3xl font-semibold text-white tabular-nums mt-2">
                   {openQuotesCount}
                 </p>
               </div>
             )}
             {vis.showInvoices && (
-              <div className="gd-dark-surface bg-[#091929] border border-[#16404A] text-white rounded-xl p-5 gd-card-hover">
-                <p className="text-xs text-[#AABBC7]">Outstanding Balance</p>
+              <div className="gd-glass-card text-white p-5 gd-card-hover">
+                <p className="text-xs text-[#CBD5E1]">Outstanding Balance</p>
                 <p className="text-2xl font-semibold text-[#00F6C5] tabular-nums mt-2">
                   {formatKes(totalBalanceKes)}
                 </p>
@@ -479,41 +479,41 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            <div className={`${vis.showUpdates ? 'lg:col-span-7' : 'lg:col-span-12'} bg-[#F4F7FA] border border-[#DCE5EE] rounded-2xl p-6 space-y-4`}>
-              <h2 className="text-lg font-semibold text-[#091929]">Project Scope & Overview</h2>
+            <div className={`${vis.showUpdates ? 'lg:col-span-7' : 'lg:col-span-12'} gd-glass-card p-6 space-y-4`}>
+              <h2 className="text-lg font-semibold text-white">Project Scope & Overview</h2>
               {vis.showDescription ? (
-                <p className="text-sm text-[#334155] leading-relaxed whitespace-pre-line">
+                <p className="text-sm text-[#CBD5E1] leading-relaxed whitespace-pre-line">
                   {space.description}
                 </p>
               ) : (
-                <p className="text-sm text-[#475569]">
+                <p className="text-sm text-[#CBD5E1]">
                   Detailed scope notes are hidden on this view. Contact Genius Digital if you have questions about your deliverables.
                 </p>
               )}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-[#DCE5EE] text-sm">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-white/12 text-sm">
                 <div>
-                  <p className="text-xs text-[#475569]">Client Name</p>
-                  <p className="font-medium text-[#091929]">{space.clientName}</p>
+                  <p className="text-xs text-[#CBD5E1]">Client Name</p>
+                  <p className="font-medium text-white">{space.clientName}</p>
                 </div>
                 {space.businessName && (
                   <div>
-                    <p className="text-xs text-[#475569]">Business / Organisation</p>
-                    <p className="font-medium text-[#091929]">{space.businessName}</p>
+                    <p className="text-xs text-[#CBD5E1]">Business / Organisation</p>
+                    <p className="font-medium text-white">{space.businessName}</p>
                   </div>
                 )}
                 <div>
-                  <p className="text-xs text-[#475569]">Service Category</p>
-                  <p className="font-medium text-[#091929]">{space.serviceCategory}</p>
+                  <p className="text-xs text-[#CBD5E1]">Service Category</p>
+                  <p className="font-medium text-white">{space.serviceCategory}</p>
                 </div>
                 <div>
-                  <p className="text-xs text-[#475569]">Project Reference</p>
-                  <p className="font-mono text-xs text-[#091929] mt-0.5">{space.projectRef}</p>
+                  <p className="text-xs text-[#CBD5E1]">Project Reference</p>
+                  <p className="font-mono text-xs text-[#00F6C5] mt-0.5">{space.projectRef}</p>
                 </div>
               </div>
             </div>
 
             {vis.showUpdates && (
-              <div className="lg:col-span-5 gd-dark-surface bg-[#091929] border border-[#16404A] text-white rounded-2xl p-6 space-y-4">
+              <div className="lg:col-span-5 gd-glass-card text-white p-6 space-y-4">
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="text-lg font-semibold text-white">Latest Updates</h2>
                   <button
@@ -628,7 +628,7 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
       {activeTab === 'quotations' && vis.showQuotations && (
         <div className="space-y-4">
           {quotations.length === 0 ? (
-            <div className="bg-[#F4F7FA] border border-[#DCE5EE] rounded-2xl p-10 text-center text-sm text-[#475569]">
+            <div className="gd-glass-card p-10 text-center text-sm text-[#CBD5E1]">
               No quotations have been shared for this project yet.
             </div>
           ) : (
@@ -637,7 +637,7 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
               return (
                 <article
                   key={q.id}
-                  className="gd-dark-surface bg-[#091929] border border-[#16404A] text-white rounded-2xl p-6 space-y-4"
+                  className="gd-glass-card text-white p-6 space-y-4"
                 >
                   <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                     <div className="space-y-1">
@@ -875,11 +875,11 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
               )}
             </div>
 
-            <div className="lg:col-span-5 bg-[#F4F7FA] border border-[#DCE5EE] rounded-2xl p-6 space-y-3">
-              <h3 className="text-base font-semibold text-[#091929]">
+            <div className="lg:col-span-5 gd-glass-card p-6 space-y-3">
+              <h3 className="text-base font-semibold text-white">
                 M-Pesa & Verified Payments
               </h3>
-              <p className="text-xs text-[#475569] leading-relaxed">
+              <p className="text-xs text-[#CBD5E1] leading-relaxed">
                 Automated M-Pesa STK Push checkout will be enabled here once connected to our verified Safaricom Daraja merchant credentials. Until then, contact Genius Digital for official payment instructions. Payments are only shown as paid after confirmed verification.
               </p>
               <a
@@ -902,16 +902,16 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
       {/* FILES & DELIVERABLES */}
       {activeTab === 'files' && vis.showFiles && (
         <div className="space-y-5">
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-1.5 p-1.5 gd-glass-tabs w-fit">
             {(['All', ...PORTAL_FILE_CATEGORIES] as const).map((cat) => (
               <button
                 key={cat}
                 type="button"
                 onClick={() => setFileCategory(cat)}
-                className={`px-3.5 py-1.5 text-xs font-medium rounded-lg border cursor-pointer transition-colors ${
+                className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg cursor-pointer transition-all ${
                   fileCategory === cat
-                    ? 'bg-[#091929] text-white border-[#091929] font-semibold'
-                    : 'bg-[#F4F7FA] text-[#334155] border-[#DCE5EE] hover:border-[#091929] hover:text-[#091929]'
+                    ? 'gd-btn-primary !shadow-none'
+                    : 'text-[#CBD5E1] hover:bg-white/8 hover:text-white'
                 }`}
               >
                 {cat}
@@ -920,7 +920,7 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
           </div>
 
           {filteredFiles.length === 0 ? (
-            <div className="bg-[#F4F7FA] border border-[#DCE5EE] rounded-2xl p-10 text-center text-sm text-[#475569]">
+            <div className="gd-glass-card p-10 text-center text-sm text-[#CBD5E1]">
               No approved deliverables available in this category yet.
             </div>
           ) : (
@@ -933,7 +933,7 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
                 return (
                   <div
                     key={file.id}
-                    className="gd-dark-surface bg-[#091929] border border-[#16404A] text-white rounded-xl p-5 flex flex-col justify-between gap-4 gd-card-hover"
+                    className="gd-glass-card text-white p-5 flex flex-col justify-between gap-4 gd-card-hover"
                   >
                     <div className="space-y-1.5">
                       <p className="text-[11px] font-medium text-[#00F6C5]">{file.category}</p>
@@ -988,10 +988,10 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
       {/* MESSAGES */}
       {activeTab === 'messages' && vis.showMessages && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <div className="lg:col-span-7 bg-[#F4F7FA] border border-[#DCE5EE] rounded-2xl p-6 space-y-4">
-            <h2 className="text-lg font-semibold text-[#091929]">Project Conversation</h2>
+          <div className="lg:col-span-7 gd-glass-card p-6 space-y-4">
+            <h2 className="text-lg font-semibold text-white">Project Conversation</h2>
             {messages.length === 0 ? (
-              <p className="text-sm text-[#475569] py-6 text-center">
+              <p className="text-sm text-[#CBD5E1] py-6 text-center">
                 No messages yet. Use the form to send feedback or ask a question about your project.
               </p>
             ) : (
@@ -1025,11 +1025,11 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
 
           <form
             onSubmit={handleSendMessage}
-            className="lg:col-span-5 bg-[#F4F7FA] border border-[#DCE5EE] rounded-2xl p-6 space-y-4"
+            className="lg:col-span-5 gd-glass-card p-6 space-y-4"
           >
-            <h3 className="text-base font-semibold text-[#091929]">Send Message or Feedback</h3>
+            <h3 className="text-base font-semibold text-white">Send Message or Feedback</h3>
             <label className="block space-y-1.5">
-              <span className="text-xs font-medium text-[#334155]">Message type</span>
+              <span className="text-xs font-medium text-[#CBD5E1]">Message type</span>
               <select
                 value={msgKind}
                 onChange={(e) => setMsgKind(e.target.value as 'message' | 'revision' | 'feedback')}
@@ -1041,7 +1041,7 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
               </select>
             </label>
             <label className="block space-y-1.5">
-              <span className="text-xs font-medium text-[#334155]">Your message</span>
+              <span className="text-xs font-medium text-[#CBD5E1]">Your message</span>
               <textarea
                 rows={4}
                 required
@@ -1067,12 +1067,12 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
       {/* Invoice Preview Modal */}
       {previewInvoice && (
         <div
-          className="fixed inset-0 z-50 bg-[#091929]/85 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
+          className="fixed inset-0 z-50 bg-[#091929]/55 gd-modal-backdrop flex items-center justify-center p-4 overflow-y-auto"
           role="dialog"
           aria-modal="true"
         >
           <div className="max-w-3xl w-full my-auto space-y-4">
-            <div className="gd-dark-surface flex flex-wrap items-center justify-between gap-3 bg-[#091929] border border-[#16404A] text-white rounded-xl px-4 py-3 no-print">
+            <div className="gd-glass-panel flex flex-wrap items-center justify-between gap-3 text-white px-4 py-3 no-print">
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
@@ -1201,12 +1201,12 @@ export function ClientPortalPage({ rawToken, settings }: ClientPortalPageProps) 
       {/* Inline File Preview Modal */}
       {previewFile && (
         <div
-          className="fixed inset-0 z-50 bg-[#091929]/85 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[#091929]/55 gd-modal-backdrop flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
         >
-          <div className="gd-dark-surface bg-[#0F2532] border border-[#16404A] text-white rounded-2xl max-w-4xl w-full max-h-[92vh] overflow-hidden flex flex-col">
-            <div className="flex items-center justify-between gap-4 px-5 py-3.5 border-b border-[#16404A]">
+          <div className="gd-glass-panel text-white max-w-4xl w-full max-h-[92vh] overflow-hidden flex flex-col">
+            <div className="flex items-center justify-between gap-4 px-5 py-3.5 border-b border-white/12 bg-[#091929]/55">
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-white truncate">{previewFile.file.title}</p>
                 <p className="text-xs text-[#AABBC7] truncate">{previewFile.file.fileName}</p>

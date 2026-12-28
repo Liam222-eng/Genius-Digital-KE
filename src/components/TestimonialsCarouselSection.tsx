@@ -172,7 +172,7 @@ export function TestimonialsCarouselSection({
 
   return (
     <section
-      className="bg-white border-t border-[#DCE5EE] py-20"
+      className="border-t border-white/10 py-20"
       aria-roledescription="carousel"
       aria-label="Customer testimonials and success stories"
       onMouseEnter={() => setIsPausedByInteraction(true)}
@@ -185,17 +185,17 @@ export function TestimonialsCarouselSection({
         {/* Header Row */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
           <div className="max-w-2xl space-y-2">
-            <p className="text-sm font-semibold text-[#008975]">{eyebrow}</p>
-            <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[#091929]">
+            <p className="text-sm font-semibold text-[#00F6C5]">{eyebrow}</p>
+            <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-white">
               {heading}
             </h2>
-            <p className="text-sm text-[#475569] leading-relaxed">{description}</p>
+            <p className="text-sm text-[#AABBC7] leading-relaxed">{description}</p>
           </div>
 
           <div className="flex flex-wrap items-center gap-3 shrink-0">
             {hasBothKinds && (
               <div
-                className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#F4F7FA] border border-[#DCE5EE]"
+                className="inline-flex items-center gap-1 p-1 rounded-xl gd-glass-tabs"
                 role="tablist"
                 aria-label="Filter carousel slides"
               >
@@ -212,10 +212,10 @@ export function TestimonialsCarouselSection({
                     role="tab"
                     aria-selected={filter === tab.id}
                     onClick={() => setFilter(tab.id)}
-                    className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                    className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all whitespace-nowrap cursor-pointer ${
                       filter === tab.id
-                        ? 'bg-[#091929] text-white'
-                        : 'text-[#475569] hover:text-[#091929]'
+                        ? 'gd-btn-primary'
+                        : 'text-[#CBD5E1] hover:text-white'
                     }`}
                   >
                     {tab.label}
@@ -229,7 +229,7 @@ export function TestimonialsCarouselSection({
                 <button
                   type="button"
                   onClick={() => setIsPlaying((p) => !p)}
-                  className="w-9 h-9 rounded-full border border-[#DCE5EE] bg-[#F4F7FA] text-[#475569] hover:text-[#091929] hover:border-[#00BFA5] flex items-center justify-center transition-colors cursor-pointer"
+                  className="w-9 h-9 rounded-full gd-btn-secondary flex items-center justify-center cursor-pointer"
                   aria-label={isPlaying ? 'Pause slideshow' : 'Play slideshow'}
                   title={isPlaying ? 'Pause auto-play' : 'Resume auto-play'}
                 >
@@ -238,7 +238,7 @@ export function TestimonialsCarouselSection({
                 <button
                   type="button"
                   onClick={goPrev}
-                  className="w-10 h-10 rounded-full border border-[#DCE5EE] bg-white text-[#091929] hover:text-[#008975] hover:border-[#00BFA5] flex items-center justify-center transition-colors cursor-pointer shadow-xs"
+                  className="w-10 h-10 rounded-full gd-btn-secondary flex items-center justify-center cursor-pointer"
                   aria-label="Previous slide"
                 >
                   <ChevronLeft className="w-5 h-5" />
@@ -246,7 +246,7 @@ export function TestimonialsCarouselSection({
                 <button
                   type="button"
                   onClick={goNext}
-                  className="w-10 h-10 rounded-full border border-[#DCE5EE] bg-white text-[#091929] hover:text-[#008975] hover:border-[#00BFA5] flex items-center justify-center transition-colors cursor-pointer shadow-xs"
+                  className="w-10 h-10 rounded-full gd-btn-secondary flex items-center justify-center cursor-pointer"
                   aria-label="Next slide"
                 >
                   <ChevronRight className="w-5 h-5" />
@@ -258,7 +258,7 @@ export function TestimonialsCarouselSection({
 
         {/* Slides Viewport */}
         {slides.length === 0 ? (
-          <div className="gd-dark-surface rounded-2xl border border-[#16404A] bg-[#091929] p-8 sm:p-12 text-center space-y-4 shadow-lg shadow-[#091929]/10">
+          <div className="gd-dark-surface gd-glass-card rounded-2xl p-8 sm:p-12 text-center space-y-4">
             <Quote className="w-8 h-8 text-[#00F6C5] mx-auto" aria-hidden="true" />
             <div className="space-y-1.5 max-w-xl mx-auto">
               <h3 className="text-lg font-semibold text-white">
@@ -279,7 +279,7 @@ export function TestimonialsCarouselSection({
           </div>
         ) : (
           <div
-            className="gd-dark-surface overflow-hidden rounded-2xl border border-[#16404A] bg-[#091929] shadow-xl shadow-[#091929]/12"
+            className="gd-dark-surface gd-glass-card overflow-hidden rounded-2xl"
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
             aria-live="polite"
@@ -470,14 +470,14 @@ export function TestimonialsCarouselSection({
                         aria-label={`Go to slide ${idx + 1}`}
                         onClick={() => setActiveIndex(idx)}
                         className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
-                          active ? 'w-7 bg-[#00BFA5]' : 'w-2 bg-[#CBD5E1] hover:bg-[#091929]/50'
+                          active ? 'w-7 bg-[#00F6C5]' : 'w-2 bg-white/25 hover:bg-white/45'
                         }`}
                       />
                     );
                   })}
                 </div>
               )}
-              <span className="text-xs font-mono tabular-nums text-[#475569]">
+              <span className="text-xs font-mono tabular-nums text-[#AABBC7]">
                 {String(safeIndex + 1).padStart(2, '0')} / {String(slides.length).padStart(2, '0')}
               </span>
             </div>
@@ -485,7 +485,7 @@ export function TestimonialsCarouselSection({
             <button
               type="button"
               onClick={() => onNavigate('portfolio')}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#008975] hover:text-[#091929] underline underline-offset-4 cursor-pointer transition-colors"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#00F6C5] hover:text-white underline underline-offset-4 cursor-pointer transition-colors"
             >
               Explore all projects
               <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />

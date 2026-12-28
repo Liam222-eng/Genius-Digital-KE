@@ -23,13 +23,13 @@ export function Footer({ settings, websiteInfo, onNavigate }: FooterProps) {
   };
 
   return (
-    <footer className="gd-dark-surface relative overflow-hidden bg-[#091929] text-white border-t border-[#16404A] mt-24">
+    <footer className="gd-dark-surface relative overflow-hidden bg-[#06121F]/80 backdrop-blur-md text-white border-t border-[#00F6C5]/18 mt-24">
       <StaticNetworkWatermark
         variant="band"
-        className="absolute inset-x-0 bottom-0 w-full h-24 opacity-45"
+        className="absolute inset-x-0 bottom-0 w-full h-24 opacity-40"
       />
       <div className="relative z-10 max-w-7xl mx-auto px-5 sm:px-8 py-14">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-12 border-b border-[#16404A]">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-12 border-b border-white/12">
           <div className="md:col-span-5 space-y-4">
             <BrandMark
               inverted

@@ -301,12 +301,12 @@ export function QuotePage({
 
     return (
       <div className="max-w-4xl mx-auto px-5 sm:px-8 py-12 space-y-6">
-        <div className="gd-dark-surface bg-[#091929] border border-[#16404A] rounded-2xl p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4 no-print">
+        <div className="gd-glass-card p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4 no-print">
           <div className="flex items-start gap-3">
             <CheckCircle2 className="w-6 h-6 text-[#00F6C5] shrink-0 mt-0.5" aria-hidden="true" />
             <div>
               <p className="text-sm font-bold text-white">Quotation request saved</p>
-              <p className="text-xs text-[#AABBC7] mt-0.5">
+              <p className="text-xs text-[#CBD5E1] mt-0.5">
                 Reference <span className="font-mono text-[#00F6C5]">{confirmedQuote.referenceId}</span> · Preview below matches your printable A4 PDF.
               </p>
             </div>
@@ -324,7 +324,7 @@ export function QuotePage({
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs gd-btn-secondary-dark cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs gd-btn-secondary cursor-pointer"
             >
               <Printer className="w-4 h-4" aria-hidden="true" />
               Print
@@ -463,7 +463,7 @@ export function QuotePage({
               setDescription('');
               setAdditionalNotes('');
             }}
-            className="text-xs font-semibold text-[#008975] hover:text-[#091929] underline underline-offset-2 cursor-pointer"
+            className="text-xs font-semibold text-[#00F6C5] hover:text-white underline underline-offset-2 cursor-pointer"
           >
             Start another quote
           </button>
@@ -474,16 +474,17 @@ export function QuotePage({
 
   return (
     <div className="space-y-10 pb-6">
-      <section className="gd-ambient-hero border-b border-[#DCE5EE]">
-        <div className="max-w-7xl mx-auto px-5 sm:px-8 py-14 space-y-3">
-          <p className="text-sm font-semibold text-[#008975]">Request a Quote</p>
+      <section className="gd-ambient-hero relative overflow-hidden border-b border-[#00F6C5]/14">
+        <div className="gd-liquid-sheen-layer" aria-hidden="true" />
+        <div className="relative max-w-7xl mx-auto px-5 sm:px-8 py-14 space-y-3">
+          <p className="text-sm font-semibold text-[#00F6C5]">Request a Quote</p>
           <h1
-            className="font-semibold tracking-tight leading-[1.08] text-[#091929] max-w-3xl"
+            className="font-semibold tracking-tight leading-[1.08] text-white max-w-3xl"
             style={{ fontSize: 'clamp(2.15rem, 3.8vw, 3.35rem)' }}
           >
             Build an itemised <span className="gd-mint-text-glow">KES estimate</span>
           </h1>
-          <p className="text-base text-[#475569] leading-relaxed max-w-3xl">
+          <p className="text-base text-[#CBD5E1] leading-relaxed max-w-3xl">
             Select one or more services and share your project brief. Upon submission, you receive a unique reference ID and can download a formatted A4 PDF working estimate immediately.
           </p>
         </div>
@@ -496,29 +497,29 @@ export function QuotePage({
             {errorMsg && (
               <div
                 role="alert"
-                className="bg-red-50 border border-red-200 text-red-800 text-sm rounded-xl px-4 py-3"
+                className="bg-rose-950/55 border border-rose-400/45 text-rose-200 text-sm rounded-xl px-4 py-3"
               >
                 {errorMsg}
               </div>
             )}
 
             {/* Step 1: Searchable Categorized Service Cards */}
-            <section className="bg-[#F4F7FA] border border-[#DCE5EE] rounded-2xl p-5 sm:p-6 space-y-5">
+            <section className="gd-glass-card p-5 sm:p-6 space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="text-lg font-semibold text-[#091929]">1. Select services *</h2>
-                  <p className="text-xs text-[#475569] mt-0.5">
+                  <h2 className="text-lg font-semibold text-white">1. Select services *</h2>
+                  <p className="text-xs text-[#CBD5E1] mt-0.5">
                     Search or filter by category, then add the services you need to your estimate.
                   </p>
                 </div>
-                <span className="text-xs text-[#00F6C5] font-semibold tabular-nums px-2.5 py-1 rounded-lg bg-[#091929] border border-[#16404A]">
+                <span className="text-xs text-[#00F6C5] font-semibold tabular-nums px-2.5 py-1 rounded-lg bg-[#00F6C5]/12 border border-[#00F6C5]/35">
                   {selectedLines.length} selected
                 </span>
               </div>
 
               <div className="space-y-3">
                 <div className="relative">
-                  <Search className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
+                  <Search className="w-4 h-4 text-[#00F6C5]/75 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
                   <input
                     type="search"
                     value={serviceSearch}
@@ -527,7 +528,7 @@ export function QuotePage({
                     className="w-full pl-10 pr-4 py-2.5 text-sm gd-input"
                   />
                 </div>
-                <div className="flex flex-wrap items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5 p-1.5 gd-glass-tabs">
                   {categories.map((cat) => {
                     const label =
                       cat === 'Software Development and Technology'
@@ -545,10 +546,10 @@ export function QuotePage({
                         key={cat}
                         type="button"
                         onClick={() => setActiveCategory(cat)}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                           active
-                            ? 'bg-[#091929] text-white'
-                            : 'bg-white border border-[#DCE5EE] text-[#334155] hover:border-[#091929] hover:text-[#091929]'
+                            ? 'gd-btn-primary !shadow-none'
+                            : 'text-[#CBD5E1] hover:text-white hover:bg-white/8'
                         }`}
                       >
                         {label}
@@ -559,7 +560,7 @@ export function QuotePage({
               </div>
 
               {filteredServices.length === 0 ? (
-                <div className="py-10 text-center rounded-xl border border-[#DCE5EE] bg-white text-sm text-[#475569]">
+                <div className="py-10 text-center rounded-xl gd-glass-soft text-sm text-[#CBD5E1]">
                   No services match your search. Try clearing the search or choosing “All”.
                 </div>
               ) : (
@@ -570,10 +571,10 @@ export function QuotePage({
                     return (
                       <div
                         key={service.id}
-                        className={`gd-dark-surface rounded-xl border overflow-hidden flex flex-col justify-between transition-colors ${
+                        className={`gd-glass-soft rounded-xl border overflow-hidden flex flex-col justify-between transition-all ${
                           isSelected
-                            ? 'border-[#00F6C5] bg-[#091929] ring-1 ring-[#00F6C5]/40'
-                            : 'border-[#16404A] bg-[#091929] hover:border-[#00BFA5]'
+                            ? '!border-[#00F6C5]/75 ring-1 ring-[#00F6C5]/35'
+                            : 'hover:!border-[#00F6C5]/40'
                         }`}
                       >
                         <div>
@@ -581,7 +582,7 @@ export function QuotePage({
                             src={getServiceImage(service)}
                             alt={service.title}
                             fallbackLabel={service.title}
-                            className="aspect-[16/9] border-b border-[#16404A]"
+                            className="aspect-[16/9] border-b border-white/10"
                           />
                           <div className="p-3.5 space-y-1.5">
                             <p className="text-[11px] text-[#00F6C5] truncate">
@@ -590,13 +591,13 @@ export function QuotePage({
                             <h3 className="text-sm font-semibold text-white leading-snug">
                               {service.title}
                             </h3>
-                            <p className="text-xs text-[#AABBC7] line-clamp-2 leading-relaxed">
+                            <p className="text-xs text-[#CBD5E1] line-clamp-2 leading-relaxed">
                               {service.shortSummary}
                             </p>
                           </div>
                         </div>
 
-                        <div className="px-3.5 pb-3.5 pt-2 flex items-center justify-between gap-2 border-t border-[#16404A]/70">
+                        <div className="px-3.5 pb-3.5 pt-2 flex items-center justify-between gap-2 border-t border-white/10">
                           <span className="text-xs font-semibold text-white tabular-nums">
                             {formatServicePriceLabel(service, settings.showPricingPublic !== false)}
                           </span>
@@ -605,7 +606,7 @@ export function QuotePage({
                               <button
                                 type="button"
                                 onClick={() => adjustQty(service.id, -1)}
-                                className="w-7 h-7 rounded-md border border-[#16404A] bg-[#0F2532] flex items-center justify-center text-white hover:border-[#00F6C5] cursor-pointer"
+                                className="w-7 h-7 rounded-md gd-btn-secondary flex items-center justify-center cursor-pointer !p-0"
                                 aria-label={`Decrease quantity for ${service.title}`}
                               >
                                 <Minus className="w-3 h-3" />
@@ -616,7 +617,7 @@ export function QuotePage({
                               <button
                                 type="button"
                                 onClick={() => adjustQty(service.id, 1)}
-                                className="w-7 h-7 rounded-md border border-[#16404A] bg-[#0F2532] flex items-center justify-center text-white hover:border-[#00F6C5] cursor-pointer"
+                                className="w-7 h-7 rounded-md gd-btn-secondary flex items-center justify-center cursor-pointer !p-0"
                                 aria-label={`Increase quantity for ${service.title}`}
                               >
                                 <Plus className="w-3 h-3" />
@@ -626,7 +627,7 @@ export function QuotePage({
                             <button
                               type="button"
                               onClick={() => toggleService(service.id)}
-                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#00BFA5] text-[#091929] hover:bg-[#00F6C5] cursor-pointer"
+                              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs gd-btn-primary cursor-pointer"
                             >
                               <Plus className="w-3.5 h-3.5" /> Add
                             </button>
@@ -639,15 +640,15 @@ export function QuotePage({
               )}
 
               {selectedLines.length > 0 && (
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[#DCE5EE] text-xs">
-                  <span className="inline-flex items-center gap-1.5 text-[#008975] font-semibold">
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-white/12 text-xs">
+                  <span className="inline-flex items-center gap-1.5 text-[#00F6C5] font-semibold">
                     <Check className="w-3.5 h-3.5" />
                     {selectedLines.length} service{selectedLines.length === 1 ? '' : 's'} in your quote summary
                   </span>
                   <button
                     type="button"
                     onClick={() => setSelectedQuantities({})}
-                    className="text-[#475569] hover:text-[#091929] underline underline-offset-2 cursor-pointer"
+                    className="text-[#CBD5E1] hover:text-white underline underline-offset-2 cursor-pointer"
                   >
                     Clear selection
                   </button>
@@ -656,12 +657,12 @@ export function QuotePage({
             </section>
 
             {/* Step 2: Customer Details */}
-            <section className="bg-[#F4F7FA] border border-[#DCE5EE] rounded-2xl p-6 space-y-4">
-              <h2 className="text-lg font-semibold text-[#091929]">2. Your details</h2>
+            <section className="gd-glass-card p-6 space-y-4">
+              <h2 className="text-lg font-semibold text-white">2. Your details</h2>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <label className="block space-y-1.5">
-                  <span className="text-xs font-medium text-[#334155]">Full name *</span>
+                  <span className="text-xs font-medium text-[#CBD5E1]">Full name *</span>
                   <input
                     type="text"
                     required
@@ -674,7 +675,7 @@ export function QuotePage({
                 </label>
 
                 <label className="block space-y-1.5">
-                  <span className="text-xs font-medium text-[#334155]">
+                  <span className="text-xs font-medium text-[#CBD5E1]">
                     Business / organisation (optional)
                   </span>
                   <input
@@ -688,7 +689,7 @@ export function QuotePage({
                 </label>
 
                 <label className="block space-y-1.5">
-                  <span className="text-xs font-medium text-[#334155]">Email address *</span>
+                  <span className="text-xs font-medium text-[#CBD5E1]">Email address *</span>
                   <input
                     type="email"
                     required
@@ -701,7 +702,7 @@ export function QuotePage({
                 </label>
 
                 <label className="block space-y-1.5">
-                  <span className="text-xs font-medium text-[#334155]">Phone / WhatsApp *</span>
+                  <span className="text-xs font-medium text-[#CBD5E1]">Phone / WhatsApp *</span>
                   <input
                     type="tel"
                     required
@@ -716,12 +717,12 @@ export function QuotePage({
             </section>
 
             {/* Step 3: Project Brief */}
-            <section className="bg-[#F4F7FA] border border-[#DCE5EE] rounded-2xl p-6 space-y-4">
-              <h2 className="text-lg font-semibold text-[#091929]">3. Project brief</h2>
+            <section className="gd-glass-card p-6 space-y-4">
+              <h2 className="text-lg font-semibold text-white">3. Project brief</h2>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <label className="block space-y-1.5">
-                  <span className="text-xs font-medium text-[#334155]">Project title (optional)</span>
+                  <span className="text-xs font-medium text-[#CBD5E1]">Project title (optional)</span>
                   <input
                     type="text"
                     maxLength={160}
@@ -733,7 +734,7 @@ export function QuotePage({
                 </label>
 
                 <label className="block space-y-1.5">
-                  <span className="text-xs font-medium text-[#334155]">Project type</span>
+                  <span className="text-xs font-medium text-[#CBD5E1]">Project type</span>
                   <select
                     value={projectType}
                     onChange={(e) => setProjectType(e.target.value)}
@@ -749,7 +750,7 @@ export function QuotePage({
               </div>
 
               <label className="block space-y-1.5">
-                <span className="text-xs font-medium text-[#334155]">Project description *</span>
+                <span className="text-xs font-medium text-[#CBD5E1]">Project description *</span>
                 <textarea
                   rows={4}
                   required
@@ -763,7 +764,7 @@ export function QuotePage({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <label className="block space-y-1.5">
-                  <span className="text-xs font-medium text-[#334155]">
+                  <span className="text-xs font-medium text-[#CBD5E1]">
                     Estimated budget (optional)
                   </span>
                   <input
@@ -777,7 +778,7 @@ export function QuotePage({
                 </label>
 
                 <label className="block space-y-1.5">
-                  <span className="text-xs font-medium text-[#334155]">Preferred contact method</span>
+                  <span className="text-xs font-medium text-[#CBD5E1]">Preferred contact method</span>
                   <select
                     value={preferredContact}
                     onChange={(e) =>
@@ -793,7 +794,7 @@ export function QuotePage({
               </div>
 
               <label className="block space-y-1.5">
-                <span className="text-xs font-medium text-[#334155]">
+                <span className="text-xs font-medium text-[#CBD5E1]">
                   Reference link / inspiration (optional)
                 </span>
                 <input
@@ -807,7 +808,7 @@ export function QuotePage({
               </label>
 
               <label className="block space-y-1.5">
-                <span className="text-xs font-medium text-[#334155]">
+                <span className="text-xs font-medium text-[#CBD5E1]">
                   Additional requirements (optional)
                 </span>
                 <textarea
@@ -825,14 +826,14 @@ export function QuotePage({
                   type="checkbox"
                   checked={privacyAccepted}
                   onChange={(e) => setPrivacyAccepted(e.target.checked)}
-                  className="mt-1 accent-[#00BFA5] w-4 h-4 rounded shrink-0"
+                  className="mt-1 accent-[#00F6C5] w-4 h-4 rounded shrink-0"
                 />
-                <span className="text-xs text-[#475569] leading-relaxed">
+                <span className="text-xs text-[#CBD5E1] leading-relaxed">
                   I understand that submitted prices are working estimates pending scope confirmation, and I consent to storing these details to prepare my quotation per the{' '}
                   <button
                     type="button"
                     onClick={() => onNavigate('privacy')}
-                    className="text-[#008975] font-medium hover:text-[#091929] underline underline-offset-2 cursor-pointer"
+                    className="text-[#00F6C5] font-medium hover:text-white underline underline-offset-2 cursor-pointer"
                   >
                     Privacy & Data Notice
                   </button>
@@ -843,7 +844,7 @@ export function QuotePage({
           </div>
 
           {/* Right: Live Estimate Summary */}
-          <aside className="lg:col-span-5 lg:sticky lg:top-24 gd-ambient-cta gd-dark-surface border border-[#16404A] text-white rounded-2xl p-6 sm:p-7 space-y-6">
+          <aside className="lg:col-span-5 lg:sticky lg:top-24 gd-ambient-cta gd-glass-card text-white p-6 sm:p-7 space-y-6">
             <div className="space-y-1">
               <h2 className="text-lg font-semibold text-white">Working Estimate Summary</h2>
               <p className="text-xs text-[#00F6C5]">
@@ -852,11 +853,11 @@ export function QuotePage({
             </div>
 
             {selectedLines.length === 0 ? (
-              <div className="py-8 border-y border-[#16404A] text-sm text-[#AABBC7]">
+              <div className="py-8 border-y border-white/12 text-sm text-[#CBD5E1]">
                 Select at least one service on the left to calculate an itemised KES estimate.
               </div>
             ) : (
-              <ul className="divide-y divide-[#16404A] border-y border-[#16404A] text-sm">
+              <ul className="divide-y divide-white/12 border-y border-white/12 text-sm">
                 {selectedLines.map((line) => (
                   <li key={line.serviceId} className="py-3 flex items-start justify-between gap-3">
                     <div>
@@ -866,13 +867,13 @@ export function QuotePage({
                       </p>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
-                      <span className="font-semibold text-[#F4F7FA] tabular-nums">
+                      <span className="font-semibold text-white tabular-nums">
                         {formatKes(line.lineAmountKes)}
                       </span>
                       <button
                         type="button"
                         onClick={() => toggleService(line.serviceId)}
-                        className="text-[#AABBC7] hover:text-[#00F6C5] p-1 cursor-pointer transition-colors"
+                        className="text-[#CBD5E1] hover:text-[#00F6C5] p-1 cursor-pointer transition-colors"
                         aria-label={`Remove ${line.title}`}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -884,21 +885,21 @@ export function QuotePage({
             )}
 
             <dl className="space-y-2.5 text-sm">
-              <div className="flex items-center justify-between text-[#AABBC7]">
+              <div className="flex items-center justify-between text-[#CBD5E1]">
                 <dt>Subtotal</dt>
-                <dd className="tabular-nums text-[#F4F7FA]">{formatKes(totals.subtotalKes)}</dd>
+                <dd className="tabular-nums text-white">{formatKes(totals.subtotalKes)}</dd>
               </div>
-              <div className="flex items-center justify-between text-[#AABBC7]">
+              <div className="flex items-center justify-between text-[#CBD5E1]">
                 <dt>Tax ({totals.taxRatePct}% working estimate)</dt>
-                <dd className="tabular-nums text-[#F4F7FA]">{formatKes(totals.taxAmountKes)}</dd>
+                <dd className="tabular-nums text-white">{formatKes(totals.taxAmountKes)}</dd>
               </div>
-              <div className="flex items-center justify-between pt-3 border-t border-[#16404A] text-base font-semibold text-[#F4F7FA]">
+              <div className="flex items-center justify-between pt-3 border-t border-white/12 text-base font-semibold text-white">
                 <dt>Estimated Total</dt>
                 <dd className="tabular-nums text-[#00F6C5]">{formatKes(totals.totalKes)}</dd>
               </div>
             </dl>
 
-            <p className="text-xs text-[#AABBC7] leading-relaxed">
+            <p className="text-xs text-[#CBD5E1] leading-relaxed">
               Displayed figures are estimates only and final pricing depends on confirmed scope and owner approval. Current working estimate applies {settings.taxRatePct}% tax until applicable tax treatment is confirmed.
             </p>
 

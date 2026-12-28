@@ -162,10 +162,10 @@ export function ChatbotWidget({ settings, services, faqs, onNavigate }: ChatbotW
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="inline-flex items-center gap-2.5 px-4 py-3 text-sm font-semibold text-[#091929] bg-[#00BFA5] hover:bg-[#00F6C5] rounded-full shadow-lg shadow-[#091929]/20 transition-all cursor-pointer whitespace-nowrap"
+          className="inline-flex items-center gap-2.5 px-4 py-3 text-sm gd-btn-primary !rounded-full cursor-pointer whitespace-nowrap"
           aria-label="Open Genius Digital assistant"
         >
-          <MessageSquare className="w-4 h-4 text-[#091929]" aria-hidden="true" />
+          <MessageSquare className="w-4 h-4" aria-hidden="true" />
           <span>Ask Genius Digital</span>
         </button>
       </div>
@@ -174,12 +174,12 @@ export function ChatbotWidget({ settings, services, faqs, onNavigate }: ChatbotW
 
   return (
     <div
-      className="fixed bottom-4 right-4 z-50 w-[calc(100vw-2rem)] sm:w-[380px] max-h-[82vh] bg-white border border-[#DCE5EE] rounded-2xl shadow-2xl shadow-[#091929]/20 flex flex-col overflow-hidden no-print"
+      className="fixed bottom-4 right-4 z-50 w-[calc(100vw-2rem)] sm:w-[380px] max-h-[82vh] gd-glass-panel text-white flex flex-col overflow-hidden no-print"
       role="dialog"
       aria-label="Genius Digital support assistant"
     >
       {/* Header */}
-      <div className="gd-dark-surface bg-[#091929] border-b border-[#16404A] text-white px-4 py-3.5 flex items-center justify-between gap-3 shrink-0">
+      <div className="bg-[#091929]/65 border-b border-white/12 text-white px-4 py-3.5 flex items-center justify-between gap-3 shrink-0">
         <div>
           <p className="text-sm font-semibold text-white">Genius Digital Assistant</p>
           <p className="text-[11px] text-[#00F6C5]">Answers from approved business guide</p>
@@ -188,7 +188,7 @@ export function ChatbotWidget({ settings, services, faqs, onNavigate }: ChatbotW
           <button
             type="button"
             onClick={() => setOpen(false)}
-            className="w-8 h-8 rounded-lg hover:bg-[#16404A]/60 flex items-center justify-center text-[#AABBC7] hover:text-white cursor-pointer transition-colors"
+            className="w-8 h-8 rounded-lg hover:bg-white/10 flex items-center justify-center text-[#CBD5E1] hover:text-white cursor-pointer transition-colors"
             aria-label="Minimise assistant"
           >
             <Minus className="w-4 h-4" />
@@ -199,7 +199,7 @@ export function ChatbotWidget({ settings, services, faqs, onNavigate }: ChatbotW
               setOpen(false);
               setHandoffTarget(null);
             }}
-            className="w-8 h-8 rounded-lg hover:bg-[#16404A]/60 flex items-center justify-center text-[#AABBC7] hover:text-[#00F6C5] cursor-pointer transition-colors"
+            className="w-8 h-8 rounded-lg hover:bg-white/10 flex items-center justify-center text-[#CBD5E1] hover:text-[#00F6C5] cursor-pointer transition-colors"
             aria-label="Close assistant"
           >
             <X className="w-4 h-4" />
@@ -208,7 +208,7 @@ export function ChatbotWidget({ settings, services, faqs, onNavigate }: ChatbotW
       </div>
 
       {/* Messages */}
-      <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3 bg-[#F4F7FA]">
+      <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3 bg-[#071523]/55">
         {messages.map((msg) => (
           <div
             key={msg.id}
@@ -217,8 +217,8 @@ export function ChatbotWidget({ settings, services, faqs, onNavigate }: ChatbotW
             <div
               className={`max-w-[88%] px-3.5 py-2.5 rounded-xl text-sm leading-relaxed ${
                 msg.role === 'user'
-                  ? 'bg-[#091929] text-white font-medium'
-                  : 'bg-white border border-[#DCE5EE] text-[#091929] shadow-xs'
+                  ? 'bg-gradient-to-br from-[#00F6C5]/90 to-[#00BFA5]/90 text-[#051622] font-medium shadow-md shadow-[#00F6C5]/10'
+                  : 'gd-glass-soft text-white/95'
               }`}
             >
               {msg.text}
@@ -233,7 +233,7 @@ export function ChatbotWidget({ settings, services, faqs, onNavigate }: ChatbotW
                       onNavigate(msg.suggestedRoute!);
                       setOpen(false);
                     }}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#008975] hover:text-[#091929] cursor-pointer underline underline-offset-2"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#00F6C5] hover:text-white cursor-pointer underline underline-offset-2"
                   >
                     Open {msg.suggestedRoute === 'quote' ? 'Request a Quote' : msg.suggestedRoute}
                     <ArrowRight className="w-3 h-3" aria-hidden="true" />
@@ -249,7 +249,7 @@ export function ChatbotWidget({ settings, services, faqs, onNavigate }: ChatbotW
                       });
                       setHandoffStatus('idle');
                     }}
-                    className="text-xs font-medium text-[#475569] hover:text-[#091929] cursor-pointer underline underline-offset-2"
+                    className="text-xs font-medium text-[#CBD5E1] hover:text-white cursor-pointer underline underline-offset-2"
                   >
                     Request human follow-up
                   </button>
@@ -260,7 +260,7 @@ export function ChatbotWidget({ settings, services, faqs, onNavigate }: ChatbotW
         ))}
 
         {sending && (
-          <div className="text-xs text-[#475569] px-1">Checking approved information...</div>
+          <div className="text-xs text-[#CBD5E1] px-1">Checking approved information...</div>
         )}
 
         {/* Quick prompts on initial view */}
@@ -271,7 +271,7 @@ export function ChatbotWidget({ settings, services, faqs, onNavigate }: ChatbotW
                 key={q}
                 type="button"
                 onClick={() => void sendMessage(q)}
-                className="text-xs text-left px-3 py-1.5 bg-white border border-[#DCE5EE] text-[#091929] hover:border-[#00BFA5] hover:text-[#008975] rounded-lg transition-colors cursor-pointer"
+                className="text-xs text-left px-3 py-1.5 gd-btn-secondary !font-normal cursor-pointer"
               >
                 {q}
               </button>
@@ -281,13 +281,13 @@ export function ChatbotWidget({ settings, services, faqs, onNavigate }: ChatbotW
 
         {/* Voluntary human handoff form */}
         {handoffTarget && (
-          <div className="bg-white border border-[#00BFA5] rounded-xl p-3.5 space-y-2.5 mt-2 shadow-xs">
+          <div className="gd-glass-soft border border-[#00F6C5]/40 rounded-xl p-3.5 space-y-2.5 mt-2">
             <div className="flex items-start justify-between gap-2">
-              <p className="text-xs font-semibold text-[#091929]">Leave details for follow-up</p>
+              <p className="text-xs font-semibold text-white">Leave details for follow-up</p>
               <button
                 type="button"
                 onClick={() => setHandoffTarget(null)}
-                className="text-[#475569] hover:text-[#091929] cursor-pointer"
+                className="text-[#CBD5E1] hover:text-white cursor-pointer"
                 aria-label="Cancel follow-up form"
               >
                 <X className="w-3.5 h-3.5" />
@@ -295,12 +295,12 @@ export function ChatbotWidget({ settings, services, faqs, onNavigate }: ChatbotW
             </div>
 
             {handoffStatus === 'saved' ? (
-              <p className="text-xs text-[#008975] font-medium leading-relaxed">
+              <p className="text-xs text-[#00F6C5] font-medium leading-relaxed">
                 Saved for our team to review. You can also message us directly on WhatsApp below.
               </p>
             ) : (
               <form onSubmit={handleSaveHandoff} className="space-y-2">
-                <p className="text-[11px] text-[#475569] leading-relaxed">
+                <p className="text-[11px] text-[#CBD5E1] leading-relaxed">
                   Optional. Only submit if you want our team to follow up. Never share passwords or payment PINs.
                 </p>
                 <input
@@ -324,14 +324,14 @@ export function ChatbotWidget({ settings, services, faqs, onNavigate }: ChatbotW
                     type="checkbox"
                     checked={handoffConsent}
                     onChange={(e) => setHandoffConsent(e.target.checked)}
-                    className="mt-0.5 accent-[#00BFA5] shrink-0"
+                    className="mt-0.5 accent-[#00F6C5] shrink-0"
                   />
-                  <span className="text-[11px] text-[#475569]">
+                  <span className="text-[11px] text-[#CBD5E1]">
                     I consent to saving this question for follow-up.
                   </span>
                 </label>
                 {handoffStatus === 'error' && (
-                  <p className="text-[11px] text-red-600">Could not save right now. Try WhatsApp instead.</p>
+                  <p className="text-[11px] text-rose-300">Could not save right now. Try WhatsApp instead.</p>
                 )}
                 <button
                   type="submit"
@@ -349,7 +349,7 @@ export function ChatbotWidget({ settings, services, faqs, onNavigate }: ChatbotW
       </div>
 
       {/* Footer input & WhatsApp handoff */}
-      <div className="border-t border-[#DCE5EE] bg-white p-3 space-y-2 shrink-0">
+      <div className="border-t border-white/12 bg-[#091929]/70 p-3 space-y-2 shrink-0">
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -369,14 +369,14 @@ export function ChatbotWidget({ settings, services, faqs, onNavigate }: ChatbotW
           <button
             type="submit"
             disabled={sending || !input.trim()}
-            className="w-9 h-9 rounded-lg bg-[#00BFA5] hover:bg-[#00F6C5] disabled:opacity-45 text-[#091929] flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+            className="w-9 h-9 gd-btn-primary disabled:opacity-45 flex items-center justify-center shrink-0 cursor-pointer !p-0"
             aria-label="Send message"
           >
             <Send className="w-4 h-4" />
           </button>
         </form>
 
-        <div className="flex items-center justify-between text-[11px] text-[#475569] px-0.5">
+        <div className="flex items-center justify-between text-[11px] text-[#CBD5E1] px-0.5">
           <span>No passwords or payment PINs.</span>
           <a
             href={buildWhatsAppUrl(
@@ -385,7 +385,7 @@ export function ChatbotWidget({ settings, services, faqs, onNavigate }: ChatbotW
             )}
             target="_blank"
             rel="noopener noreferrer"
-            className="font-semibold text-[#008975] hover:text-[#091929] underline underline-offset-2"
+            className="font-semibold text-[#00F6C5] hover:text-white underline underline-offset-2"
           >
             Chat on WhatsApp
           </a>

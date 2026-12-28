@@ -58,12 +58,13 @@ export function PricingPage({
   };
 
   return (
-    <div className="bg-white pb-16">
-      <section className="gd-ambient-hero border-b border-[#DCE5EE]">
-        <div className="max-w-7xl mx-auto px-5 sm:px-8 py-14 space-y-4">
-          <p className="text-sm font-semibold text-[#008975]">Pricing &amp; Estimate Guide</p>
+    <div className="pb-16">
+      <section className="gd-ambient-hero border-b border-white/10">
+        <div className="gd-liquid-sheen-layer" aria-hidden="true" />
+        <div className="relative z-10 max-w-7xl mx-auto px-5 sm:px-8 py-14 space-y-4">
+          <p className="text-sm font-semibold text-[#00F6C5]">Pricing &amp; Estimate Guide</p>
           <h1
-            className="font-semibold tracking-tight leading-[1.08] text-[#091929] max-w-3xl"
+            className="font-semibold tracking-tight leading-[1.08] text-white max-w-3xl"
             style={{ fontSize: 'clamp(2.15rem, 3.8vw, 3.35rem)' }}
           >
             {showPrices ? (
@@ -76,11 +77,11 @@ export function PricingPage({
               </>
             )}
           </h1>
-          <p className="text-base text-[#475569] leading-relaxed max-w-3xl">
+          <p className="text-base text-[#CBD5E1] leading-relaxed max-w-3xl">
             {showPrices ? (
               <>
                 All figures below are dynamic working estimates managed directly by Genius Digital. Current estimate uses{' '}
-                <strong className="font-semibold text-[#091929] tabular-nums">{settings.taxRatePct}% tax</strong> until applicable tax treatment is confirmed. Final pricing depends on confirmed project scope.
+                <strong className="font-semibold text-white tabular-nums">{settings.taxRatePct}% tax</strong> until applicable tax treatment is confirmed. Final pricing depends on confirmed project scope.
               </>
             ) : (
               'Every project is quoted based on confirmed requirements, deliverables, and timeline. Request a free itemised quotation online.'
@@ -94,8 +95,8 @@ export function PricingPage({
         {visiblePackages.length > 0 && (
           <section className="space-y-6">
             <div>
-              <h2 className="text-2xl font-bold text-[#091929]">Packages</h2>
-              <p className="text-sm text-[#475569] mt-1">
+              <h2 className="text-2xl font-bold text-white">Packages</h2>
+              <p className="text-sm text-[#AABBC7] mt-1">
                 Structured bundles managed directly from our catalog.
               </p>
             </div>
@@ -115,10 +116,10 @@ export function PricingPage({
                 return (
                   <div
                     key={pkg.id}
-                    className={`gd-dark-surface rounded-2xl border bg-[#091929] p-6 flex flex-col justify-between gap-6 shadow-xl shadow-[#091929]/12 ${
+                    className={`gd-dark-surface gd-glass-card gd-card-hover rounded-2xl p-6 flex flex-col justify-between gap-6 ${
                       pkg.featured || pkg.popular
-                        ? 'border-[#00F6C5] ring-1 ring-[#00F6C5]/40'
-                        : 'border-[#16404A]'
+                        ? '!border-[#00F6C5]/55 ring-1 ring-[#00F6C5]/30'
+                        : ''
                     }`}
                   >
                     <div className="space-y-4">
@@ -231,12 +232,12 @@ export function PricingPage({
         {comparisonGroups.length > 0 && (
           <section className="space-y-6">
             <div>
-              <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#008975]">
+              <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#00F6C5]">
                 <Columns2 className="w-3.5 h-3.5" />
                 Compare Plans
               </p>
-              <h2 className="text-2xl font-bold text-[#091929] mt-1">Side-by-Side Comparison</h2>
-              <p className="text-sm text-[#475569] mt-1">
+              <h2 className="text-2xl font-bold text-white mt-1">Side-by-Side Comparison</h2>
+              <p className="text-sm text-[#AABBC7] mt-1">
                 Compare deliverables across packages within the same service or category.
               </p>
             </div>
@@ -244,9 +245,9 @@ export function PricingPage({
             {comparisonGroups.map((group) => (
               <div
                 key={group.key}
-                className="gd-dark-surface bg-[#091929] border border-[#16404A] rounded-2xl overflow-hidden shadow-lg shadow-[#091929]/10"
+                className="gd-dark-surface gd-glass-card rounded-2xl overflow-hidden"
               >
-                <div className="px-5 py-4 border-b border-[#16404A] bg-[#0F2532]">
+                <div className="px-5 py-4 border-b border-white/12 bg-white/[0.04]">
                   <p className="text-[11px] font-semibold uppercase tracking-wide text-[#00F6C5]">
                     {group.groupType === 'service' ? 'Service' : 'Category'}
                   </p>
@@ -327,11 +328,11 @@ export function PricingPage({
         )}
 
         {/* Dynamic Service Estimate Table */}
-        <div className="gd-dark-surface bg-[#091929] border border-[#16404A] rounded-2xl overflow-hidden shadow-lg shadow-[#091929]/10">
+        <div className="gd-dark-surface gd-glass-card rounded-2xl overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-[#0F2532] border-b border-[#16404A] text-xs font-semibold text-[#00F6C5]">
+                <tr className="bg-white/[0.04] border-b border-white/12 text-xs font-semibold text-[#00F6C5]">
                   <th className="py-3.5 px-5">Service</th>
                   <th className="py-3.5 px-5">Category</th>
                   <th className="py-3.5 px-5">Scope Note</th>
@@ -378,7 +379,7 @@ export function PricingPage({
         </div>
 
         {/* Estimate Clarification */}
-        <div className="gd-dark-surface gd-ambient-cta border border-[#16404A] rounded-2xl p-6 sm:p-8 grid grid-cols-1 md:grid-cols-12 gap-6 items-center shadow-xl shadow-[#091929]/12">
+        <div className="gd-dark-surface gd-ambient-cta rounded-2xl p-6 sm:p-8 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
           <div className="md:col-span-8 space-y-2">
             <h2 className="text-lg font-semibold text-white">
               Need a combined quotation or custom scope?

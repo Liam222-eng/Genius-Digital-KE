@@ -114,11 +114,11 @@ export function ServiceShareModal({ service, onClose }: ServiceShareModalProps) 
       onClick={onClose}
     >
       <div
-        className="gd-dark-surface gd-modal-panel w-full max-w-lg max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-3rem)] flex flex-col bg-[#0F2532] text-white border border-[#16404A] rounded-2xl shadow-2xl shadow-[#091929]/45 overflow-hidden"
+        className="gd-dark-surface gd-modal-panel gd-glass-panel w-full max-w-lg max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-3rem)] flex flex-col text-white rounded-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="px-5 sm:px-6 py-4 border-b border-[#16404A] flex items-start justify-between gap-4 bg-[#091929] shrink-0">
+        <div className="px-5 sm:px-6 py-4 border-b border-white/12 flex items-start justify-between gap-4 bg-[#091929]/55 shrink-0">
           <div className="space-y-0.5 min-w-0">
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#00F6C5] inline-flex items-center gap-1.5">
               <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
@@ -134,7 +134,7 @@ export function ServiceShareModal({ service, onClose }: ServiceShareModalProps) 
           <button
             type="button"
             onClick={onClose}
-            className="w-9 h-9 rounded-lg border border-[#16404A] bg-[#0F2532] flex items-center justify-center text-[#AABBC7] hover:text-[#00F6C5] hover:border-[#00F6C5]/60 transition-colors cursor-pointer shrink-0"
+            className="w-9 h-9 rounded-xl gd-btn-secondary flex items-center justify-center text-[#CBD5E1] hover:text-[#00F6C5] cursor-pointer shrink-0"
             aria-label="Close share dialog"
           >
             <X className="w-4 h-4" />
@@ -146,8 +146,8 @@ export function ServiceShareModal({ service, onClose }: ServiceShareModalProps) 
           className="p-5 sm:p-6 space-y-5 flex-1 min-h-0 overflow-y-auto overscroll-contain"
         >
           {/* Social Link Preview Card */}
-          <div className="rounded-xl border border-[#16404A] bg-[#091929] overflow-hidden">
-            <div className="aspect-[1200/630] bg-[#091929] overflow-hidden border-b border-[#16404A]">
+          <div className="rounded-xl gd-glass-soft overflow-hidden">
+            <div className="aspect-[1200/630] bg-[#091929]/70 overflow-hidden border-b border-white/12">
               <img
                 src={previewImg}
                 alt={`${service.title} social preview card`}
@@ -168,7 +168,7 @@ export function ServiceShareModal({ service, onClose }: ServiceShareModalProps) 
           </div>
 
           {/* Share Message Preview */}
-          <div className="rounded-xl border border-[#16404A] bg-[#091929]/70 px-3.5 py-2.5">
+          <div className="rounded-xl gd-glass-soft px-3.5 py-2.5">
             <p className="text-[10px] font-semibold uppercase tracking-wider text-[#00F6C5] mb-1">
               Message Preview
             </p>
@@ -181,7 +181,7 @@ export function ServiceShareModal({ service, onClose }: ServiceShareModalProps) 
               href={whatsapp}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex flex-col items-center justify-center gap-1.5 px-3 py-3 rounded-xl border border-[#16404A] bg-[#091929] hover:border-[#00F6C5] hover:bg-[#00F6C5]/10 text-white transition-colors text-xs font-semibold"
+              className="flex flex-col items-center justify-center gap-1.5 px-3 py-3 rounded-xl gd-btn-secondary text-white text-xs font-semibold"
             >
               <MessageCircle className="w-5 h-5 text-[#00F6C5]" aria-hidden="true" />
               <span className="inline-flex items-center gap-1">
@@ -194,7 +194,7 @@ export function ServiceShareModal({ service, onClose }: ServiceShareModalProps) 
               href={facebook}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex flex-col items-center justify-center gap-1.5 px-3 py-3 rounded-xl border border-[#16404A] bg-[#091929] hover:border-[#00F6C5] hover:bg-[#00F6C5]/10 text-white transition-colors text-xs font-semibold"
+              className="flex flex-col items-center justify-center gap-1.5 px-3 py-3 rounded-xl gd-btn-secondary text-white text-xs font-semibold"
             >
               <FacebookIcon className="w-5 h-5 text-[#00F6C5]" />
               <span className="inline-flex items-center gap-1">
@@ -207,7 +207,7 @@ export function ServiceShareModal({ service, onClose }: ServiceShareModalProps) 
               href={x}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex flex-col items-center justify-center gap-1.5 px-3 py-3 rounded-xl border border-[#16404A] bg-[#091929] hover:border-[#00F6C5] hover:bg-[#00F6C5]/10 text-white transition-colors text-xs font-semibold"
+              className="flex flex-col items-center justify-center gap-1.5 px-3 py-3 rounded-xl gd-btn-secondary text-white text-xs font-semibold"
             >
               <XIcon className="w-5 h-5 text-[#00F6C5]" />
               <span className="inline-flex items-center gap-1">
@@ -219,7 +219,7 @@ export function ServiceShareModal({ service, onClose }: ServiceShareModalProps) 
             <button
               type="button"
               onClick={() => void handleNativePlatform('Instagram')}
-              className="flex flex-col items-center justify-center gap-1.5 px-3 py-3 rounded-xl border border-[#16404A] bg-[#091929] hover:border-[#00F6C5] hover:bg-[#00F6C5]/10 text-white transition-colors text-xs font-semibold cursor-pointer"
+              className="flex flex-col items-center justify-center gap-1.5 px-3 py-3 rounded-xl gd-btn-secondary text-white text-xs font-semibold cursor-pointer"
             >
               <Instagram className="w-5 h-5 text-[#00F6C5]" aria-hidden="true" />
               <span>Instagram</span>
@@ -228,7 +228,7 @@ export function ServiceShareModal({ service, onClose }: ServiceShareModalProps) 
             <button
               type="button"
               onClick={() => void handleNativePlatform('TikTok')}
-              className="flex flex-col items-center justify-center gap-1.5 px-3 py-3 rounded-xl border border-[#16404A] bg-[#091929] hover:border-[#00F6C5] hover:bg-[#00F6C5]/10 text-white transition-colors text-xs font-semibold cursor-pointer"
+              className="flex flex-col items-center justify-center gap-1.5 px-3 py-3 rounded-xl gd-btn-secondary text-white text-xs font-semibold cursor-pointer"
             >
               <TikTokIcon className="w-5 h-5 text-[#00F6C5]" />
               <span>TikTok</span>
@@ -237,10 +237,8 @@ export function ServiceShareModal({ service, onClose }: ServiceShareModalProps) 
             <button
               type="button"
               onClick={() => void handleCopy()}
-              className={`flex flex-col items-center justify-center gap-1.5 px-3 py-3 rounded-xl border text-xs font-semibold transition-colors cursor-pointer ${
-                copied
-                  ? 'border-[#00F6C5] bg-[#00F6C5] text-[#091929]'
-                  : 'border-[#00BFA5]/60 bg-[#00BFA5]/15 hover:bg-[#00F6C5] hover:text-[#091929] text-[#00F6C5]'
+              className={`flex flex-col items-center justify-center gap-1.5 px-3 py-3 rounded-xl text-xs font-semibold cursor-pointer ${
+                copied ? 'gd-btn-primary' : 'gd-btn-glass'
               }`}
             >
               {copied ? (
@@ -257,7 +255,7 @@ export function ServiceShareModal({ service, onClose }: ServiceShareModalProps) 
             <button
               type="button"
               onClick={() => void handleNativePlatform('More apps')}
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-[#00F6C5]/50 bg-[#00F6C5]/10 hover:bg-[#00F6C5]/20 text-[#00F6C5] text-xs font-semibold transition-colors cursor-pointer"
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl gd-btn-glass text-xs font-semibold cursor-pointer"
             >
               <Smartphone className="w-4 h-4" aria-hidden="true" />
               Share via device apps (Instagram, TikTok, Messages &amp; more)
@@ -265,7 +263,7 @@ export function ServiceShareModal({ service, onClose }: ServiceShareModalProps) 
           )}
 
           {/* Direct Copy URL Row */}
-          <div className="flex items-center gap-2 p-2 rounded-xl border border-[#16404A] bg-[#091929]">
+          <div className="flex items-center gap-2 p-2 rounded-xl gd-glass-soft">
             <Link2 className="w-4 h-4 text-[#00F6C5] shrink-0 ml-1.5" aria-hidden="true" />
             <input
               type="text"
@@ -278,10 +276,8 @@ export function ServiceShareModal({ service, onClose }: ServiceShareModalProps) 
             <button
               type="button"
               onClick={() => void handleCopy()}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                copied
-                  ? 'bg-[#00F6C5] text-[#091929]'
-                  : 'bg-[#0F2532] border border-[#16404A] text-white hover:border-[#00F6C5] hover:text-[#00F6C5]'
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
+                copied ? 'gd-btn-primary' : 'gd-btn-secondary'
               }`}
             >
               {copied ? 'Copied' : 'Copy'}

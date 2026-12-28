@@ -143,8 +143,6 @@ export function SocialLinksBar({
   const links = getSocialLinks(settings);
   if (links.length === 0) return null;
 
-  const isLight = variant === 'light';
-
   return (
     <div className={`flex flex-wrap items-center gap-2.5 ${className}`} aria-label="Social media links">
       {links.map((item, idx) => (
@@ -157,12 +155,8 @@ export function SocialLinksBar({
           title={item.label}
           className={
             showLabels
-              ? isLight
-                ? 'inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-[#F4F7FA] border border-[#DCE5EE] text-xs font-medium text-[#091929] hover:text-[#008975] hover:border-[#00BFA5] transition-colors'
-                : 'inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-[#091929] border border-[#16404A] text-xs font-medium text-[#F4F7FA] hover:text-[#00F6C5] hover:border-[#00F6C5] transition-colors'
-              : isLight
-                ? 'inline-flex items-center justify-center w-9 h-9 rounded-lg bg-[#F4F7FA] border border-[#DCE5EE] text-[#091929] hover:text-[#008975] hover:border-[#00BFA5] transition-colors'
-                : 'inline-flex items-center justify-center w-9 h-9 rounded-lg bg-[#0F2532] border border-[#16404A] text-[#F4F7FA] hover:text-[#00F6C5] hover:border-[#00F6C5] transition-colors'
+              ? 'inline-flex items-center gap-2 px-3 py-2 rounded-xl gd-btn-secondary text-xs font-medium text-[#F4F7FA]'
+              : 'inline-flex items-center justify-center w-9 h-9 rounded-xl gd-btn-secondary text-[#F4F7FA]'
           }
         >
           {item.platform === 'other' ? (

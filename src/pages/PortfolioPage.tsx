@@ -53,17 +53,18 @@ export function PortfolioPage({
   }, [publishedProjects, activeCategory]);
 
   return (
-    <div className="bg-white pb-16">
-      <section className="gd-ambient-hero border-b border-[#DCE5EE]">
-        <div className="max-w-7xl mx-auto px-5 sm:px-8 py-14 space-y-4">
-          <p className="text-sm font-semibold text-[#008975]">Our Work &amp; Portfolio</p>
+    <div className="pb-16">
+      <section className="gd-ambient-hero border-b border-white/10">
+        <div className="gd-liquid-sheen-layer" aria-hidden="true" />
+        <div className="relative z-10 max-w-7xl mx-auto px-5 sm:px-8 py-14 space-y-4">
+          <p className="text-sm font-semibold text-[#00F6C5]">Our Work &amp; Portfolio</p>
           <h1
-            className="font-semibold tracking-tight leading-[1.08] text-[#091929] max-w-3xl"
+            className="font-semibold tracking-tight leading-[1.08] text-white max-w-3xl"
             style={{ fontSize: 'clamp(2.15rem, 3.8vw, 3.35rem)' }}
           >
             Selected projects, <span className="gd-mint-text-glow">visual direction,</span> and documentation
           </h1>
-          <p className="text-base text-[#475569] leading-relaxed max-w-3xl">
+          <p className="text-base text-[#CBD5E1] leading-relaxed max-w-3xl">
             Browse published work by category and open any project to inspect image galleries, technologies, outcomes, or approved supporting documentation.
           </p>
         </div>
@@ -72,7 +73,7 @@ export function PortfolioPage({
       <div className="max-w-7xl mx-auto px-5 sm:px-8 pt-12 space-y-10">
         {/* Interactive Category Filter */}
         {categories.length > 1 && (
-          <div className="flex flex-wrap items-center gap-1.5 p-1 bg-[#F4F7FA] border border-[#DCE5EE] rounded-lg w-fit">
+          <div className="flex flex-wrap items-center gap-1.5 p-1 gd-glass-tabs rounded-xl w-fit">
             {categories.map((cat) => {
               const active = activeCategory === cat;
               return (
@@ -80,10 +81,10 @@ export function PortfolioPage({
                   key={cat}
                   type="button"
                   onClick={() => setActiveCategory(cat)}
-                  className={`px-3.5 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`px-3.5 py-2 text-xs font-semibold rounded-lg transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                     active
-                      ? 'bg-[#091929] text-white'
-                      : 'text-[#475569] hover:text-[#091929]'
+                      ? 'gd-btn-primary'
+                      : 'text-[#CBD5E1] hover:text-white'
                   }`}
                 >
                   {cat}
@@ -94,13 +95,13 @@ export function PortfolioPage({
         )}
 
         {filtered.length === 0 ? (
-          <div className="bg-[#F4F7FA] border border-[#DCE5EE] rounded-2xl p-12 text-center">
-            <p className="text-base font-medium text-[#091929]">
+          <div className="gd-glass-card rounded-2xl p-12 text-center">
+            <p className="text-base font-medium text-white">
               {publishedProjects.length === 0
                 ? 'Published portfolio projects will appear here soon.'
                 : 'No published projects in this category yet.'}
             </p>
-            <p className="text-sm text-[#475569] mt-1">
+            <p className="text-sm text-[#AABBC7] mt-1">
               {publishedProjects.length === 0
                 ? 'Check back shortly or request a quote to discuss your project.'
                 : 'Choose another category above to explore available work.'}
@@ -113,13 +114,13 @@ export function PortfolioPage({
                 <button
                   type="button"
                   onClick={() => onOpenProject(item)}
-                  className="gd-dark-surface text-left cursor-pointer bg-[#091929] border border-[#16404A] rounded-2xl overflow-hidden gd-card-hover shadow-lg shadow-[#091929]/10 focus-visible:outline-2 focus-visible:outline-[#00BFA5] flex flex-col h-full"
+                  className="gd-dark-surface gd-glass-card text-left cursor-pointer rounded-2xl overflow-hidden gd-card-hover focus-visible:outline-2 focus-visible:outline-[#00F6C5] flex flex-col h-full"
                 >
                   <BrandedMedia
                     src={getProjectDisplayImage(item)}
                     alt={item.title}
                     fallbackLabel={item.title}
-                    className="aspect-[4/3] border-b border-[#16404A]"
+                    className="aspect-[4/3] border-b border-white/12"
                   />
                   <div className="p-6 flex flex-col flex-1">
                     <p className="text-xs text-[#AABBC7] mb-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-1">

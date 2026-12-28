@@ -105,29 +105,30 @@ export function AboutPage({
     : filterPublicTeamMembers(teamMembers);
 
   return (
-    <div className="bg-white pb-16">
-      <section className="gd-ambient-hero border-b border-[#DCE5EE]">
-        <div className="max-w-7xl mx-auto px-5 sm:px-8 py-14 grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+    <div className="pb-16">
+      <section className="gd-ambient-hero border-b border-white/10">
+        <div className="gd-liquid-sheen-layer" aria-hidden="true" />
+        <div className="relative z-10 max-w-7xl mx-auto px-5 sm:px-8 py-14 grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
           <div className="lg:col-span-6 space-y-6">
-            <p className="text-sm font-semibold text-[#008975]">About {settings.businessName}</p>
+            <p className="text-sm font-semibold text-[#00F6C5]">About {settings.businessName}</p>
             {heading ? (
               <h1
-                className="font-semibold tracking-tight leading-[1.08] text-[#091929]"
+                className="font-semibold tracking-tight leading-[1.08] text-white"
                 style={{ fontSize: 'clamp(2.15rem, 3.8vw, 3.35rem)' }}
               >
                 {heading}
               </h1>
             ) : (
               <h1
-                className="font-semibold tracking-tight leading-[1.08] text-[#091929]"
+                className="font-semibold tracking-tight leading-[1.08] text-white"
                 style={{ fontSize: 'clamp(2.15rem, 3.8vw, 3.35rem)' }}
               >
                 Design and <span className="gd-mint-text-glow">digital execution</span> built for clarity
               </h1>
             )}
-            <p className="text-base text-[#334155] leading-relaxed whitespace-pre-line">{heroIntro}</p>
+            <p className="text-base text-[#CBD5E1] leading-relaxed whitespace-pre-line">{heroIntro}</p>
             {!whoWeAre && (
-              <p className="text-base text-[#475569] leading-relaxed">
+              <p className="text-base text-[#AABBC7] leading-relaxed">
                 Based in {settings.location}
                 {settings.country ? `, ${settings.country}` : ''}
                 {profile?.yearEstablished ? ` · Established ${profile.yearEstablished}` : ''}
@@ -143,7 +144,7 @@ export function AboutPage({
               fallbackLabel={settings.businessName}
               brandSize="md"
               zoomOnHover={false}
-              className="aspect-[16/10] rounded-2xl border border-[#DCE5EE] shadow-xl shadow-[#091929]/12"
+              className="aspect-[16/10] rounded-2xl border border-[#00F6C5]/22 shadow-2xl shadow-[#010810]/70"
             />
           </div>
         </div>
@@ -155,22 +156,22 @@ export function AboutPage({
             <div className={secondaryImageUrl ? 'lg:col-span-7 space-y-8' : 'lg:col-span-12 space-y-8'}>
               {companyStory && (
                 <div className="space-y-2.5">
-                  <p className="text-sm font-semibold text-[#008975]">Our Story</p>
-                  <p className="text-base text-[#334155] leading-relaxed whitespace-pre-line">{companyStory}</p>
+                  <p className="text-sm font-semibold text-[#00F6C5]">Our Story</p>
+                  <p className="text-base text-[#CBD5E1] leading-relaxed whitespace-pre-line">{companyStory}</p>
                 </div>
               )}
               {(whoWeAre || whatWeDo) && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   {whoWeAre && (
-                    <div className="rounded-2xl border border-[#DCE5EE] bg-[#F4F7FA] p-6 space-y-2">
-                      <h2 className="text-lg font-semibold text-[#091929]">Who We Are</h2>
-                      <p className="text-sm text-[#334155] leading-relaxed whitespace-pre-line">{whoWeAre}</p>
+                    <div className="rounded-2xl gd-glass-card p-6 space-y-2">
+                      <h2 className="text-lg font-semibold text-white">Who We Are</h2>
+                      <p className="text-sm text-[#CBD5E1] leading-relaxed whitespace-pre-line">{whoWeAre}</p>
                     </div>
                   )}
                   {whatWeDo && (
-                    <div className="rounded-2xl border border-[#DCE5EE] bg-[#F4F7FA] p-6 space-y-2">
-                      <h2 className="text-lg font-semibold text-[#091929]">What We Do</h2>
-                      <p className="text-sm text-[#334155] leading-relaxed whitespace-pre-line">{whatWeDo}</p>
+                    <div className="rounded-2xl gd-glass-card p-6 space-y-2">
+                      <h2 className="text-lg font-semibold text-white">What We Do</h2>
+                      <p className="text-sm text-[#CBD5E1] leading-relaxed whitespace-pre-line">{whatWeDo}</p>
                     </div>
                   )}
                 </div>
@@ -184,7 +185,7 @@ export function AboutPage({
                   fallbackLabel={settings.businessName}
                   brandSize="sm"
                   zoomOnHover={false}
-                  className="aspect-[4/3] rounded-2xl border border-[#DCE5EE] shadow-md shadow-[#091929]/10"
+                  className="aspect-[4/3] rounded-2xl border border-[#00F6C5]/20 shadow-xl shadow-[#010810]/60"
                 />
               </div>
             )}
@@ -192,14 +193,14 @@ export function AboutPage({
         )}
 
         <section className={vision ? 'grid grid-cols-1 lg:grid-cols-2 gap-6' : ''}>
-          <div className="gd-dark-surface gd-ambient-cta border border-[#16404A] rounded-2xl p-8 sm:p-10 shadow-xl shadow-[#091929]/12">
+          <div className="gd-dark-surface gd-ambient-cta rounded-2xl p-8 sm:p-10">
             <p className="text-sm font-semibold text-[#00F6C5] mb-3">Our Mission</p>
             <p className="text-lg sm:text-xl font-medium leading-relaxed text-white whitespace-pre-line">
               {mission}
             </p>
           </div>
           {vision && (
-            <div className="gd-dark-surface bg-[#0F2532] border border-[#16404A] rounded-2xl p-8 sm:p-10 shadow-xl shadow-[#091929]/12">
+            <div className="gd-dark-surface gd-glass-card rounded-2xl p-8 sm:p-10">
               <p className="text-sm font-semibold text-[#00F6C5] mb-3">Our Vision</p>
               <p className="text-lg sm:text-xl font-medium leading-relaxed text-white whitespace-pre-line">
                 {vision}
@@ -210,8 +211,8 @@ export function AboutPage({
 
         <section className="space-y-10">
           <div className="max-w-2xl">
-            <p className="text-sm font-semibold text-[#008975] mb-2">Core Values</p>
-            <h2 className="text-3xl font-semibold tracking-tight text-[#091929]">
+            <p className="text-sm font-semibold text-[#00F6C5] mb-2">Core Values</p>
+            <h2 className="text-3xl font-semibold tracking-tight text-white">
               What guides every project
             </h2>
           </div>
@@ -220,7 +221,7 @@ export function AboutPage({
             {coreValues.map((v, i) => (
               <div
                 key={`${v.title}-${i}`}
-                className="gd-dark-surface bg-[#091929] border border-[#16404A] rounded-2xl p-7 space-y-2.5 gd-card-hover shadow-lg shadow-[#091929]/10"
+                className="gd-dark-surface gd-glass-card rounded-2xl p-7 space-y-2.5 gd-card-hover"
               >
                 <p className="text-xs font-mono tabular-nums text-[#00F6C5]">
                   {String(i + 1).padStart(2, '0')}.
@@ -235,8 +236,8 @@ export function AboutPage({
         {whyChooseUs.length > 0 && (
           <section className="space-y-8">
             <div className="max-w-2xl">
-              <p className="text-sm font-semibold text-[#008975] mb-2">Why Choose Us</p>
-              <h2 className="text-3xl font-semibold tracking-tight text-[#091929]">
+              <p className="text-sm font-semibold text-[#00F6C5] mb-2">Why Choose Us</p>
+              <h2 className="text-3xl font-semibold tracking-tight text-white">
                 Built for dependable outcomes
               </h2>
             </div>
@@ -244,10 +245,10 @@ export function AboutPage({
               {whyChooseUs.map((item, i) => (
                 <div
                   key={`${item.title}-${i}`}
-                  className="rounded-2xl border border-[#DCE5EE] bg-[#F4F7FA] p-6 space-y-2"
+                  className="rounded-2xl gd-glass-card gd-card-hover p-6 space-y-2"
                 >
-                  <h3 className="text-base font-semibold text-[#091929]">{item.title}</h3>
-                  <p className="text-sm text-[#475569] leading-relaxed">{item.body}</p>
+                  <h3 className="text-base font-semibold text-white">{item.title}</h3>
+                  <p className="text-sm text-[#AABBC7] leading-relaxed">{item.body}</p>
                 </div>
               ))}
             </div>
@@ -257,11 +258,11 @@ export function AboutPage({
         {publicTeam.length > 0 && (
           <section className="space-y-8">
             <div className="max-w-2xl">
-              <p className="text-sm font-semibold text-[#008975] mb-2 inline-flex items-center gap-1.5">
+              <p className="text-sm font-semibold text-[#00F6C5] mb-2 inline-flex items-center gap-1.5">
                 <Users className="w-4 h-4" />
                 Team &amp; Leadership
               </p>
-              <h2 className="text-3xl font-semibold tracking-tight text-[#091929]">
+              <h2 className="text-3xl font-semibold tracking-tight text-white">
                 People behind {settings.businessName}
               </h2>
             </div>
@@ -269,10 +270,10 @@ export function AboutPage({
               {publicTeam.map((member) => (
                 <article
                   key={member.id}
-                  className="rounded-2xl border border-[#DCE5EE] bg-white overflow-hidden shadow-sm flex flex-col"
+                  className="rounded-2xl gd-glass-card gd-card-hover overflow-hidden flex flex-col"
                 >
                   {member.photoUrl && isValidSafeUrl(member.photoUrl) ? (
-                    <div className="aspect-[4/3] bg-[#F4F7FA] overflow-hidden border-b border-[#DCE5EE]">
+                    <div className="aspect-[4/3] bg-[#0F2532]/50 overflow-hidden border-b border-white/12">
                       <img
                         src={member.photoUrl}
                         alt={member.name}
@@ -280,7 +281,7 @@ export function AboutPage({
                       />
                     </div>
                   ) : (
-                    <div className="aspect-[4/3] bg-[#091929] flex items-center justify-center text-[#00F6C5] text-2xl font-semibold">
+                    <div className="aspect-[4/3] bg-[#091929]/70 flex items-center justify-center text-[#00F6C5] text-2xl font-semibold border-b border-white/12">
                       {member.name
                         .split(' ')
                         .filter(Boolean)
@@ -290,10 +291,10 @@ export function AboutPage({
                     </div>
                   )}
                   <div className="p-6 space-y-2 flex-1">
-                    <h3 className="text-lg font-semibold text-[#091929]">{member.name}</h3>
-                    <p className="text-xs font-semibold text-[#008975]">{member.jobTitle}</p>
+                    <h3 className="text-lg font-semibold text-white">{member.name}</h3>
+                    <p className="text-xs font-semibold text-[#00F6C5]">{member.jobTitle}</p>
                     {member.bio && (
-                      <p className="text-sm text-[#475569] leading-relaxed whitespace-pre-line">{member.bio}</p>
+                      <p className="text-sm text-[#AABBC7] leading-relaxed whitespace-pre-line">{member.bio}</p>
                     )}
                   </div>
                 </article>
@@ -305,8 +306,8 @@ export function AboutPage({
         {publicDocs.length > 0 && (
           <section className="space-y-6">
             <div className="max-w-2xl">
-              <p className="text-sm font-semibold text-[#008975] mb-2">Company Documents</p>
-              <h2 className="text-2xl font-semibold tracking-tight text-[#091929]">
+              <p className="text-sm font-semibold text-[#00F6C5] mb-2">Company Documents</p>
+              <h2 className="text-2xl font-semibold tracking-tight text-white">
                 Approved public downloads
               </h2>
             </div>
@@ -317,26 +318,26 @@ export function AboutPage({
                   href={docItem.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-start justify-between gap-4 rounded-2xl border border-[#DCE5EE] bg-[#F4F7FA] p-5 hover:border-[#00BFA5] transition-colors"
+                  className="flex items-start justify-between gap-4 rounded-2xl gd-glass-card gd-card-hover p-5"
                 >
                   <div className="flex items-start gap-3 min-w-0">
-                    <FileText className="w-5 h-5 text-[#008975] shrink-0 mt-0.5" />
+                    <FileText className="w-5 h-5 text-[#00F6C5] shrink-0 mt-0.5" />
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-[#091929] truncate">{docItem.title}</p>
-                      <p className="text-xs text-[#008975] font-medium">{docItem.category}</p>
+                      <p className="text-sm font-semibold text-white truncate">{docItem.title}</p>
+                      <p className="text-xs text-[#00F6C5] font-medium">{docItem.category}</p>
                       {docItem.description && (
-                        <p className="text-xs text-[#475569] mt-1">{docItem.description}</p>
+                        <p className="text-xs text-[#AABBC7] mt-1">{docItem.description}</p>
                       )}
                     </div>
                   </div>
-                  <Download className="w-4 h-4 text-[#091929] shrink-0 mt-1" />
+                  <Download className="w-4 h-4 text-[#00F6C5] shrink-0 mt-1" />
                 </a>
               ))}
             </div>
           </section>
         )}
 
-        <section className="gd-dark-surface bg-[#091929] rounded-2xl p-8 sm:p-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6 border border-[#16404A] shadow-xl shadow-[#091929]/12">
+        <section className="gd-dark-surface gd-ambient-cta rounded-2xl p-8 sm:p-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
           <div>
             <h2 className="text-2xl font-semibold text-white mb-1">
               Have a project or question in mind?

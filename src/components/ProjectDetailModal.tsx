@@ -1,4 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { useModalBehavior } from '../lib/useModalBehavior';
 import {
   Calendar,
   ChevronLeft,
@@ -40,23 +42,19 @@ export function ProjectDetailModal({
   const [inlineDocBlobUrl, setInlineDocBlobUrl] = useState<string | null>(null);
   const [inlineDocLoading, setInlineDocLoading] = useState(false);
 
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+
   useEffect(() => {
     setActiveImageIdx(0);
     setViewMode('gallery');
   }, [project?.id]);
 
-  useEffect(() => {
-    if (!project) return undefined;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    document.body.style.overflow = 'hidden';
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      document.body.style.overflow = '';
-    };
-  }, [project, onClose]);
+  useModalBehavior({
+    isOpen: Boolean(project),
+    onClose,
+    scrollContainerRef: scrollRef,
+    resetKey: project?.id || null,
+  });
 
   useEffect(() => {
     let revokedUrl: string | null = null;
@@ -140,20 +138,20 @@ export function ProjectDetailModal({
     { label: 'Results', text: project.results?.trim() },
   ].filter((sec): sec is { label: string; text: string } => Boolean(sec.text));
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 bg-[#091929]/75 backdrop-blur-sm flex items-start sm:items-center justify-center p-3 sm:p-6 overflow-y-auto"
+      className="fixed inset-0 z-[60] bg-[#091929]/55 gd-modal-backdrop flex items-center justify-center p-3 sm:p-6 overflow-hidden"
       role="dialog"
       aria-modal="true"
       aria-labelledby="project-modal-title"
       onClick={onClose}
     >
       <div
-        className="gd-dark-surface bg-[#0F2532] text-white w-full max-w-4xl rounded-2xl overflow-hidden border border-[#16404A] shadow-2xl shadow-[#091929]/45 my-auto max-h-[92vh] flex flex-col"
+        className="gd-dark-surface gd-modal-panel gd-glass-panel text-white w-full max-w-4xl rounded-2xl overflow-hidden max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-3rem)] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="px-5 sm:px-6 py-4 border-b border-[#16404A] flex items-start justify-between gap-4 shrink-0">
+        <div className="px-5 sm:px-6 py-4 border-b border-white/12 bg-[#091929]/55 flex items-start justify-between gap-4 shrink-0">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2 text-xs text-[#AABBC7]">
               <span className="text-[#00F6C5] font-medium">{project.category}</span>
@@ -183,14 +181,14 @@ export function ProjectDetailModal({
           <button
             type="button"
             onClick={onClose}
-            className="w-9 h-9 rounded-lg border border-[#16404A] bg-[#091929] flex items-center justify-center text-[#AABBC7] hover:text-[#00F6C5] hover:border-[#00F6C5]/50 transition-colors shrink-0 cursor-pointer"
+            className="w-9 h-9 rounded-xl gd-btn-secondary flex items-center justify-center text-[#CBD5E1] hover:text-[#00F6C5] shrink-0 cursor-pointer"
             aria-label="Close project detail"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="overflow-y-auto flex-1">
+        <div ref={scrollRef} className="overflow-y-auto overscroll-contain flex-1 min-h-0">
           {/* Toggle between gallery, video, and embedded document viewer */}
           {(hasDoc || hasVideo) && (
             <div className="px-5 sm:px-6 pt-4 flex items-center justify-between gap-4 flex-wrap">
@@ -484,6 +482,7 @@ export function ProjectDetailModal({
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

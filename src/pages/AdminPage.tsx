@@ -887,19 +887,19 @@ export function AdminPage({
 
     const isSetup = serverMode === 'setup-required';
     return (
-      <div className="min-h-screen flex flex-col bg-[#091929]">
-        <header className="border-b border-[#16404A] bg-[#0F2532] px-6 h-16 flex items-center justify-between">
+      <div className="min-h-screen flex flex-col gd-admin-shell">
+        <header className="border-b border-[#00F6C5]/14 gd-admin-surface px-6 h-16 flex items-center justify-between">
           <BrandMark inverted size="sm" />
           <button
             type="button"
             onClick={() => onNavigatePublic('home')}
-            className="text-xs font-medium text-[#AABBC7] hover:text-[#00F6C5] inline-flex items-center gap-1.5 cursor-pointer"
+            className="text-xs font-medium text-[#CBD5E1] hover:text-[#00F6C5] inline-flex items-center gap-1.5 cursor-pointer"
           >
             <ExternalLink className="w-3.5 h-3.5" /> Return to website
           </button>
         </header>
         <div className="flex-1 flex items-center justify-center px-5 py-14">
-          <div className="w-full max-w-md bg-[#0F2532] border border-[#16404A] rounded-2xl p-8 space-y-6">
+          <div className="w-full max-w-md gd-glass-card p-8 space-y-6">
             <div className="space-y-2 text-center">
               <p className="text-xs font-semibold uppercase tracking-widest text-[#00F6C5]">Administrator Access</p>
               <h1 className="text-2xl font-bold text-[#F4F7FA]">
@@ -1005,8 +1005,8 @@ export function AdminPage({
   // Step 2: Unlocked via username/password — connect verified Google account for live Firestore access
   if (!user || !isAdmin) {
     return (
-      <div className="max-w-lg mx-auto px-5 py-20">
-        <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-8 space-y-6 text-center">
+      <div className="min-h-screen gd-admin-shell flex items-center justify-center px-5 py-20">
+        <div className="max-w-lg w-full gd-glass-card p-8 space-y-6 text-center">
           <div className="space-y-2">
             <p className="text-xs font-medium text-[#00F6C5]">
               Signed in as {adminUsername || 'Admin'}
@@ -1125,9 +1125,9 @@ export function AdminPage({
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#091929]">
+    <div className="min-h-screen flex flex-col gd-admin-shell">
       {/* Standalone Admin Portal Header */}
-      <header className="sticky top-0 z-30 h-16 bg-[#0F2532] border-b border-[#16404A] px-4 sm:px-6 flex items-center justify-between gap-4">
+      <header className="sticky top-0 z-30 h-16 gd-admin-surface border-b border-[#00F6C5]/14 px-4 sm:px-6 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
@@ -1197,7 +1197,7 @@ export function AdminPage({
 
       <div className="flex-1 flex relative">
         {/* Desktop Sidebar */}
-        <aside className="hidden lg:flex flex-col w-64 shrink-0 border-r border-[#16404A] bg-[#0F2532] p-3 space-y-1 sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto">
+        <aside className="hidden lg:flex flex-col w-64 shrink-0 border-r border-[#00F6C5]/12 gd-admin-surface p-3 space-y-1 sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = tab === item.id;
@@ -1222,7 +1222,7 @@ export function AdminPage({
         {/* Mobile Drawer Sidebar */}
         {mobileMenuOpen && (
           <div className="lg:hidden fixed inset-0 z-40 flex">
-            <div className="w-64 bg-[#0F2532] border-r border-[#16404A] p-3 space-y-1 overflow-y-auto h-full">
+            <div className="w-64 gd-glass-panel !rounded-none !border-y-0 !border-l-0 p-3 space-y-1 overflow-y-auto h-full">
               <div className="flex items-center justify-between px-2 pb-2 mb-2 border-b border-[#16404A]">
                 <span className="text-xs font-semibold uppercase tracking-widest text-[#00F6C5]">Menu</span>
                 <button type="button" onClick={() => setMobileMenuOpen(false)} className="text-[#AABBC7] hover:text-[#F4F7FA] cursor-pointer">

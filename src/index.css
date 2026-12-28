@@ -1,32 +1,32 @@
 @import "tailwindcss";
 
 @theme {
-  /* Official Genius Digital Light Theme Brand Palette */
-  --color-gd-page: #FFFFFF;
-  --color-gd-soft: #F4F7FA;
+  /* Official Genius Digital Midnight Ocean Liquid Glass Brand Palette */
+  --color-gd-page: #091929;
+  --color-gd-soft: #0F2532;
   --color-gd-navy: #091929;
-  --color-gd-deep: #091929;
+  --color-gd-deep: #06121F;
   --color-gd-surface: #0F2532;
-  --color-gd-elevated: #0F2532;
+  --color-gd-elevated: #143242;
   --color-gd-mint: #00F6C5;
   --color-gd-mint-hover: #00BFA5;
   --color-gd-teal: #00BFA5;
   --color-gd-teal-hover: #00F6C5;
-  --color-gd-ink: #091929;
-  --color-gd-body: #334155;
+  --color-gd-ink: #FFFFFF;
+  --color-gd-body: #CBD5E1;
   --color-gd-ink-light: #FFFFFF;
   --color-gd-muted: #AABBC7;
-  --color-gd-border: #16404A;
-  --color-gd-border-light: #DCE5EE;
+  --color-gd-border: rgba(0, 246, 197, 0.16);
+  --color-gd-border-light: rgba(255, 255, 255, 0.14);
 
   /* Semantic aliases */
-  --color-gd-bg: #FFFFFF;
-  --color-gd-bg-deep: #091929;
-  --color-gd-bg-secondary: #F4F7FA;
+  --color-gd-bg: #091929;
+  --color-gd-bg-deep: #06121F;
+  --color-gd-bg-secondary: #0F2532;
   --color-gd-accent: #00F6C5;
   --color-gd-accent-secondary: #00BFA5;
-  --color-gd-text: #091929;
-  --color-gd-text-muted: #475569;
+  --color-gd-text: #FFFFFF;
+  --color-gd-text-muted: #AABBC7;
 
   /* Typography — Poppins primary system */
   --font-display: "Poppins", ui-sans-serif, system-ui, sans-serif;
@@ -38,17 +38,22 @@
   html {
     scroll-behavior: auto;
     font-family: var(--font-sans);
-    background-color: var(--color-gd-page);
-    color: var(--color-gd-ink);
-    color-scheme: light;
+    background-color: #091929;
+    color: #FFFFFF;
+    color-scheme: dark;
     overflow-x: hidden;
   }
 
   body {
     font-family: var(--font-sans);
     font-weight: 400;
-    background-color: var(--color-gd-page);
-    color: var(--color-gd-ink);
+    background:
+      radial-gradient(960px circle at 12% 0%, rgba(0, 191, 165, 0.12), transparent 56%),
+      radial-gradient(880px circle at 88% 18%, rgba(0, 246, 197, 0.08), transparent 58%),
+      radial-gradient(900px circle at 50% 100%, rgba(15, 37, 50, 0.92), transparent 64%),
+      #091929;
+    background-attachment: fixed;
+    color: #FFFFFF;
     overflow-x: hidden;
   }
 
@@ -78,18 +83,18 @@
 
   input::placeholder,
   textarea::placeholder {
-    color: #64748B;
+    color: rgba(170, 187, 199, 0.64);
   }
 
   select option {
-    background-color: #FFFFFF;
-    color: #091929;
+    background-color: #0F2532;
+    color: #F4F7FA;
   }
 
-  /* Keep readable placeholders & options inside explicit dark surfaces (footer, admin, dark panels) */
+  /* Keep readable placeholders & options inside explicit dark surfaces */
   .gd-dark-surface input::placeholder,
   .gd-dark-surface textarea::placeholder {
-    color: rgba(170, 187, 199, 0.62);
+    color: rgba(170, 187, 199, 0.64);
   }
 
   .gd-dark-surface select option {
@@ -97,8 +102,19 @@
     color: #F4F7FA;
   }
 
+  /* Preserve crisp dark text inside explicit white print sheets */
+  .gd-print-sheet input::placeholder,
+  .gd-print-sheet textarea::placeholder {
+    color: #64748B;
+  }
+
+  .gd-print-sheet select option {
+    background-color: #FFFFFF;
+    color: #091929;
+  }
+
   :focus-visible {
-    outline: 2px solid #00BFA5;
+    outline: 2px solid #00F6C5;
     outline-offset: 2px;
   }
 
@@ -118,97 +134,295 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Official Light Theme Buttons */
+/* =====================================================================
+   Midnight Ocean Liquid Glass Foundation & Ambient Water Caustics
+   ===================================================================== */
+.gd-ocean-canvas {
+  background:
+    radial-gradient(1080px circle at 14% -6%, rgba(0, 191, 165, 0.14), transparent 54%),
+    radial-gradient(880px circle at 88% 12%, rgba(0, 246, 197, 0.09), transparent 52%),
+    radial-gradient(1040px circle at 50% 62%, rgba(15, 37, 50, 0.78), transparent 64%),
+    linear-gradient(180deg, #071523 0%, #091929 45%, #071625 100%);
+  color: #FFFFFF;
+}
+
+.gd-ambient-hero {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(760px circle at 82% 24%, rgba(0, 246, 197, 0.13), transparent 58%),
+    radial-gradient(560px circle at 12% 10%, rgba(0, 191, 165, 0.11), transparent 56%),
+    linear-gradient(180deg, rgba(15, 37, 50, 0.62) 0%, rgba(9, 25, 41, 0.90) 100%);
+}
+
+/* Restrained caustic light drift layer for hero / feature backdrops */
+@keyframes gdCausticDrift {
+  0% {
+    transform: translate3d(-2%, -1%, 0) scale(1);
+    opacity: 0.72;
+  }
+  50% {
+    transform: translate3d(2%, 2%, 0) scale(1.04);
+    opacity: 0.94;
+  }
+  100% {
+    transform: translate3d(-2%, -1%, 0) scale(1);
+    opacity: 0.72;
+  }
+}
+
+.gd-liquid-sheen-layer {
+  pointer-events: none;
+  position: absolute;
+  inset: -12%;
+  background:
+    radial-gradient(520px circle at 22% 28%, rgba(0, 246, 197, 0.085), transparent 60%),
+    radial-gradient(480px circle at 78% 66%, rgba(0, 191, 165, 0.095), transparent 62%),
+    radial-gradient(380px circle at 54% 18%, rgba(255, 255, 255, 0.045), transparent 58%);
+  animation: gdCausticDrift 16s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+/* Selective Liquid Glass CTA Banner */
+.gd-ambient-cta {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(560px circle at 92% 6%, rgba(0, 246, 197, 0.17), transparent 58%),
+    radial-gradient(420px circle at 8% 92%, rgba(0, 191, 165, 0.14), transparent 60%),
+    linear-gradient(145deg, rgba(18, 49, 66, 0.72) 0%, rgba(9, 25, 41, 0.78) 65%, rgba(12, 34, 49, 0.74) 100%);
+  border: 1px solid rgba(0, 246, 197, 0.24);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 -1px 0 rgba(0, 191, 165, 0.10),
+    0 24px 52px -24px rgba(1, 8, 16, 0.72);
+  backdrop-filter: blur(12px) saturate(135%);
+  -webkit-backdrop-filter: blur(12px) saturate(135%);
+  color: #FFFFFF;
+}
+
+/* =====================================================================
+   Liquid Water-Glass Buttons
+   ===================================================================== */
 .gd-btn-primary {
-  background-color: #00BFA5;
-  color: #091929;
+  position: relative;
+  overflow: hidden;
+  background:
+    linear-gradient(180deg, rgba(0, 246, 197, 0.94) 0%, rgba(0, 214, 180, 0.88) 48%, rgba(0, 191, 165, 0.90) 100%);
+  color: #051622;
   font-family: var(--font-sans);
   font-weight: 600;
-  border-radius: 0.625rem;
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  border-radius: 0.75rem;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    inset 0 -2px 6px rgba(4, 34, 42, 0.20),
+    0 10px 26px -12px rgba(0, 246, 197, 0.50),
+    0 2px 6px -1px rgba(0, 191, 165, 0.28);
   transition:
-    background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    background 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
     box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
-    transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+    transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.gd-btn-primary::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    rgba(255, 255, 255, 0.38) 0%,
+    rgba(255, 255, 255, 0.08) 38%,
+    transparent 55%
+  );
+  opacity: 0.75;
+  transition: opacity 200ms ease, transform 280ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .gd-btn-primary:hover:not(:disabled) {
-  background-color: #00F6C5;
-  color: #091929;
-  box-shadow: 0 10px 24px -10px rgba(0, 191, 165, 0.55);
+  background:
+    linear-gradient(180deg, rgba(102, 255, 224, 0.96) 0%, rgba(0, 246, 197, 0.92) 55%, rgba(0, 206, 178, 0.94) 100%);
+  color: #04131E;
+  border-color: rgba(255, 255, 255, 0.68);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.80),
+    inset 0 -2px 6px rgba(4, 34, 42, 0.16),
+    0 14px 30px -10px rgba(0, 246, 197, 0.56),
+    0 4px 10px -2px rgba(0, 191, 165, 0.32);
   transform: translateY(-1px);
+}
+
+.gd-btn-primary:hover:not(:disabled)::before {
+  opacity: 1;
+  transform: translateX(4%);
 }
 
 .gd-btn-primary:active:not(:disabled) {
-  transform: translateY(0);
+  transform: translateY(0) scale(0.985);
+  box-shadow:
+    inset 0 2px 5px rgba(4, 34, 42, 0.28),
+    0 4px 12px -6px rgba(0, 191, 165, 0.42);
 }
 
-.gd-btn-secondary {
-  background-color: #091929;
-  color: #FFFFFF;
-  font-family: var(--font-sans);
-  font-weight: 500;
-  border: 1px solid #091929;
-  border-radius: 0.625rem;
-  transition:
-    background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
-    color 180ms cubic-bezier(0.16, 1, 0.3, 1),
-    transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.gd-btn-secondary:hover:not(:disabled) {
-  background-color: #0F2532;
-  border-color: #00BFA5;
-  color: #00F6C5;
-  transform: translateY(-1px);
-}
-
-.gd-btn-secondary:active:not(:disabled) {
-  transform: translateY(0);
-}
-
-/* Secondary button tailored for dark Midnight Ocean panels/cards and Admin workspace */
+/* Transparent Water-Glass Secondary Button */
+.gd-btn-secondary,
 .gd-btn-secondary-dark,
 .gd-dark-surface .gd-btn-secondary {
-  background-color: #0F2532;
+  position: relative;
+  overflow: hidden;
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, 0.11) 0%, rgba(16, 44, 60, 0.46) 52%, rgba(0, 191, 165, 0.11) 100%);
   color: #FFFFFF;
   font-family: var(--font-sans);
   font-weight: 500;
-  border: 1px solid #16404A;
-  border-radius: 0.625rem;
+  border: 1px solid rgba(0, 246, 197, 0.28);
+  border-radius: 0.75rem;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 -1px 0 rgba(0, 191, 165, 0.12),
+    0 8px 20px -12px rgba(2, 10, 20, 0.65);
+  backdrop-filter: blur(8px) saturate(130%);
+  -webkit-backdrop-filter: blur(8px) saturate(130%);
   transition:
-    background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    background 180ms cubic-bezier(0.16, 1, 0.3, 1),
     border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
     color 180ms cubic-bezier(0.16, 1, 0.3, 1),
-    transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+.gd-btn-secondary::before,
+.gd-btn-secondary-dark::before,
+.gd-dark-surface .gd-btn-secondary::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    rgba(255, 255, 255, 0.20) 0%,
+    rgba(0, 246, 197, 0.06) 35%,
+    transparent 60%
+  );
+  opacity: 0.7;
+  transition: opacity 200ms ease, transform 280ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.gd-btn-secondary:hover:not(:disabled),
 .gd-btn-secondary-dark:hover:not(:disabled),
 .gd-dark-surface .gd-btn-secondary:hover:not(:disabled) {
-  background-color: #16404A;
-  border-color: #00F6C5;
-  color: #00F6C5;
+  background:
+    linear-gradient(145deg, rgba(0, 246, 197, 0.16) 0%, rgba(18, 52, 68, 0.56) 54%, rgba(0, 191, 165, 0.20) 100%);
+  border-color: rgba(0, 246, 197, 0.58);
+  color: #EFFFFA;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    inset 0 -1px 0 rgba(0, 246, 197, 0.22),
+    0 12px 26px -12px rgba(0, 191, 165, 0.34);
   transform: translateY(-1px);
 }
 
-.gd-btn-secondary-dark:active:not(:disabled),
-.gd-dark-surface .gd-btn-secondary:active:not(:disabled) {
-  transform: translateY(0);
+.gd-btn-secondary:hover:not(:disabled)::before,
+.gd-btn-secondary-dark:hover:not(:disabled)::before,
+.gd-dark-surface .gd-btn-secondary:hover:not(:disabled)::before {
+  opacity: 1;
+  transform: translateX(4%);
 }
 
-/* Cards: Midnight Ocean signature cards */
-.gd-card {
-  background-color: #091929;
-  border: 1px solid #16404A;
-  border-radius: 0.875rem;
+.gd-btn-secondary:active:not(:disabled),
+.gd-btn-secondary-dark:active:not(:disabled),
+.gd-dark-surface .gd-btn-secondary:active:not(:disabled) {
+  transform: translateY(0) scale(0.985);
+  box-shadow:
+    inset 0 2px 6px rgba(2, 10, 20, 0.42),
+    0 4px 10px -6px rgba(0, 191, 165, 0.24);
+}
+
+/* Ghost water-glass utility button (Share, icons, secondary chips) */
+.gd-btn-glass {
+  position: relative;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.10) 0%, rgba(15, 37, 50, 0.52) 100%);
+  border: 1px solid rgba(0, 246, 197, 0.30);
+  color: #00F6C5;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 6px 16px -10px rgba(2, 10, 20, 0.65);
+  backdrop-filter: blur(8px) saturate(130%);
+  -webkit-backdrop-filter: blur(8px) saturate(130%);
+  transition:
+    background 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.gd-btn-glass:hover:not(:disabled) {
+  background: linear-gradient(145deg, rgba(0, 246, 197, 0.90) 0%, rgba(0, 191, 165, 0.85) 100%);
+  border-color: rgba(255, 255, 255, 0.52);
+  color: #051622;
+  transform: translateY(-1px);
+}
+
+.gd-btn-glass:active:not(:disabled) {
+  transform: translateY(0) scale(0.98);
+}
+
+/* =====================================================================
+   Liquid Water-Glass Cards & Panels
+   ===================================================================== */
+.gd-card,
+.gd-glass-card {
+  background:
+    radial-gradient(320px circle at 10% 0%, rgba(255, 255, 255, 0.08), transparent 62%),
+    radial-gradient(380px circle at 100% 100%, rgba(0, 191, 165, 0.09), transparent 62%),
+    linear-gradient(155deg, rgba(20, 52, 68, 0.56) 0%, rgba(11, 30, 46, 0.46) 54%, rgba(9, 25, 41, 0.62) 100%);
+  border: 1px solid rgba(0, 246, 197, 0.17);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -1px 0 rgba(0, 191, 165, 0.08),
+    0 18px 40px -20px rgba(2, 9, 18, 0.70);
+  backdrop-filter: blur(10px) saturate(130%);
+  -webkit-backdrop-filter: blur(10px) saturate(130%);
   color: #FFFFFF;
 }
 
-.gd-card-soft {
-  background-color: #F4F7FA;
-  border: 1px solid #DCE5EE;
-  border-radius: 0.875rem;
-  color: #091929;
+.gd-card-soft,
+.gd-glass-soft {
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.065) 0%, rgba(15, 37, 50, 0.36) 58%, rgba(9, 25, 41, 0.42) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.13),
+    0 14px 32px -18px rgba(2, 9, 18, 0.55);
+  backdrop-filter: blur(8px) saturate(125%);
+  -webkit-backdrop-filter: blur(8px) saturate(125%);
+  color: #FFFFFF;
+}
+
+.gd-glass-panel {
+  background:
+    radial-gradient(480px circle at 8% 0%, rgba(0, 246, 197, 0.09), transparent 58%),
+    radial-gradient(420px circle at 96% 100%, rgba(0, 191, 165, 0.10), transparent 60%),
+    linear-gradient(155deg, rgba(17, 46, 62, 0.86) 0%, rgba(10, 28, 44, 0.88) 56%, rgba(8, 22, 36, 0.92) 100%);
+  border: 1px solid rgba(0, 246, 197, 0.24);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.20),
+    inset 0 -1px 0 rgba(0, 191, 165, 0.10),
+    0 28px 64px -22px rgba(1, 8, 16, 0.78);
+  color: #FFFFFF;
+}
+
+.gd-glass-nav {
+  background:
+    linear-gradient(180deg, rgba(14, 38, 54, 0.76) 0%, rgba(9, 25, 41, 0.72) 100%);
+  border-bottom: 1px solid rgba(0, 246, 197, 0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.10),
+    0 12px 30px -20px rgba(1, 8, 16, 0.75);
+  backdrop-filter: blur(14px) saturate(135%);
+  -webkit-backdrop-filter: blur(14px) saturate(135%);
 }
 
 .gd-card-hover {
@@ -216,96 +430,86 @@
     transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
     border-color 200ms cubic-bezier(0.16, 1, 0.3, 1),
     box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1),
-    background-color 200ms cubic-bezier(0.16, 1, 0.3, 1);
+    background 200ms cubic-bezier(0.16, 1, 0.3, 1);
   will-change: transform;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .gd-card-hover:hover {
-    transform: translateY(-4px);
-    border-color: #00BFA5;
-    box-shadow: 0 20px 38px -18px rgba(9, 25, 41, 0.32);
+    transform: translateY(-3px);
+    border-color: rgba(0, 246, 197, 0.42);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.24),
+      inset 0 -1px 0 rgba(0, 246, 197, 0.14),
+      0 22px 44px -18px rgba(0, 12, 22, 0.78),
+      0 0 0 1px rgba(0, 246, 197, 0.12);
   }
 }
 
 .gd-card-hover:focus-within {
-  border-color: #00F6C5;
+  border-color: rgba(0, 246, 197, 0.55);
 }
 
-/* Inputs — clean white surfaces with crisp border & Teal focus ring */
-.gd-input {
-  background-color: #FFFFFF;
-  border: 1px solid #CBD5E1;
-  color: #091929;
-  border-radius: 0.5rem;
+/* Water-glass filter bar container */
+.gd-glass-tabs {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.06) 0%, rgba(15, 37, 50, 0.44) 100%);
+  border: 1px solid rgba(0, 246, 197, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+/* Inputs — translucent ocean glass with crisp Teal focus ring */
+.gd-input,
+.gd-dark-surface .gd-input {
+  background: linear-gradient(180deg, rgba(6, 19, 32, 0.66) 0%, rgba(11, 30, 46, 0.56) 100%);
+  border: 1px solid rgba(0, 246, 197, 0.20);
+  color: #F4F7FA;
+  border-radius: 0.625rem;
+  box-shadow: inset 0 1px 2px rgba(2, 8, 16, 0.35);
   transition:
     border-color 160ms ease,
     background-color 160ms ease,
     box-shadow 160ms ease;
 }
 
-.gd-input:focus {
+.gd-input:focus,
+.gd-dark-surface .gd-input:focus {
   outline: none;
-  border-color: #00BFA5;
-  background-color: #FFFFFF;
-  box-shadow: 0 0 0 3px rgba(0, 191, 165, 0.16);
+  border-color: rgba(0, 246, 197, 0.72);
+  background: linear-gradient(180deg, rgba(6, 19, 32, 0.78) 0%, rgba(14, 38, 56, 0.68) 100%);
+  box-shadow:
+    inset 0 1px 2px rgba(2, 8, 16, 0.28),
+    0 0 0 3px rgba(0, 246, 197, 0.14);
 }
 
-/* Preserve dark operational form controls inside Admin Portal & dark modals */
 .gd-dark-surface {
   color-scheme: dark;
 }
 
-.gd-dark-surface .gd-input {
-  background-color: #091929;
-  border: 1px solid #16404A;
-  color: #F4F7FA;
-}
-
-.gd-dark-surface .gd-input:focus {
-  border-color: #00F6C5;
-  background-color: #091929;
-  box-shadow: 0 0 0 3px rgba(0, 246, 197, 0.14);
-}
-
-/* Clean Light Theme Hero Backdrop */
-.gd-ambient-hero {
-  background:
-    radial-gradient(640px circle at 82% 38%, rgba(0, 246, 197, 0.11), transparent 62%),
-    radial-gradient(480px circle at 12% 14%, rgba(0, 191, 165, 0.06), transparent 60%),
-    #FFFFFF;
-}
-
-/* Selective Midnight Ocean CTA panels */
-.gd-ambient-cta {
-  background:
-    radial-gradient(460px circle at 92% 8%, rgba(0, 246, 197, 0.14), transparent 62%),
-    #091929;
-  color: #FFFFFF;
-}
-
-/* Highlight text accents — readable on light AND dark */
+/* Electric Mint highlight accent text — high contrast on Midnight Ocean */
 .gd-mint-text-glow {
-  color: #008975;
-}
-
-.gd-dark-surface .gd-mint-text-glow,
-.gd-ambient-cta .gd-mint-text-glow {
   color: #00F6C5;
-  text-shadow: 0 0 24px rgba(0, 246, 197, 0.24);
+  text-shadow: 0 0 22px rgba(0, 246, 197, 0.20);
 }
 
-/* Glass surfaces for hero 3D composition — dark Midnight Ocean devices floating on crisp white */
-.gd-glass-card {
-  background: linear-gradient(135deg, rgba(15, 37, 50, 0.94) 0%, rgba(9, 25, 41, 0.92) 100%);
-  border: 1px solid rgba(22, 64, 74, 0.95);
+/* Subtle Admin Workspace glass card polish (applies gently without altering layout or logic) */
+.gd-admin-shell {
+  background:
+    radial-gradient(920px circle at 10% 0%, rgba(0, 191, 165, 0.10), transparent 56%),
+    radial-gradient(760px circle at 92% 14%, rgba(0, 246, 197, 0.06), transparent 58%),
+    #091929;
+}
+
+.gd-admin-shell .gd-admin-surface {
+  background: linear-gradient(155deg, rgba(18, 48, 64, 0.62) 0%, rgba(10, 28, 44, 0.56) 100%);
+  border-color: rgba(0, 246, 197, 0.16);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.12),
-    0 22px 46px -20px rgba(9, 25, 41, 0.34);
-  backdrop-filter: blur(14px);
+    inset 0 1px 0 rgba(255, 255, 255, 0.11),
+    0 14px 32px -20px rgba(1, 8, 16, 0.65);
+  backdrop-filter: blur(10px) saturate(128%);
+  -webkit-backdrop-filter: blur(10px) saturate(128%);
 }
-
-
 
 /* Lightweight page entrance (opacity-only so position:fixed modals always anchor to viewport) */
 @keyframes gdPageFade {
@@ -366,12 +570,13 @@
   .gd-page-enter,
   .gd-hero-fade,
   .gd-modal-backdrop,
-  .gd-modal-panel {
+  .gd-modal-panel,
+  .gd-liquid-sheen-layer {
     animation: none;
   }
 }
 
-/* Print stylesheet — preserves clean A4 document appearance & static SVG watermarks */
+/* Print stylesheet — preserves clean white A4 document appearance & static SVG watermarks */
 @media print {
   @page {
     size: A4 portrait;
@@ -392,5 +597,7 @@
     margin: 0 !important;
     width: 100% !important;
     max-width: none !important;
+    background: #FFFFFF !important;
+    color: #091929 !important;
   }
 }

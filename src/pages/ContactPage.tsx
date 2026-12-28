@@ -79,17 +79,18 @@ export function ContactPage({ settings, websiteInfo, onNavigate }: ContactPagePr
   };
 
   return (
-    <div className="bg-white pb-16">
-      <section className="gd-ambient-hero border-b border-[#DCE5EE]">
-        <div className="max-w-7xl mx-auto px-5 sm:px-8 py-14 space-y-4">
-          <p className="text-sm font-semibold text-[#008975]">Contact</p>
+    <div className="pb-16">
+      <section className="gd-ambient-hero border-b border-white/10">
+        <div className="gd-liquid-sheen-layer" aria-hidden="true" />
+        <div className="relative z-10 max-w-7xl mx-auto px-5 sm:px-8 py-14 space-y-4">
+          <p className="text-sm font-semibold text-[#00F6C5]">Contact</p>
           <h1
-            className="font-semibold tracking-tight leading-[1.08] text-[#091929] max-w-2xl"
+            className="font-semibold tracking-tight leading-[1.08] text-white max-w-2xl"
             style={{ fontSize: 'clamp(2.15rem, 3.8vw, 3.35rem)' }}
           >
             Let’s talk about <span className="gd-mint-text-glow">your project</span>
           </h1>
-          <p className="text-base text-[#475569] leading-relaxed max-w-2xl">
+          <p className="text-base text-[#CBD5E1] leading-relaxed max-w-2xl">
             {settings.contactPageIntro?.trim() ||
               'Reach out directly on WhatsApp or email, or send a general enquiry using the form below. For itemised project pricing, use our Request a Quote page.'}
           </p>
@@ -100,7 +101,7 @@ export function ContactPage({ settings, websiteInfo, onNavigate }: ContactPagePr
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
           {/* Direct Details */}
           <div className="lg:col-span-5 space-y-8">
-            <div className="gd-dark-surface gd-ambient-cta border border-[#16404A] text-white rounded-2xl p-8 space-y-6 shadow-xl shadow-[#091929]/12">
+            <div className="gd-dark-surface gd-ambient-cta text-white rounded-2xl p-8 space-y-6">
               <h2 className="text-lg font-semibold text-white">Direct channels</h2>
 
               <div className="space-y-5 text-sm">
@@ -247,16 +248,16 @@ export function ContactPage({ settings, websiteInfo, onNavigate }: ContactPagePr
           </div>
 
           {/* Contact Form */}
-          <div className="lg:col-span-7 bg-[#F4F7FA] border border-[#DCE5EE] rounded-2xl p-6 sm:p-8 shadow-sm">
+          <div className="lg:col-span-7 gd-dark-surface gd-glass-card rounded-2xl p-6 sm:p-8">
             {submittedRef ? (
               <div className="space-y-5 py-4">
-                <div className="flex items-center gap-3 text-[#091929]">
-                  <CheckCircle2 className="w-6 h-6 text-[#008975] shrink-0" aria-hidden="true" />
+                <div className="flex items-center gap-3 text-white">
+                  <CheckCircle2 className="w-6 h-6 text-[#00F6C5] shrink-0" aria-hidden="true" />
                   <h2 className="text-xl font-semibold">Enquiry received</h2>
                 </div>
-                <p className="text-sm text-[#334155] leading-relaxed">
+                <p className="text-sm text-[#CBD5E1] leading-relaxed">
                   Thank you for contacting Genius Digital. Your message has been stored with reference{' '}
-                  <strong className="font-mono text-[#008975]">{submittedRef}</strong>. Our team will review it and follow up using your contact details.
+                  <strong className="font-mono text-[#00F6C5]">{submittedRef}</strong>. Our team will review it and follow up using your contact details.
                 </p>
                 <div className="flex flex-wrap gap-3 pt-2">
                   <a
@@ -281,12 +282,12 @@ export function ContactPage({ settings, websiteInfo, onNavigate }: ContactPagePr
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-5" noValidate>
-                <h2 className="text-xl font-semibold text-[#091929]">Send a message</h2>
+                <h2 className="text-xl font-semibold text-white">Send a message</h2>
 
                 {errorMsg && (
                   <div
                     role="alert"
-                    className="bg-red-50 border border-red-200 text-red-800 text-sm rounded-xl px-4 py-3"
+                    className="bg-red-500/14 border border-red-400/40 text-red-100 text-sm rounded-xl px-4 py-3"
                   >
                     {errorMsg}
                   </div>
@@ -294,7 +295,7 @@ export function ContactPage({ settings, websiteInfo, onNavigate }: ContactPagePr
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <label className="block space-y-1.5">
-                    <span className="text-xs font-medium text-[#334155]">Full name *</span>
+                    <span className="text-xs font-medium text-[#CBD5E1]">Full name *</span>
                     <input
                       type="text"
                       required
@@ -307,7 +308,7 @@ export function ContactPage({ settings, websiteInfo, onNavigate }: ContactPagePr
                   </label>
 
                   <label className="block space-y-1.5">
-                    <span className="text-xs font-medium text-[#334155]">Email address *</span>
+                    <span className="text-xs font-medium text-[#CBD5E1]">Email address *</span>
                     <input
                       type="email"
                       required
@@ -322,7 +323,7 @@ export function ContactPage({ settings, websiteInfo, onNavigate }: ContactPagePr
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <label className="block space-y-1.5">
-                    <span className="text-xs font-medium text-[#334155]">Phone / WhatsApp (optional)</span>
+                    <span className="text-xs font-medium text-[#CBD5E1]">Phone / WhatsApp (optional)</span>
                     <input
                       type="tel"
                       maxLength={40}
@@ -334,7 +335,7 @@ export function ContactPage({ settings, websiteInfo, onNavigate }: ContactPagePr
                   </label>
 
                   <label className="block space-y-1.5">
-                    <span className="text-xs font-medium text-[#334155]">Subject *</span>
+                    <span className="text-xs font-medium text-[#CBD5E1]">Subject *</span>
                     <input
                       type="text"
                       required
@@ -348,7 +349,7 @@ export function ContactPage({ settings, websiteInfo, onNavigate }: ContactPagePr
                 </div>
 
                 <label className="block space-y-1.5">
-                  <span className="text-xs font-medium text-[#334155]">Message *</span>
+                  <span className="text-xs font-medium text-[#CBD5E1]">Message *</span>
                   <textarea
                     rows={5}
                     required
@@ -365,14 +366,14 @@ export function ContactPage({ settings, websiteInfo, onNavigate }: ContactPagePr
                     type="checkbox"
                     checked={privacyAccepted}
                     onChange={(e) => setPrivacyAccepted(e.target.checked)}
-                    className="mt-1 accent-[#00BFA5] w-4 h-4 rounded shrink-0"
+                    className="mt-1 accent-[#00F6C5] w-4 h-4 rounded shrink-0"
                   />
-                  <span className="text-xs text-[#475569] leading-relaxed">
+                  <span className="text-xs text-[#AABBC7] leading-relaxed">
                     I agree that Genius Digital may store my contact details strictly to respond to this enquiry in line with the{' '}
                     <button
                       type="button"
                       onClick={() => onNavigate('privacy')}
-                      className="text-[#008975] font-medium underline underline-offset-2 cursor-pointer"
+                      className="text-[#00F6C5] font-medium underline underline-offset-2 cursor-pointer"
                     >
                       Privacy &amp; Data Notice
                     </button>

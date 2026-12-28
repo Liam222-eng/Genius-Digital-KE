@@ -279,8 +279,9 @@ export function HomePage({
         return (
           <section
             key={sec.id}
-            className="relative overflow-hidden bg-white border-b border-[#DCE5EE]"
+            className="relative overflow-hidden gd-ambient-hero border-b border-white/10"
           >
+            <div className="gd-liquid-sheen-layer" aria-hidden="true" />
             {hero.bgImageUrl && isValidSafeUrl(hero.bgImageUrl) && (
               <div
                 className={`pointer-events-none absolute inset-0 ${hero.mobileBgImageUrl ? 'hidden md:block' : ''}`}
@@ -311,15 +312,15 @@ export function HomePage({
                 <div className="lg:col-span-5 flex flex-col justify-center relative z-20 space-y-6 gd-hero-fade">
                   {hero.eyebrow && (
                     <div className="flex items-center gap-3">
-                      <span className="h-px w-8 bg-[#00BFA5] shrink-0" aria-hidden="true" />
-                      <p className="text-[11px] sm:text-xs font-semibold tracking-[0.2em] text-[#008975] uppercase">
+                      <span className="h-px w-8 bg-[#00F6C5] shrink-0" aria-hidden="true" />
+                      <p className="text-[11px] sm:text-xs font-semibold tracking-[0.2em] text-[#00F6C5] uppercase">
                         {hero.eyebrow}
                       </p>
                     </div>
                   )}
 
                   <h1
-                    className="text-[#091929] font-bold tracking-tight leading-[1.06]"
+                    className="text-white font-bold tracking-tight leading-[1.06]"
                     style={{ fontSize: 'clamp(2.35rem, 4.1vw, 3.65rem)' }}
                   >
                     {headlineParts.length >= 3 ? (
@@ -333,7 +334,7 @@ export function HomePage({
                     )}
                   </h1>
 
-                  <p className="text-base sm:text-[17px] text-[#334155] font-normal leading-relaxed max-w-xl">
+                  <p className="text-base sm:text-[17px] text-[#CBD5E1] font-normal leading-relaxed max-w-xl">
                     {hero.description}
                   </p>
 
@@ -360,13 +361,13 @@ export function HomePage({
                   </div>
 
                   {hero.locationNote && (
-                    <p className="text-xs text-[#475569]">{hero.locationNote}</p>
+                    <p className="text-xs text-[#AABBC7]">{hero.locationNote}</p>
                   )}
                 </div>
 
                 {/* Right Photographic Hero Visual */}
                 <div className="lg:col-span-7 flex items-center justify-center relative z-10 gd-hero-fade">
-                  <figure className="w-full overflow-hidden rounded-2xl border border-[#DCE5EE] bg-[#F4F7FA] shadow-[0_24px_56px_-22px_rgba(9,25,41,0.22)] aspect-[1672/941]">
+                  <figure className="w-full overflow-hidden rounded-2xl border border-[#00F6C5]/22 bg-[#0F2532]/50 shadow-[0_28px_64px_-22px_rgba(1,8,16,0.78)] ring-1 ring-white/10 aspect-[1672/941]">
                     <picture className="block w-full h-full">
                       <source
                         type="image/avif"
@@ -424,15 +425,15 @@ export function HomePage({
               )}
 
               {/* Subtle Static Scroll Indicator */}
-              <div className="mt-9 flex items-center justify-center gap-4 text-xs text-[#475569]">
-                <span className="h-px w-16 sm:w-28 bg-[#DCE5EE]" aria-hidden="true" />
+              <div className="mt-9 flex items-center justify-center gap-4 text-xs text-[#AABBC7]">
+                <span className="h-px w-16 sm:w-28 bg-white/15" aria-hidden="true" />
                 <div className="inline-flex items-center gap-2.5 whitespace-nowrap">
-                  <span className="w-5 h-8 rounded-full border border-[#CBD5E1] flex items-start justify-center pt-1.5 bg-white">
-                    <span className="w-1 h-1.5 rounded-full bg-[#091929]" />
+                  <span className="w-5 h-8 rounded-full border border-[#00F6C5]/35 flex items-start justify-center pt-1.5 bg-white/5 backdrop-blur-sm">
+                    <span className="w-1 h-1.5 rounded-full bg-[#00F6C5]" />
                   </span>
                   <span>Scroll to explore</span>
                 </div>
-                <span className="h-px w-16 sm:w-28 bg-[#DCE5EE]" aria-hidden="true" />
+                <span className="h-px w-16 sm:w-28 bg-white/15" aria-hidden="true" />
               </div>
             </div>
           </section>
@@ -441,24 +442,24 @@ export function HomePage({
 
       case 'about': {
         return (
-          <section key={sec.id} className="bg-white py-16 sm:py-20">
+          <section key={sec.id} className="py-16 sm:py-20">
             <div className="max-w-7xl mx-auto px-5 sm:px-8">
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center bg-[#F4F7FA] border border-[#DCE5EE] rounded-2xl p-7 sm:p-10">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center gd-glass-card rounded-2xl p-7 sm:p-10">
                 <div className={config.about.imageUrl ? 'lg:col-span-7 space-y-4' : 'lg:col-span-12 space-y-4 max-w-3xl'}>
                   {config.about.eyebrow && (
-                    <p className="text-sm font-semibold text-[#008975]">{config.about.eyebrow}</p>
+                    <p className="text-sm font-semibold text-[#00F6C5]">{config.about.eyebrow}</p>
                   )}
-                  <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[#091929]">
+                  <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-white">
                     {config.about.heading}
                   </h2>
-                  <p className="text-sm sm:text-base text-[#334155] leading-relaxed whitespace-pre-line">
+                  <p className="text-sm sm:text-base text-[#CBD5E1] leading-relaxed whitespace-pre-line">
                     {config.about.description ||
                       (websiteInfo?.status === 'published' && websiteInfo.companyProfile.shortIntro?.trim()) ||
                       settings.aboutOverview}
                   </p>
                   {(config.about.supportingContent ||
                     (websiteInfo?.status === 'published' && websiteInfo.companyProfile.mission?.trim())) && (
-                    <p className="text-sm text-[#475569] leading-relaxed border-l-2 border-[#00BFA5] pl-4">
+                    <p className="text-sm text-[#AABBC7] leading-relaxed pl-4 border-l border-[#00F6C5]/40">
                       {config.about.supportingContent ||
                         (websiteInfo?.status === 'published' ? websiteInfo.companyProfile.mission : '')}
                     </p>
@@ -478,7 +479,7 @@ export function HomePage({
                 </div>
                 {config.about.imageUrl && isValidSafeUrl(config.about.imageUrl) && (
                   <div className="lg:col-span-5">
-                    <div className="rounded-xl overflow-hidden border border-[#DCE5EE] bg-[#091929] aspect-[4/3] shadow-md shadow-[#091929]/10">
+                    <div className="rounded-xl overflow-hidden border border-[#00F6C5]/20 bg-[#091929]/60 aspect-[4/3] shadow-lg shadow-[#020810]/50">
                       <CmsImage
                         src={config.about.imageUrl}
                         alt={config.about.heading}
@@ -496,17 +497,17 @@ export function HomePage({
       case 'services': {
         if (homeFeaturedServices.length === 0) return null;
         return (
-          <section key={sec.id} className="bg-[#F4F7FA] py-20 border-y border-[#DCE5EE]">
+          <section key={sec.id} className="bg-[#071625]/60 py-20 border-y border-white/10">
             <div className="max-w-7xl mx-auto px-5 sm:px-8">
               <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
                 <div className="max-w-2xl">
-                  <p className="text-sm font-semibold text-[#008975] mb-2">
+                  <p className="text-sm font-semibold text-[#00F6C5] mb-2">
                     {config.servicesPreview.eyebrow || 'Service Divisions'}
                   </p>
-                  <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[#091929]">
+                  <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-white">
                     {config.servicesPreview.heading || 'Four core divisions built for real progress'}
                   </h2>
-                  <p className="text-sm text-[#475569] mt-3 leading-relaxed">
+                  <p className="text-sm text-[#AABBC7] mt-3 leading-relaxed">
                     {config.servicesPreview.description ||
                       `Explore ${publishedServices.length} structured services across software engineering, brand design, data & digital growth, and online cyber assistance.`}
                   </p>
@@ -514,7 +515,7 @@ export function HomePage({
                 <button
                   type="button"
                   onClick={() => onNavigate('services')}
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#008975] hover:text-[#091929] transition-colors whitespace-nowrap shrink-0 cursor-pointer underline underline-offset-4"
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#00F6C5] hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer underline underline-offset-4"
                 >
                   View all {publishedServices.length} services
                   <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
@@ -549,7 +550,7 @@ export function HomePage({
                         if (onOpenServiceDetail) onOpenServiceDetail(serviceSlug);
                         else onStartQuoteWithService(service.id);
                       }}
-                      className="group gd-dark-surface bg-[#091929] border border-[#16404A] rounded-2xl overflow-hidden flex flex-col h-full gd-card-hover shadow-lg shadow-[#091929]/10 cursor-pointer"
+                      className="group gd-dark-surface gd-glass-card rounded-2xl overflow-hidden flex flex-col h-full gd-card-hover cursor-pointer"
                     >
                       <div className="relative">
                         <BrandedMedia
@@ -557,14 +558,14 @@ export function HomePage({
                           src={getServiceImage(service)}
                           alt={`${service.title} — Genius Digital service preview`}
                           fallbackLabel={service.title}
-                          className="aspect-[4/3] border-b border-[#16404A]"
+                          className="aspect-[4/3] border-b border-white/12"
                         />
                         <button
                           type="button"
                           onClick={openShare}
                           aria-label={`Share ${service.title}`}
                           title={`Share ${service.title}`}
-                          className="absolute top-3 right-3 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#091929]/85 backdrop-blur-sm border border-[#00F6C5]/45 text-[#00F6C5] hover:bg-[#00F6C5] hover:text-[#091929] text-[11px] font-semibold transition-colors cursor-pointer shadow-md"
+                          className="absolute top-3 right-3 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl gd-btn-glass text-[11px] font-semibold cursor-pointer"
                         >
                           <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>Share</span>
@@ -595,7 +596,7 @@ export function HomePage({
                           </p>
                         </div>
 
-                        <div className="pt-4 border-t border-[#16404A] flex items-center justify-between gap-3">
+                        <div className="pt-4 border-t border-white/12 flex items-center justify-between gap-3">
                           <button
                             type="button"
                             onClick={openShare}
@@ -633,17 +634,17 @@ export function HomePage({
       case 'portfolio': {
         if (featuredPortfolio.length === 0) return null;
         return (
-          <section key={sec.id} className="bg-white py-20">
+          <section key={sec.id} className="py-20">
             <div className="max-w-7xl mx-auto px-5 sm:px-8">
               <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
                 <div className="max-w-2xl">
-                  <p className="text-sm font-semibold text-[#008975] mb-2">
+                  <p className="text-sm font-semibold text-[#00F6C5] mb-2">
                     {config.portfolioPreview.eyebrow || 'Portfolio Showcase'}
                   </p>
-                  <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[#091929]">
+                  <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-white">
                     {config.portfolioPreview.heading || 'Selected design direction and system previews'}
                   </h2>
-                  <p className="text-sm text-[#475569] mt-3 leading-relaxed">
+                  <p className="text-sm text-[#AABBC7] mt-3 leading-relaxed">
                     {config.portfolioPreview.description ||
                       'Concept showcases preview layout direction, design craft, and real deliverables across web, brand, and digital systems.'}
                   </p>
@@ -651,7 +652,7 @@ export function HomePage({
                 <button
                   type="button"
                   onClick={() => onNavigate('portfolio')}
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#008975] hover:text-[#091929] transition-colors whitespace-nowrap shrink-0 cursor-pointer underline underline-offset-4"
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#00F6C5] hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer underline underline-offset-4"
                 >
                   Browse portfolio
                   <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
@@ -664,13 +665,13 @@ export function HomePage({
                     <button
                       type="button"
                       onClick={() => onOpenProject(item)}
-                      className="gd-dark-surface block w-full text-left cursor-pointer bg-[#091929] border border-[#16404A] rounded-2xl overflow-hidden gd-card-hover shadow-lg shadow-[#091929]/10 focus-visible:outline-2 focus-visible:outline-[#00BFA5]"
+                      className="gd-dark-surface gd-glass-card block w-full text-left cursor-pointer rounded-2xl overflow-hidden gd-card-hover focus-visible:outline-2 focus-visible:outline-[#00F6C5]"
                     >
                       <BrandedMedia
                         src={getProjectDisplayImage(item)}
                         alt={item.title}
                         fallbackLabel={item.title}
-                        className="aspect-[4/3] border-b border-[#16404A]"
+                        className="aspect-[4/3] border-b border-white/12"
                       />
                       <div className="p-6">
                         <p className="text-xs text-[#AABBC7] mb-1.5">
@@ -703,17 +704,17 @@ export function HomePage({
       case 'why_choose_us': {
         if (whyItems.length === 0) return null;
         return (
-          <section key={sec.id} className="bg-[#F4F7FA] border-t border-[#DCE5EE] py-20">
+          <section key={sec.id} className="bg-[#071625]/55 border-t border-white/10 py-20">
             <div className="max-w-7xl mx-auto px-5 sm:px-8">
               <div className="max-w-2xl mb-12">
-                <p className="text-sm font-semibold text-[#008975] mb-2">
+                <p className="text-sm font-semibold text-[#00F6C5] mb-2">
                   {config.whyChooseUs.eyebrow || 'Why Work With Us'}
                 </p>
-                <h2 className="text-3xl font-semibold tracking-tight text-[#091929]">
+                <h2 className="text-3xl font-semibold tracking-tight text-white">
                   {config.whyChooseUs.heading}
                 </h2>
                 {config.whyChooseUs.description && (
-                  <p className="text-sm text-[#475569] mt-3 leading-relaxed">
+                  <p className="text-sm text-[#AABBC7] mt-3 leading-relaxed">
                     {config.whyChooseUs.description}
                   </p>
                 )}
@@ -723,10 +724,10 @@ export function HomePage({
                 {whyItems.map((item) => (
                   <div
                     key={item.id}
-                    className="gd-dark-surface bg-[#091929] border border-[#16404A] rounded-2xl overflow-hidden flex flex-col gd-card-hover shadow-lg shadow-[#091929]/10"
+                    className="gd-dark-surface gd-glass-card rounded-2xl overflow-hidden flex flex-col gd-card-hover"
                   >
                     {item.imageUrl && isValidSafeUrl(item.imageUrl) && (
-                      <div className="aspect-[16/9] border-b border-[#16404A] bg-[#0F2532]">
+                      <div className="aspect-[16/9] border-b border-white/12 bg-[#0F2532]/50">
                         <CmsImage src={item.imageUrl} alt={item.title} className="w-full h-full object-cover" />
                       </div>
                     )}
@@ -745,13 +746,13 @@ export function HomePage({
       case 'process': {
         if (processSteps.length === 0) return null;
         return (
-          <section key={sec.id} className="bg-white border-t border-[#DCE5EE] py-20">
+          <section key={sec.id} className="border-t border-white/10 py-20">
             <div className="max-w-7xl mx-auto px-5 sm:px-8">
               <div className="max-w-2xl mb-12">
-                <p className="text-sm font-semibold text-[#008975] mb-2">
+                <p className="text-sm font-semibold text-[#00F6C5] mb-2">
                   {config.process.eyebrow || 'How We Work'}
                 </p>
-                <h2 className="text-3xl font-semibold tracking-tight text-[#091929]">
+                <h2 className="text-3xl font-semibold tracking-tight text-white">
                   {config.process.heading || 'From brief to handover without guesswork'}
                 </h2>
               </div>
@@ -760,10 +761,10 @@ export function HomePage({
                 {processSteps.map((step, idx) => (
                   <div
                     key={step.id}
-                    className="gd-dark-surface bg-[#091929] border border-[#16404A] rounded-2xl overflow-hidden flex flex-col gd-card-hover shadow-lg shadow-[#091929]/10"
+                    className="gd-dark-surface gd-glass-card rounded-2xl overflow-hidden flex flex-col gd-card-hover"
                   >
                     {step.imageUrl && isValidSafeUrl(step.imageUrl) && (
-                      <div className="aspect-[16/9] border-b border-[#16404A] bg-[#0F2532]">
+                      <div className="aspect-[16/9] border-b border-white/12 bg-[#0F2532]/50">
                         <CmsImage src={step.imageUrl} alt={step.title} className="w-full h-full object-cover" />
                       </div>
                     )}
@@ -786,24 +787,24 @@ export function HomePage({
         // Strictly hide if no administrator-verified statistics exist
         if (verifiedStats.length === 0) return null;
         return (
-          <section key={sec.id} className="bg-[#F4F7FA] border-t border-[#DCE5EE] py-20">
+          <section key={sec.id} className="bg-[#071625]/55 border-t border-white/10 py-20">
             <div className="max-w-7xl mx-auto px-5 sm:px-8">
               <div className="max-w-2xl mb-8">
-                <p className="text-sm font-semibold text-[#008975] mb-1.5">
+                <p className="text-sm font-semibold text-[#00F6C5] mb-1.5">
                   {config.statistics.eyebrow || 'Verified Highlights'}
                 </p>
-                <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#091929]">
+                <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-white">
                   {config.statistics.heading}
                 </h2>
                 {config.statistics.description && (
-                  <p className="text-sm text-[#475569] mt-2">{config.statistics.description}</p>
+                  <p className="text-sm text-[#AABBC7] mt-2">{config.statistics.description}</p>
                 )}
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
                 {verifiedStats.map((st) => (
                   <div
                     key={st.id}
-                    className="gd-dark-surface rounded-2xl bg-[#091929] border border-[#16404A] p-6 space-y-1 shadow-lg shadow-[#091929]/10"
+                    className="gd-dark-surface gd-glass-card rounded-2xl p-6 space-y-1 gd-card-hover"
                   >
                     <p className="text-3xl font-bold text-[#00F6C5] tabular-nums">{st.value}</p>
                     <p className="text-sm font-semibold text-white">{st.label}</p>
@@ -832,18 +833,18 @@ export function HomePage({
       case 'blog': {
         if (featuredBlogs.length === 0) return null;
         return (
-          <section key={sec.id} className="bg-[#F4F7FA] border-t border-[#DCE5EE] py-20">
+          <section key={sec.id} className="bg-[#071625]/55 border-t border-white/10 py-20">
             <div className="max-w-7xl mx-auto px-5 sm:px-8">
               <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
                 <div className="max-w-2xl">
-                  <p className="text-sm font-semibold text-[#008975] mb-2">
+                  <p className="text-sm font-semibold text-[#00F6C5] mb-2">
                     {config.blogPreview.eyebrow || 'Insights & Guides'}
                   </p>
-                  <h2 className="text-3xl font-semibold tracking-tight text-[#091929]">
+                  <h2 className="text-3xl font-semibold tracking-tight text-white">
                     {config.blogPreview.heading}
                   </h2>
                   {config.blogPreview.description && (
-                    <p className="text-sm text-[#475569] mt-2 leading-relaxed">
+                    <p className="text-sm text-[#AABBC7] mt-2 leading-relaxed">
                       {config.blogPreview.description}
                     </p>
                   )}
@@ -851,7 +852,7 @@ export function HomePage({
                 <button
                   type="button"
                   onClick={() => onNavigate('blog')}
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#008975] hover:text-[#091929] cursor-pointer underline underline-offset-4 whitespace-nowrap shrink-0 transition-colors"
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#00F6C5] hover:text-white cursor-pointer underline underline-offset-4 whitespace-nowrap shrink-0 transition-colors"
                 >
                   Read all articles
                   <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
@@ -862,10 +863,10 @@ export function HomePage({
                   <article
                     key={post.id}
                     onClick={() => onNavigate('blog')}
-                    className="group gd-dark-surface bg-[#091929] border border-[#16404A] rounded-2xl overflow-hidden flex flex-col gd-card-hover shadow-lg shadow-[#091929]/10 cursor-pointer"
+                    className="group gd-dark-surface gd-glass-card rounded-2xl overflow-hidden flex flex-col gd-card-hover cursor-pointer"
                   >
                     {post.featuredImageUrl && isValidSafeUrl(post.featuredImageUrl) && (
-                      <div className="aspect-[16/9] border-b border-[#16404A] bg-[#0F2532]">
+                      <div className="aspect-[16/9] border-b border-white/12 bg-[#0F2532]/50">
                         <CmsImage src={post.featuredImageUrl} alt={post.title} className="w-full h-full object-cover" />
                       </div>
                     )}
@@ -879,7 +880,7 @@ export function HomePage({
                           {post.excerpt}
                         </p>
                       </div>
-                      <p className="text-xs text-[#AABBC7] pt-3 border-t border-[#16404A]">
+                      <p className="text-xs text-[#AABBC7] pt-3 border-t border-white/12">
                         {post.authorName} {post.publishedAt ? `· ${post.publishedAt}` : ''}
                       </p>
                     </div>
@@ -893,9 +894,9 @@ export function HomePage({
 
       case 'cta': {
         return (
-          <section key={sec.id} className="bg-white py-20">
+          <section key={sec.id} className="py-20">
             <div className="max-w-7xl mx-auto px-5 sm:px-8">
-              <div className="gd-dark-surface relative overflow-hidden gd-ambient-cta border border-[#16404A] rounded-2xl px-7 py-12 sm:px-12 sm:py-16 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center shadow-xl shadow-[#091929]/15">
+              <div className="gd-dark-surface relative overflow-hidden gd-ambient-cta rounded-2xl px-7 py-12 sm:px-12 sm:py-16 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
                 {config.cta.bgImageUrl && isValidSafeUrl(config.cta.bgImageUrl) && (
                   <div className="pointer-events-none absolute inset-0 opacity-20" aria-hidden="true">
                     <CmsImage src={config.cta.bgImageUrl} alt="" className="w-full h-full object-cover" />

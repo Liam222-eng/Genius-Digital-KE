@@ -24,23 +24,24 @@ export function NotFoundPage({ missingPath, onNavigate }: NotFoundPageProps) {
   };
 
   return (
-    <section className="gd-ambient-hero min-h-[68vh] flex items-center bg-white">
-      <div className="max-w-4xl mx-auto px-5 sm:px-8 py-20 text-center space-y-8">
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-[#00BFA5]/40 bg-[#00BFA5]/10 text-xs font-semibold text-[#008975]">
+    <section className="gd-ambient-hero min-h-[68vh] flex items-center">
+      <div className="gd-liquid-sheen-layer" aria-hidden="true" />
+      <div className="relative z-10 max-w-4xl mx-auto px-5 sm:px-8 py-20 text-center space-y-8">
+        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full gd-glass-soft border-[#00F6C5]/35 text-xs font-semibold text-[#00F6C5]">
           <Compass className="w-3.5 h-3.5" aria-hidden="true" />
           Error 404 — Page Not Found
         </div>
 
         <div className="space-y-4">
           <h1
-            className="font-bold tracking-tight text-[#091929]"
+            className="font-bold tracking-tight text-white"
             style={{ fontSize: 'clamp(2.2rem, 4.5vw, 3.6rem)' }}
           >
             We couldn&apos;t find that page
           </h1>
-          <p className="text-base text-[#475569] max-w-xl mx-auto leading-relaxed">
+          <p className="text-base text-[#CBD5E1] max-w-xl mx-auto leading-relaxed">
             The address{' '}
-            <code className="px-2 py-0.5 rounded bg-[#F4F7FA] border border-[#DCE5EE] text-[#091929] font-mono text-sm break-all">
+            <code className="px-2 py-0.5 rounded bg-white/8 border border-white/14 text-[#00F6C5] font-mono text-sm break-all">
               {missingPath || '/'}
             </code>{' '}
             does not exist or may have moved.
@@ -72,7 +73,7 @@ export function NotFoundPage({ missingPath, onNavigate }: NotFoundPageProps) {
               key={item.route}
               href={buildRoutePath(item.route)}
               onClick={(e) => handleLinkClick(e, item.route)}
-              className="group gd-dark-surface rounded-xl border border-[#16404A] bg-[#091929] p-4 hover:border-[#00F6C5]/70 transition-colors shadow-md shadow-[#091929]/10"
+              className="group gd-dark-surface gd-glass-card gd-card-hover rounded-xl p-4"
             >
               <p className="text-sm font-semibold text-white group-hover:text-[#00F6C5] transition-colors">
                 {item.label}

@@ -249,7 +249,7 @@ export function CyberServicesPage({
   if (activeSlug) {
     if (loading) {
       return (
-        <div className="max-w-5xl mx-auto px-5 py-20 text-center text-sm text-[#475569]">
+        <div className="max-w-5xl mx-auto px-5 py-20 text-center text-sm text-[#CBD5E1]">
           Loading cybersecurity service details…
         </div>
       );
@@ -258,17 +258,17 @@ export function CyberServicesPage({
     if (!activeService) {
       return (
         <div className="max-w-3xl mx-auto px-5 py-20 text-center space-y-5">
-          <div className="w-12 h-12 rounded-2xl bg-[#F4F7FA] border border-[#DCE5EE] flex items-center justify-center mx-auto text-[#091929]">
+          <div className="w-12 h-12 rounded-2xl gd-glass-soft flex items-center justify-center mx-auto text-[#00F6C5]">
             <ShieldCheck className="w-6 h-6" />
           </div>
-          <h1 className="text-2xl font-semibold text-[#091929]">Cyber Service Not Found</h1>
-          <p className="text-sm text-[#475569]">
+          <h1 className="text-2xl font-semibold text-white">Cyber Service Not Found</h1>
+          <p className="text-sm text-[#CBD5E1]">
             This cybersecurity service is unavailable or has not been published yet.
           </p>
           <button
             type="button"
             onClick={() => onSlugChange('')}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#091929] text-white text-sm font-medium hover:bg-[#0F2532] cursor-pointer"
+            className="inline-flex items-center gap-2 px-5 py-2.5 gd-btn-primary text-sm cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
             Back to Cyber Services
@@ -280,9 +280,10 @@ export function CyberServicesPage({
     const priceLabel = formatCyberPricingLabel(activeService);
 
     return (
-      <div className="bg-white">
-        <section className="bg-[#091929] text-[#F4F7FA] border-b border-[#16404A]">
-          <div className="max-w-6xl mx-auto px-5 py-12 md:py-16 space-y-6">
+      <div className="pb-6">
+        <section className="gd-ambient-hero relative overflow-hidden text-white border-b border-[#00F6C5]/14">
+          <div className="gd-liquid-sheen-layer" aria-hidden="true" />
+          <div className="relative max-w-6xl mx-auto px-5 py-12 md:py-16 space-y-6">
             <button
               type="button"
               onClick={() => onSlugChange('')}
@@ -300,17 +301,17 @@ export function CyberServicesPage({
                 <h1 className="text-3xl md:text-4xl font-semibold tracking-tight text-white">
                   {activeService.title}
                 </h1>
-                <p className="text-sm md:text-base text-[#AABBC7] leading-relaxed">
+                <p className="text-sm md:text-base text-[#CBD5E1] leading-relaxed">
                   {activeService.shortDescription}
                 </p>
-                <div className="flex flex-wrap items-center gap-4 pt-2 text-xs text-[#F4F7FA]">
+                <div className="flex flex-wrap items-center gap-4 pt-2 text-xs text-white">
                   {priceLabel && (
-                    <span className="px-3 py-1.5 rounded-lg bg-[#0F2532] border border-[#16404A] font-semibold text-[#00F6C5]">
+                    <span className="px-3 py-1.5 rounded-lg gd-glass-soft font-semibold text-[#00F6C5]">
                       {priceLabel}
                     </span>
                   )}
                   {activeService.estimatedDelivery && (
-                    <span className="inline-flex items-center gap-1.5 text-[#AABBC7]">
+                    <span className="inline-flex items-center gap-1.5 text-[#CBD5E1]">
                       <Clock className="w-3.5 h-3.5 text-[#00F6C5]" />
                       Estimated delivery: {activeService.estimatedDelivery}
                     </span>
@@ -327,7 +328,7 @@ export function CyberServicesPage({
                         requiresAuthorization: activeService.requiresAuthorization,
                       })
                     }
-                    className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-[#00F6C5] text-[#091929] text-sm font-semibold hover:bg-[#00BFA5] transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-2 px-5 py-3 gd-btn-primary text-sm cursor-pointer"
                   >
                     Request a Consultation
                     <ArrowRight className="w-4 h-4" />
@@ -335,7 +336,7 @@ export function CyberServicesPage({
                   <button
                     type="button"
                     onClick={() => setShareTarget(toShareable(activeService))}
-                    className="inline-flex items-center gap-2 px-5 py-3 rounded-lg border border-[#00F6C5]/55 bg-[#0F2532] text-[#00F6C5] text-sm font-semibold hover:bg-[#00F6C5] hover:text-[#091929] transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-2 px-5 py-3 gd-btn-glass text-sm cursor-pointer"
                   >
                     <Share2 className="w-4 h-4" />
                     Share Service
@@ -343,7 +344,7 @@ export function CyberServicesPage({
                   <button
                     type="button"
                     onClick={() => onNavigate('contact')}
-                    className="inline-flex items-center gap-2 px-5 py-3 rounded-lg border border-[#16404A] bg-[#0F2532] text-[#F4F7FA] text-sm font-medium hover:border-[#00F6C5]/60 cursor-pointer"
+                    className="inline-flex items-center gap-2 px-5 py-3 gd-btn-secondary text-sm cursor-pointer"
                   >
                     Contact Us
                   </button>
@@ -355,12 +356,12 @@ export function CyberServicesPage({
                   <img
                     src={activeService.imageUrl}
                     alt={activeService.title}
-                    className="w-full h-64 md:h-72 object-cover rounded-2xl border border-[#16404A]"
+                    className="w-full h-64 md:h-72 object-cover rounded-2xl border border-[#00F6C5]/22 shadow-2xl shadow-[#040D16]/50"
                   />
                 ) : (
-                  <div className="w-full h-56 rounded-2xl bg-[#0F2532] border border-[#16404A] flex flex-col items-center justify-center gap-3 text-center p-6">
+                  <div className="w-full h-56 gd-glass-card flex flex-col items-center justify-center gap-3 text-center p-6">
                     <ShieldCheck className="w-12 h-12 text-[#00F6C5]" />
-                    <p className="text-xs text-[#AABBC7]">
+                    <p className="text-xs text-[#CBD5E1]">
                       Defensive, permission-first cybersecurity service by {settings.businessName}.
                     </p>
                   </div>
@@ -372,11 +373,11 @@ export function CyberServicesPage({
 
         <section className="max-w-6xl mx-auto px-5 py-14 space-y-12">
           {activeService.requiresAuthorization && (
-            <div className="rounded-2xl border border-[#00BFA5]/40 bg-[#F4F7FA] p-5 flex items-start gap-3.5">
-              <Lock className="w-5 h-5 text-[#008975] shrink-0 mt-0.5" />
-              <div className="space-y-1 text-sm text-[#091929]">
+            <div className="rounded-2xl gd-glass-soft border border-[#00F6C5]/30 p-5 flex items-start gap-3.5">
+              <Lock className="w-5 h-5 text-[#00F6C5] shrink-0 mt-0.5" />
+              <div className="space-y-1 text-sm text-white">
                 <p className="font-semibold">Written Authorization &amp; Agreed Scope Required</p>
-                <p className="text-xs text-[#334155] leading-relaxed">
+                <p className="text-xs text-[#CBD5E1] leading-relaxed">
                   All technical reviews are conducted strictly on websites or systems you own or have explicit written authorization to assess, within a documented scope and validity window.
                 </p>
               </div>
@@ -385,20 +386,20 @@ export function CyberServicesPage({
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
             <div className="lg:col-span-7 space-y-4">
-              <h2 className="text-xl font-semibold text-[#091929]">Service Overview</h2>
-              <p className="text-sm text-[#334155] whitespace-pre-wrap leading-relaxed">
+              <h2 className="text-xl font-semibold text-white">Service Overview</h2>
+              <p className="text-sm text-[#CBD5E1] whitespace-pre-wrap leading-relaxed">
                 {activeService.fullDescription}
               </p>
             </div>
 
             <div className="lg:col-span-5 space-y-6">
               {activeService.features.length > 0 && (
-                <div className="rounded-2xl border border-[#DCE5EE] bg-[#F4F7FA] p-6 space-y-3">
-                  <h3 className="text-sm font-semibold text-[#091929]">Features &amp; Deliverables</h3>
-                  <ul className="space-y-2.5 text-xs text-[#334155]">
+                <div className="gd-glass-card p-6 space-y-3">
+                  <h3 className="text-sm font-semibold text-white">Features &amp; Deliverables</h3>
+                  <ul className="space-y-2.5 text-xs text-[#CBD5E1]">
                     {activeService.features.map((feat, idx) => (
                       <li key={idx} className="flex items-start gap-2">
-                        <CheckCircle2 className="w-4 h-4 text-[#00BFA5] shrink-0 mt-0.5" />
+                        <CheckCircle2 className="w-4 h-4 text-[#00F6C5] shrink-0 mt-0.5" />
                         <span>{feat}</span>
                       </li>
                     ))}
@@ -407,9 +408,9 @@ export function CyberServicesPage({
               )}
 
               {activeService.clientRequirements.length > 0 && (
-                <div className="rounded-2xl border border-[#DCE5EE] bg-white p-6 space-y-3">
-                  <h3 className="text-sm font-semibold text-[#091929]">Client Requirements</h3>
-                  <ul className="space-y-2 text-xs text-[#334155] list-disc pl-4">
+                <div className="gd-glass-card p-6 space-y-3">
+                  <h3 className="text-sm font-semibold text-white">Client Requirements</h3>
+                  <ul className="space-y-2 text-xs text-[#CBD5E1] list-disc pl-4">
                     {activeService.clientRequirements.map((req, idx) => (
                       <li key={idx}>{req}</li>
                     ))}
@@ -419,10 +420,10 @@ export function CyberServicesPage({
             </div>
           </div>
 
-          <div className="rounded-2xl bg-[#091929] text-[#F4F7FA] p-8 flex flex-wrap items-center justify-between gap-6 border border-[#16404A]">
+          <div className="gd-ambient-cta gd-glass-card text-white p-8 flex flex-wrap items-center justify-between gap-6">
             <div className="space-y-1.5 max-w-xl">
               <h2 className="text-xl font-semibold text-white">Ready to discuss scope and requirements?</h2>
-              <p className="text-xs text-[#AABBC7]">
+              <p className="text-xs text-[#CBD5E1]">
                 Submit a consultation request and our team will confirm authorization requirements, timeline, and a formal quotation where applicable.
               </p>
             </div>
@@ -436,7 +437,7 @@ export function CyberServicesPage({
                   requiresAuthorization: activeService.requiresAuthorization,
                 })
               }
-              className="px-5 py-3 rounded-lg bg-[#00F6C5] text-[#091929] text-sm font-semibold hover:bg-[#00BFA5] transition-colors cursor-pointer"
+              className="px-5 py-3 gd-btn-primary text-sm cursor-pointer"
             >
               Request a Consultation
             </button>
@@ -460,18 +461,18 @@ export function CyberServicesPage({
         onClick={closeConsultation}
       >
         <div
-          className="gd-modal-panel w-full max-w-2xl max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-3rem)] flex flex-col bg-white rounded-2xl border border-[#DCE5EE] shadow-2xl overflow-hidden"
+          className="gd-modal-panel gd-glass-panel w-full max-w-2xl max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-3rem)] flex flex-col text-white overflow-hidden"
           onClick={(e) => e.stopPropagation()}
         >
-          <div className="px-6 py-4 border-b border-[#DCE5EE] flex items-start justify-between gap-3 shrink-0 bg-white">
+          <div className="px-6 py-4 border-b border-white/12 flex items-start justify-between gap-3 shrink-0 bg-[#091929]/55">
             <div>
-              <p className="text-xs font-semibold text-[#008975]">Cybersecurity Consultation Request</p>
-              <h2 className="text-lg font-semibold text-[#091929] mt-0.5">{consultationTarget.serviceTitle}</h2>
+              <p className="text-xs font-semibold text-[#00F6C5]">Cybersecurity Consultation Request</p>
+              <h2 className="text-lg font-semibold text-white mt-0.5">{consultationTarget.serviceTitle}</h2>
             </div>
             <button
               type="button"
               onClick={closeConsultation}
-              className="w-9 h-9 rounded-lg border border-[#DCE5EE] flex items-center justify-center text-[#475569] hover:text-[#091929] cursor-pointer shrink-0"
+              className="w-9 h-9 rounded-lg gd-btn-secondary flex items-center justify-center cursor-pointer shrink-0 !p-0"
               aria-label="Close consultation modal"
             >
               <X className="w-4 h-4" />
@@ -484,17 +485,17 @@ export function CyberServicesPage({
 
           {submitSuccess ? (
             <div className="space-y-4 py-4">
-              <div className="rounded-xl border border-[#00BFA5]/50 bg-[#F4F7FA] p-5 space-y-2">
-                <div className="flex items-center gap-2 text-[#008975] font-semibold text-sm">
+              <div className="rounded-xl border border-[#00F6C5]/40 gd-glass-soft p-5 space-y-2">
+                <div className="flex items-center gap-2 text-[#00F6C5] font-semibold text-sm">
                   <CheckCircle2 className="w-5 h-5" />
                   Consultation Request Received
                 </div>
-                <p className="text-xs text-[#334155]">
+                <p className="text-xs text-[#CBD5E1]">
                   Your request has been logged securely and linked to our enquiries desk.
                 </p>
-                <div className="text-xs text-[#091929] space-y-1 pt-1">
+                <div className="text-xs text-white space-y-1 pt-1">
                   <p>
-                    Cyber Request Reference: <span className="font-mono font-semibold">{submitSuccess.referenceId}</span>
+                    Cyber Request Reference: <span className="font-mono font-semibold text-[#00F6C5]">{submitSuccess.referenceId}</span>
                   </p>
                   <p>
                     Enquiry Reference: <span className="font-mono">{submitSuccess.enquiryRef}</span>
@@ -509,7 +510,7 @@ export function CyberServicesPage({
                   )}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-[#00BFA5] text-[#008975] text-xs font-semibold hover:bg-[#F4F7FA]"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 gd-btn-glass text-xs"
                 >
                   <MessageCircle className="w-4 h-4" />
                   Follow Up on WhatsApp
@@ -517,7 +518,7 @@ export function CyberServicesPage({
                 <button
                   type="button"
                   onClick={closeConsultation}
-                  className="px-4 py-2.5 rounded-lg bg-[#091929] text-white text-xs font-semibold cursor-pointer"
+                  className="px-4 py-2.5 gd-btn-primary text-xs cursor-pointer"
                 >
                   Done
                 </button>
@@ -526,78 +527,78 @@ export function CyberServicesPage({
           ) : (
             <form onSubmit={handleSubmitConsultation} className="space-y-4">
               {submitError && (
-                <div role="alert" className="rounded-lg border border-rose-300 bg-rose-50 p-3 text-xs text-rose-800">
+                <div role="alert" className="rounded-lg border border-rose-400/45 bg-rose-950/55 p-3 text-xs text-rose-200">
                   {submitError}
                 </div>
               )}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <label className="block space-y-1">
-                  <span className="text-xs font-medium text-[#091929]">Full Name *</span>
+                  <span className="text-xs font-medium text-[#CBD5E1]">Full Name *</span>
                   <input
                     type="text"
                     required
                     value={clientName}
                     onChange={(e) => setClientName(e.target.value)}
-                    className="w-full px-3 py-2 text-xs rounded-lg border border-[#CBD5E1] text-[#091929]"
+                    className="w-full px-3 py-2 text-xs gd-input"
                   />
                 </label>
                 <label className="block space-y-1">
-                  <span className="text-xs font-medium text-[#091929]">Email Address *</span>
+                  <span className="text-xs font-medium text-[#CBD5E1]">Email Address *</span>
                   <input
                     type="email"
                     required
                     value={clientEmail}
                     onChange={(e) => setClientEmail(e.target.value)}
-                    className="w-full px-3 py-2 text-xs rounded-lg border border-[#CBD5E1] text-[#091929]"
+                    className="w-full px-3 py-2 text-xs gd-input"
                   />
                 </label>
                 <label className="block space-y-1">
-                  <span className="text-xs font-medium text-[#091929]">Phone / WhatsApp *</span>
+                  <span className="text-xs font-medium text-[#CBD5E1]">Phone / WhatsApp *</span>
                   <input
                     type="tel"
                     required
                     value={clientPhone}
                     onChange={(e) => setClientPhone(e.target.value)}
-                    className="w-full px-3 py-2 text-xs rounded-lg border border-[#CBD5E1] text-[#091929]"
+                    className="w-full px-3 py-2 text-xs gd-input"
                   />
                 </label>
                 <label className="block space-y-1">
-                  <span className="text-xs font-medium text-[#091929]">Organisation (optional)</span>
+                  <span className="text-xs font-medium text-[#CBD5E1]">Organisation (optional)</span>
                   <input
                     type="text"
                     value={organisation}
                     onChange={(e) => setOrganisation(e.target.value)}
-                    className="w-full px-3 py-2 text-xs rounded-lg border border-[#CBD5E1] text-[#091929]"
+                    className="w-full px-3 py-2 text-xs gd-input"
                   />
                 </label>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <label className="block space-y-1">
-                  <span className="text-xs font-medium text-[#091929]">Website / System URL (optional)</span>
+                  <span className="text-xs font-medium text-[#CBD5E1]">Website / System URL (optional)</span>
                   <input
                     type="url"
                     value={targetUrl}
                     onChange={(e) => setTargetUrl(e.target.value)}
                     placeholder="https://example.co.ke"
-                    className="w-full px-3 py-2 text-xs rounded-lg border border-[#CBD5E1] text-[#091929]"
+                    className="w-full px-3 py-2 text-xs gd-input"
                   />
                 </label>
                 <label className="block space-y-1">
-                  <span className="text-xs font-medium text-[#091929]">Preferred Timeframe (optional)</span>
+                  <span className="text-xs font-medium text-[#CBD5E1]">Preferred Timeframe (optional)</span>
                   <input
                     type="text"
                     value={preferredTimeframe}
                     onChange={(e) => setPreferredTimeframe(e.target.value)}
                     placeholder="e.g. Within 2 weeks"
-                    className="w-full px-3 py-2 text-xs rounded-lg border border-[#CBD5E1] text-[#091929]"
+                    className="w-full px-3 py-2 text-xs gd-input"
                   />
                 </label>
               </div>
 
               <label className="block space-y-1">
-                <span className="text-xs font-medium text-[#091929]">Describe Your Security Needs *</span>
+                <span className="text-xs font-medium text-[#CBD5E1]">Describe Your Security Needs *</span>
                 <textarea
                   required
                   minLength={10}
@@ -605,14 +606,14 @@ export function CyberServicesPage({
                   value={needsDescription}
                   onChange={(e) => setNeedsDescription(e.target.value)}
                   placeholder="Share the defensive goals, current platform, and any specific concerns."
-                  className="w-full px-3 py-2 text-xs rounded-lg border border-[#CBD5E1] text-[#091929]"
+                  className="w-full px-3 py-2 text-xs gd-input"
                 />
               </label>
 
               {consultationTarget.requiresAuthorization && (
-                <div className="rounded-xl border border-[#00BFA5]/40 bg-[#F4F7FA] p-4 space-y-3">
-                  <p className="text-xs font-semibold text-[#091929] flex items-center gap-1.5">
-                    <Lock className="w-3.5 h-3.5 text-[#008975]" />
+                <div className="rounded-xl border border-[#00F6C5]/30 gd-glass-soft p-4 space-y-3">
+                  <p className="text-xs font-semibold text-white flex items-center gap-1.5">
+                    <Lock className="w-3.5 h-3.5 text-[#00F6C5]" />
                     Ownership &amp; Authorization Confirmation
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -621,14 +622,14 @@ export function CyberServicesPage({
                       value={authorizedEntity}
                       onChange={(e) => setAuthorizedEntity(e.target.value)}
                       placeholder="Authorized owner / organisation"
-                      className="px-3 py-2 text-xs rounded-lg border border-[#CBD5E1] bg-white text-[#091929]"
+                      className="px-3 py-2 text-xs gd-input"
                     />
                     <input
                       type="text"
                       value={approvedDomainOrSystem}
                       onChange={(e) => setApprovedDomainOrSystem(e.target.value)}
                       placeholder="Approved domain(s) / system"
-                      className="px-3 py-2 text-xs rounded-lg border border-[#CBD5E1] bg-white text-[#091929]"
+                      className="px-3 py-2 text-xs gd-input"
                     />
                   </div>
                   <textarea
@@ -636,15 +637,15 @@ export function CyberServicesPage({
                     value={assessmentScope}
                     onChange={(e) => setAssessmentScope(e.target.value)}
                     placeholder="Initial proposed scope or exclusions (formal written approval will follow before work starts)"
-                    className="w-full px-3 py-2 text-xs rounded-lg border border-[#CBD5E1] bg-white text-[#091929]"
+                    className="w-full px-3 py-2 text-xs gd-input"
                   />
-                  <label className="flex items-start gap-2 text-xs text-[#091929] cursor-pointer">
+                  <label className="flex items-start gap-2 text-xs text-[#CBD5E1] cursor-pointer">
                     <input
                       type="checkbox"
                       required
                       checked={authorizationConfirmed}
                       onChange={(e) => setAuthorizationConfirmed(e.target.checked)}
-                      className="mt-0.5 accent-[#00BFA5]"
+                      className="mt-0.5 accent-[#00F6C5]"
                     />
                     <span>
                       I confirm that I own the website/system described above or hold explicit written authorization from the owner to request a defensive security review.
@@ -653,13 +654,13 @@ export function CyberServicesPage({
                 </div>
               )}
 
-              <label className="flex items-start gap-2 text-xs text-[#334155] cursor-pointer">
+              <label className="flex items-start gap-2 text-xs text-[#CBD5E1] cursor-pointer">
                 <input
                   type="checkbox"
                   required
                   checked={privacyAccepted}
                   onChange={(e) => setPrivacyAccepted(e.target.checked)}
-                  className="mt-0.5 accent-[#00BFA5]"
+                  className="mt-0.5 accent-[#00F6C5]"
                 />
                 <span>
                   I accept that {settings.businessName} will process this consultation enquiry strictly to respond to my request in accordance with the Privacy Notice.
@@ -670,14 +671,14 @@ export function CyberServicesPage({
                 <button
                   type="button"
                   onClick={closeConsultation}
-                  className="px-4 py-2.5 text-xs font-medium rounded-lg border border-[#CBD5E1] text-[#334155] cursor-pointer"
+                  className="px-4 py-2.5 text-xs gd-btn-secondary cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-5 py-2.5 text-xs font-semibold rounded-lg bg-[#091929] text-[#00F6C5] hover:bg-[#0F2532] disabled:opacity-60 cursor-pointer"
+                  className="px-5 py-2.5 text-xs gd-btn-primary disabled:opacity-60 cursor-pointer"
                 >
                   {submitting ? 'Submitting…' : 'Submit Consultation Request'}
                 </button>
@@ -692,10 +693,11 @@ export function CyberServicesPage({
   }
 
   return (
-    <div className="bg-white">
+    <div className="pb-6">
       {/* Hero */}
-      <section className="bg-[#091929] text-[#F4F7FA] border-b border-[#16404A]">
-        <div className="max-w-7xl mx-auto px-5 py-16 md:py-20 space-y-6">
+      <section className="gd-ambient-hero relative overflow-hidden text-white border-b border-[#00F6C5]/14">
+        <div className="gd-liquid-sheen-layer" aria-hidden="true" />
+        <div className="relative max-w-7xl mx-auto px-5 py-16 md:py-20 space-y-6">
           <div className="max-w-3xl space-y-4">
             <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#00F6C5]">
               <ShieldCheck className="w-4 h-4" />
@@ -704,7 +706,7 @@ export function CyberServicesPage({
             <h1 className="text-3xl md:text-5xl font-semibold tracking-tight text-white leading-tight">
               Practical security reviews and hardening for websites and growing organisations.
             </h1>
-            <p className="text-sm md:text-base text-[#AABBC7] leading-relaxed">
+            <p className="text-sm md:text-base text-[#CBD5E1] leading-relaxed">
               Every engagement follows a clear, permission-first process with written client authorization and agreed scope before any technical assessment begins.
             </p>
             <div className="pt-2 flex flex-wrap gap-3">
@@ -717,7 +719,7 @@ export function CyberServicesPage({
                     requiresAuthorization: false,
                   })
                 }
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-[#00F6C5] text-[#091929] text-sm font-semibold hover:bg-[#00BFA5] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 px-5 py-3 gd-btn-primary text-sm cursor-pointer"
               >
                 Request a Consultation
                 <ArrowRight className="w-4 h-4" />
@@ -725,7 +727,7 @@ export function CyberServicesPage({
               <button
                 type="button"
                 onClick={() => onNavigate('contact')}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-lg border border-[#16404A] bg-[#0F2532] text-[#F4F7FA] text-sm font-medium hover:border-[#00F6C5]/60 cursor-pointer"
+                className="inline-flex items-center gap-2 px-5 py-3 gd-btn-secondary text-sm cursor-pointer"
               >
                 Speak With Our Team
               </button>
@@ -738,14 +740,14 @@ export function CyberServicesPage({
       <section className="max-w-7xl mx-auto px-5 py-14 space-y-8">
         {services.length > 0 && (
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-1.5 p-1.5 gd-glass-tabs">
               <button
                 type="button"
                 onClick={() => setCategoryFilter('All')}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                   categoryFilter === 'All'
-                    ? 'bg-[#091929] border-[#091929] text-[#00F6C5]'
-                    : 'bg-[#F4F7FA] border-[#DCE5EE] text-[#091929] hover:border-[#00BFA5]'
+                    ? 'gd-btn-primary !shadow-none'
+                    : 'text-[#CBD5E1] hover:text-white hover:bg-white/8'
                 }`}
               >
                 All Services
@@ -755,10 +757,10 @@ export function CyberServicesPage({
                   key={cat}
                   type="button"
                   onClick={() => setCategoryFilter(cat)}
-                  className={`px-3.5 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                     categoryFilter === cat
-                      ? 'bg-[#091929] border-[#091929] text-[#00F6C5]'
-                      : 'bg-[#F4F7FA] border-[#DCE5EE] text-[#091929] hover:border-[#00BFA5]'
+                      ? 'gd-btn-primary !shadow-none'
+                      : 'text-[#CBD5E1] hover:text-white hover:bg-white/8'
                   }`}
                 >
                   {cat}
@@ -766,29 +768,29 @@ export function CyberServicesPage({
               ))}
             </div>
             <div className="relative w-full md:w-64 shrink-0">
-              <Search className="w-4 h-4 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-[#00F6C5]/75 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search cyber services…"
-                className="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-[#CBD5E1] text-[#091929]"
+                className="w-full pl-9 pr-3 py-2 text-xs gd-input"
               />
             </div>
           </div>
         )}
 
         {loading && (
-          <div className="py-16 text-center text-sm text-[#475569]">Loading published cybersecurity services…</div>
+          <div className="py-16 text-center text-sm text-[#CBD5E1]">Loading published cybersecurity services…</div>
         )}
 
         {error && !loading && (
-          <div className="rounded-xl border border-rose-200 bg-rose-50 p-5 text-center space-y-2">
-            <p className="text-sm text-rose-800">{error}</p>
+          <div className="rounded-xl border border-rose-400/40 bg-rose-950/50 p-5 text-center space-y-2">
+            <p className="text-sm text-rose-200">{error}</p>
             <button
               type="button"
               onClick={() => void loadServices()}
-              className="text-xs font-semibold text-[#091929] underline cursor-pointer"
+              className="text-xs font-semibold text-[#00F6C5] hover:text-white underline cursor-pointer"
             >
               Try again
             </button>
@@ -796,10 +798,10 @@ export function CyberServicesPage({
         )}
 
         {!loading && !error && services.length === 0 && (
-          <div className="rounded-2xl border border-[#DCE5EE] bg-[#F4F7FA] p-10 text-center space-y-4 max-w-2xl mx-auto">
-            <ShieldCheck className="w-10 h-10 text-[#00BFA5] mx-auto" />
-            <h2 className="text-xl font-semibold text-[#091929]">Cybersecurity service listings are being finalized</h2>
-            <p className="text-sm text-[#475569] leading-relaxed">
+          <div className="gd-glass-card p-10 text-center space-y-4 max-w-2xl mx-auto">
+            <ShieldCheck className="w-10 h-10 text-[#00F6C5] mx-auto" />
+            <h2 className="text-xl font-semibold text-white">Cybersecurity service listings are being finalized</h2>
+            <p className="text-sm text-[#CBD5E1] leading-relaxed">
               No public cybersecurity packages are published yet. You can still reach our team directly for an authorized website security consultation or hardening enquiry.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
@@ -812,13 +814,13 @@ export function CyberServicesPage({
                     requiresAuthorization: false,
                   })
                 }
-                className="px-5 py-2.5 rounded-lg bg-[#091929] text-[#00F6C5] text-xs font-semibold cursor-pointer"
+                className="px-5 py-2.5 gd-btn-primary text-xs cursor-pointer"
               >
                 Request a Consultation
               </button>
               <a
                 href={buildMailtoUrl(settings.email, 'Cybersecurity Consultation Enquiry', '')}
-                className="px-5 py-2.5 rounded-lg border border-[#CBD5E1] bg-white text-[#091929] text-xs font-semibold hover:border-[#00BFA5]"
+                className="px-5 py-2.5 gd-btn-secondary text-xs"
               >
                 Email Us
               </a>
@@ -827,7 +829,7 @@ export function CyberServicesPage({
         )}
 
         {!loading && !error && services.length > 0 && filteredServices.length === 0 && (
-          <div className="py-12 text-center text-sm text-[#475569]">
+          <div className="py-12 text-center text-sm text-[#CBD5E1]">
             No published cyber services match your current filter.
           </div>
         )}
@@ -839,40 +841,40 @@ export function CyberServicesPage({
               return (
                 <article
                   key={svc.id}
-                  className="rounded-2xl border border-[#DCE5EE] bg-white overflow-hidden flex flex-col hover:border-[#00BFA5] transition-colors shadow-sm"
+                  className="gd-glass-card gd-card-hover overflow-hidden flex flex-col"
                 >
                   {svc.imageUrl ? (
-                    <div className="h-44 bg-[#091929] overflow-hidden border-b border-[#DCE5EE]">
+                    <div className="h-44 bg-[#091929] overflow-hidden border-b border-white/10">
                       <img src={svc.imageUrl} alt={svc.title} className="w-full h-full object-cover" />
                     </div>
                   ) : (
-                    <div className="h-32 bg-[#091929] border-b border-[#16404A] flex items-center justify-center">
+                    <div className="h-32 bg-[#091929]/70 border-b border-white/10 flex items-center justify-center">
                       <ShieldCheck className="w-10 h-10 text-[#00F6C5]/80" />
                     </div>
                   )}
                   <div className="p-6 flex-1 flex flex-col gap-3">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-semibold text-[#008975]">{svc.category}</span>
+                      <span className="text-[11px] font-semibold text-[#00F6C5]">{svc.category}</span>
                       {svc.featured && (
-                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-[#091929] text-[#00F6C5]">
+                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-[#00F6C5]/15 border border-[#00F6C5]/35 text-[#00F6C5]">
                           Featured
                         </span>
                       )}
                     </div>
-                    <h2 className="text-lg font-semibold text-[#091929] leading-snug">{svc.title}</h2>
-                    <p className="text-xs text-[#475569] leading-relaxed line-clamp-3">{svc.shortDescription}</p>
+                    <h2 className="text-lg font-semibold text-white leading-snug">{svc.title}</h2>
+                    <p className="text-xs text-[#CBD5E1] leading-relaxed line-clamp-3">{svc.shortDescription}</p>
 
-                    <div className="pt-2 space-y-1.5 text-[11px] text-[#334155]">
-                      {priceLabel && <p className="font-semibold text-[#091929]">{priceLabel}</p>}
+                    <div className="pt-2 space-y-1.5 text-[11px] text-[#CBD5E1]">
+                      {priceLabel && <p className="font-semibold text-white">{priceLabel}</p>}
                       {svc.estimatedDelivery && (
-                        <p className="inline-flex items-center gap-1.5 text-[#475569]">
-                          <Clock className="w-3.5 h-3.5 text-[#00BFA5]" />
+                        <p className="inline-flex items-center gap-1.5 text-[#CBD5E1]">
+                          <Clock className="w-3.5 h-3.5 text-[#00F6C5]" />
                           {svc.estimatedDelivery}
                         </p>
                       )}
                     </div>
 
-                    <div className="mt-auto pt-4 border-t border-[#F4F7FA] flex flex-wrap gap-2">
+                    <div className="mt-auto pt-4 border-t border-white/12 flex flex-wrap gap-2">
                       <a
                         href={buildRoutePath('cyber-services', { cyberSlug: svc.slug })}
                         onClick={(e) => {
@@ -881,7 +883,7 @@ export function CyberServicesPage({
                             onSlugChange(svc.slug);
                           }
                         }}
-                        className="flex-1 text-center px-3.5 py-2 rounded-lg border border-[#091929] text-[#091929] text-xs font-semibold hover:bg-[#F4F7FA] transition-colors"
+                        className="flex-1 text-center px-3.5 py-2 text-xs gd-btn-secondary"
                       >
                         View Details
                       </a>
@@ -889,7 +891,7 @@ export function CyberServicesPage({
                         type="button"
                         onClick={() => setShareTarget(toShareable(svc))}
                         aria-label={`Share ${svc.title}`}
-                        className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-[#00BFA5] bg-[#091929] text-[#00F6C5] text-xs font-semibold hover:bg-[#00F6C5] hover:text-[#091929] transition-colors cursor-pointer"
+                        className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs gd-btn-glass cursor-pointer"
                       >
                         <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
                         Share
@@ -904,7 +906,7 @@ export function CyberServicesPage({
                             requiresAuthorization: svc.requiresAuthorization,
                           })
                         }
-                        className="flex-1 px-3.5 py-2 rounded-lg bg-[#091929] text-[#00F6C5] text-xs font-semibold hover:bg-[#0F2532] transition-colors cursor-pointer"
+                        className="flex-1 px-3.5 py-2 text-xs gd-btn-primary cursor-pointer"
                       >
                         Request Consultation
                       </button>

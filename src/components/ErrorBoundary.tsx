@@ -28,10 +28,10 @@ export class ErrorBoundary extends React.Component<
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-white text-[#091929] flex items-center justify-center px-6 py-16">
-          <div className="gd-dark-surface max-w-md w-full bg-[#091929] border border-[#16404A] rounded-2xl p-8 shadow-xl shadow-[#091929]/12">
+        <div className="min-h-screen gd-ocean-canvas text-white flex items-center justify-center px-6 py-16">
+          <div className="gd-glass-card max-w-md w-full p-8">
             <h1 className="text-xl font-semibold text-white mb-2">Something went wrong</h1>
-            <p className="text-sm text-[#AABBC7] mb-6 leading-relaxed">
+            <p className="text-sm text-[#CBD5E1] mb-6 leading-relaxed">
               We ran into a display error while loading this page. Refreshing usually resolves it.
             </p>
             <button
