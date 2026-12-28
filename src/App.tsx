@@ -40,24 +40,83 @@ import { ChatbotWidget } from './components/ChatbotWidget';
 import { NetworkBackground } from './components/NetworkBackground';
 import { HomePage } from './pages/HomePage';
 
-const AboutPage = lazy(() => import('./pages/AboutPage').then((m) => ({ default: m.AboutPage })));
-const ServicesPage = lazy(() => import('./pages/ServicesPage').then((m) => ({ default: m.ServicesPage })));
-const PortfolioPage = lazy(() => import('./pages/PortfolioPage').then((m) => ({ default: m.PortfolioPage })));
-const PricingPage = lazy(() => import('./pages/PricingPage').then((m) => ({ default: m.PricingPage })));
-const BlogPage = lazy(() => import('./pages/BlogPage').then((m) => ({ default: m.BlogPage })));
-const CyberServicesPage = lazy(() =>
-  import('./pages/CyberServicesPage').then((m) => ({ default: m.CyberServicesPage })),
+function isDynamicImportError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error ?? '');
+  return (
+    /Failed to fetch dynamically imported module/i.test(message) ||
+    /Importing a module script failed/i.test(message) ||
+    /error loading dynamically imported module/i.test(message) ||
+    /Loading chunk .* failed/i.test(message)
+  );
+}
+
+function lazyWithRetry<T extends React.ComponentType<any>>(
+  importer: () => Promise<{ default: T }>,
+  moduleKey: string,
+) {
+  return lazy(async () => {
+    const storageKey = `gd-lazy-reload:${moduleKey}`;
+    try {
+      const mod = await importer();
+      try {
+        window.sessionStorage.removeItem(storageKey);
+      } catch {
+        // ignore storage errors
+      }
+      return mod;
+    } catch (firstError) {
+      if (!isDynamicImportError(firstError)) throw firstError;
+
+      // Retry once after a brief delay for transient dev-server or network blips
+      await new Promise((resolve) => window.setTimeout(resolve, 250));
+      try {
+        const mod = await importer();
+        try {
+          window.sessionStorage.removeItem(storageKey);
+        } catch {
+          // ignore storage errors
+        }
+        return mod;
+      } catch (retryError) {
+        if (isDynamicImportError(retryError)) {
+          try {
+            if (!window.sessionStorage.getItem(storageKey)) {
+              window.sessionStorage.setItem(storageKey, '1');
+              window.location.reload();
+              return new Promise<{ default: T }>(() => {});
+            }
+            window.sessionStorage.removeItem(storageKey);
+          } catch {
+            // ignore storage errors and fall through to ErrorBoundary
+          }
+        }
+        throw retryError;
+      }
+    }
+  });
+}
+
+const AboutPage = lazyWithRetry(() => import('./pages/AboutPage').then((m) => ({ default: m.AboutPage })), 'AboutPage');
+const ServicesPage = lazyWithRetry(() => import('./pages/ServicesPage').then((m) => ({ default: m.ServicesPage })), 'ServicesPage');
+const PortfolioPage = lazyWithRetry(() => import('./pages/PortfolioPage').then((m) => ({ default: m.PortfolioPage })), 'PortfolioPage');
+const PricingPage = lazyWithRetry(() => import('./pages/PricingPage').then((m) => ({ default: m.PricingPage })), 'PricingPage');
+const BlogPage = lazyWithRetry(() => import('./pages/BlogPage').then((m) => ({ default: m.BlogPage })), 'BlogPage');
+const CyberServicesPage = lazyWithRetry(
+  () => import('./pages/CyberServicesPage').then((m) => ({ default: m.CyberServicesPage })),
+  'CyberServicesPage',
 );
-const QuotePage = lazy(() => import('./pages/QuotePage').then((m) => ({ default: m.QuotePage })));
-const ContactPage = lazy(() => import('./pages/ContactPage').then((m) => ({ default: m.ContactPage })));
-const PrivacyPage = lazy(() => import('./pages/PrivacyPage').then((m) => ({ default: m.PrivacyPage })));
-const AdminPage = lazy(() => import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })));
-const ClientPortalPage = lazy(() =>
-  import('./pages/ClientPortalPage').then((m) => ({ default: m.ClientPortalPage })),
+const QuotePage = lazyWithRetry(() => import('./pages/QuotePage').then((m) => ({ default: m.QuotePage })), 'QuotePage');
+const ContactPage = lazyWithRetry(() => import('./pages/ContactPage').then((m) => ({ default: m.ContactPage })), 'ContactPage');
+const PrivacyPage = lazyWithRetry(() => import('./pages/PrivacyPage').then((m) => ({ default: m.PrivacyPage })), 'PrivacyPage');
+const AdminPage = lazyWithRetry(() => import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })), 'AdminPage');
+const ClientPortalPage = lazyWithRetry(
+  () => import('./pages/ClientPortalPage').then((m) => ({ default: m.ClientPortalPage })),
+  'ClientPortalPage',
 );
-const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })));
-const ProjectDetailModal = lazy(() =>
-  import('./components/ProjectDetailModal').then((m) => ({ default: m.ProjectDetailModal })),
+const NotFoundPage = lazyWithRetry(() => import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })), 'NotFoundPage');
+const ProjectDetailModal = lazyWithRetry(
+  () => import('./components/ProjectDetailModal').then((m) => ({ default: m.ProjectDetailModal })),
+  'ProjectDetailModal',
 );
 
 function PageLoadingFallback({ fullScreen = false }: { fullScreen?: boolean }) {

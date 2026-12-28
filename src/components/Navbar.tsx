@@ -48,7 +48,7 @@ export function Navbar({ activeRoute, onNavigate, navLabels, logoUrl, businessNa
           className="cursor-pointer focus-visible:outline-2 focus-visible:outline-[#00F6C5] rounded-md shrink-0 transition-opacity hover:opacity-90"
           aria-label={`${businessName || 'Genius Digital'} home`}
         >
-          <BrandMark size="sm" priority logoUrl={logoUrl} alt={businessName || 'Genius Digital'} />
+          <BrandMark inverted={false} size="sm" priority logoUrl={logoUrl} alt={businessName || 'Genius Digital'} />
         </a>
 
         {/* Zone 2: Centered Navigation Links */}

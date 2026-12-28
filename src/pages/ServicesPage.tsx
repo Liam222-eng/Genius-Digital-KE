@@ -921,36 +921,24 @@ export function ServicesPage({
                           key={service.id}
                           className="group gd-glass-card overflow-hidden flex flex-col h-full gd-card-hover"
                         >
-                          <div className="relative">
-                            <a
-                              href={detailHref}
-                              onClick={(e) => {
-                                if (isPlainLeftClick(e)) {
-                                  e.preventDefault();
-                                  openServiceDetails(service);
-                                }
-                              }}
-                              className="block"
-                            >
-                              <BrandedMedia
-                                key={getServiceImage(service)}
-                                src={getServiceImage(service)}
-                                alt={`${service.title} — Genius Digital`}
-                                fallbackLabel={service.title}
-                                className="aspect-[16/10] border-b border-white/10"
-                              />
-                            </a>
-                            <button
-                              type="button"
-                              onClick={(e) => openShareModal(service, e)}
-                              aria-label={`Share ${service.title}`}
-                              title={`Share ${service.title}`}
-                              className="absolute top-3 right-3 inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] gd-btn-glass cursor-pointer"
-                            >
-                              <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
-                              <span>Share</span>
-                            </button>
-                          </div>
+                          <a
+                            href={detailHref}
+                            onClick={(e) => {
+                              if (isPlainLeftClick(e)) {
+                                e.preventDefault();
+                                openServiceDetails(service);
+                              }
+                            }}
+                            className="block"
+                          >
+                            <BrandedMedia
+                              key={getServiceImage(service)}
+                              src={getServiceImage(service)}
+                              alt={`${service.title} — Genius Digital`}
+                              fallbackLabel={service.title}
+                              className="aspect-[16/10] border-b border-white/10"
+                            />
+                          </a>
 
                           <div className="p-6 flex flex-col flex-1 justify-between gap-5">
                             <div className="space-y-2.5">

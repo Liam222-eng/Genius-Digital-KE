@@ -26,7 +26,12 @@ export function BrandMark({
 }: BrandMarkProps) {
   const heightClass = size === 'sm' ? 'h-8 sm:h-9' : 'h-9 sm:h-10';
   const defaultSrc = inverted ? OFFICIAL_LOGO_WHITE_URL : OFFICIAL_LOGO_URL;
-  const src = isSafeLogoSrc(logoUrl) ? logoUrl!.trim() : defaultSrc;
+  let src = isSafeLogoSrc(logoUrl) ? logoUrl!.trim() : defaultSrc;
+  if (!inverted && src === OFFICIAL_LOGO_WHITE_URL) {
+    src = OFFICIAL_LOGO_URL;
+  } else if (inverted && src === OFFICIAL_LOGO_URL) {
+    src = OFFICIAL_LOGO_WHITE_URL;
+  }
 
   return (
     <span className="inline-flex items-center shrink-0">

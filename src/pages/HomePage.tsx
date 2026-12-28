@@ -552,25 +552,13 @@ export function HomePage({
                       }}
                       className="group gd-dark-surface gd-glass-card rounded-2xl overflow-hidden flex flex-col h-full gd-card-hover cursor-pointer"
                     >
-                      <div className="relative">
-                        <BrandedMedia
-                          key={getServiceImage(service)}
-                          src={getServiceImage(service)}
-                          alt={`${service.title} — Genius Digital service preview`}
-                          fallbackLabel={service.title}
-                          className="aspect-[4/3] border-b border-white/12"
-                        />
-                        <button
-                          type="button"
-                          onClick={openShare}
-                          aria-label={`Share ${service.title}`}
-                          title={`Share ${service.title}`}
-                          className="absolute top-3 right-3 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl gd-btn-glass text-[11px] font-semibold cursor-pointer"
-                        >
-                          <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>Share</span>
-                        </button>
-                      </div>
+                      <BrandedMedia
+                        key={getServiceImage(service)}
+                        src={getServiceImage(service)}
+                        alt={`${service.title} — Genius Digital service preview`}
+                        fallbackLabel={service.title}
+                        className="aspect-[4/3] border-b border-white/12"
+                      />
 
                       <div className="p-6 flex flex-col flex-1 justify-between gap-6">
                         <div>

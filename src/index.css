@@ -460,6 +460,16 @@ footer .gd-btn-secondary:active:not(:disabled) {
 /* =====================================================================
    Midnight Ocean Liquid Glass Cards & Panels (floating over White canvas)
    ===================================================================== */
+@layer components {
+  .gd-card,
+  .gd-glass-card,
+  .gd-card-soft,
+  .gd-glass-soft,
+  .gd-glass-panel {
+    border-radius: 1rem;
+  }
+}
+
 .gd-card,
 .gd-glass-card {
   background:
