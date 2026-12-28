@@ -234,6 +234,9 @@ export default function App() {
           shortSummary: activeService.shortSummary,
           description: activeService.description,
           imageUrl: activeService.imageUrl,
+          ogImageUrl: activeService.ogImageUrl,
+          seoTitle: activeService.seoTitle,
+          metaDescription: activeService.metaDescription,
           kind: 'service',
         })
       : null;
@@ -345,6 +348,9 @@ export default function App() {
       setBlogSlug(next.blogSlug);
       setCyberSlug(next.cyberSlug);
       setMissingPath(next.pathname);
+      if (next.serviceSlug || next.cyberSlug) {
+        window.scrollTo(0, 0);
+      }
     };
     window.addEventListener('popstate', sync);
     window.addEventListener('hashchange', sync);
@@ -367,7 +373,7 @@ export default function App() {
     setBlogSlug(next.blogSlug);
     setCyberSlug(next.cyberSlug);
     setMissingPath(next.pathname);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo(0, 0);
   }, []);
 
   const navigate = useCallback((next: PageRoute) => {
@@ -381,7 +387,7 @@ export default function App() {
     setBlogSlug('');
     setCyberSlug('');
     setMissingPath(targetPath);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo(0, 0);
   }, []);
 
   const handleServiceSlugChange = useCallback((nextSlug: string, replace = false) => {
@@ -396,7 +402,7 @@ export default function App() {
     setRoute('services');
     setServiceSlug(nextSlug);
     setMissingPath(targetPath);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo(0, 0);
   }, []);
 
   const handleBlogSlugChange = useCallback((nextSlug: string, replace = false) => {
@@ -411,6 +417,7 @@ export default function App() {
     setRoute('blog');
     setBlogSlug(nextSlug);
     setMissingPath(targetPath);
+    window.scrollTo(0, 0);
   }, []);
 
   const handleCyberSlugChange = useCallback((nextSlug: string, replace = false) => {
@@ -425,7 +432,7 @@ export default function App() {
     setRoute('cyber-services');
     setCyberSlug(nextSlug);
     setMissingPath(targetPath);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo(0, 0);
   }, []);
 
   const handleStartQuoteWithService = useCallback(

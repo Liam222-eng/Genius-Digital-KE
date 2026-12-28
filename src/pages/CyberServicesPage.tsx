@@ -1,4 +1,6 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { useModalBehavior } from '../lib/useModalBehavior';
 import {
   ArrowLeft,
   ArrowRight,
@@ -102,11 +104,19 @@ export function CyberServicesPage({
     void loadServices();
   }, [loadServices]);
 
+  const consultationScrollRef = useRef<HTMLDivElement | null>(null);
+
   const activeService = useMemo(() => {
     if (!activeSlug) return null;
     const clean = activeSlug.trim().toLowerCase();
     return services.find((s) => s.slug.toLowerCase() === clean) || null;
   }, [services, activeSlug]);
+
+  useEffect(() => {
+    if (activeSlug) {
+      window.scrollTo(0, 0);
+    }
+  }, [activeSlug]);
 
   // Sync page title, canonical, OG, Twitter, and meta description for SEO on /cyber-services and /cyber-services/:slug
   useEffect(() => {
@@ -174,7 +184,7 @@ export function CyberServicesPage({
     setAuthorizationConfirmed(false);
   };
 
-  const closeConsultation = () => {
+  const closeConsultation = useCallback(() => {
     setConsultationTarget(null);
     setSubmitError(null);
     if (submitSuccess) {
@@ -192,7 +202,14 @@ export function CyberServicesPage({
       setPrivacyAccepted(false);
       setSubmitSuccess(null);
     }
-  };
+  }, [submitSuccess]);
+
+  useModalBehavior({
+    isOpen: Boolean(consultationTarget),
+    onClose: closeConsultation,
+    scrollContainerRef: consultationScrollRef,
+    resetKey: consultationTarget?.serviceId || consultationTarget?.serviceTitle || null,
+  });
 
   const handleSubmitConsultation = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -435,10 +452,18 @@ export function CyberServicesPage({
   // ==================== LISTING VIEW (/cyber-services) ====================
   function renderConsultationModal() {
     if (!consultationTarget) return null;
-    return (
-      <div className="fixed inset-0 z-50 bg-[#091929]/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-        <div className="w-full max-w-2xl bg-white rounded-2xl border border-[#DCE5EE] shadow-2xl p-6 md:p-7 my-6 max-h-[92vh] overflow-y-auto space-y-5">
-          <div className="flex items-start justify-between gap-3">
+    return createPortal(
+      <div
+        className="fixed inset-0 z-[60] bg-[#091929]/55 gd-modal-backdrop flex items-center justify-center p-3 sm:p-6 overflow-hidden"
+        role="dialog"
+        aria-modal="true"
+        onClick={closeConsultation}
+      >
+        <div
+          className="gd-modal-panel w-full max-w-2xl max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-3rem)] flex flex-col bg-white rounded-2xl border border-[#DCE5EE] shadow-2xl overflow-hidden"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="px-6 py-4 border-b border-[#DCE5EE] flex items-start justify-between gap-3 shrink-0 bg-white">
             <div>
               <p className="text-xs font-semibold text-[#008975]">Cybersecurity Consultation Request</p>
               <h2 className="text-lg font-semibold text-[#091929] mt-0.5">{consultationTarget.serviceTitle}</h2>
@@ -446,12 +471,16 @@ export function CyberServicesPage({
             <button
               type="button"
               onClick={closeConsultation}
-              className="p-1.5 rounded-lg text-[#475569] hover:text-[#091929] cursor-pointer"
+              className="w-9 h-9 rounded-lg border border-[#DCE5EE] flex items-center justify-center text-[#475569] hover:text-[#091929] cursor-pointer shrink-0"
               aria-label="Close consultation modal"
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4" />
             </button>
           </div>
+          <div
+            ref={consultationScrollRef}
+            className="p-6 md:p-7 flex-1 min-h-0 overflow-y-auto overscroll-contain space-y-5"
+          >
 
           {submitSuccess ? (
             <div className="space-y-4 py-4">
@@ -655,8 +684,10 @@ export function CyberServicesPage({
               </div>
             </form>
           )}
+          </div>
         </div>
-      </div>
+      </div>,
+      document.body,
     );
   }
 

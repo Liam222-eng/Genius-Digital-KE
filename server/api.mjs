@@ -3,7 +3,7 @@ import dotenv from 'dotenv';
 import crypto from 'crypto';
 import { GoogleGenAI } from '@google/genai';
 import { z } from 'zod';
-import { fetchPublicMediaOgImage, renderServiceOgHtml } from './service-og.mjs';
+import { fetchPublicMediaOgImage, renderServiceOgHtml, renderSitemapXml } from './service-og.mjs';
 
 dotenv.config();
 
@@ -433,6 +433,19 @@ export function createApiApp() {
     }
   });
 
+  // Dynamic XML sitemap ready for automated inclusion of all published services
+  app.get('/api/sitemap.xml', async (_req, res) => {
+    try {
+      const xml = await renderSitemapXml();
+      res.status(200);
+      res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+      res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=900, stale-while-revalidate=3600');
+      res.send(xml);
+    } catch {
+      res.status(500).setHeader('Content-Type', 'text/plain; charset=utf-8').send('Unable to generate XML sitemap.');
+    }
+  });
+
   // Public HTTPS raster proxy for CMS-hosted service preview images (/media/<assetId>)
   app.get('/api/media-og/:assetId', async (req, res) => {
     try {
@@ -703,7 +716,7 @@ export function createApiApp() {
     const knowledge = parsed.data.knowledge || {};
     const businessName = knowledge.businessName || 'Genius Digital';
     const location = knowledge.location || 'Nairobi, Kenya';
-    const email = knowledge.email || 'geniusdigitalcreatives@gmail.com';
+    const email = knowledge.email || 'info@geniusdigital.co.ke';
     const whatsapp = knowledge.whatsappDisplay || '+254 790 774 787';
     const taxRatePct = typeof knowledge.taxRatePct === 'number' ? knowledge.taxRatePct : 0;
     const services = knowledge.services || [];

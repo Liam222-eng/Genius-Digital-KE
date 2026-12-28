@@ -536,6 +536,9 @@ export function HomePage({
                       shortSummary: service.shortSummary,
                       description: service.description,
                       imageUrl: service.imageUrl,
+                      ogImageUrl: service.ogImageUrl,
+                      seoTitle: service.seoTitle,
+                      metaDescription: service.metaDescription,
                       kind: 'service',
                     });
                   };

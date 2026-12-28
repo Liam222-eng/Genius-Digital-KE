@@ -106,7 +106,7 @@ export function getServiceImage(service: {
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   businessName: 'Genius Digital',
   location: 'Nairobi, Kenya',
-  email: 'geniusdigitalcreatives@gmail.com',
+  email: 'info@geniusdigital.co.ke',
   whatsappDisplay: '+254 790 774 787',
   whatsappDigits: '254790774787',
   tagline: 'Clear design, dependable websites, and practical digital systems for growing brands.',
@@ -1209,7 +1209,7 @@ export const DEFAULT_FAQS: FaqItem[] = [
     id: 'faq-contact',
     question: 'How can I contact Genius Digital directly?',
     answer:
-      'Genius Digital is based in Nairobi, Kenya. You can reach us on WhatsApp at +254 790 774 787 or by email at geniusdigitalcreatives@gmail.com, or submit a message through the Contact page.',
+      'Genius Digital is based in Nairobi, Kenya. You can reach us on WhatsApp at +254 790 774 787 or by email at info@geniusdigital.co.ke, or submit a message through the Contact page.',
     category: 'Contact',
     keywords: ['contact', 'whatsapp', 'email', 'location', 'nairobi', 'phone', 'reach'],
     sortOrder: 6,

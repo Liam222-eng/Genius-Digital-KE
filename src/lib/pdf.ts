@@ -272,7 +272,7 @@ function drawPrimaryHeader(
     doc.text(settings.location || 'Nairobi, Kenya', MARGIN + 0.4, 28.5);
     doc.setTextColor(...MUTED_LIGHT);
     doc.text(
-      `${settings.email || 'geniusdigitalcreatives@gmail.com'}  ·  ${settings.whatsappDisplay || '+254 790 774 787'}`,
+      `${settings.email || 'info@geniusdigital.co.ke'}  ·  ${settings.whatsappDisplay || '+254 790 774 787'}`,
       MARGIN + 0.4,
       33.5,
     );
@@ -286,7 +286,7 @@ function drawPrimaryHeader(
     doc.setTextColor(...ELECTRIC_CYAN);
     doc.text(settings.location || 'Nairobi, Kenya', MARGIN, 25);
     doc.setTextColor(...MUTED_LIGHT);
-    doc.text(settings.email || 'geniusdigitalcreatives@gmail.com', MARGIN, 30);
+    doc.text(settings.email || 'info@geniusdigital.co.ke', MARGIN, 30);
   }
 
   // Right-aligned title block
@@ -441,7 +441,7 @@ export async function downloadQuotationPdf(
 
   const rightLines = [
     settings.location || 'Nairobi, Kenya',
-    settings.email || 'geniusdigitalcreatives@gmail.com',
+    settings.email || 'info@geniusdigital.co.ke',
     `WhatsApp: ${settings.whatsappDisplay || '+254 790 774 787'}`,
   ];
   doc.text(rightLines, MARGIN + colW + 8, y);
@@ -716,7 +716,7 @@ export async function downloadInvoicePdf(
 
   const rightLines = [
     settings.location || 'Nairobi, Kenya',
-    settings.email || 'geniusdigitalcreatives@gmail.com',
+    settings.email || 'info@geniusdigital.co.ke',
     `WhatsApp: ${settings.whatsappDisplay || '+254 790 774 787'}`,
   ];
   doc.text(rightLines, MARGIN + colW + 8, y);

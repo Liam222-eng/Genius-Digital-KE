@@ -59,6 +59,13 @@ import {
 } from '../../lib/servicesRepository';
 import { MediaPickerModal } from './AdminCmsPanels';
 import { CmsImage } from '../CmsImage';
+import {
+  buildAutoServiceSeoDefaults,
+  generateAndUploadServiceOgImage,
+  getFallbackOgPreviewUrl,
+  shouldAutoGenerateOgPreview,
+} from '../../lib/serviceOgGenerator';
+import { getServiceOgImageUrl, hasStaticOgCard } from '../../lib/share';
 
 interface AdminServicesModuleProps {
   services: ServiceItem[];
@@ -214,6 +221,17 @@ export function AdminServicesModule({
   const [uploadingPhoto, setUploadingPhoto] = useState<'primary' | 'gallery' | 'og' | null>(null);
   const [savingService, setSavingService] = useState(false);
   const [formError, setFormError] = useState('');
+  const [generatingOg, setGeneratingOg] = useState(false);
+  const [ogStatusNote, setOgStatusNote] = useState<{
+    kind: 'success' | 'error';
+    message: string;
+  } | null>(null);
+  const [failedOgTarget, setFailedOgTarget] = useState<{
+    service: ServiceItem;
+    error: string;
+    fallbackUrl: string;
+  } | null>(null);
+  const [retryingOg, setRetryingOg] = useState(false);
 
   // Shared media picker modal
   const [pickerTarget, setPickerTarget] = useState<null | 'primary' | 'gallery' | 'og' | 'category'>(null);
@@ -340,6 +358,7 @@ export function AdminServicesModule({
     setGalleryUrlInput('');
     setPrimaryPreviewFailed(false);
     setFormError('');
+    setOgStatusNote(null);
   }, [services, categoryFilter, categoryOptions]);
 
   useEffect(() => {
@@ -373,6 +392,7 @@ export function AdminServicesModule({
     setGalleryUrlInput('');
     setPrimaryPreviewFailed(false);
     setFormError('');
+    setOgStatusNote(null);
   };
 
   // Filtered + sorted services list
@@ -490,21 +510,127 @@ export function AdminServicesModule({
     }
   };
 
+  const runNonBlockingOgGeneration = async (
+    targetService: ServiceItem,
+    { notifyPrefix }: { notifyPrefix: string },
+  ) => {
+    const result = await generateAndUploadServiceOgImage(targetService);
+    if (result.ok) {
+      try {
+        await saveServiceItem({ ...targetService, ogImageUrl: result.ogImageUrl }, false);
+        await onAssetsChanged?.();
+        await onReload();
+        setFailedOgTarget((prev) => (prev?.service.id === targetService.id ? null : prev));
+        onNotify(`${notifyPrefix} Dedicated 1200×630 social preview generated automatically.`);
+      } catch (saveErr) {
+        const msg =
+          saveErr instanceof Error ? saveErr.message : 'Could not attach generated preview URL to service.';
+        setFailedOgTarget({
+          service: targetService,
+          error: msg,
+          fallbackUrl: getFallbackOgPreviewUrl(targetService),
+        });
+        onNotify(`${notifyPrefix} Preview fallback active — retry available above the table.`);
+      }
+    } else {
+      setFailedOgTarget({
+        service: targetService,
+        error: result.error,
+        fallbackUrl: result.fallbackUrl,
+      });
+      onNotify(`${notifyPrefix} Auto-preview could not be created; fallback image is active with Retry.`);
+    }
+  };
+
+  const handleRetryFailedOg = async () => {
+    if (!failedOgTarget || retryingOg) return;
+    setRetryingOg(true);
+    try {
+      await runNonBlockingOgGeneration(failedOgTarget.service, {
+        notifyPrefix: `"${failedOgTarget.service.title}" updated.`,
+      });
+    } finally {
+      setRetryingOg(false);
+    }
+  };
+
+  const handleGenerateEditorOg = async () => {
+    if (!editing || generatingOg) return;
+    const title = editing.title.trim();
+    if (title.length < 2) {
+      setOgStatusNote({
+        kind: 'error',
+        message: 'Enter a service name first before generating its 1200×630 preview card.',
+      });
+      return;
+    }
+    const slug = slugifyId(editing.slug.trim() || title).slice(0, 100);
+    const seoDefaults = buildAutoServiceSeoDefaults({ ...editing, title });
+    const draftForCard: ServiceItem = {
+      ...editing,
+      id: isNewService ? slug : editing.id,
+      slug: slug || editing.slug || 'service',
+      title,
+      seoTitle: editing.seoTitle?.trim() || seoDefaults.seoTitle,
+      metaDescription: editing.metaDescription?.trim() || seoDefaults.metaDescription,
+    };
+    setGeneratingOg(true);
+    setOgStatusNote(null);
+    try {
+      const result = await generateAndUploadServiceOgImage(draftForCard);
+      if (result.ok) {
+        setEditing((prev) =>
+          prev
+            ? {
+                ...prev,
+                ogImageUrl: result.ogImageUrl,
+                seoTitle: prev.seoTitle?.trim() || seoDefaults.seoTitle,
+                metaDescription: prev.metaDescription?.trim() || seoDefaults.metaDescription,
+              }
+            : prev,
+        );
+        await onAssetsChanged?.();
+        setOgStatusNote({
+          kind: 'success',
+          message: `Generated 1200×630 JPEG preview (${Math.max(1, Math.round(result.sizeBytes / 1024))} KB). Save to apply.`,
+        });
+      } else {
+        setOgStatusNote({
+          kind: 'error',
+          message: `Generation failed (${result.error}). Fallback active: ${result.fallbackUrl}. You can retry or upload manually.`,
+        });
+      }
+    } finally {
+      setGeneratingOg(false);
+    }
+  };
+
   const handleQuickStatus = async (svc: ServiceItem, nextStatus: ServicePublicationStatus) => {
     setBusyId(svc.id);
     try {
-      await saveServiceItem(
-        {
-          ...svc,
-          publicationStatus: nextStatus,
-          active: nextStatus === 'published',
-          archived: nextStatus === 'archived',
-          featuredOnHome: nextStatus === 'published' ? Boolean(svc.featuredOnHome) : false,
-        },
-        false,
-      );
+      const seoDefaults =
+        nextStatus === 'published' ? buildAutoServiceSeoDefaults(svc) : null;
+      const updatedSvc: ServiceItem = {
+        ...svc,
+        publicationStatus: nextStatus,
+        active: nextStatus === 'published',
+        archived: nextStatus === 'archived',
+        featuredOnHome: nextStatus === 'published' ? Boolean(svc.featuredOnHome) : false,
+        seoTitle: seoDefaults ? svc.seoTitle?.trim() || seoDefaults.seoTitle : svc.seoTitle,
+        metaDescription: seoDefaults
+          ? svc.metaDescription?.trim() || seoDefaults.metaDescription
+          : svc.metaDescription,
+      };
+      await saveServiceItem(updatedSvc, false);
       await onReload();
-      onNotify(`"${svc.title}" moved to ${statusLabel(nextStatus)}.`);
+      if (nextStatus === 'published' && shouldAutoGenerateOgPreview(updatedSvc, false)) {
+        onNotify(`"${svc.title}" published. Generating 1200×630 social preview...`);
+        await runNonBlockingOgGeneration(updatedSvc, {
+          notifyPrefix: `"${svc.title}" published.`,
+        });
+      } else {
+        onNotify(`"${svc.title}" moved to ${statusLabel(nextStatus)}.`);
+      }
     } catch (err) {
       onNotify(err instanceof Error ? err.message : 'Could not update service status.');
     } finally {
@@ -672,6 +798,11 @@ export function AdminServicesModule({
       .slice(0, 10);
 
     const status: ServicePublicationStatus = editing.publicationStatus || 'draft';
+    const shouldPrepareSeo = isNewService || status === 'published';
+    const seoDefaults = shouldPrepareSeo
+      ? buildAutoServiceSeoDefaults({ ...editing, title, shortSummary, description })
+      : null;
+
     const payload: ServiceItem = {
       ...editing,
       id: serviceId,
@@ -686,6 +817,10 @@ export function AdminServicesModule({
       quoteOnly: pricingType === 'Custom Quote',
       currency: 'KES',
       showPricePublic: editing.showPricePublic !== false,
+      seoTitle: seoDefaults ? editing.seoTitle?.trim() || seoDefaults.seoTitle : editing.seoTitle,
+      metaDescription: seoDefaults
+        ? editing.metaDescription?.trim() || seoDefaults.metaDescription
+        : editing.metaDescription,
       publicationStatus: status,
       active: status === 'published',
       archived: status === 'archived',
@@ -694,14 +829,23 @@ export function AdminServicesModule({
 
     setSavingService(true);
     try {
+      // Save the service first so preview-image generation issues can never block creation/publishing
       await saveServiceItem(payload, isNewService);
+      const needsAutoOg = shouldAutoGenerateOgPreview(payload, isNewService);
       setEditing(null);
+      setOgStatusNote(null);
       await onReload();
-      onNotify(
-        isNewService
-          ? `Created service "${title}" (${statusLabel(status)}).`
-          : `Saved changes to "${title}" (${statusLabel(status)}).`,
-      );
+
+      const baseMsg = isNewService
+        ? `Created service "${title}" (${statusLabel(status)}).`
+        : `Saved changes to "${title}" (${statusLabel(status)}).`;
+
+      if (needsAutoOg) {
+        onNotify(`${baseMsg} Generating 1200×630 social preview...`);
+        await runNonBlockingOgGeneration(payload, { notifyPrefix: baseMsg });
+      } else {
+        onNotify(baseMsg);
+      }
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'Failed to save service.');
     } finally {
@@ -993,6 +1137,45 @@ export function AdminServicesModule({
       {/* === SERVICES TAB === */}
       {subTab === 'services' && (
         <div className="space-y-4">
+          {/* Non-blocking Social Preview Fallback & Retry Banner */}
+          {failedOgTarget && (
+            <div
+              role="status"
+              className="rounded-xl bg-[#0F2532] border border-amber-400/50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            >
+              <div className="space-y-1 min-w-0">
+                <p className="text-sm font-semibold text-amber-200 flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4 shrink-0" />
+                  <span>
+                    Service saved — automatic 1200×630 preview failed for &ldquo;{failedOgTarget.service.title}&rdquo;
+                  </span>
+                </p>
+                <p className="text-xs text-[#AABBC7] break-words">
+                  {failedOgTarget.error} Fallback image active:{' '}
+                  <span className="font-mono text-[#00F6C5]">{failedOgTarget.fallbackUrl}</span>
+                </p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  disabled={retryingOg}
+                  onClick={() => void handleRetryFailedOg()}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-[#00F6C5] text-[#091929] hover:bg-[#00BFA5] disabled:opacity-60 cursor-pointer"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${retryingOg ? 'animate-spin' : ''}`} />
+                  {retryingOg ? 'Retrying...' : 'Retry Preview'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFailedOgTarget(null)}
+                  className="px-3 py-2 text-xs font-medium rounded-lg border border-[#16404A] bg-[#091929] text-[#AABBC7] hover:text-[#F4F7FA] cursor-pointer"
+                >
+                  Dismiss
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Missing Defaults Alert */}
           {missingDefaults.length > 0 && (
             <div className="rounded-xl bg-[#0F2532] border border-[#00BFA5]/50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -2237,6 +2420,55 @@ export function AdminServicesModule({
                     className="w-full px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
                   />
                 </label>
+
+                <div className="rounded-xl border border-[#16404A] bg-[#091929]/70 p-3.5 space-y-2.5">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                    <div className="space-y-0.5 min-w-0">
+                      <p className="text-xs font-semibold text-[#F4F7FA]">
+                        Automatic 1200×630 Social Preview Card
+                      </p>
+                      <p className="text-[11px] text-[#AABBC7] break-all">
+                        {editing.ogImageUrl?.trim()
+                          ? `Custom / generated image active: ${getServiceOgImageUrl({
+                              id: editing.id,
+                              slug: editing.slug || editing.id,
+                              title: editing.title,
+                              shortSummary: editing.shortSummary,
+                              ogImageUrl: editing.ogImageUrl,
+                              imageUrl: editing.imageUrl,
+                              kind: 'service',
+                            })}`
+                          : hasStaticOgCard(editing.slug || editing.id)
+                            ? `Built-in 1200×630 preview card active: /og-services/${editing.slug || editing.id}.jpg`
+                            : 'No custom OG image yet — a branded 1200×630 JPEG and default SEO tags will be prepared automatically when you create or publish.'}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={generatingOg || uploadingPhoto !== null}
+                      onClick={() => void handleGenerateEditorOg()}
+                      className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-[#00F6C5]/50 bg-[#00F6C5]/10 text-[#00F6C5] hover:bg-[#00F6C5] hover:text-[#091929] disabled:opacity-60 whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      <RefreshCw className={`w-3.5 h-3.5 ${generatingOg ? 'animate-spin' : ''}`} />
+                      {generatingOg
+                        ? 'Generating...'
+                        : ogStatusNote?.kind === 'error'
+                          ? 'Retry Preview'
+                          : editing.ogImageUrl?.trim()
+                            ? 'Regenerate 1200×630'
+                            : 'Generate 1200×630'}
+                    </button>
+                  </div>
+                  {ogStatusNote && (
+                    <p
+                      className={`text-[11px] ${
+                        ogStatusNote.kind === 'error' ? 'text-amber-300' : 'text-[#00F6C5]'
+                      }`}
+                    >
+                      {ogStatusNote.message}
+                    </p>
+                  )}
+                </div>
               </div>
             </div>
 

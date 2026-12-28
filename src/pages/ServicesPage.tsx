@@ -1,4 +1,6 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { useModalBehavior } from '../lib/useModalBehavior';
 import {
   ArrowLeft,
   ArrowRight,
@@ -63,6 +65,8 @@ export function ServicesPage({
   const [activeDetailImage, setActiveDetailImage] = useState<string>('');
   const [openFaqId, setOpenFaqId] = useState<string | null>(null);
   const [shareTarget, setShareTarget] = useState<ShareableService | null>(null);
+  const detailScrollRef = useRef<HTMLDivElement | null>(null);
+  const cyberScrollRef = useRef<HTMLDivElement | null>(null);
 
   const toShareable = (svc: ServiceItem): ShareableService => ({
     id: svc.id,
@@ -72,6 +76,9 @@ export function ServicesPage({
     shortSummary: svc.shortSummary,
     description: svc.description,
     imageUrl: svc.imageUrl,
+    ogImageUrl: svc.ogImageUrl,
+    seoTitle: svc.seoTitle,
+    metaDescription: svc.metaDescription,
     kind: 'service',
   });
 
@@ -202,6 +209,29 @@ export function ServicesPage({
 
   const missingSlug = Boolean(activeSlug && servicesLoaded && !routeService);
   const detailService = onSlugChange ? null : localDetailService;
+
+  const closeDetailModal = useCallback(() => setLocalDetailService(null), []);
+  const closeCyberModal = useCallback(() => setCyberTarget(null), []);
+
+  useModalBehavior({
+    isOpen: Boolean(detailService),
+    onClose: closeDetailModal,
+    scrollContainerRef: detailScrollRef,
+    resetKey: detailService?.id || null,
+  });
+
+  useModalBehavior({
+    isOpen: Boolean(cyberTarget),
+    onClose: closeCyberModal,
+    scrollContainerRef: cyberScrollRef,
+    resetKey: cyberTarget?.id || null,
+  });
+
+  useEffect(() => {
+    if (activeSlug) {
+      window.scrollTo(0, 0);
+    }
+  }, [activeSlug]);
 
   useEffect(() => {
     if (routeService) {
@@ -629,19 +659,19 @@ export function ServicesPage({
         </div>
 
         <ServiceShareModal service={shareTarget} onClose={() => setShareTarget(null)} />
-        {cyberTarget && (
+        {cyberTarget && createPortal(
           <div
-            className="fixed inset-0 z-50 bg-[#091929]/75 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
+            className="fixed inset-0 z-[60] bg-[#091929]/55 gd-modal-backdrop flex items-center justify-center p-3 sm:p-6 overflow-hidden"
             role="dialog"
             aria-modal="true"
             aria-labelledby="cyber-modal-title"
-            onClick={() => setCyberTarget(null)}
+            onClick={closeCyberModal}
           >
             <div
-              className="gd-dark-surface bg-[#0F2532] text-white border border-[#16404A] rounded-2xl w-full max-w-xl overflow-hidden shadow-2xl shadow-[#091929]/45 my-auto"
+              className="gd-dark-surface gd-modal-panel bg-[#0F2532] text-white border border-[#16404A] rounded-2xl w-full max-w-xl max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-3rem)] flex flex-col overflow-hidden shadow-2xl shadow-[#091929]/45"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="px-6 py-4 border-b border-[#16404A] flex items-start justify-between gap-4">
+              <div className="px-5 sm:px-6 py-4 border-b border-[#16404A] flex items-start justify-between gap-4 shrink-0 bg-[#091929]">
                 <div>
                   <p className="text-xs text-[#00F6C5]">Online Cyber Assistance Request</p>
                   <h2 id="cyber-modal-title" className="text-lg font-semibold text-[#F4F7FA] mt-0.5">
@@ -650,14 +680,14 @@ export function ServicesPage({
                 </div>
                 <button
                   type="button"
-                  onClick={() => setCyberTarget(null)}
-                  className="w-8 h-8 rounded-lg border border-[#16404A] bg-[#091929] flex items-center justify-center text-[#AABBC7] hover:text-[#00F6C5] cursor-pointer"
+                  onClick={closeCyberModal}
+                  className="w-9 h-9 rounded-lg border border-[#16404A] bg-[#0F2532] flex items-center justify-center text-[#AABBC7] hover:text-[#00F6C5] cursor-pointer shrink-0"
                   aria-label="Close cyber request form"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
-              <div className="p-6">
+              <div ref={cyberScrollRef} className="p-5 sm:p-6 flex-1 min-h-0 overflow-y-auto overscroll-contain">
                 {cyberSubmittedRef ? (
                   <div className="space-y-5 text-center py-4">
                     <div className="w-12 h-12 rounded-2xl bg-[#00F6C5]/15 border border-[#00F6C5]/40 flex items-center justify-center mx-auto">
@@ -743,7 +773,8 @@ export function ServicesPage({
                 )}
               </div>
             </div>
-          </div>
+          </div>,
+          document.body,
         )}
       </div>
     );
@@ -1049,22 +1080,22 @@ export function ServicesPage({
       </div>
 
       {/* Service Details Modal (legacy fallback when rendered without URL routing) */}
-      {detailService && (
+      {detailService && createPortal(
         <div
-          className="fixed inset-0 z-50 bg-[#091929]/75 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
+          className="fixed inset-0 z-[60] bg-[#091929]/55 gd-modal-backdrop flex items-center justify-center p-3 sm:p-6 overflow-hidden"
           role="dialog"
           aria-modal="true"
           aria-labelledby="service-detail-title"
-          onClick={() => setLocalDetailService(null)}
+          onClick={closeDetailModal}
         >
           <div
-            className="gd-dark-surface bg-[#0F2532] text-white border border-[#16404A] rounded-2xl w-full max-w-3xl overflow-hidden shadow-2xl shadow-[#091929]/45 my-auto"
+            className="gd-dark-surface gd-modal-panel bg-[#0F2532] text-white border border-[#16404A] rounded-2xl w-full max-w-3xl max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-3rem)] flex flex-col overflow-hidden shadow-2xl shadow-[#091929]/45"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-6 py-4 border-b border-[#16404A] flex items-start justify-between gap-4">
-              <div>
+            <div className="px-5 sm:px-6 py-4 border-b border-[#16404A] flex items-start justify-between gap-4 shrink-0 bg-[#091929]">
+              <div className="min-w-0">
                 <p className="text-xs text-[#00F6C5]">{detailService.category}</p>
-                <h2 id="service-detail-title" className="text-xl sm:text-2xl font-semibold text-[#F4F7FA] mt-0.5">
+                <h2 id="service-detail-title" className="text-xl sm:text-2xl font-semibold text-[#F4F7FA] mt-0.5 truncate">
                   {detailService.title}
                 </h2>
               </div>
@@ -1072,15 +1103,15 @@ export function ServicesPage({
                 <button
                   type="button"
                   onClick={() => openShareModal(detailService)}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#00F6C5]/50 bg-[#091929] text-[#00F6C5] hover:bg-[#00F6C5] hover:text-[#091929] text-xs font-semibold transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#00F6C5]/50 bg-[#0F2532] text-[#00F6C5] hover:bg-[#00F6C5] hover:text-[#091929] text-xs font-semibold transition-colors cursor-pointer"
                 >
                   <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
                   Share
                 </button>
                 <button
                   type="button"
-                  onClick={() => setLocalDetailService(null)}
-                  className="w-9 h-9 rounded-lg border border-[#16404A] bg-[#091929] flex items-center justify-center text-[#AABBC7] hover:text-[#00F6C5] cursor-pointer shrink-0"
+                  onClick={closeDetailModal}
+                  className="w-9 h-9 rounded-lg border border-[#16404A] bg-[#0F2532] flex items-center justify-center text-[#AABBC7] hover:text-[#00F6C5] cursor-pointer shrink-0"
                   aria-label="Close service details"
                 >
                   <X className="w-4 h-4" />
@@ -1088,7 +1119,10 @@ export function ServicesPage({
               </div>
             </div>
 
-            <div className="p-6 space-y-6 max-h-[80vh] overflow-y-auto">
+            <div
+              ref={detailScrollRef}
+              className="p-5 sm:p-6 space-y-6 flex-1 min-h-0 overflow-y-auto overscroll-contain"
+            >
               {(() => {
                 const primary = getServiceImage(detailService);
                 const images = [primary, ...(detailService.galleryUrls || [])].filter(
@@ -1253,23 +1287,24 @@ export function ServicesPage({
               )}
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
 
       {/* Dedicated Online Cyber Service Request Modal */}
-      {cyberTarget && (
+      {cyberTarget && createPortal(
         <div
-          className="fixed inset-0 z-50 bg-[#091929]/75 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
+          className="fixed inset-0 z-[60] bg-[#091929]/55 gd-modal-backdrop flex items-center justify-center p-3 sm:p-6 overflow-hidden"
           role="dialog"
           aria-modal="true"
           aria-labelledby="cyber-modal-title"
-          onClick={() => setCyberTarget(null)}
+          onClick={closeCyberModal}
         >
           <div
-            className="gd-dark-surface bg-[#0F2532] text-white border border-[#16404A] rounded-2xl w-full max-w-xl overflow-hidden shadow-2xl shadow-[#091929]/45 my-auto"
+            className="gd-dark-surface gd-modal-panel bg-[#0F2532] text-white border border-[#16404A] rounded-2xl w-full max-w-xl max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-3rem)] flex flex-col overflow-hidden shadow-2xl shadow-[#091929]/45"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-6 py-4 border-b border-[#16404A] flex items-start justify-between gap-4">
+            <div className="px-5 sm:px-6 py-4 border-b border-[#16404A] flex items-start justify-between gap-4 shrink-0 bg-[#091929]">
               <div>
                 <p className="text-xs text-[#00F6C5]">Online Cyber Assistance Request</p>
                 <h2 id="cyber-modal-title" className="text-lg font-semibold text-[#F4F7FA] mt-0.5">
@@ -1278,13 +1313,14 @@ export function ServicesPage({
               </div>
               <button
                 type="button"
-                onClick={() => setCyberTarget(null)}
-                className="w-8 h-8 rounded-lg border border-[#16404A] bg-[#091929] flex items-center justify-center text-[#AABBC7] hover:text-[#00F6C5] cursor-pointer"
+                onClick={closeCyberModal}
+                className="w-9 h-9 rounded-lg border border-[#16404A] bg-[#0F2532] flex items-center justify-center text-[#AABBC7] hover:text-[#00F6C5] cursor-pointer shrink-0"
                 aria-label="Close cyber request form"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
+            <div ref={cyberScrollRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
 
             <div className="p-6">
               {cyberSubmittedRef ? (
@@ -1438,8 +1474,10 @@ export function ServicesPage({
                 </form>
               )}
             </div>
+            </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
       <ServiceShareModal service={shareTarget} onClose={() => setShareTarget(null)} />
     </div>

@@ -51,7 +51,13 @@ function normalizeSlug(raw) {
 
 function buildDescription(service) {
   const title = service.title || 'Digital Service';
-  const summary = String(service.seoDescription || service.shortSummary || service.description || '')
+  const summary = String(
+    service.seoDescription ||
+      service.metaDescription ||
+      service.shortSummary ||
+      service.description ||
+      '',
+  )
     .replace(/\s+/g, ' ')
     .trim();
   if (!summary) {
@@ -65,22 +71,37 @@ function buildDescription(service) {
   return combined.length > 220 ? `${combined.slice(0, 217).replace(/[\s,.;:-]+$/, '')}...` : combined;
 }
 
+function toPublicImageUrl(rawImg) {
+  const clean = String(rawImg || '').trim();
+  if (!clean) return null;
+  if (/^https:\/\//i.test(clean)) return clean;
+  const mediaMatch = clean.match(/^\/media\/([a-zA-Z0-9_-]{1,128})/i);
+  if (mediaMatch) {
+    return `${CANONICAL_ORIGIN}/api/media-og/${encodeURIComponent(mediaMatch[1])}`;
+  }
+  if (clean.startsWith('/') && !clean.startsWith('/media/')) {
+    return `${CANONICAL_ORIGIN}${clean}`;
+  }
+  return null;
+}
+
 function resolveOgImageUrl(service, kind) {
+  // 1. Explicit custom or auto-generated 1200x630 OG image from Admin Portal
+  const explicitOg = toPublicImageUrl(service.ogImageUrl);
+  if (explicitOg) return explicitOg;
+
+  // 2. Pre-generated static 1200x630 JPEG card for the 46 core services
   const slug = normalizeSlug(service.slug || service.id);
   const manifest = getManifest();
   if (kind !== 'cyber' && manifest[slug]?.ogImageUrl) {
     return manifest[slug].ogImageUrl;
   }
 
-  const rawImg = String(service.imageUrl || '').trim();
-  if (/^https:\/\//i.test(rawImg)) return rawImg;
-  const mediaMatch = rawImg.match(/^\/media\/([a-zA-Z0-9_-]{1,128})/i);
-  if (mediaMatch) {
-    return `${CANONICAL_ORIGIN}/api/media-og/${encodeURIComponent(mediaMatch[1])}`;
-  }
-  if (rawImg.startsWith('/') && !rawImg.startsWith('/media/')) {
-    return `${CANONICAL_ORIGIN}${rawImg}`;
-  }
+  // 3. Service primary cover image (HTTPS, public /media/:id proxy, or static path)
+  const coverUrl = toPublicImageUrl(service.imageUrl);
+  if (coverUrl) return coverUrl;
+
+  // 4. Guaranteed site default 1200x630 image
   return `${CANONICAL_ORIGIN}/og-image.png`;
 }
 
@@ -109,7 +130,7 @@ async function fetchLiveServiceBySlug(slug, kind) {
   const filters =
     kind === 'cyber'
       ? [
-          { fieldFilter: { field: { fieldPath: 'status' }, op: 'EQUAL', value: { stringValue: 'published' } } },
+          { fieldFilter: { field: { fieldPath: 'publicationStatus' }, op: 'EQUAL', value: { stringValue: 'published' } } },
           { fieldFilter: { field: { fieldPath: 'slug' }, op: 'EQUAL', value: { stringValue: slug } } },
         ]
       : [
@@ -150,8 +171,10 @@ async function fetchLiveServiceBySlug(slug, kind) {
           shortSummary: f.shortSummary?.stringValue || f.shortDescription?.stringValue || '',
           description: f.description?.stringValue || f.fullDescription?.stringValue || '',
           imageUrl: f.imageUrl?.stringValue || '',
+          ogImageUrl: f.ogImageUrl?.stringValue || '',
           seoTitle: f.seoTitle?.stringValue || '',
-          seoDescription: f.seoDescription?.stringValue || '',
+          seoDescription: f.seoDescription?.stringValue || f.metaDescription?.stringValue || '',
+          metaDescription: f.metaDescription?.stringValue || '',
         };
       }
     }
@@ -375,3 +398,127 @@ export async function fetchPublicMediaOgImage(assetId) {
     buffer: Buffer.from(dataBase64, 'base64'),
   };
 }
+
+const CORE_SITEMAP_ROUTES = [
+  { path: '/', changefreq: 'weekly', priority: '1.0' },
+  { path: '/about', changefreq: 'monthly', priority: '0.8' },
+  { path: '/services', changefreq: 'weekly', priority: '0.9' },
+  { path: '/portfolio', changefreq: 'weekly', priority: '0.9' },
+  { path: '/pricing', changefreq: 'weekly', priority: '0.8' },
+  { path: '/blog', changefreq: 'weekly', priority: '0.8' },
+  { path: '/quote', changefreq: 'monthly', priority: '0.9' },
+  { path: '/contact', changefreq: 'monthly', priority: '0.8' },
+  { path: '/privacy', changefreq: 'yearly', priority: '0.4' },
+];
+
+export async function getSitemapEntries() {
+  const entries = CORE_SITEMAP_ROUTES.map((r) => ({
+    loc: `${CANONICAL_ORIGIN}${r.path}`,
+    changefreq: r.changefreq,
+    priority: r.priority,
+    lastmod: null,
+  }));
+  const seen = new Set(entries.map((e) => e.loc));
+
+  const addEntry = (loc, changefreq, priority, lastmod = null) => {
+    if (!seen.has(loc)) {
+      seen.add(loc);
+      entries.push({ loc, changefreq, priority, lastmod });
+    }
+  };
+
+  // Fetch all published main services
+  const serviceRows = await fetchJsonWithTimeout(
+    `${FIRESTORE_BASE}:runQuery`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        structuredQuery: {
+          from: [{ collectionId: 'services' }],
+          where: { fieldFilter: { field: { fieldPath: 'active' }, op: 'EQUAL', value: { booleanValue: true } } },
+          limit: 500,
+        },
+      }),
+    },
+    2500,
+  );
+
+  let foundLiveServices = 0;
+  if (Array.isArray(serviceRows)) {
+    for (const row of serviceRows) {
+      const doc = row?.document;
+      if (!doc?.fields) continue;
+      const f = doc.fields;
+      const archived = Boolean(f.archived?.booleanValue);
+      const pubStatus = f.publicationStatus?.stringValue;
+      if (archived || (pubStatus && pubStatus !== 'published')) continue;
+      const slug = normalizeSlug(f.slug?.stringValue || doc.name.split('/').pop());
+      if (!slug || !/^[a-z0-9_-]{1,128}$/i.test(slug)) continue;
+      const rawUpdated = f.updatedAt?.timestampValue || doc.updateTime || '';
+      const lastmod = rawUpdated ? String(rawUpdated).slice(0, 10) : null;
+      addEntry(`${CANONICAL_ORIGIN}/services/${encodeURIComponent(slug)}`, 'weekly', '0.8', lastmod);
+      foundLiveServices += 1;
+    }
+  }
+
+  // Fallback to static manifest if Firestore query returned empty/timed out
+  if (foundLiveServices === 0) {
+    for (const entry of Object.values(getManifest())) {
+      const slug = normalizeSlug(entry.slug || entry.id);
+      if (slug) {
+        addEntry(`${CANONICAL_ORIGIN}/services/${encodeURIComponent(slug)}`, 'weekly', '0.8', null);
+      }
+    }
+  }
+
+  // Fetch all published defensive cyber services
+  const cyberRows = await fetchJsonWithTimeout(
+    `${FIRESTORE_BASE}:runQuery`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        structuredQuery: {
+          from: [{ collectionId: 'cyberServiceCatalog' }],
+          where: {
+            fieldFilter: {
+              field: { fieldPath: 'publicationStatus' },
+              op: 'EQUAL',
+              value: { stringValue: 'published' },
+            },
+          },
+          limit: 200,
+        },
+      }),
+    },
+    2500,
+  );
+
+  if (Array.isArray(cyberRows)) {
+    for (const row of cyberRows) {
+      const doc = row?.document;
+      if (!doc?.fields) continue;
+      const f = doc.fields;
+      const slug = normalizeSlug(f.slug?.stringValue || doc.name.split('/').pop());
+      if (!slug || !/^[a-z0-9_-]{1,128}$/i.test(slug)) continue;
+      const rawUpdated = f.updatedAt?.timestampValue || doc.updateTime || '';
+      const lastmod = rawUpdated ? String(rawUpdated).slice(0, 10) : null;
+      addEntry(`${CANONICAL_ORIGIN}/cyber-services/${encodeURIComponent(slug)}`, 'weekly', '0.8', lastmod);
+    }
+  }
+
+  return entries;
+}
+
+export async function renderSitemapXml() {
+  const entries = await getSitemapEntries();
+  const body = entries
+    .map((e) => {
+      const lastmodTag = e.lastmod ? `<lastmod>${escapeHtml(e.lastmod)}</lastmod>` : '';
+      return `  <url><loc>${escapeHtml(e.loc)}</loc>${lastmodTag}<changefreq>${e.changefreq}</changefreq><priority>${e.priority}</priority></url>`;
+    })
+    .join('\n');
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</urlset>\n`;
+}
+

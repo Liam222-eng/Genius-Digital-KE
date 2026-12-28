@@ -9,9 +9,11 @@ export interface ShareableService {
   shortSummary: string;
   description?: string;
   imageUrl?: string;
+  ogImageUrl?: string;
   kind?: 'service' | 'cyber';
   seoTitle?: string;
   seoDescription?: string;
+  metaDescription?: string;
 }
 
 /**
@@ -83,27 +85,40 @@ export function getServiceShareUrl(slug: string, kind: 'service' | 'cyber' = 'se
   return `${CANONICAL_SITE_ORIGIN}${path}`;
 }
 
+export function hasStaticOgCard(slugOrId: string): boolean {
+  return STATIC_OG_SLUGS.has(normalizeServiceSlug(slugOrId));
+}
+
+function resolvePublicImageCandidate(raw: string): string | null {
+  const clean = (raw || '').trim();
+  if (!clean) return null;
+  if (/^https:\/\//i.test(clean)) return clean;
+  const mediaMatch = clean.match(/^\/media\/([a-zA-Z0-9_-]{1,128})/i);
+  if (mediaMatch) {
+    return `${CANONICAL_SITE_ORIGIN}/api/media-og/${encodeURIComponent(mediaMatch[1])}`;
+  }
+  if (clean.startsWith('/') && !clean.startsWith('/media/')) {
+    return `${CANONICAL_SITE_ORIGIN}${clean}`;
+  }
+  return null;
+}
+
 export function getServiceOgImageUrl(service: ShareableService): string {
   const cleanSlug = normalizeServiceSlug(service.slug || service.id);
   const kind = service.kind || 'service';
 
+  // 1. Admin custom or auto-generated 1200x630 OG image always wins
+  const explicitOg = resolvePublicImageCandidate(service.ogImageUrl || '');
+  if (explicitOg) return explicitOg;
+
+  // 2. Pre-generated static 1200x630 JPEG card for the 46 core services
   if (kind === 'service' && STATIC_OG_SLUGS.has(cleanSlug)) {
     return `${CANONICAL_SITE_ORIGIN}/og-services/${encodeURIComponent(cleanSlug)}.jpg`;
   }
 
-  const raw = (service.imageUrl || '').trim();
-  if (/^https:\/\//i.test(raw)) {
-    return raw;
-  }
-  if (/^\/media\/([a-zA-Z0-9_-]{1,128})/i.test(raw)) {
-    const match = raw.match(/^\/media\/([a-zA-Z0-9_-]{1,128})/i);
-    if (match) {
-      return `${CANONICAL_SITE_ORIGIN}/api/media-og/${encodeURIComponent(match[1])}`;
-    }
-  }
-  if (raw.startsWith('/') && !raw.startsWith('/media/')) {
-    return `${CANONICAL_SITE_ORIGIN}${raw}`;
-  }
+  // 3. Service primary cover image (HTTPS, public /media/:id proxy, or static path)
+  const coverUrl = resolvePublicImageCandidate(service.imageUrl || '');
+  if (coverUrl) return coverUrl;
 
   const fallbackPath = getServiceImage(service);
   if (fallbackPath.startsWith('/')) {
@@ -125,7 +140,13 @@ export function buildServiceSocialMetadata(service: ShareableService) {
   const cleanSlug = normalizeServiceSlug(service.slug || service.id);
   const canonicalUrl = getServiceShareUrl(cleanSlug, kind);
   const title = service.seoTitle?.trim() || `${service.title} | Genius Digital`;
-  const summary = (service.seoDescription || service.shortSummary || service.description || '')
+  const summary = (
+    service.seoDescription ||
+    service.metaDescription ||
+    service.shortSummary ||
+    service.description ||
+    ''
+  )
     .replace(/\s+/g, ' ')
     .trim();
   const titleEndsInService = /\bservices?$/i.test(service.title.trim());
