@@ -6,7 +6,6 @@ import type {
   TeamMemberRecord,
   WebsiteInfoContentRecord,
 } from '../types/models';
-import { HERO_STUDIO_IMAGE } from '../data/defaults';
 import { isValidSafeUrl } from '../lib/format';
 import { filterPublicCompanyDocuments, filterPublicTeamMembers } from '../lib/websiteInfoUtils';
 import { BrandedMedia } from '../components/BrandedMedia';
@@ -94,8 +93,7 @@ export function AboutPage({
   const secondaryCtaRoute = safeRoute(about?.secondaryCtaRoute, 'services');
   const heroImageUrl =
     (about?.heroImageUrl && isValidSafeUrl(about.heroImageUrl) ? about.heroImageUrl : '') ||
-    (profile?.profileImageUrl && isValidSafeUrl(profile.profileImageUrl) ? profile.profileImageUrl : '') ||
-    HERO_STUDIO_IMAGE;
+    (profile?.profileImageUrl && isValidSafeUrl(profile.profileImageUrl) ? profile.profileImageUrl : '');
   const secondaryImageUrl =
     about?.secondaryImageUrl && isValidSafeUrl(about.secondaryImageUrl) ? about.secondaryImageUrl : '';
 
@@ -137,16 +135,18 @@ export function AboutPage({
             )}
           </div>
 
-          <div className="lg:col-span-6">
-            <BrandedMedia
-              src={heroImageUrl}
-              alt={`${settings.businessName} workspace in ${settings.location}`}
-              fallbackLabel={settings.businessName}
-              brandSize="md"
-              zoomOnHover={false}
-              className="aspect-[16/10] rounded-2xl border border-[#091929]/10 shadow-xl shadow-[#091929]/15"
-            />
-          </div>
+          {heroImageUrl ? (
+            <div className="lg:col-span-6">
+              <BrandedMedia
+                src={heroImageUrl}
+                alt={`${settings.businessName} workspace in ${settings.location}`}
+                fallbackLabel={settings.businessName}
+                brandSize="md"
+                zoomOnHover={false}
+                className="aspect-[16/10] rounded-2xl border border-[#091929]/10 shadow-xl shadow-[#091929]/15"
+              />
+            </div>
+          ) : null}
         </div>
       </section>
 

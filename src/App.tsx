@@ -5,14 +5,18 @@
 
 import React, { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import {
-  DEFAULT_FAQS,
-  DEFAULT_PORTFOLIO,
-  DEFAULT_SERVICES,
-  DEFAULT_SITE_SETTINGS,
-} from './data/defaults';
+  collection,
+  doc,
+  limit,
+  onSnapshot,
+  query,
+  Timestamp,
+  where,
+} from 'firebase/firestore';
+import { db } from './lib/firebase';
 import { fetchPublicCatalog } from './lib/repository';
 import { fetchPublicCmsData } from './lib/cmsRepository';
-import { fetchPublishedHomepageConfig } from './lib/homepageRepository';
+import { fetchPublishedHomepageConfig, normalizeHomepageConfig } from './lib/homepageRepository';
 import { fetchPublicServiceCategories } from './lib/servicesRepository';
 import { fetchPublicPortfolioCategories } from './lib/portfolioRepository';
 import { fetchPublishedTeamMembers, fetchPublishedWebsiteInfo } from './lib/websiteInfoRepository';
@@ -164,6 +168,23 @@ function readCurrentLocation() {
   };
 }
 
+function snapTsToIso(val: unknown): string | undefined {
+  if (!val) return undefined;
+  if (val instanceof Timestamp) return val.toDate().toISOString();
+  if (typeof val === 'string') return val;
+  if (typeof val === 'object' && 'toDate' in (val as Record<string, unknown>)) {
+    const fn = (val as { toDate?: () => Date }).toDate;
+    if (typeof fn === 'function') {
+      try {
+        return fn().toISOString();
+      } catch {
+        return undefined;
+      }
+    }
+  }
+  return undefined;
+}
+
 export default function App() {
   const [initialState] = useState(() => readCurrentLocation());
   const [route, setRoute] = useState<PageRoute>(initialState.route);
@@ -173,12 +194,14 @@ export default function App() {
   const [cyberSlug, setCyberSlug] = useState<string>(initialState.cyberSlug);
   const [missingPath, setMissingPath] = useState<string>(initialState.pathname);
   const [catalogLoaded, setCatalogLoaded] = useState<boolean>(false);
+  const [settingsLoaded, setSettingsLoaded] = useState<boolean>(false);
   const [catalogError, setCatalogError] = useState<boolean>(false);
   const [retryingCatalog, setRetryingCatalog] = useState<boolean>(false);
-  const [settings, setSettings] = useState<SiteSettings>(DEFAULT_SITE_SETTINGS);
-  const [services, setServices] = useState<ServiceItem[]>(DEFAULT_SERVICES);
-  const [portfolio, setPortfolio] = useState<PortfolioItem[]>(DEFAULT_PORTFOLIO);
-  const [faqs, setFaqs] = useState<FaqItem[]>(DEFAULT_FAQS);
+  const [syncVersion, setSyncVersion] = useState<number>(0);
+  const [settings, setSettings] = useState<SiteSettings | null>(null);
+  const [services, setServices] = useState<ServiceItem[]>([]);
+  const [portfolio, setPortfolio] = useState<PortfolioItem[]>([]);
+  const [faqs, setFaqs] = useState<FaqItem[]>([]);
   const [pricingPackages, setPricingPackages] = useState<PricingPackageRecord[]>([]);
   const [blogPosts, setBlogPosts] = useState<BlogPostRecord[]>([]);
   const [homepageConfig, setHomepageConfig] = useState<HomepageConfigRecord | null>(null);
@@ -212,10 +235,18 @@ export default function App() {
         fetchPublishedWebsiteInfo(),
         fetchPublishedTeamMembers(),
       ]);
-      setSettings(data.settings);
-      setServices(data.services);
-      setPortfolio(data.portfolio);
-      setFaqs(data.faqs);
+      if (data.settings) {
+        setSettings(data.settings);
+      }
+      setSettingsLoaded(true);
+      if (!data.hadError) {
+        setServices(data.services);
+        setPortfolio(data.portfolio);
+        setFaqs(data.faqs);
+        setCatalogError(false);
+      } else {
+        setCatalogError(true);
+      }
       setPricingPackages(cms.pricingPackages);
       setBlogPosts(cms.blogPosts);
       setHomepageConfig(publishedHome);
@@ -223,19 +254,261 @@ export default function App() {
       setPortfolioCategories(publicPortfolioCategories);
       setWebsiteInfo(publishedInfo);
       setTeamMembers(publishedTeam);
-      setCatalogError(Boolean(data.hadError));
       setCatalogLoaded(true);
+      setSyncVersion((v) => v + 1);
     } catch {
       setCatalogError(true);
+      setSettingsLoaded(true);
       setCatalogLoaded(true);
     } finally {
       setRetryingCatalog(false);
     }
   }, []);
 
+  // Real-time Firestore synchronization: Admin Portal publishes reflect live on all open sessions
   useEffect(() => {
-    void loadCatalog();
-  }, [loadCatalog]);
+    const unsubscribers: Array<() => void> = [];
+    const loadedFlags = {
+      settings: false,
+      services: false,
+      portfolio: false,
+      faqs: false,
+    };
+    const markIfReady = () => {
+      if (loadedFlags.settings && loadedFlags.services && loadedFlags.portfolio && loadedFlags.faqs) {
+        setCatalogLoaded(true);
+      }
+    };
+
+    unsubscribers.push(
+      onSnapshot(
+        doc(db, 'settings', 'site'),
+        (snap) => {
+          if (snap.exists()) {
+            const d = snap.data() as SiteSettings;
+            setSettings({ ...d, updatedAt: snapTsToIso(d.updatedAt) });
+            setCatalogError(false);
+          } else {
+            setSettings(null);
+          }
+          loadedFlags.settings = true;
+          setSettingsLoaded(true);
+          markIfReady();
+        },
+        (err) => {
+          console.error('Live settings sync error:', err);
+          setCatalogError(true);
+          loadedFlags.settings = true;
+          setSettingsLoaded(true);
+          markIfReady();
+        },
+      ),
+    );
+
+    unsubscribers.push(
+      onSnapshot(
+        query(collection(db, 'services'), where('active', '==', true), limit(200)),
+        (snap) => {
+          const list = snap.docs
+            .map((d) => ({ ...(d.data() as ServiceItem), id: d.id, updatedAt: snapTsToIso(d.data().updatedAt) }))
+            .filter((svc) => !svc.archived && (!svc.publicationStatus || svc.publicationStatus === 'published'))
+            .sort((a, b) => a.sortOrder - b.sortOrder);
+          setServices(list);
+          loadedFlags.services = true;
+          markIfReady();
+        },
+        (err) => {
+          console.error('Live services sync error:', err);
+          setCatalogError(true);
+          loadedFlags.services = true;
+          markIfReady();
+        },
+      ),
+    );
+
+    unsubscribers.push(
+      onSnapshot(
+        query(collection(db, 'portfolio'), where('active', '==', true), limit(80)),
+        (snap) => {
+          const list = snap.docs
+            .map((d) => ({
+              ...(d.data() as PortfolioItem),
+              id: d.id,
+              createdAt: snapTsToIso(d.data().createdAt),
+              updatedAt: snapTsToIso(d.data().updatedAt),
+            }))
+            .filter((p) => p.active && (!p.publicationStatus || p.publicationStatus === 'published'))
+            .sort((a, b) => a.sortOrder - b.sortOrder);
+          setPortfolio(list);
+          loadedFlags.portfolio = true;
+          markIfReady();
+        },
+        (err) => {
+          console.error('Live portfolio sync error:', err);
+          setCatalogError(true);
+          loadedFlags.portfolio = true;
+          markIfReady();
+        },
+      ),
+    );
+
+    unsubscribers.push(
+      onSnapshot(
+        query(collection(db, 'faqs'), where('active', '==', true), limit(80)),
+        (snap) => {
+          const list = snap.docs
+            .map((d) => ({ ...(d.data() as FaqItem), id: d.id, updatedAt: snapTsToIso(d.data().updatedAt) }))
+            .sort((a, b) => a.sortOrder - b.sortOrder);
+          setFaqs(list);
+          loadedFlags.faqs = true;
+          markIfReady();
+        },
+        (err) => {
+          console.error('Live FAQs sync error:', err);
+          loadedFlags.faqs = true;
+          markIfReady();
+        },
+      ),
+    );
+
+    unsubscribers.push(
+      onSnapshot(
+        doc(db, 'homepageConfigs', 'published'),
+        (snap) => {
+          if (snap.exists()) {
+            setHomepageConfig(normalizeHomepageConfig(snap.data() as Partial<HomepageConfigRecord>));
+          } else {
+            setHomepageConfig(null);
+          }
+        },
+        () => {
+          setHomepageConfig(null);
+        },
+      ),
+    );
+
+    unsubscribers.push(
+      onSnapshot(
+        doc(db, 'websiteInfo', 'published'),
+        (snap) => {
+          if (!snap.exists()) {
+            setWebsiteInfo(null);
+            return;
+          }
+          const raw = snap.data() as Record<string, unknown>;
+          if (raw.status !== 'published') {
+            setWebsiteInfo(null);
+            return;
+          }
+          void fetchPublishedWebsiteInfo().then((info) => setWebsiteInfo(info));
+        },
+        () => {
+          setWebsiteInfo(null);
+        },
+      ),
+    );
+
+    unsubscribers.push(
+      onSnapshot(
+        query(
+          collection(db, 'serviceCategories'),
+          where('published', '==', true),
+          where('archived', '==', false),
+          limit(60),
+        ),
+        (snap) => {
+          const list = snap.docs
+            .map((d) => ({
+              ...(d.data() as ServiceCategoryRecord),
+              id: d.id,
+              updatedAt: snapTsToIso(d.data().updatedAt),
+            }))
+            .sort((a, b) => a.sortOrder - b.sortOrder);
+          setServiceCategories(list);
+        },
+        () => {},
+      ),
+    );
+
+    unsubscribers.push(
+      onSnapshot(
+        query(
+          collection(db, 'portfolioCategories'),
+          where('active', '==', true),
+          where('archived', '==', false),
+          limit(80),
+        ),
+        (snap) => {
+          const list = snap.docs
+            .map((d) => ({
+              ...(d.data() as PortfolioCategoryRecord),
+              id: d.id,
+              createdAt: snapTsToIso(d.data().createdAt),
+              updatedAt: snapTsToIso(d.data().updatedAt),
+            }))
+            .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name));
+          setPortfolioCategories(list);
+        },
+        () => {},
+      ),
+    );
+
+    unsubscribers.push(
+      onSnapshot(
+        query(collection(db, 'pricingPackages'), where('active', '==', true), limit(50)),
+        (snap) => {
+          const list = snap.docs
+            .map((d) => ({
+              ...(d.data() as PricingPackageRecord),
+              id: d.id,
+              createdAt: snapTsToIso(d.data().createdAt),
+              updatedAt: snapTsToIso(d.data().updatedAt),
+            }))
+            .filter((p) => p.active && (!p.publicationStatus || p.publicationStatus === 'published'))
+            .sort((a, b) => a.sortOrder - b.sortOrder);
+          setPricingPackages(list);
+        },
+        () => {},
+      ),
+    );
+
+    unsubscribers.push(
+      onSnapshot(
+        query(collection(db, 'blogPosts'), where('published', '==', true), limit(60)),
+        (snap) => {
+          const list = snap.docs
+            .map((d) => ({ ...(d.data() as BlogPostRecord), id: d.id, updatedAt: snapTsToIso(d.data().updatedAt) }))
+            .sort((a, b) => (b.publishedAt || '').localeCompare(a.publishedAt || ''));
+          setBlogPosts(list);
+        },
+        () => {},
+      ),
+    );
+
+    unsubscribers.push(
+      onSnapshot(
+        query(
+          collection(db, 'teamMembers'),
+          where('published', '==', true),
+          where('archived', '==', false),
+          limit(50),
+        ),
+        (snap) => {
+          const list = snap.docs
+            .map((d) => ({ ...(d.data() as TeamMemberRecord), id: d.id }))
+            .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0) || a.name.localeCompare(b.name));
+          setTeamMembers(list);
+        },
+        () => {},
+      ),
+    );
+
+    return () => {
+      for (const unsub of unsubscribers) {
+        unsub();
+      }
+    };
+  }, [syncVersion]);
 
   // Keep existing document title, canonical, meta, OG, and Twitter tags synced without duplicating nodes
   useEffect(() => {
@@ -243,6 +516,7 @@ export default function App() {
       document.title = 'Admin Portal — Genius Digital';
       return;
     }
+    if (!settings) return;
     if (route === 'not-found') {
       document.title = `Page Not Found — ${settings.businessName}`;
       return;
@@ -373,15 +647,7 @@ export default function App() {
     blogSlug,
     cyberSlug,
     services,
-    settings.businessName,
-    settings.metaTitle,
-    settings.metaDescription,
-    settings.metaKeywords,
-    settings.robotsIndexing,
-    settings.googleSiteVerification,
-    settings.googleAnalyticsId,
-    settings.ogImageUrl,
-    settings.faviconUrl,
+    settings,
     homepageConfig,
     websiteInfo,
   ]);
@@ -548,6 +814,57 @@ export default function App() {
     );
   }
 
+  // Show neutral loading or error state on public routes until live published settings arrive
+  if (!settingsLoaded) {
+    return (
+      <ErrorBoundary>
+        <div className="min-h-screen bg-white text-[#091929] flex flex-col items-center justify-center gap-3 px-6" role="status" aria-live="polite">
+          <div className="w-8 h-8 rounded-full border-2 border-[#DCE5EE] border-t-[#00BFA5] animate-spin" />
+          <p className="text-sm font-medium text-[#475569]">Loading latest published content…</p>
+        </div>
+      </ErrorBoundary>
+    );
+  }
+
+  if (!settings) {
+    return (
+      <ErrorBoundary>
+        <div className="min-h-screen bg-white text-[#091929] flex flex-col items-center justify-center gap-4 px-6 text-center">
+          <div className="max-w-md space-y-3">
+            <h1 className="text-xl font-semibold text-[#091929]">
+              {catalogError ? 'Unable to load live website content' : 'Website content not published yet'}
+            </h1>
+            <p className="text-sm text-[#475569]">
+              {catalogError
+                ? 'We could not reach the live database right now. Please check your connection and try again.'
+                : 'Published site settings are not available yet. Publish your website settings in the Admin Portal.'}
+            </p>
+            <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
+              <button
+                type="button"
+                disabled={retryingCatalog}
+                onClick={() => void loadCatalog()}
+                className="px-5 py-2.5 text-sm gd-btn-primary cursor-pointer disabled:opacity-60"
+              >
+                {retryingCatalog ? 'Retrying…' : 'Retry'}
+              </button>
+              <a
+                href={buildRoutePath('admin-login')}
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate('admin-login');
+                }}
+                className="px-5 py-2.5 text-sm gd-btn-secondary cursor-pointer"
+              >
+                Admin Login
+              </a>
+            </div>
+          </div>
+        </div>
+      </ErrorBoundary>
+    );
+  }
+
   return (
     <ErrorBoundary>
       <div className="gd-ocean-canvas relative min-h-screen flex flex-col text-[#091929]">
@@ -610,7 +927,7 @@ export default function App() {
             >
               <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
                 <span className="text-[#334155]">
-                  Connection appears slow or interrupted. Showing cached content until live data reconnects.
+                  Live sync was interrupted. Check your connection and retry to confirm the latest published content.
                 </span>
                 <div className="flex items-center gap-3 shrink-0">
                   <button

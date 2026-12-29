@@ -269,13 +269,10 @@ function drawPrimaryHeader(
     doc.setFont(fontFamily, 'normal');
     doc.setFontSize(8.2);
     doc.setTextColor(...ELECTRIC_CYAN);
-    doc.text(settings.location || 'Nairobi, Kenya', MARGIN + 0.4, 28.5);
+    if (settings.location) doc.text(settings.location, MARGIN + 0.4, 28.5);
     doc.setTextColor(...MUTED_LIGHT);
-    doc.text(
-      `${settings.email || 'info@geniusdigital.co.ke'}  ·  ${settings.whatsappDisplay || '+254 790 774 787'}`,
-      MARGIN + 0.4,
-      33.5,
-    );
+    const contactLine = [settings.email, settings.whatsappDisplay].filter(Boolean).join('  ·  ');
+    if (contactLine) doc.text(contactLine, MARGIN + 0.4, 33.5);
   } else {
     doc.setTextColor(...TEXT_WHITE);
     doc.setFont(fontFamily, 'bold');
@@ -284,9 +281,9 @@ function drawPrimaryHeader(
     doc.setFont(fontFamily, 'normal');
     doc.setFontSize(8.5);
     doc.setTextColor(...ELECTRIC_CYAN);
-    doc.text(settings.location || 'Nairobi, Kenya', MARGIN, 25);
+    if (settings.location) doc.text(settings.location, MARGIN, 25);
     doc.setTextColor(...MUTED_LIGHT);
-    doc.text(settings.email || 'info@geniusdigital.co.ke', MARGIN, 30);
+    if (settings.email) doc.text(settings.email, MARGIN, 30);
   }
 
   // Right-aligned title block
@@ -440,10 +437,10 @@ export async function downloadQuotationPdf(
   doc.text(leftLines, MARGIN, y);
 
   const rightLines = [
-    settings.location || 'Nairobi, Kenya',
-    settings.email || 'info@geniusdigital.co.ke',
-    `WhatsApp: ${settings.whatsappDisplay || '+254 790 774 787'}`,
-  ];
+    settings.location,
+    settings.email,
+    settings.whatsappDisplay ? `WhatsApp: ${settings.whatsappDisplay}` : '',
+  ].filter(Boolean);
   doc.text(rightLines, MARGIN + colW + 8, y);
 
   y += Math.max(leftLines.length, rightLines.length) * 4.6 + 7;
@@ -715,10 +712,10 @@ export async function downloadInvoicePdf(
   doc.text(leftLines, MARGIN, y);
 
   const rightLines = [
-    settings.location || 'Nairobi, Kenya',
-    settings.email || 'info@geniusdigital.co.ke',
-    `WhatsApp: ${settings.whatsappDisplay || '+254 790 774 787'}`,
-  ];
+    settings.location,
+    settings.email,
+    settings.whatsappDisplay ? `WhatsApp: ${settings.whatsappDisplay}` : '',
+  ].filter(Boolean);
   doc.text(rightLines, MARGIN + colW + 8, y);
 
   y += Math.max(leftLines.length, rightLines.length) * 4.6 + 8;

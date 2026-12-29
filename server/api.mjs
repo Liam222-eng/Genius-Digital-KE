@@ -156,8 +156,14 @@ function buildFaqFallback(message, faqs, services, whatsapp, email) {
   }
 
   if (lower.includes('contact') || lower.includes('whatsapp') || lower.includes('email') || lower.includes('phone') || lower.includes('where')) {
+    const channels = [
+      whatsapp ? `WhatsApp at ${whatsapp}` : '',
+      email ? `email at ${email}` : '',
+    ].filter(Boolean);
     return {
-      reply: `You can reach Genius Digital in Nairobi, Kenya via WhatsApp at ${whatsapp} or by email at ${email}. You can also submit a project brief directly through our Request a Quote or Contact pages.`,
+      reply: channels.length
+        ? `You can reach Genius Digital via ${channels.join(' or ')}. You can also submit a project brief directly through our Request a Quote or Contact pages.`
+        : 'You can reach Genius Digital directly through our Request a Quote or Contact pages.',
       unresolved: false,
       suggestedRoute: 'contact',
     };
@@ -174,8 +180,14 @@ function buildFaqFallback(message, faqs, services, whatsapp, email) {
     };
   }
 
+  const fallbackChannels = [
+    whatsapp ? `WhatsApp (${whatsapp})` : '',
+    email ? `email (${email})` : '',
+  ].filter(Boolean);
   return {
-    reply: `I don't have a confirmed answer for that in our approved business guide. Please reach our team directly on WhatsApp (${whatsapp}) or email (${email}), or leave your question below so a team member can follow up.`,
+    reply: fallbackChannels.length
+      ? `I don't have a confirmed answer for that in our approved business guide. Please reach our team directly on ${fallbackChannels.join(' or ')}, or leave your question below so a team member can follow up.`
+      : "I don't have a confirmed answer for that in our approved business guide. Please reach our team via the Contact page or leave your question below so a team member can follow up.",
     unresolved: true,
     suggestedRoute: 'contact',
   };
@@ -715,9 +727,9 @@ export function createApiApp() {
     const userMessage = sanitizeText(parsed.data.message);
     const knowledge = parsed.data.knowledge || {};
     const businessName = knowledge.businessName || 'Genius Digital';
-    const location = knowledge.location || 'Nairobi, Kenya';
-    const email = knowledge.email || 'info@geniusdigital.co.ke';
-    const whatsapp = knowledge.whatsappDisplay || '+254 790 774 787';
+    const location = knowledge.location || '';
+    const email = knowledge.email || '';
+    const whatsapp = knowledge.whatsappDisplay || '';
     const taxRatePct = typeof knowledge.taxRatePct === 'number' ? knowledge.taxRatePct : 0;
     const services = knowledge.services || [];
     const faqs = knowledge.faqs || [];

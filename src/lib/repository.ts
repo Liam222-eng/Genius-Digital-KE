@@ -125,17 +125,17 @@ function cleanOptional<T extends Record<string, unknown>>(obj: T): Record<string
 }
 
 export async function fetchPublicCatalog(): Promise<{
-  settings: SiteSettings;
+  settings: SiteSettings | null;
   services: ServiceItem[];
   portfolio: PortfolioItem[];
   faqs: FaqItem[];
   loadedFromDb: boolean;
   hadError: boolean;
 }> {
-  let settings = DEFAULT_SITE_SETTINGS;
-  let services = DEFAULT_SERVICES;
-  let portfolio = DEFAULT_PORTFOLIO;
-  let faqs = DEFAULT_FAQS;
+  let settings: SiteSettings | null = null;
+  let services: ServiceItem[] = [];
+  let portfolio: PortfolioItem[] = [];
+  let faqs: FaqItem[] = [];
   let loadedFromDb = false;
   let hadError = false;
 
@@ -150,43 +150,35 @@ export async function fetchPublicCatalog(): Promise<{
     if (settingsSnap.exists()) {
       const d = settingsSnap.data();
       settings = {
-        ...DEFAULT_SITE_SETTINGS,
-        ...d,
+        ...(d as SiteSettings),
         updatedAt: tsToIso(d.updatedAt),
-      } as SiteSettings;
+      };
       loadedFromDb = true;
     }
 
-    if (!servicesSnap.empty) {
-      services = servicesSnap.docs
-        .map((snap) => ({ ...(snap.data() as ServiceItem), id: snap.id, updatedAt: tsToIso(snap.data().updatedAt) }))
-        .filter((svc) => !svc.archived && (!svc.publicationStatus || svc.publicationStatus === 'published'))
-        .sort((a, b) => a.sortOrder - b.sortOrder);
-      loadedFromDb = true;
-    }
+    services = servicesSnap.docs
+      .map((snap) => ({ ...(snap.data() as ServiceItem), id: snap.id, updatedAt: tsToIso(snap.data().updatedAt) }))
+      .filter((svc) => !svc.archived && (!svc.publicationStatus || svc.publicationStatus === 'published'))
+      .sort((a, b) => a.sortOrder - b.sortOrder);
 
-    if (!portfolioSnap.empty) {
-      portfolio = portfolioSnap.docs
-        .map((snap) => ({
-          ...(snap.data() as PortfolioItem),
-          id: snap.id,
-          createdAt: tsToIso(snap.data().createdAt),
-          updatedAt: tsToIso(snap.data().updatedAt),
-        }))
-        .filter((p) => p.active && (!p.publicationStatus || p.publicationStatus === 'published'))
-        .sort((a, b) => a.sortOrder - b.sortOrder);
-      loadedFromDb = true;
-    }
+    portfolio = portfolioSnap.docs
+      .map((snap) => ({
+        ...(snap.data() as PortfolioItem),
+        id: snap.id,
+        createdAt: tsToIso(snap.data().createdAt),
+        updatedAt: tsToIso(snap.data().updatedAt),
+      }))
+      .filter((p) => p.active && (!p.publicationStatus || p.publicationStatus === 'published'))
+      .sort((a, b) => a.sortOrder - b.sortOrder);
 
-    if (!faqsSnap.empty) {
-      faqs = faqsSnap.docs
-        .map((snap) => ({ ...(snap.data() as FaqItem), id: snap.id, updatedAt: tsToIso(snap.data().updatedAt) }))
-        .sort((a, b) => a.sortOrder - b.sortOrder);
-      loadedFromDb = true;
-    }
+    faqs = faqsSnap.docs
+      .map((snap) => ({ ...(snap.data() as FaqItem), id: snap.id, updatedAt: tsToIso(snap.data().updatedAt) }))
+      .sort((a, b) => a.sortOrder - b.sortOrder);
+
+    loadedFromDb = true;
   } catch (err) {
     hadError = true;
-    console.warn('Using starter catalog defaults while Firestore initializes:', err);
+    console.error('Could not load live catalog from Firestore:', err);
   }
 
   return { settings, services, portfolio, faqs, loadedFromDb, hadError };
@@ -1188,7 +1180,7 @@ export async function addEnquiryHistoryEntry(
   body: string,
 ): Promise<EnquiryHistoryEntry> {
   const user = auth.currentUser;
-  const actorEmail = (user?.email || 'admin@geniusdigital.co.ke').slice(0, 160);
+  const actorEmail = (user?.email || 'info@geniusdigital.co.ke').slice(0, 160);
   const actorName = (user?.displayName || actorEmail.split('@')[0] || 'Admin').slice(0, 120);
   const cleanBody = body.trim().slice(0, 1500);
   if (!cleanBody) throw new Error('History note cannot be empty.');

@@ -365,32 +365,57 @@ export function HomePage({
                   )}
                 </div>
 
-                {/* Right Photographic Hero Visual */}
+                {/* Right Published Hero Visual (Single source of truth: Admin Portal) */}
                 <div className="lg:col-span-7 flex items-center justify-center relative z-10 gd-hero-fade">
-                  <figure className="w-full overflow-hidden rounded-2xl border border-[#091929]/10 bg-white shadow-[0_24px_56px_-22px_rgba(9,25,41,0.28)] ring-1 ring-[#091929]/5 aspect-[1672/941]">
-                    <picture className="block w-full h-full">
-                      <source
-                        type="image/avif"
-                        srcSet="/assets/aistudio/hero-workspace-640.avif 640w, /assets/aistudio/hero-workspace-1024.avif 1024w, /assets/aistudio/hero-workspace-1672.avif 1672w"
-                        sizes="(max-width: 1023px) 100vw, 58vw"
-                      />
-                      <source
-                        type="image/webp"
-                        srcSet="/assets/aistudio/hero-workspace-640.webp 640w, /assets/aistudio/hero-workspace-1024.webp 1024w, /assets/aistudio/hero-workspace-1672.webp 1672w"
-                        sizes="(max-width: 1023px) 100vw, 58vw"
-                      />
-                      <img
-                        src="/assets/aistudio/Minimalist_Genius_Digital_Workspace_c99920ee.png"
-                        alt="Minimalist Genius Digital workspace with a sleek laptop, branded mug and notebook, headphones, smartphone, and green plant on a clean white desk"
-                        width={1672}
-                        height={941}
-                        loading="eager"
-                        decoding="async"
-                        fetchPriority="high"
-                        className="w-full h-full object-cover object-center select-none"
-                      />
-                    </picture>
-                  </figure>
+                  {(() => {
+                    const desktopHeroImg =
+                      (hero.laptopImageUrl && isValidSafeUrl(hero.laptopImageUrl) ? hero.laptopImageUrl : '') ||
+                      (hero.bgImageUrl && isValidSafeUrl(hero.bgImageUrl) ? hero.bgImageUrl : '') ||
+                      (hero.phoneImageUrl && isValidSafeUrl(hero.phoneImageUrl) ? hero.phoneImageUrl : '');
+                    const mobileHeroImg =
+                      (hero.mobileBgImageUrl && isValidSafeUrl(hero.mobileBgImageUrl) ? hero.mobileBgImageUrl : '') ||
+                      desktopHeroImg;
+                    const hasHeroVisual = Boolean(desktopHeroImg || mobileHeroImg);
+                    return (
+                      <figure className="w-full overflow-hidden rounded-2xl border border-[#091929]/10 bg-[#091929] shadow-[0_24px_56px_-22px_rgba(9,25,41,0.28)] ring-1 ring-[#091929]/5 aspect-[1672/941]">
+                        {hasHeroVisual ? (
+                          <>
+                            {desktopHeroImg && (
+                              <CmsImage
+                                src={desktopHeroImg}
+                                alt={`${settings.businessName} hero showcase`}
+                                priority
+                                className={`w-full h-full object-cover object-center select-none ${
+                                  mobileHeroImg && mobileHeroImg !== desktopHeroImg ? 'hidden md:block' : 'block'
+                                }`}
+                              />
+                            )}
+                            {mobileHeroImg && mobileHeroImg !== desktopHeroImg && (
+                              <CmsImage
+                                src={mobileHeroImg}
+                                alt={`${settings.businessName} hero showcase`}
+                                priority
+                                className="w-full h-full object-cover object-center select-none md:hidden"
+                              />
+                            )}
+                          </>
+                        ) : (
+                          <div
+                            className="w-full h-full flex flex-col items-center justify-center gap-3 p-8 text-center bg-[#0F2532]"
+                            role="img"
+                            aria-label={`${settings.businessName} visual placeholder`}
+                          >
+                            <span className="text-xs font-semibold uppercase tracking-[0.2em] text-[#00F6C5]">
+                              {settings.businessName || 'Genius Digital'}
+                            </span>
+                            <p className="text-sm text-[#AABBC7] max-w-sm">
+                              {settings.tagline || 'Configure the hero visual in the Admin Portal to display it here.'}
+                            </p>
+                          </div>
+                        )}
+                      </figure>
+                    );
+                  })()}
                 </div>
               </div>
 
@@ -454,8 +479,8 @@ export function HomePage({
                   </h2>
                   <p className="text-sm sm:text-base text-[#CBD5E1] leading-relaxed whitespace-pre-line">
                     {config.about.description ||
-                      (websiteInfo?.status === 'published' && websiteInfo.companyProfile.shortIntro?.trim()) ||
-                      settings.aboutOverview}
+                      (websiteInfo?.status === 'published' ? websiteInfo.companyProfile.shortIntro?.trim() : '') ||
+                      (!homepageConfig ? settings.aboutOverview : '')}
                   </p>
                   {(config.about.supportingContent ||
                     (websiteInfo?.status === 'published' && websiteInfo.companyProfile.mission?.trim())) && (

@@ -87,22 +87,73 @@ export function CyberServicesPage({
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitSuccess, setSubmitSuccess] = useState<{ referenceId: string; enquiryRef: string } | null>(null);
 
-  const loadServices = useCallback(async () => {
+  const [syncKey, setSyncKey] = useState(0);
+
+  const loadServices = useCallback(() => {
     setLoading(true);
     setError(null);
-    try {
-      const list = await fetchPublishedCyberServices();
-      setServices(list);
-    } catch {
-      setError('Could not load cybersecurity services right now. Please try again shortly.');
-    } finally {
-      setLoading(false);
-    }
+    setSyncKey((k) => k + 1);
   }, []);
 
   useEffect(() => {
-    void loadServices();
-  }, [loadServices]);
+    setLoading(true);
+    setError(null);
+    const q = query(
+      collection(db, 'cyberServiceCatalog'),
+      where('publicationStatus', '==', 'published'),
+      limit(100),
+    );
+    const unsub = onSnapshot(
+      q,
+      (snap) => {
+        const list: CyberServiceCatalogItem[] = snap.docs
+          .map((d) => {
+            const raw = d.data() as Record<string, unknown>;
+            const ts = (v: unknown) =>
+              v instanceof Timestamp ? v.toDate().toISOString() : typeof v === 'string' ? v : undefined;
+            return {
+              id: d.id,
+              title: typeof raw.title === 'string' ? raw.title : '',
+              slug: typeof raw.slug === 'string' ? raw.slug : d.id,
+              category: (CYBER_SERVICE_CATEGORIES.includes(raw.category as CyberServiceCategory)
+                ? raw.category
+                : 'Cybersecurity Consultation') as CyberServiceCategory,
+              shortDescription: typeof raw.shortDescription === 'string' ? raw.shortDescription : '',
+              fullDescription: typeof raw.fullDescription === 'string' ? raw.fullDescription : '',
+              imageUrl: typeof raw.imageUrl === 'string' ? raw.imageUrl : undefined,
+              features: Array.isArray(raw.features)
+                ? raw.features.filter((x): x is string => typeof x === 'string')
+                : [],
+              clientRequirements: Array.isArray(raw.clientRequirements)
+                ? raw.clientRequirements.filter((x): x is string => typeof x === 'string')
+                : [],
+              estimatedDelivery: typeof raw.estimatedDelivery === 'string' ? raw.estimatedDelivery : undefined,
+              pricingVisibility: (['hidden', 'starting', 'fixed', 'quote'].includes(
+                raw.pricingVisibility as string,
+              )
+                ? raw.pricingVisibility
+                : 'quote') as CyberServicePricingVisibility,
+              priceKes: typeof raw.priceKes === 'number' ? raw.priceKes : undefined,
+              requiresAuthorization: raw.requiresAuthorization === true,
+              featured: raw.featured === true,
+              publicationStatus: 'published' as CyberServicePublicationStatus,
+              seoTitle: typeof raw.seoTitle === 'string' ? raw.seoTitle : undefined,
+              seoDescription: typeof raw.seoDescription === 'string' ? raw.seoDescription : undefined,
+              createdAt: ts(raw.createdAt),
+              updatedAt: ts(raw.updatedAt),
+            };
+          })
+          .sort((a, b) => Number(b.featured) - Number(a.featured) || a.title.localeCompare(b.title));
+        setServices(list);
+        setLoading(false);
+      },
+      () => {
+        setError('Could not load cybersecurity services right now. Please try again shortly.');
+        setLoading(false);
+      },
+    );
+    return () => unsub();
+  }, [syncKey]);
 
   const consultationScrollRef = useRef<HTMLDivElement | null>(null);
 

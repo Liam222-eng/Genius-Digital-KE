@@ -44,63 +44,11 @@ export function getServiceImage(service: {
   category?: string;
   imageUrl?: string;
 }): string {
-  if (service.imageUrl && (service.imageUrl.startsWith('/') || service.imageUrl.startsWith('https://') || service.imageUrl.startsWith('http://'))) {
-    return service.imageUrl;
+  const raw = (service.imageUrl || '').trim();
+  if (raw && (raw.startsWith('/') || raw.startsWith('https://') || raw.startsWith('http://'))) {
+    return raw;
   }
-
-  const key = (service.id || service.slug || '').toLowerCase();
-  const byId: Record<string, string> = {
-    'website-design': SERVICE_WEB_DESIGN_IMAGE,
-    'website-development': SERVICE_WEB_DEV_IMAGE,
-    'software-development': SERVICE_WEB_DEV_IMAGE,
-    'frontend-development': SERVICE_WEB_DESIGN_IMAGE,
-    'backend-development': SERVICE_TECH_SOLUTIONS_IMAGE,
-    'full-stack-development': SERVICE_WEB_DEV_IMAGE,
-    'ui-ux-design': SERVICE_UIUX_IMAGE,
-    'ui-design': SERVICE_UIUX_IMAGE,
-    'web-application-development': SERVICE_WEB_DEV_IMAGE,
-    'database-design-management': SERVICE_DATA_ANALYSIS_IMAGE,
-    'website-maintenance': SERVICE_TECH_SOLUTIONS_IMAGE,
-    'custom-business-systems': SERVICE_TECH_SOLUTIONS_IMAGE,
-    'api-integration': SERVICE_TECH_SOLUTIONS_IMAGE,
-    'website-hosting-deployment': SERVICE_TECH_SOLUTIONS_IMAGE,
-    'graphic-design': PORTFOLIO_PRINT_IMAGE,
-    'logo-design': PORTFOLIO_BRAND_IMAGE,
-    'brand-identity-design': PORTFOLIO_BRAND_IMAGE,
-    'branding-logo-design': PORTFOLIO_BRAND_IMAGE,
-    'business-branding': PORTFOLIO_BRAND_IMAGE,
-    'marketing-materials': PORTFOLIO_PRINT_IMAGE,
-    'social-media-graphics': PORTFOLIO_PRINT_IMAGE,
-    'posters-and-flyers': PORTFOLIO_PRINT_IMAGE,
-    'business-cards': PORTFOLIO_BRAND_IMAGE,
-    'company-profiles': PORTFOLIO_BRAND_IMAGE,
-    'digital-illustrations': SERVICE_UIUX_IMAGE,
-    'visual-communication': PORTFOLIO_PRINT_IMAGE,
-    'data-analysis': SERVICE_DATA_ANALYSIS_IMAGE,
-    'data-cleaning': SERVICE_DATA_ANALYSIS_IMAGE,
-    'data-visualisation': SERVICE_DATA_ANALYSIS_IMAGE,
-    'business-reporting': SERVICE_DATA_ANALYSIS_IMAGE,
-    'dashboard-design': SERVICE_DATA_ANALYSIS_IMAGE,
-    'digital-marketing': SERVICE_DIGITAL_MARKETING_IMAGE,
-    'social-media-management': SERVICE_DIGITAL_MARKETING_IMAGE,
-    'digital-strategy': SERVICE_DIGITAL_MARKETING_IMAGE,
-    'online-business-support': SERVICE_TECH_SOLUTIONS_IMAGE,
-    'technology-solutions': SERVICE_TECH_SOLUTIONS_IMAGE,
-  };
-  if (byId[key]) return byId[key];
-
-  const text = `${key} ${service.title || ''} ${service.category || ''}`.toLowerCase();
-  if (text.includes('kra') || text.includes('ecitizen') || text.includes('ntsa') || text.includes('passport') || text.includes('good conduct') || text.includes('cyber') || text.includes('cv')) {
-    return SERVICE_TECH_SOLUTIONS_IMAGE;
-  }
-  if (text.includes('develop') || text.includes('software') || text.includes('full-stack') || text.includes('frontend')) return SERVICE_WEB_DEV_IMAGE;
-  if (text.includes('ui') || text.includes('ux') || text.includes('illustration')) return SERVICE_UIUX_IMAGE;
-  if (text.includes('brand') || text.includes('logo') || text.includes('card') || text.includes('profile')) return PORTFOLIO_BRAND_IMAGE;
-  if (text.includes('print') || text.includes('graphic') || text.includes('poster') || text.includes('flyer')) return PORTFOLIO_PRINT_IMAGE;
-  if (text.includes('market') || text.includes('social') || text.includes('strategy')) return SERVICE_DIGITAL_MARKETING_IMAGE;
-  if (text.includes('data') || text.includes('report') || text.includes('dashboard') || text.includes('database')) return SERVICE_DATA_ANALYSIS_IMAGE;
-  if (text.includes('web') || text.includes('design')) return SERVICE_WEB_DESIGN_IMAGE;
-  return SERVICE_TECH_SOLUTIONS_IMAGE;
+  return '';
 }
 
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
