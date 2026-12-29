@@ -137,13 +137,13 @@ function emptyCategoryDraft(nextOrder: number): ServiceCategoryRecord {
 function statusBadgeClasses(status: ServicePublicationStatus): string {
   switch (status) {
     case 'published':
-      return 'bg-[#00F6C5]/15 text-[#00F6C5] border-[#00F6C5]/40';
+      return 'bg-[#008975]/15 dark:bg-[#00F6C5]/15 text-[#008975] dark:text-[#00F6C5] border-[#008975]/40 dark:border-[#00F6C5]/40';
     case 'draft':
-      return 'bg-amber-500/15 text-amber-200 border-amber-400/40';
+      return 'bg-amber-500/15 text-amber-800 dark:text-amber-200 border-amber-400/40';
     case 'unpublished':
-      return 'bg-[#091929] text-[#AABBC7] border-[#16404A]';
+      return 'bg-[#F4F7FA] dark:bg-[#091929] text-[#475569] dark:text-[#AABBC7] border-[#DCE5EE] dark:border-[#16404A]';
     case 'archived':
-      return 'bg-red-500/10 text-red-200 border-red-400/35';
+      return 'bg-red-500/10 text-red-800 dark:text-red-200 border-red-400/35';
   }
 }
 
@@ -1064,25 +1064,25 @@ export function AdminServicesModule({
       {/* Header & Sub-tabs */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div className="space-y-1">
-          <p className="text-xs font-semibold uppercase tracking-widest text-[#00F6C5]">
+          <p className="text-xs font-semibold uppercase tracking-widest text-[#008975] dark:text-[#00F6C5]">
             Module 04 · Services Management
           </p>
-          <h2 className="text-xl sm:text-2xl font-bold text-[#F4F7FA]">
+          <h2 className="text-xl sm:text-2xl font-bold text-[#091929] dark:text-[#F4F7FA]">
             Services &amp; Categories
           </h2>
-          <p className="text-xs sm:text-sm text-[#AABBC7] max-w-2xl">
+          <p className="text-xs sm:text-sm text-[#475569] dark:text-[#AABBC7] max-w-2xl">
             Manage live services, pricing types, multi-image galleries, SEO metadata, publication states, and official service categories. Published changes sync directly to the public website.
           </p>
         </div>
 
-        <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#091929] border border-[#16404A] self-start">
+        <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] self-start">
           <button
             type="button"
             onClick={() => setSubTab('services')}
             className={`inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
               subTab === 'services'
                 ? 'bg-[#00F6C5] text-[#091929]'
-                : 'text-[#AABBC7] hover:text-[#F4F7FA]'
+                : 'text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA]'
             }`}
           >
             <Layers className="w-3.5 h-3.5" />
@@ -1094,7 +1094,7 @@ export function AdminServicesModule({
             className={`inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
               subTab === 'categories'
                 ? 'bg-[#00F6C5] text-[#091929]'
-                : 'text-[#AABBC7] hover:text-[#F4F7FA]'
+                : 'text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA]'
             }`}
           >
             <FolderOpen className="w-3.5 h-3.5" />
@@ -1106,13 +1106,13 @@ export function AdminServicesModule({
       {/* Live Services KPI Strip */}
       <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
         {[
-          { label: 'Total', value: kpis.total, filter: 'all' as StatusFilter, accent: 'text-[#F4F7FA]' },
-          { label: 'Published', value: kpis.published, filter: 'published' as StatusFilter, accent: 'text-[#00F6C5]' },
-          { label: 'Draft', value: kpis.draft, filter: 'draft' as StatusFilter, accent: 'text-amber-200' },
-          { label: 'Unpublished', value: kpis.unpublished, filter: 'unpublished' as StatusFilter, accent: 'text-[#AABBC7]' },
-          { label: 'Archived', value: kpis.archived, filter: 'archived' as StatusFilter, accent: 'text-red-200' },
-          { label: 'Featured', value: kpis.featured, filter: 'featured' as StatusFilter, accent: 'text-[#00BFA5]' },
-          { label: 'Categories', value: kpis.categories, filter: null, accent: 'text-[#F4F7FA]' },
+          { label: 'Total', value: kpis.total, filter: 'all' as StatusFilter, accent: 'text-[#091929] dark:text-[#F4F7FA]' },
+          { label: 'Published', value: kpis.published, filter: 'published' as StatusFilter, accent: 'text-[#008975] dark:text-[#00F6C5]' },
+          { label: 'Draft', value: kpis.draft, filter: 'draft' as StatusFilter, accent: 'text-amber-800 dark:text-amber-200' },
+          { label: 'Unpublished', value: kpis.unpublished, filter: 'unpublished' as StatusFilter, accent: 'text-[#475569] dark:text-[#AABBC7]' },
+          { label: 'Archived', value: kpis.archived, filter: 'archived' as StatusFilter, accent: 'text-red-800 dark:text-red-200' },
+          { label: 'Featured', value: kpis.featured, filter: 'featured' as StatusFilter, accent: 'text-[#008975] dark:text-[#00BFA5]' },
+          { label: 'Categories', value: kpis.categories, filter: null, accent: 'text-[#091929] dark:text-[#F4F7FA]' },
         ].map((card) => (
           <button
             key={card.label}
@@ -1126,9 +1126,9 @@ export function AdminServicesModule({
                 setSubTab('categories');
               }
             }}
-            className="text-left rounded-xl bg-[#0F2532] border border-[#16404A] hover:border-[#00F6C5]/50 p-3.5 transition-colors cursor-pointer"
+            className="text-left rounded-xl bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] hover:border-[#008975]/50 dark:hover:border-[#00F6C5]/50 p-3.5 transition-colors cursor-pointer"
           >
-            <p className="text-[11px] font-medium text-[#AABBC7]">{card.label}</p>
+            <p className="text-[11px] font-medium text-[#475569] dark:text-[#AABBC7]">{card.label}</p>
             <p className={`text-2xl font-bold tabular-nums mt-1 ${card.accent}`}>{card.value}</p>
           </button>
         ))}
@@ -1141,18 +1141,18 @@ export function AdminServicesModule({
           {failedOgTarget && (
             <div
               role="status"
-              className="rounded-xl bg-[#0F2532] border border-amber-400/50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              className="rounded-xl bg-white dark:bg-[#0F2532] border border-amber-400/50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
             >
               <div className="space-y-1 min-w-0">
-                <p className="text-sm font-semibold text-amber-200 flex items-center gap-2">
+                <p className="text-sm font-semibold text-amber-800 dark:text-amber-200 flex items-center gap-2">
                   <AlertTriangle className="w-4 h-4 shrink-0" />
                   <span>
                     Service saved — automatic 1200×630 preview failed for &ldquo;{failedOgTarget.service.title}&rdquo;
                   </span>
                 </p>
-                <p className="text-xs text-[#AABBC7] break-words">
+                <p className="text-xs text-[#475569] dark:text-[#AABBC7] break-words">
                   {failedOgTarget.error} Fallback image active:{' '}
-                  <span className="font-mono text-[#00F6C5]">{failedOgTarget.fallbackUrl}</span>
+                  <span className="font-mono text-[#008975] dark:text-[#00F6C5]">{failedOgTarget.fallbackUrl}</span>
                 </p>
               </div>
               <div className="flex items-center gap-2 shrink-0">
@@ -1160,7 +1160,7 @@ export function AdminServicesModule({
                   type="button"
                   disabled={retryingOg}
                   onClick={() => void handleRetryFailedOg()}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-[#00F6C5] text-[#091929] hover:bg-[#00BFA5] disabled:opacity-60 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg gd-admin-btn-primary disabled:opacity-60 cursor-pointer"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${retryingOg ? 'animate-spin' : ''}`} />
                   {retryingOg ? 'Retrying...' : 'Retry Preview'}
@@ -1168,7 +1168,7 @@ export function AdminServicesModule({
                 <button
                   type="button"
                   onClick={() => setFailedOgTarget(null)}
-                  className="px-3 py-2 text-xs font-medium rounded-lg border border-[#16404A] bg-[#091929] text-[#AABBC7] hover:text-[#F4F7FA] cursor-pointer"
+                  className="px-3 py-2 text-xs font-medium rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] cursor-pointer"
                 >
                   Dismiss
                 </button>
@@ -1178,12 +1178,12 @@ export function AdminServicesModule({
 
           {/* Missing Defaults Alert */}
           {missingDefaults.length > 0 && (
-            <div className="rounded-xl bg-[#0F2532] border border-[#00BFA5]/50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="rounded-xl bg-white dark:bg-[#0F2532] border border-[#00BFA5]/50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="space-y-0.5">
-                <p className="text-sm font-semibold text-[#F4F7FA]">
+                <p className="text-sm font-semibold text-[#091929] dark:text-[#F4F7FA]">
                   {missingDefaults.length} official default service{missingDefaults.length === 1 ? '' : 's'} not yet in Firestore
                 </p>
-                <p className="text-xs text-[#AABBC7]">
+                <p className="text-xs text-[#475569] dark:text-[#AABBC7]">
                   Sync missing defaults safely without overwriting any existing services you already edited.
                 </p>
               </div>
@@ -1191,7 +1191,7 @@ export function AdminServicesModule({
                 <button
                   type="button"
                   onClick={() => setShowUnsynced((v) => !v)}
-                  className="px-3 py-2 text-xs font-medium rounded-lg border border-[#16404A] bg-[#091929] text-[#AABBC7] hover:text-[#F4F7FA] cursor-pointer"
+                  className="px-3 py-2 text-xs font-medium rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] cursor-pointer"
                 >
                   {showUnsynced ? 'Hide Unsynced' : 'Preview Unsynced'}
                 </button>
@@ -1199,7 +1199,7 @@ export function AdminServicesModule({
                   type="button"
                   disabled={syncing}
                   onClick={() => void handleSyncMissingDefaults()}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-[#00F6C5] text-[#091929] hover:bg-[#00BFA5] disabled:opacity-60 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg gd-admin-btn-primary disabled:opacity-60 cursor-pointer"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} />
                   {syncing ? 'Syncing...' : `Sync ${missingDefaults.length} Missing`}
@@ -1209,10 +1209,10 @@ export function AdminServicesModule({
           )}
 
           {/* Toolbar */}
-          <div className="rounded-2xl bg-[#0F2532] border border-[#16404A] p-4 space-y-3">
+          <div className="rounded-2xl bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] p-4 space-y-3">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
               <div className="relative flex-1 min-w-0">
-                <Search className="w-4 h-4 text-[#AABBC7] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Search className="w-4 h-4 text-[#475569] dark:text-[#AABBC7] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="search"
                   value={search}
@@ -1221,7 +1221,7 @@ export function AdminServicesModule({
                     setPage(1);
                   }}
                   placeholder="Search by service name, slug, category, summary, or tag..."
-                  className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA] placeholder:text-[#AABBC7]/60 focus:outline-none focus:border-[#00F6C5]"
+                  className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] placeholder:text-[#AABBC7]/60 focus:outline-none focus:border-[#00F6C5]"
                 />
               </div>
 
@@ -1233,7 +1233,7 @@ export function AdminServicesModule({
                     setCategoryFilter(e.target.value);
                     setPage(1);
                   }}
-                  className="px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA] focus:outline-none focus:border-[#00F6C5]"
+                  className="px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] focus:outline-none focus:border-[#00F6C5]"
                 >
                   <option value="All">All Categories</option>
                   {categoryOptions.map((cat) => (
@@ -1250,7 +1250,7 @@ export function AdminServicesModule({
                     setStatusFilter(e.target.value as StatusFilter);
                     setPage(1);
                   }}
-                  className="px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA] focus:outline-none focus:border-[#00F6C5]"
+                  className="px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] focus:outline-none focus:border-[#00F6C5]"
                 >
                   <option value="all">All Statuses</option>
                   <option value="published">Published</option>
@@ -1264,7 +1264,7 @@ export function AdminServicesModule({
                   aria-label="Sort services"
                   value={sortKey}
                   onChange={(e) => setSortKey(e.target.value as SortKey)}
-                  className="px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA] focus:outline-none focus:border-[#00F6C5]"
+                  className="px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] focus:outline-none focus:border-[#00F6C5]"
                 >
                   <option value="sortOrder">Sort: Display Order</option>
                   <option value="titleAsc">Sort: Name A–Z</option>
@@ -1276,7 +1276,7 @@ export function AdminServicesModule({
                 <button
                   type="button"
                   onClick={openNewService}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg bg-[#00F6C5] text-[#091929] hover:bg-[#00BFA5] cursor-pointer whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg gd-admin-btn-primary cursor-pointer whitespace-nowrap"
                 >
                   <Plus className="w-4 h-4" />
                   Add Service
@@ -1286,15 +1286,15 @@ export function AdminServicesModule({
 
             {/* Bulk Actions Bar */}
             {selectedServices.length > 0 && (
-              <div className="pt-3 border-t border-[#16404A] flex flex-col md:flex-row md:items-center justify-between gap-3">
-                <div className="flex items-center gap-2 text-xs text-[#F4F7FA]">
-                  <span className="font-semibold text-[#00F6C5]">
+              <div className="pt-3 border-t border-[#DCE5EE] dark:border-[#16404A] flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <div className="flex items-center gap-2 text-xs text-[#091929] dark:text-[#F4F7FA]">
+                  <span className="font-semibold text-[#008975] dark:text-[#00F6C5]">
                     {selectedServices.length} selected
                   </span>
                   <button
                     type="button"
                     onClick={() => setSelectedIds(new Set())}
-                    className="text-[#AABBC7] hover:text-[#F4F7FA] underline cursor-pointer"
+                    className="text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] underline cursor-pointer"
                   >
                     Clear
                   </button>
@@ -1310,7 +1310,7 @@ export function AdminServicesModule({
                         label: `Publish ${selectedServices.length} selected service(s)`,
                       })
                     }
-                    className="px-3 py-1.5 text-xs font-medium rounded-lg border border-[#00F6C5]/40 bg-[#00F6C5]/10 text-[#00F6C5] hover:bg-[#00F6C5]/20 cursor-pointer"
+                    className="px-3 py-1.5 text-xs font-medium rounded-lg border border-[#008975]/40 dark:border-[#00F6C5]/40 bg-[#008975]/10 dark:bg-[#00F6C5]/10 text-[#008975] dark:text-[#00F6C5] hover:bg-[#00F6C5]/20 cursor-pointer"
                   >
                     Publish
                   </button>
@@ -1323,7 +1323,7 @@ export function AdminServicesModule({
                         label: `Unpublish ${selectedServices.length} selected service(s)`,
                       })
                     }
-                    className="px-3 py-1.5 text-xs font-medium rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA] hover:border-[#00F6C5]/50 cursor-pointer"
+                    className="px-3 py-1.5 text-xs font-medium rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA] hover:border-[#008975]/50 dark:hover:border-[#00F6C5]/50 cursor-pointer"
                   >
                     Unpublish
                   </button>
@@ -1336,17 +1336,17 @@ export function AdminServicesModule({
                         label: `Archive ${selectedServices.length} selected service(s)`,
                       })
                     }
-                    className="px-3 py-1.5 text-xs font-medium rounded-lg border border-red-400/35 bg-red-500/10 text-red-200 hover:bg-red-500/20 cursor-pointer"
+                    className="px-3 py-1.5 text-xs font-medium rounded-lg border border-red-400/35 bg-red-500/10 text-red-800 dark:text-red-200 hover:bg-red-500/20 cursor-pointer"
                   >
                     Archive
                   </button>
 
-                  <div className="flex items-center gap-1.5 pl-1 border-l border-[#16404A]">
+                  <div className="flex items-center gap-1.5 pl-1 border-l border-[#DCE5EE] dark:border-[#16404A]">
                     <select
                       aria-label="Bulk target category"
                       value={bulkCategory}
                       onChange={(e) => setBulkCategory(e.target.value)}
-                      className="px-2.5 py-1.5 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                      className="px-2.5 py-1.5 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
                     >
                       {categoryOptions.map((cat) => (
                         <option key={cat} value={cat}>
@@ -1364,7 +1364,7 @@ export function AdminServicesModule({
                           label: `Move ${selectedServices.length} service(s) to "${bulkCategory}"`,
                         })
                       }
-                      className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#00F6C5] text-[#091929] hover:bg-[#00BFA5] cursor-pointer"
+                      className="px-3 py-1.5 text-xs font-semibold rounded-lg gd-admin-btn-primary cursor-pointer"
                     >
                       Apply
                     </button>
@@ -1375,11 +1375,11 @@ export function AdminServicesModule({
           </div>
 
           {/* Services Table */}
-          <div className="rounded-2xl bg-[#0F2532] border border-[#16404A] overflow-hidden">
+          <div className="rounded-2xl bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse min-w-[920px]">
                 <thead>
-                  <tr className="border-b border-[#16404A] bg-[#091929]/60 text-[11px] uppercase tracking-wider text-[#AABBC7]">
+                  <tr className="border-b border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA]/60 dark:bg-[#091929]/60 text-[11px] uppercase tracking-wider text-[#475569] dark:text-[#AABBC7]">
                     <th className="py-3 px-3 w-10">
                       <input
                         type="checkbox"
@@ -1399,10 +1399,10 @@ export function AdminServicesModule({
                     <th className="py-3 px-3 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#16404A]/70 text-xs">
+                <tbody className="divide-y divide-[#DCE5EE]/70 dark:divide-[#16404A]/70 text-xs">
                   {paginatedServices.length === 0 ? (
                     <tr>
-                      <td colSpan={9} className="py-12 px-4 text-center text-[#AABBC7]">
+                      <td colSpan={9} className="py-12 px-4 text-center text-[#475569] dark:text-[#AABBC7]">
                         No services match your current filters. Adjust your search or add a new service.
                       </td>
                     </tr>
@@ -1417,11 +1417,11 @@ export function AdminServicesModule({
                       return (
                         <tr
                           key={`${svc.id}-${isUnsynced ? 'u' : 'db'}`}
-                          className={`hover:bg-[#091929]/40 transition-colors ${isUnsynced ? 'opacity-75' : ''}`}
+                          className={`hover:bg-[#EEF3F7]/40 dark:hover:bg-[#091929]/40 transition-colors ${isUnsynced ? 'opacity-75' : ''}`}
                         >
                           <td className="py-3 px-3">
                             {isUnsynced ? (
-                              <span className="text-[10px] text-[#AABBC7]" title="Not yet in database">
+                              <span className="text-[10px] text-[#475569] dark:text-[#AABBC7]" title="Not yet in database">
                                 —
                               </span>
                             ) : (
@@ -1437,7 +1437,7 @@ export function AdminServicesModule({
 
                           <td className="py-3 px-3">
                             <div className="flex items-center gap-3">
-                              <div className="w-12 h-9 rounded-lg overflow-hidden border border-[#16404A] bg-[#091929] shrink-0">
+                              <div className="w-12 h-9 rounded-lg overflow-hidden border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] shrink-0">
                                 <CmsImage
                                   src={thumbUrl}
                                   alt={svc.title}
@@ -1445,24 +1445,24 @@ export function AdminServicesModule({
                                 />
                               </div>
                               <div className="min-w-0">
-                                <p className="font-semibold text-[#F4F7FA] truncate max-w-[230px]">
+                                <p className="font-semibold text-[#091929] dark:text-[#F4F7FA] truncate max-w-[230px]">
                                   {svc.title}
                                 </p>
-                                <p className="text-[11px] text-[#AABBC7] font-mono truncate max-w-[230px]">
+                                <p className="text-[11px] text-[#475569] dark:text-[#AABBC7] font-mono truncate max-w-[230px]">
                                   /{svc.slug}
                                   {isUnsynced && (
-                                    <span className="ml-2 text-amber-300 font-sans">unsynced</span>
+                                    <span className="ml-2 text-amber-700 dark:text-amber-300 font-sans">unsynced</span>
                                   )}
                                 </p>
                               </div>
                             </div>
                           </td>
 
-                          <td className="py-3 px-3 text-[#AABBC7] max-w-[180px] truncate">
+                          <td className="py-3 px-3 text-[#475569] dark:text-[#AABBC7] max-w-[180px] truncate">
                             {svc.category}
                           </td>
 
-                          <td className="py-3 px-3 text-[#F4F7FA] whitespace-nowrap">
+                          <td className="py-3 px-3 text-[#091929] dark:text-[#F4F7FA] whitespace-nowrap">
                             {svc.pricingType || (svc.quoteOnly ? 'Custom Quote' : 'Starting From')}
                           </td>
 
@@ -1470,14 +1470,14 @@ export function AdminServicesModule({
                             <span
                               className={`font-semibold tabular-nums ${
                                 priceLabel === 'Custom Quote' || priceLabel === 'Price on Request'
-                                  ? 'text-[#00BFA5]'
-                                  : 'text-[#F4F7FA]'
+                                  ? 'text-[#008975] dark:text-[#00BFA5]'
+                                  : 'text-[#091929] dark:text-[#F4F7FA]'
                               }`}
                             >
                               {priceLabel}
                             </span>
                             {svc.showPricePublic === false && (
-                              <span className="block text-[10px] text-[#AABBC7]">Hidden publicly</span>
+                              <span className="block text-[10px] text-[#475569] dark:text-[#AABBC7]">Hidden publicly</span>
                             )}
                           </td>
 
@@ -1503,15 +1503,15 @@ export function AdminServicesModule({
                               }
                               className={`p-1.5 rounded-lg border transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed ${
                                 svc.featuredOnHome && effStatus === 'published'
-                                  ? 'border-[#00F6C5]/60 bg-[#00F6C5]/15 text-[#00F6C5]'
-                                  : 'border-[#16404A] bg-[#091929] text-[#AABBC7] hover:text-[#F4F7FA]'
+                                  ? 'border-[#008975]/60 dark:border-[#00F6C5]/60 bg-[#008975]/15 dark:bg-[#00F6C5]/15 text-[#008975] dark:text-[#00F6C5]'
+                                  : 'border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA]'
                               }`}
                             >
                               <Star className="w-3.5 h-3.5" fill={svc.featuredOnHome && effStatus === 'published' ? 'currentColor' : 'none'} />
                             </button>
                           </td>
 
-                          <td className="py-3 px-3 text-[#AABBC7] whitespace-nowrap tabular-nums">
+                          <td className="py-3 px-3 text-[#475569] dark:text-[#AABBC7] whitespace-nowrap tabular-nums">
                             {formatDate(svc.updatedAt)}
                           </td>
 
@@ -1520,7 +1520,7 @@ export function AdminServicesModule({
                               <button
                                 type="button"
                                 onClick={() => void handleSyncMissingDefaults()}
-                                className="px-2.5 py-1.5 text-[11px] font-medium rounded-lg border border-[#00F6C5]/40 text-[#00F6C5] hover:bg-[#00F6C5]/10 cursor-pointer"
+                                className="px-2.5 py-1.5 text-[11px] font-medium rounded-lg border border-[#008975]/40 dark:border-[#00F6C5]/40 text-[#008975] dark:text-[#00F6C5] hover:bg-[#00F6C5]/10 cursor-pointer"
                               >
                                 Sync first
                               </button>
@@ -1530,7 +1530,7 @@ export function AdminServicesModule({
                                   type="button"
                                   onClick={() => openEditService(svc)}
                                   title="Edit service"
-                                  className="p-1.5 rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA] hover:border-[#00F6C5] hover:text-[#00F6C5] cursor-pointer"
+                                  className="p-1.5 rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA] hover:border-[#008975] dark:hover:border-[#00F6C5] hover:text-[#007564] dark:hover:text-[#00F6C5] cursor-pointer"
                                 >
                                   <Edit3 className="w-3.5 h-3.5" />
                                 </button>
@@ -1546,7 +1546,7 @@ export function AdminServicesModule({
                                       )
                                     }
                                     title={effStatus === 'published' ? 'Unpublish' : 'Publish'}
-                                    className="p-1.5 rounded-lg border border-[#16404A] bg-[#091929] text-[#AABBC7] hover:border-[#00F6C5] hover:text-[#00F6C5] disabled:opacity-50 cursor-pointer"
+                                    className="p-1.5 rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#475569] dark:text-[#AABBC7] hover:border-[#008975] dark:hover:border-[#00F6C5] hover:text-[#007564] dark:hover:text-[#00F6C5] disabled:opacity-50 cursor-pointer"
                                   >
                                     {effStatus === 'published' ? (
                                       <EyeOff className="w-3.5 h-3.5" />
@@ -1566,7 +1566,7 @@ export function AdminServicesModule({
                                     )
                                   }
                                   title={effStatus === 'archived' ? 'Restore from archive' : 'Archive service'}
-                                  className="p-1.5 rounded-lg border border-[#16404A] bg-[#091929] text-[#AABBC7] hover:border-amber-400/60 hover:text-amber-200 disabled:opacity-50 cursor-pointer"
+                                  className="p-1.5 rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#475569] dark:text-[#AABBC7] hover:border-amber-400/60 hover:text-amber-200 disabled:opacity-50 cursor-pointer"
                                 >
                                   {effStatus === 'archived' ? (
                                     <RotateCcw className="w-3.5 h-3.5" />
@@ -1580,7 +1580,7 @@ export function AdminServicesModule({
                                   disabled={isBusy}
                                   onClick={() => setDeleteTarget(svc)}
                                   title="Delete service"
-                                  className="p-1.5 rounded-lg border border-[#16404A] bg-[#091929] text-[#AABBC7] hover:border-red-400/60 hover:text-red-300 disabled:opacity-50 cursor-pointer"
+                                  className="p-1.5 rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#475569] dark:text-[#AABBC7] hover:border-red-400/60 hover:text-red-300 disabled:opacity-50 cursor-pointer"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
                                 </button>
@@ -1596,15 +1596,15 @@ export function AdminServicesModule({
             </div>
 
             {/* Pagination Footer */}
-            <div className="px-4 py-3 border-t border-[#16404A] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-[#AABBC7]">
+            <div className="px-4 py-3 border-t border-[#DCE5EE] dark:border-[#16404A] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-[#475569] dark:text-[#AABBC7]">
               <div className="flex items-center gap-3">
                 <span className="tabular-nums">
                   Showing{' '}
-                  <strong className="text-[#F4F7FA]">
+                  <strong className="text-[#091929] dark:text-[#F4F7FA]">
                     {filteredServices.length === 0 ? 0 : (safePage - 1) * pageSize + 1}–
                     {Math.min(safePage * pageSize, filteredServices.length)}
                   </strong>{' '}
-                  of <strong className="text-[#F4F7FA]">{filteredServices.length}</strong>
+                  of <strong className="text-[#091929] dark:text-[#F4F7FA]">{filteredServices.length}</strong>
                 </span>
                 <select
                   aria-label="Rows per page"
@@ -1613,7 +1613,7 @@ export function AdminServicesModule({
                     setPageSize(Number(e.target.value));
                     setPage(1);
                   }}
-                  className="px-2 py-1 rounded bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                  className="px-2 py-1 rounded bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
                 >
                   <option value={10}>10 / page</option>
                   <option value={20}>20 / page</option>
@@ -1626,18 +1626,18 @@ export function AdminServicesModule({
                   type="button"
                   disabled={safePage <= 1}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA] disabled:opacity-40 cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA] disabled:opacity-40 cursor-pointer"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" /> Prev
                 </button>
                 <span className="tabular-nums px-2">
-                  Page <strong className="text-[#F4F7FA]">{safePage}</strong> of {totalPages}
+                  Page <strong className="text-[#091929] dark:text-[#F4F7FA]">{safePage}</strong> of {totalPages}
                 </span>
                 <button
                   type="button"
                   disabled={safePage >= totalPages}
                   onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA] disabled:opacity-40 cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA] disabled:opacity-40 cursor-pointer"
                 >
                   Next <ChevronRight className="w-3.5 h-3.5" />
                 </button>
@@ -1650,10 +1650,10 @@ export function AdminServicesModule({
       {/* === CATEGORIES TAB === */}
       {subTab === 'categories' && (
         <div className="space-y-4">
-          <div className="rounded-2xl bg-[#0F2532] border border-[#16404A] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="rounded-2xl bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="space-y-0.5">
-              <p className="text-sm font-semibold text-[#F4F7FA]">Service Categories</p>
-              <p className="text-xs text-[#AABBC7]">
+              <p className="text-sm font-semibold text-[#091929] dark:text-[#F4F7FA]">Service Categories</p>
+              <p className="text-xs text-[#475569] dark:text-[#AABBC7]">
                 Control display order, cover images, descriptions, and visibility of categories on the public Services page.
               </p>
             </div>
@@ -1663,7 +1663,7 @@ export function AdminServicesModule({
                   type="button"
                   disabled={initializingCats}
                   onClick={() => void handleInitOfficialCategories()}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg border border-[#00F6C5]/40 bg-[#00F6C5]/10 text-[#00F6C5] hover:bg-[#00F6C5]/20 disabled:opacity-60 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg border border-[#008975]/40 dark:border-[#00F6C5]/40 bg-[#008975]/10 dark:bg-[#00F6C5]/10 text-[#008975] dark:text-[#00F6C5] hover:bg-[#00F6C5]/20 disabled:opacity-60 cursor-pointer"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${initializingCats ? 'animate-spin' : ''}`} />
                   {initializingCats ? 'Initializing...' : 'Initialize Official 4 Categories'}
@@ -1672,7 +1672,7 @@ export function AdminServicesModule({
               <button
                 type="button"
                 onClick={openNewCategory}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg bg-[#00F6C5] text-[#091929] hover:bg-[#00BFA5] cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg gd-admin-btn-primary cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 Add Category
@@ -1681,37 +1681,37 @@ export function AdminServicesModule({
           </div>
 
           {categoriesError && (
-            <div className="rounded-xl border border-red-400/40 bg-red-500/10 p-3 text-xs text-red-200">
+            <div className="rounded-xl border border-red-400/40 bg-red-500/10 p-3 text-xs text-red-800 dark:text-red-200">
               {categoriesError}
             </div>
           )}
 
           {categoriesLoading && !categoriesLoaded ? (
-            <div className="rounded-2xl bg-[#0F2532] border border-[#16404A] p-8 text-center text-xs text-[#AABBC7]">
+            <div className="rounded-2xl bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] p-8 text-center text-xs text-[#475569] dark:text-[#AABBC7]">
               Loading service categories...
             </div>
           ) : categories.length === 0 ? (
-            <div className="rounded-2xl bg-[#0F2532] border border-[#16404A] p-10 text-center space-y-3">
-              <p className="text-sm font-semibold text-[#F4F7FA]">No category records created yet</p>
-              <p className="text-xs text-[#AABBC7] max-w-md mx-auto">
+            <div className="rounded-2xl bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] p-10 text-center space-y-3">
+              <p className="text-sm font-semibold text-[#091929] dark:text-[#F4F7FA]">No category records created yet</p>
+              <p className="text-xs text-[#475569] dark:text-[#AABBC7] max-w-md mx-auto">
                 The public Services page currently falls back to the 4 official categories. Initialize them now to manage descriptions, cover images, ordering, and publication status.
               </p>
               <button
                 type="button"
                 disabled={initializingCats}
                 onClick={() => void handleInitOfficialCategories()}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg bg-[#00F6C5] text-[#091929] hover:bg-[#00BFA5] cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg gd-admin-btn-primary cursor-pointer"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${initializingCats ? 'animate-spin' : ''}`} />
                 Initialize Official 4 Categories
               </button>
             </div>
           ) : (
-            <div className="rounded-2xl bg-[#0F2532] border border-[#16404A] overflow-hidden">
+            <div className="rounded-2xl bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse min-w-[760px]">
                   <thead>
-                    <tr className="border-b border-[#16404A] bg-[#091929]/60 text-[11px] uppercase tracking-wider text-[#AABBC7]">
+                    <tr className="border-b border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA]/60 dark:bg-[#091929]/60 text-[11px] uppercase tracking-wider text-[#475569] dark:text-[#AABBC7]">
                       <th className="py-3 px-4">Order</th>
                       <th className="py-3 px-4">Category</th>
                       <th className="py-3 px-4">Description</th>
@@ -1720,21 +1720,21 @@ export function AdminServicesModule({
                       <th className="py-3 px-4 text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#16404A]/70 text-xs">
+                  <tbody className="divide-y divide-[#DCE5EE]/70 dark:divide-[#16404A]/70 text-xs">
                     {categories.map((cat, idx) => {
                       const count = serviceCountByCategory.get(cat.name.trim().toLowerCase()) || 0;
                       const busy = catBusyId === cat.id;
                       return (
-                        <tr key={cat.id} className="hover:bg-[#091929]/40">
+                        <tr key={cat.id} className="hover:bg-[#EEF3F7]/40 dark:hover:bg-[#091929]/40">
                           <td className="py-3 px-4 whitespace-nowrap">
                             <div className="inline-flex items-center gap-1">
-                              <span className="font-mono text-[#F4F7FA] w-5 text-center">{cat.sortOrder}</span>
+                              <span className="font-mono text-[#091929] dark:text-[#F4F7FA] w-5 text-center">{cat.sortOrder}</span>
                               <button
                                 type="button"
                                 disabled={idx === 0 || busy}
                                 onClick={() => void handleMoveCategory(idx, -1)}
                                 title="Move up"
-                                className="p-1 rounded border border-[#16404A] bg-[#091929] text-[#AABBC7] hover:text-[#00F6C5] disabled:opacity-30 cursor-pointer"
+                                className="p-1 rounded border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#475569] dark:text-[#AABBC7] hover:text-[#007564] dark:hover:text-[#00F6C5] disabled:opacity-30 cursor-pointer"
                               >
                                 <ArrowUp className="w-3 h-3" />
                               </button>
@@ -1743,7 +1743,7 @@ export function AdminServicesModule({
                                 disabled={idx === categories.length - 1 || busy}
                                 onClick={() => void handleMoveCategory(idx, 1)}
                                 title="Move down"
-                                className="p-1 rounded border border-[#16404A] bg-[#091929] text-[#AABBC7] hover:text-[#00F6C5] disabled:opacity-30 cursor-pointer"
+                                className="p-1 rounded border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#475569] dark:text-[#AABBC7] hover:text-[#007564] dark:hover:text-[#00F6C5] disabled:opacity-30 cursor-pointer"
                               >
                                 <ArrowDown className="w-3 h-3" />
                               </button>
@@ -1753,7 +1753,7 @@ export function AdminServicesModule({
                           <td className="py-3 px-4">
                             <div className="flex items-center gap-3">
                               {cat.imageUrl ? (
-                                <div className="w-11 h-8 rounded border border-[#16404A] overflow-hidden shrink-0 bg-[#091929]">
+                                <div className="w-11 h-8 rounded border border-[#DCE5EE] dark:border-[#16404A] overflow-hidden shrink-0 bg-[#F4F7FA] dark:bg-[#091929]">
                                   <CmsImage
                                     src={cat.imageUrl}
                                     alt={cat.name}
@@ -1761,18 +1761,18 @@ export function AdminServicesModule({
                                   />
                                 </div>
                               ) : (
-                                <div className="w-11 h-8 rounded border border-[#16404A] bg-[#091929] flex items-center justify-center shrink-0 text-[#AABBC7]/60">
+                                <div className="w-11 h-8 rounded border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] flex items-center justify-center shrink-0 text-[#475569] dark:text-[#AABBC7]/60">
                                   <ImageIcon className="w-3.5 h-3.5" />
                                 </div>
                               )}
                               <div>
-                                <p className="font-semibold text-[#F4F7FA]">{cat.name}</p>
-                                <p className="text-[11px] font-mono text-[#AABBC7]">/{cat.slug}</p>
+                                <p className="font-semibold text-[#091929] dark:text-[#F4F7FA]">{cat.name}</p>
+                                <p className="text-[11px] font-mono text-[#475569] dark:text-[#AABBC7]">/{cat.slug}</p>
                               </div>
                             </div>
                           </td>
 
-                          <td className="py-3 px-4 text-[#AABBC7] max-w-[260px]">
+                          <td className="py-3 px-4 text-[#475569] dark:text-[#AABBC7] max-w-[260px]">
                             <p className="line-clamp-2">{cat.description || '—'}</p>
                           </td>
 
@@ -1784,7 +1784,7 @@ export function AdminServicesModule({
                                 setSubTab('services');
                                 setPage(1);
                               }}
-                              className="px-2.5 py-0.5 rounded border border-[#16404A] bg-[#091929] text-[#F4F7FA] hover:border-[#00F6C5] font-mono tabular-nums cursor-pointer"
+                              className="px-2.5 py-0.5 rounded border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA] hover:border-[#008975] dark:hover:border-[#00F6C5] font-mono tabular-nums cursor-pointer"
                             >
                               {count}
                             </button>
@@ -1794,10 +1794,10 @@ export function AdminServicesModule({
                             <span
                               className={`inline-flex px-2 py-0.5 rounded border text-[11px] font-medium ${
                                 cat.archived
-                                  ? 'bg-red-500/10 text-red-200 border-red-400/35'
+                                  ? 'bg-red-500/10 text-red-800 dark:text-red-200 border-red-400/35'
                                   : cat.published
-                                    ? 'bg-[#00F6C5]/15 text-[#00F6C5] border-[#00F6C5]/40'
-                                    : 'bg-[#091929] text-[#AABBC7] border-[#16404A]'
+                                    ? 'bg-[#008975]/15 dark:bg-[#00F6C5]/15 text-[#008975] dark:text-[#00F6C5] border-[#008975]/40 dark:border-[#00F6C5]/40'
+                                    : 'bg-[#F4F7FA] dark:bg-[#091929] text-[#475569] dark:text-[#AABBC7] border-[#DCE5EE] dark:border-[#16404A]'
                               }`}
                             >
                               {cat.archived ? 'Archived' : cat.published ? 'Published' : 'Unpublished'}
@@ -1810,7 +1810,7 @@ export function AdminServicesModule({
                                 type="button"
                                 onClick={() => openEditCategory(cat)}
                                 title="Edit category"
-                                className="p-1.5 rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA] hover:border-[#00F6C5] hover:text-[#00F6C5] cursor-pointer"
+                                className="p-1.5 rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA] hover:border-[#008975] dark:hover:border-[#00F6C5] hover:text-[#007564] dark:hover:text-[#00F6C5] cursor-pointer"
                               >
                                 <Edit3 className="w-3.5 h-3.5" />
                               </button>
@@ -1820,7 +1820,7 @@ export function AdminServicesModule({
                                   disabled={busy}
                                   onClick={() => void handleToggleCatPublished(cat)}
                                   title={cat.published ? 'Unpublish' : 'Publish'}
-                                  className="p-1.5 rounded-lg border border-[#16404A] bg-[#091929] text-[#AABBC7] hover:border-[#00F6C5] hover:text-[#00F6C5] cursor-pointer"
+                                  className="p-1.5 rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#475569] dark:text-[#AABBC7] hover:border-[#008975] dark:hover:border-[#00F6C5] hover:text-[#007564] dark:hover:text-[#00F6C5] cursor-pointer"
                                 >
                                   {cat.published ? (
                                     <EyeOff className="w-3.5 h-3.5" />
@@ -1834,7 +1834,7 @@ export function AdminServicesModule({
                                 disabled={busy}
                                 onClick={() => void handleToggleCatArchived(cat)}
                                 title={cat.archived ? 'Restore' : 'Archive'}
-                                className="p-1.5 rounded-lg border border-[#16404A] bg-[#091929] text-[#AABBC7] hover:border-amber-400/60 hover:text-amber-200 cursor-pointer"
+                                className="p-1.5 rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#475569] dark:text-[#AABBC7] hover:border-amber-400/60 hover:text-amber-200 cursor-pointer"
                               >
                                 {cat.archived ? (
                                   <RotateCcw className="w-3.5 h-3.5" />
@@ -1853,7 +1853,7 @@ export function AdminServicesModule({
                                   setReassignTargetName(firstAlt || '');
                                 }}
                                 title="Delete category"
-                                className="p-1.5 rounded-lg border border-[#16404A] bg-[#091929] text-[#AABBC7] hover:border-red-400/60 hover:text-red-300 cursor-pointer"
+                                className="p-1.5 rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#475569] dark:text-[#AABBC7] hover:border-red-400/60 hover:text-red-300 cursor-pointer"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
@@ -1873,7 +1873,7 @@ export function AdminServicesModule({
       {/* === CREATE / EDIT SERVICE MODAL === */}
       {editing && (
         <div
-          className="fixed inset-0 z-50 bg-[#091929]/85 backdrop-blur-sm flex items-start sm:items-center justify-center p-3 sm:p-6 overflow-y-auto"
+          className="fixed inset-0 z-50 bg-[#F4F7FA]/85 dark:bg-[#091929]/85 backdrop-blur-sm flex items-start sm:items-center justify-center p-3 sm:p-6 overflow-y-auto"
           role="dialog"
           aria-modal="true"
           onClick={() => !savingService && setEditing(null)}
@@ -1881,14 +1881,14 @@ export function AdminServicesModule({
           <form
             onSubmit={handleSaveService}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-4xl rounded-2xl bg-[#0F2532] border border-[#16404A] overflow-hidden shadow-2xl shadow-black/60 my-4"
+            className="w-full max-w-4xl rounded-2xl bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] overflow-hidden shadow-2xl shadow-black/60 my-4"
           >
-            <div className="px-6 py-4 border-b border-[#16404A] flex items-center justify-between gap-4">
+            <div className="px-6 py-4 border-b border-[#DCE5EE] dark:border-[#16404A] flex items-center justify-between gap-4">
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-widest text-[#00F6C5]">
+                <p className="text-[11px] font-semibold uppercase tracking-widest text-[#008975] dark:text-[#00F6C5]">
                   {isNewService ? 'Create Service' : 'Edit Service'}
                 </p>
-                <h3 className="text-lg font-bold text-[#F4F7FA]">
+                <h3 className="text-lg font-bold text-[#091929] dark:text-[#F4F7FA]">
                   {editing.title.trim() || (isNewService ? 'New Service Record' : editing.id)}
                 </h3>
               </div>
@@ -1896,7 +1896,7 @@ export function AdminServicesModule({
                 type="button"
                 disabled={savingService}
                 onClick={() => setEditing(null)}
-                className="w-8 h-8 rounded-lg border border-[#16404A] bg-[#091929] flex items-center justify-center text-[#AABBC7] hover:text-[#00F6C5] cursor-pointer"
+                className="w-8 h-8 rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] flex items-center justify-center text-[#475569] dark:text-[#AABBC7] hover:text-[#007564] dark:hover:text-[#00F6C5] cursor-pointer"
                 aria-label="Close service editor"
               >
                 <X className="w-4 h-4" />
@@ -1905,7 +1905,7 @@ export function AdminServicesModule({
 
             <div className="p-6 space-y-6 max-h-[75vh] overflow-y-auto">
               {formError && (
-                <div className="rounded-xl border border-red-400/50 bg-red-500/10 px-4 py-3 text-xs text-red-200 flex items-start gap-2">
+                <div className="rounded-xl border border-red-400/50 bg-red-500/10 px-4 py-3 text-xs text-red-800 dark:text-red-200 flex items-start gap-2">
                   <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                   <span>{formError}</span>
                 </div>
@@ -1913,12 +1913,12 @@ export function AdminServicesModule({
 
               {/* Section 1: Basic Info */}
               <div className="space-y-4">
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-[#00F6C5] border-b border-[#16404A] pb-1.5">
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-[#008975] dark:text-[#00F6C5] border-b border-[#DCE5EE] dark:border-[#16404A] pb-1.5">
                   1. Basic Information
                 </h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <label className="block space-y-1">
-                    <span className="text-xs font-medium text-[#F4F7FA]">Service Name *</span>
+                    <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Service Name *</span>
                     <input
                       type="text"
                       required
@@ -1937,12 +1937,12 @@ export function AdminServicesModule({
                         );
                       }}
                       placeholder="e.g., Business Website Development"
-                      className="w-full px-3 py-2 text-sm rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA] focus:outline-none focus:border-[#00F6C5]"
+                      className="w-full px-3 py-2 text-sm rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] focus:outline-none focus:border-[#00F6C5]"
                     />
                   </label>
 
                   <label className="block space-y-1">
-                    <span className="text-xs font-medium text-[#F4F7FA]">Unique Slug *</span>
+                    <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Unique Slug *</span>
                     <input
                       type="text"
                       required
@@ -1953,16 +1953,16 @@ export function AdminServicesModule({
                         setEditing({ ...editing, slug: slugifyId(e.target.value) });
                       }}
                       placeholder="business-website-development"
-                      className="w-full px-3 py-2 text-sm font-mono rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA] focus:outline-none focus:border-[#00F6C5]"
+                      className="w-full px-3 py-2 text-sm font-mono rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] focus:outline-none focus:border-[#00F6C5]"
                     />
                   </label>
 
                   <label className="block space-y-1">
-                    <span className="text-xs font-medium text-[#F4F7FA]">Category *</span>
+                    <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Category *</span>
                     <select
                       value={editing.category}
                       onChange={(e) => setEditing({ ...editing, category: e.target.value })}
-                      className="w-full px-3 py-2 text-sm rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA] focus:outline-none focus:border-[#00F6C5]"
+                      className="w-full px-3 py-2 text-sm rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] focus:outline-none focus:border-[#00F6C5]"
                     >
                       {categoryOptions.map((cat) => (
                         <option key={cat} value={cat}>
@@ -1973,62 +1973,62 @@ export function AdminServicesModule({
                   </label>
 
                   <label className="block space-y-1">
-                    <span className="text-xs font-medium text-[#F4F7FA]">Tags (comma-separated, max 10)</span>
+                    <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Tags (comma-separated, max 10)</span>
                     <input
                       type="text"
                       value={tagsText}
                       onChange={(e) => setTagsText(e.target.value)}
                       placeholder="responsive, ecommerce, seo"
-                      className="w-full px-3 py-2 text-sm rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA] focus:outline-none focus:border-[#00F6C5]"
+                      className="w-full px-3 py-2 text-sm rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] focus:outline-none focus:border-[#00F6C5]"
                     />
                   </label>
                 </div>
 
                 <label className="block space-y-1">
-                  <span className="text-xs font-medium text-[#F4F7FA]">Short Summary * (shown on cards)</span>
+                  <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Short Summary * (shown on cards)</span>
                   <textarea
                     required
                     rows={2}
                     maxLength={320}
                     value={editing.shortSummary}
                     onChange={(e) => setEditing({ ...editing, shortSummary: e.target.value })}
-                    className="w-full px-3 py-2 text-sm rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA] focus:outline-none focus:border-[#00F6C5]"
+                    className="w-full px-3 py-2 text-sm rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] focus:outline-none focus:border-[#00F6C5]"
                   />
                 </label>
 
                 <label className="block space-y-1">
-                  <span className="text-xs font-medium text-[#F4F7FA]">Full Description * (shown in details view)</span>
+                  <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Full Description * (shown in details view)</span>
                   <textarea
                     required
                     rows={4}
                     maxLength={1600}
                     value={editing.description}
                     onChange={(e) => setEditing({ ...editing, description: e.target.value })}
-                    className="w-full px-3 py-2 text-sm rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA] focus:outline-none focus:border-[#00F6C5]"
+                    className="w-full px-3 py-2 text-sm rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] focus:outline-none focus:border-[#00F6C5]"
                   />
                 </label>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <label className="block space-y-1">
-                    <span className="text-xs font-medium text-[#F4F7FA]">Deliverables (one per line, max 10)</span>
+                    <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Deliverables (one per line, max 10)</span>
                     <textarea
                       rows={4}
                       value={deliverablesText}
                       onChange={(e) => setDeliverablesText(e.target.value)}
                       placeholder={'Responsive UI design\nMobile optimization\nLaunch handover'}
-                      className="w-full px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA] focus:outline-none focus:border-[#00F6C5]"
+                      className="w-full px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] focus:outline-none focus:border-[#00F6C5]"
                     />
                   </label>
 
                   <label className="block space-y-1">
-                    <span className="text-xs font-medium text-[#F4F7FA]">Process Note</span>
+                    <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Process Note</span>
                     <textarea
                       rows={4}
                       maxLength={500}
                       value={editing.processNote}
                       onChange={(e) => setEditing({ ...editing, processNote: e.target.value })}
                       placeholder="Brief delivery process, turnaround, or collaboration steps."
-                      className="w-full px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA] focus:outline-none focus:border-[#00F6C5]"
+                      className="w-full px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] focus:outline-none focus:border-[#00F6C5]"
                     />
                   </label>
                 </div>
@@ -2036,12 +2036,12 @@ export function AdminServicesModule({
 
               {/* Section 2: Pricing */}
               <div className="space-y-4">
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-[#00F6C5] border-b border-[#16404A] pb-1.5">
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-[#008975] dark:text-[#00F6C5] border-b border-[#DCE5EE] dark:border-[#16404A] pb-1.5">
                   2. Pricing &amp; Visibility (KES)
                 </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <label className="block space-y-1">
-                    <span className="text-xs font-medium text-[#F4F7FA]">Pricing Type</span>
+                    <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Pricing Type</span>
                     <select
                       value={editing.pricingType || 'Starting From'}
                       onChange={(e) => {
@@ -2052,7 +2052,7 @@ export function AdminServicesModule({
                           quoteOnly: pt === 'Custom Quote',
                         });
                       }}
-                      className="w-full px-3 py-2 text-sm rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA] focus:outline-none focus:border-[#00F6C5]"
+                      className="w-full px-3 py-2 text-sm rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] focus:outline-none focus:border-[#00F6C5]"
                     >
                       {SERVICE_PRICING_TYPES.map((pt) => (
                         <option key={pt} value={pt}>
@@ -2063,9 +2063,9 @@ export function AdminServicesModule({
                   </label>
 
                   <label className="block space-y-1">
-                    <span className="text-xs font-medium text-[#F4F7FA]">
+                    <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">
                       Amount (KES){' '}
-                      <span className="text-[#AABBC7] font-normal">leave blank for unset</span>
+                      <span className="text-[#475569] dark:text-[#AABBC7] font-normal">leave blank for unset</span>
                     </span>
                     <input
                       type="number"
@@ -2075,50 +2075,50 @@ export function AdminServicesModule({
                       value={editing.pricingType === 'Custom Quote' ? '' : priceInput}
                       onChange={(e) => setPriceInput(e.target.value)}
                       placeholder="Price on Request"
-                      className="w-full px-3 py-2 text-sm rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA] disabled:opacity-50 focus:outline-none focus:border-[#00F6C5]"
+                      className="w-full px-3 py-2 text-sm rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] disabled:opacity-50 focus:outline-none focus:border-[#00F6C5]"
                     />
                   </label>
 
                   <label className="block space-y-1">
-                    <span className="text-xs font-medium text-[#F4F7FA]">Unit Label</span>
+                    <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Unit Label</span>
                     <input
                       type="text"
                       maxLength={60}
                       value={editing.unitLabel}
                       onChange={(e) => setEditing({ ...editing, unitLabel: e.target.value })}
                       placeholder="per project / per month / per page"
-                      className="w-full px-3 py-2 text-sm rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA] focus:outline-none focus:border-[#00F6C5]"
+                      className="w-full px-3 py-2 text-sm rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] focus:outline-none focus:border-[#00F6C5]"
                     />
                   </label>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <label className="block space-y-1">
-                    <span className="text-xs font-medium text-[#F4F7FA]">Scope Note</span>
+                    <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Scope Note</span>
                     <input
                       type="text"
                       maxLength={320}
                       value={editing.scopeNote}
                       onChange={(e) => setEditing({ ...editing, scopeNote: e.target.value })}
                       placeholder="What affects the final quotation."
-                      className="w-full px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA] focus:outline-none focus:border-[#00F6C5]"
+                      className="w-full px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] focus:outline-none focus:border-[#00F6C5]"
                     />
                   </label>
 
                   <label className="block space-y-1">
-                    <span className="text-xs font-medium text-[#F4F7FA]">Pricing Notes</span>
+                    <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Pricing Notes</span>
                     <input
                       type="text"
                       maxLength={400}
                       value={editing.pricingNotes || ''}
                       onChange={(e) => setEditing({ ...editing, pricingNotes: e.target.value })}
                       placeholder="e.g., Hosting & domain billed separately."
-                      className="w-full px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA] focus:outline-none focus:border-[#00F6C5]"
+                      className="w-full px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] focus:outline-none focus:border-[#00F6C5]"
                     />
                   </label>
                 </div>
 
-                <label className="inline-flex items-center gap-2.5 text-xs text-[#F4F7FA] cursor-pointer">
+                <label className="inline-flex items-center gap-2.5 text-xs text-[#091929] dark:text-[#F4F7FA] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={editing.showPricePublic !== false}
@@ -2131,13 +2131,13 @@ export function AdminServicesModule({
 
               {/* Section 3: Images */}
               <div className="space-y-4">
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-[#00F6C5] border-b border-[#16404A] pb-1.5">
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-[#008975] dark:text-[#00F6C5] border-b border-[#DCE5EE] dark:border-[#16404A] pb-1.5">
                   3. Images &amp; Gallery (up to 8 gallery images)
                 </h4>
 
                 <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
                   <div className="md:col-span-4">
-                    <div className="aspect-[16/10] rounded-xl border border-[#16404A] bg-[#091929] overflow-hidden flex items-center justify-center">
+                    <div className="aspect-[16/10] rounded-xl border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] overflow-hidden flex items-center justify-center">
                       {editing.imageUrl && !primaryPreviewFailed ? (
                         <CmsImage
                           src={editing.imageUrl}
@@ -2154,7 +2154,7 @@ export function AdminServicesModule({
                       )}
                     </div>
                     {primaryPreviewFailed && (
-                      <p className="text-[11px] text-amber-300 mt-1">
+                      <p className="text-[11px] text-amber-700 dark:text-amber-300 mt-1">
                         External preview failed to load — verify the URL is public and HTTPS.
                       </p>
                     )}
@@ -2162,7 +2162,7 @@ export function AdminServicesModule({
 
                   <div className="md:col-span-8 space-y-2.5">
                     <label className="block space-y-1">
-                      <span className="text-xs font-medium text-[#F4F7FA]">Primary Image URL (HTTPS or Media Library)</span>
+                      <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Primary Image URL (HTTPS or Media Library)</span>
                       <input
                         type="text"
                         maxLength={MAX_MEDIA_URL_LEN}
@@ -2172,7 +2172,7 @@ export function AdminServicesModule({
                           setEditing({ ...editing, imageUrl: e.target.value });
                         }}
                         placeholder="https://... or select from Media Library"
-                        className="w-full px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA] focus:outline-none focus:border-[#00F6C5]"
+                        className="w-full px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] focus:outline-none focus:border-[#00F6C5]"
                       />
                     </label>
                     <div className="flex flex-wrap items-center gap-2">
@@ -2187,7 +2187,7 @@ export function AdminServicesModule({
                         type="button"
                         disabled={uploadingPhoto !== null}
                         onClick={() => primaryFileRef.current?.click()}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-[#00F6C5]/40 bg-[#00F6C5]/10 text-[#00F6C5] hover:bg-[#00F6C5]/20 cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-[#008975]/40 dark:border-[#00F6C5]/40 bg-[#008975]/10 dark:bg-[#00F6C5]/10 text-[#008975] dark:text-[#00F6C5] hover:bg-[#00F6C5]/20 cursor-pointer"
                       >
                         <Upload className="w-3.5 h-3.5" />
                         {uploadingPhoto === 'primary' ? 'Uploading...' : 'Upload Photo'}
@@ -2195,7 +2195,7 @@ export function AdminServicesModule({
                       <button
                         type="button"
                         onClick={() => setPickerTarget('primary')}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA] hover:border-[#00F6C5] cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA] hover:border-[#008975] dark:hover:border-[#00F6C5] cursor-pointer"
                       >
                         <ImageIcon className="w-3.5 h-3.5" />
                         Media Library
@@ -2207,7 +2207,7 @@ export function AdminServicesModule({
                             setPrimaryPreviewFailed(false);
                             setEditing({ ...editing, imageUrl: '' });
                           }}
-                          className="px-3 py-1.5 text-xs rounded-lg border border-[#16404A] text-[#AABBC7] hover:text-red-300 cursor-pointer"
+                          className="px-3 py-1.5 text-xs rounded-lg border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] hover:text-red-300 cursor-pointer"
                         >
                           Clear
                         </button>
@@ -2217,9 +2217,9 @@ export function AdminServicesModule({
                 </div>
 
                 {/* Gallery Images */}
-                <div className="space-y-2.5 pt-2 border-t border-[#16404A]/60">
+                <div className="space-y-2.5 pt-2 border-t border-[#DCE5EE]/60 dark:border-[#16404A]/60">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-medium text-[#F4F7FA]">
+                    <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">
                       Gallery Images ({(editing.galleryUrls || []).length}/8)
                     </span>
                     <div className="flex flex-wrap items-center gap-2">
@@ -2234,7 +2234,7 @@ export function AdminServicesModule({
                         type="button"
                         disabled={uploadingPhoto !== null || (editing.galleryUrls || []).length >= 8}
                         onClick={() => galleryFileRef.current?.click()}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium rounded-lg border border-[#00F6C5]/40 bg-[#00F6C5]/10 text-[#00F6C5] disabled:opacity-40 cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium rounded-lg border border-[#008975]/40 dark:border-[#00F6C5]/40 bg-[#008975]/10 dark:bg-[#00F6C5]/10 text-[#008975] dark:text-[#00F6C5] disabled:opacity-40 cursor-pointer"
                       >
                         <Upload className="w-3 h-3" />
                         {uploadingPhoto === 'gallery' ? 'Uploading...' : 'Upload'}
@@ -2243,7 +2243,7 @@ export function AdminServicesModule({
                         type="button"
                         disabled={(editing.galleryUrls || []).length >= 8}
                         onClick={() => setPickerTarget('gallery')}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA] disabled:opacity-40 cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA] disabled:opacity-40 cursor-pointer"
                       >
                         <ImageIcon className="w-3 h-3" /> Pick from Library
                       </button>
@@ -2256,12 +2256,12 @@ export function AdminServicesModule({
                       value={galleryUrlInput}
                       onChange={(e) => setGalleryUrlInput(e.target.value)}
                       placeholder="Paste HTTPS gallery image URL..."
-                      className="flex-1 px-3 py-1.5 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                      className="flex-1 px-3 py-1.5 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
                     />
                     <button
                       type="button"
                       onClick={handleAddGalleryUrl}
-                      className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-[#16404A] bg-[#091929] text-[#00F6C5] hover:border-[#00F6C5] cursor-pointer"
+                      className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#008975] dark:text-[#00F6C5] hover:border-[#008975] dark:hover:border-[#00F6C5] cursor-pointer"
                     >
                       Add Link
                     </button>
@@ -2272,7 +2272,7 @@ export function AdminServicesModule({
                       {(editing.galleryUrls || []).map((url, idx) => (
                         <div
                           key={`${url}-${idx}`}
-                          className="relative group rounded-lg overflow-hidden border border-[#16404A] aspect-[16/10] bg-[#091929]"
+                          className="relative group rounded-lg overflow-hidden border border-[#DCE5EE] dark:border-[#16404A] aspect-[16/10] bg-[#F4F7FA] dark:bg-[#091929]"
                         >
                           <CmsImage src={url} alt={`Gallery ${idx + 1}`} className="w-full h-full object-cover" />
                           <button
@@ -2292,7 +2292,7 @@ export function AdminServicesModule({
                       ))}
                     </div>
                   )}
-                  <p className="text-[11px] text-[#AABBC7]">
+                  <p className="text-[11px] text-[#475569] dark:text-[#AABBC7]">
                     Removing an image here only unlinks it from this service. Shared Media Library files are never deleted automatically.
                   </p>
                 </div>
@@ -2300,12 +2300,12 @@ export function AdminServicesModule({
 
               {/* Section 4: Publication & Ordering */}
               <div className="space-y-4">
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-[#00F6C5] border-b border-[#16404A] pb-1.5">
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-[#008975] dark:text-[#00F6C5] border-b border-[#DCE5EE] dark:border-[#16404A] pb-1.5">
                   4. Publication &amp; Ordering
                 </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-center">
                   <label className="block space-y-1">
-                    <span className="text-xs font-medium text-[#F4F7FA]">Publication Status</span>
+                    <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Publication Status</span>
                     <select
                       value={editing.publicationStatus || 'draft'}
                       onChange={(e) => {
@@ -2318,7 +2318,7 @@ export function AdminServicesModule({
                           featuredOnHome: st === 'published' ? editing.featuredOnHome : false,
                         });
                       }}
-                      className="w-full px-3 py-2 text-sm rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                      className="w-full px-3 py-2 text-sm rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
                     >
                       {SERVICE_PUBLICATION_STATUSES.map((st) => (
                         <option key={st} value={st}>
@@ -2329,18 +2329,18 @@ export function AdminServicesModule({
                   </label>
 
                   <label className="block space-y-1">
-                    <span className="text-xs font-medium text-[#F4F7FA]">Display Order</span>
+                    <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Display Order</span>
                     <input
                       type="number"
                       min={0}
                       max={999}
                       value={editing.sortOrder}
                       onChange={(e) => setEditing({ ...editing, sortOrder: Number(e.target.value) || 0 })}
-                      className="w-full px-3 py-2 text-sm rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                      className="w-full px-3 py-2 text-sm rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
                     />
                   </label>
 
-                  <label className="inline-flex items-center gap-2.5 text-xs text-[#F4F7FA] mt-5 cursor-pointer">
+                  <label className="inline-flex items-center gap-2.5 text-xs text-[#091929] dark:text-[#F4F7FA] mt-5 cursor-pointer">
                     <input
                       type="checkbox"
                       disabled={editing.publicationStatus !== 'published'}
@@ -2355,24 +2355,24 @@ export function AdminServicesModule({
 
               {/* Section 5: SEO */}
               <div className="space-y-4">
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-[#00F6C5] border-b border-[#16404A] pb-1.5">
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-[#008975] dark:text-[#00F6C5] border-b border-[#DCE5EE] dark:border-[#16404A] pb-1.5">
                   5. SEO Metadata
                 </h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <label className="block space-y-1">
-                    <span className="text-xs font-medium text-[#F4F7FA]">SEO Title (max 120 chars)</span>
+                    <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">SEO Title (max 120 chars)</span>
                     <input
                       type="text"
                       maxLength={120}
                       value={editing.seoTitle || ''}
                       onChange={(e) => setEditing({ ...editing, seoTitle: e.target.value })}
                       placeholder={editing.title || 'Service title — Genius Digital'}
-                      className="w-full px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                      className="w-full px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
                     />
                   </label>
 
                   <div className="space-y-1">
-                    <span className="text-xs font-medium text-[#F4F7FA] block">Social Sharing Image (OG Image)</span>
+                    <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA] block">Social Sharing Image (OG Image)</span>
                     <div className="flex gap-2">
                       <input
                         type="text"
@@ -2380,7 +2380,7 @@ export function AdminServicesModule({
                         value={editing.ogImageUrl || ''}
                         onChange={(e) => setEditing({ ...editing, ogImageUrl: e.target.value })}
                         placeholder="https://... (optional)"
-                        className="flex-1 px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                        className="flex-1 px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
                       />
                       <input
                         ref={ogFileRef}
@@ -2393,7 +2393,7 @@ export function AdminServicesModule({
                         type="button"
                         onClick={() => ogFileRef.current?.click()}
                         title="Upload OG image"
-                        className="px-2.5 py-2 rounded-lg border border-[#16404A] bg-[#091929] text-[#00F6C5] cursor-pointer"
+                        className="px-2.5 py-2 rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#008975] dark:text-[#00F6C5] cursor-pointer"
                       >
                         <Upload className="w-3.5 h-3.5" />
                       </button>
@@ -2401,7 +2401,7 @@ export function AdminServicesModule({
                         type="button"
                         onClick={() => setPickerTarget('og')}
                         title="Pick from Media Library"
-                        className="px-2.5 py-2 rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA] cursor-pointer"
+                        className="px-2.5 py-2 rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA] cursor-pointer"
                       >
                         <ImageIcon className="w-3.5 h-3.5" />
                       </button>
@@ -2410,24 +2410,24 @@ export function AdminServicesModule({
                 </div>
 
                 <label className="block space-y-1">
-                  <span className="text-xs font-medium text-[#F4F7FA]">Meta Description (max 300 chars)</span>
+                  <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Meta Description (max 300 chars)</span>
                   <textarea
                     rows={2}
                     maxLength={300}
                     value={editing.metaDescription || ''}
                     onChange={(e) => setEditing({ ...editing, metaDescription: e.target.value })}
                     placeholder="Concise search snippet summarizing this service."
-                    className="w-full px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                    className="w-full px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
                   />
                 </label>
 
-                <div className="rounded-xl border border-[#16404A] bg-[#091929]/70 p-3.5 space-y-2.5">
+                <div className="rounded-xl border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA]/70 dark:bg-[#091929]/70 p-3.5 space-y-2.5">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                     <div className="space-y-0.5 min-w-0">
-                      <p className="text-xs font-semibold text-[#F4F7FA]">
+                      <p className="text-xs font-semibold text-[#091929] dark:text-[#F4F7FA]">
                         Automatic 1200×630 Social Preview Card
                       </p>
-                      <p className="text-[11px] text-[#AABBC7] break-all">
+                      <p className="text-[11px] text-[#475569] dark:text-[#AABBC7] break-all">
                         {editing.ogImageUrl?.trim()
                           ? `Custom / generated image active: ${getServiceOgImageUrl({
                               id: editing.id,
@@ -2447,7 +2447,7 @@ export function AdminServicesModule({
                       type="button"
                       disabled={generatingOg || uploadingPhoto !== null}
                       onClick={() => void handleGenerateEditorOg()}
-                      className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-[#00F6C5]/50 bg-[#00F6C5]/10 text-[#00F6C5] hover:bg-[#00F6C5] hover:text-[#091929] disabled:opacity-60 whitespace-nowrap shrink-0 cursor-pointer"
+                      className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-[#008975]/50 dark:border-[#00F6C5]/50 bg-[#008975]/10 dark:bg-[#00F6C5]/10 text-[#008975] dark:text-[#00F6C5] hover:bg-[#00F6C5] hover:text-[#091929] disabled:opacity-60 whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       <RefreshCw className={`w-3.5 h-3.5 ${generatingOg ? 'animate-spin' : ''}`} />
                       {generatingOg
@@ -2462,7 +2462,7 @@ export function AdminServicesModule({
                   {ogStatusNote && (
                     <p
                       className={`text-[11px] ${
-                        ogStatusNote.kind === 'error' ? 'text-amber-300' : 'text-[#00F6C5]'
+                        ogStatusNote.kind === 'error' ? 'text-amber-700 dark:text-amber-300' : 'text-[#008975] dark:text-[#00F6C5]'
                       }`}
                     >
                       {ogStatusNote.message}
@@ -2472,19 +2472,19 @@ export function AdminServicesModule({
               </div>
             </div>
 
-            <div className="px-6 py-4 border-t border-[#16404A] flex items-center justify-end gap-3 bg-[#091929]/50">
+            <div className="px-6 py-4 border-t border-[#DCE5EE] dark:border-[#16404A] flex items-center justify-end gap-3 bg-[#F4F7FA]/50 dark:bg-[#091929]/50">
               <button
                 type="button"
                 disabled={savingService}
                 onClick={() => setEditing(null)}
-                className="px-4 py-2 text-xs font-medium rounded-lg border border-[#16404A] text-[#AABBC7] hover:text-[#F4F7FA] cursor-pointer"
+                className="px-4 py-2 text-xs font-medium rounded-lg border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={savingService}
-                className="inline-flex items-center gap-1.5 px-5 py-2 text-xs font-semibold rounded-lg bg-[#00F6C5] text-[#091929] hover:bg-[#00BFA5] disabled:opacity-60 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-5 py-2 text-xs font-semibold rounded-lg gd-admin-btn-primary disabled:opacity-60 cursor-pointer"
               >
                 <Check className="w-3.5 h-3.5" />
                 {savingService ? 'Saving...' : isNewService ? 'Create Service' : 'Save Changes'}
@@ -2501,17 +2501,17 @@ export function AdminServicesModule({
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-md rounded-2xl bg-[#0F2532] border border-[#16404A] p-6 space-y-4">
-            <h3 className="text-base font-bold text-[#F4F7FA]">Confirm Bulk Action</h3>
-            <p className="text-xs sm:text-sm text-[#AABBC7] leading-relaxed">
-              Are you sure you want to <strong className="text-[#F4F7FA]">{bulkPending.label}</strong>? All changes will be persisted and recorded in the audit log.
+          <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] p-6 space-y-4">
+            <h3 className="text-base font-bold text-[#091929] dark:text-[#F4F7FA]">Confirm Bulk Action</h3>
+            <p className="text-xs sm:text-sm text-[#475569] dark:text-[#AABBC7] leading-relaxed">
+              Are you sure you want to <strong className="text-[#091929] dark:text-[#F4F7FA]">{bulkPending.label}</strong>? All changes will be persisted and recorded in the audit log.
             </p>
             <div className="flex justify-end gap-2.5 pt-2">
               <button
                 type="button"
                 disabled={bulkRunning}
                 onClick={() => setBulkPending(null)}
-                className="px-4 py-2 text-xs rounded-lg border border-[#16404A] text-[#AABBC7] cursor-pointer"
+                className="px-4 py-2 text-xs rounded-lg border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] cursor-pointer"
               >
                 Cancel
               </button>
@@ -2519,7 +2519,7 @@ export function AdminServicesModule({
                 type="button"
                 disabled={bulkRunning}
                 onClick={() => void handleConfirmBulk()}
-                className="px-4 py-2 text-xs font-semibold rounded-lg bg-[#00F6C5] text-[#091929] hover:bg-[#00BFA5] disabled:opacity-60 cursor-pointer"
+                className="px-4 py-2 text-xs font-semibold rounded-lg gd-admin-btn-primary disabled:opacity-60 cursor-pointer"
               >
                 {bulkRunning ? 'Applying...' : 'Confirm'}
               </button>
@@ -2535,39 +2535,39 @@ export function AdminServicesModule({
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-md rounded-2xl bg-[#0F2532] border border-[#16404A] p-6 space-y-4">
+          <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] p-6 space-y-4">
             <div className="flex items-start gap-3">
               <AlertTriangle
                 className={`w-5 h-5 shrink-0 mt-0.5 ${
                   deleteReferences.quoteCount > 0 || deleteReferences.projectCount > 0
-                    ? 'text-amber-300'
-                    : 'text-red-300'
+                    ? 'text-amber-700 dark:text-amber-300'
+                    : 'text-red-700 dark:text-red-300'
                 }`}
               />
               <div className="space-y-1.5">
-                <h3 className="text-base font-bold text-[#F4F7FA]">
+                <h3 className="text-base font-bold text-[#091929] dark:text-[#F4F7FA]">
                   {deleteReferences.quoteCount > 0 || deleteReferences.projectCount > 0
                     ? 'Service Is Referenced — Archive Recommended'
                     : `Delete "${deleteTarget.title}"?`}
                 </h3>
                 {deleteReferences.quoteCount > 0 || deleteReferences.projectCount > 0 ? (
-                  <div className="text-xs text-[#AABBC7] space-y-2 leading-relaxed">
+                  <div className="text-xs text-[#475569] dark:text-[#AABBC7] space-y-2 leading-relaxed">
                     <p>
                       This service appears in{' '}
-                      <strong className="text-[#F4F7FA]">{deleteReferences.quoteCount} quotation(s)</strong>{' '}
+                      <strong className="text-[#091929] dark:text-[#F4F7FA]">{deleteReferences.quoteCount} quotation(s)</strong>{' '}
                       and{' '}
-                      <strong className="text-[#F4F7FA]">{deleteReferences.projectCount} project(s)</strong>.
+                      <strong className="text-[#091929] dark:text-[#F4F7FA]">{deleteReferences.projectCount} project(s)</strong>.
                       Permanent deletion is blocked to preserve historical records.
                     </p>
                     {deleteReferences.sampleRefs.length > 0 && (
-                      <p className="font-mono text-[11px] text-[#00F6C5]">
+                      <p className="font-mono text-[11px] text-[#008975] dark:text-[#00F6C5]">
                         Refs: {deleteReferences.sampleRefs.join(', ')}
                       </p>
                     )}
                     <p>Archive this service instead to hide it from the public website safely.</p>
                   </div>
                 ) : (
-                  <p className="text-xs text-[#AABBC7] leading-relaxed">
+                  <p className="text-xs text-[#475569] dark:text-[#AABBC7] leading-relaxed">
                     No quotations or projects reference this service. Permanent deletion cannot be undone. Any shared Media Library images will remain safe in the Media Library.
                   </p>
                 )}
@@ -2579,7 +2579,7 @@ export function AdminServicesModule({
                 type="button"
                 disabled={deletingService}
                 onClick={() => setDeleteTarget(null)}
-                className="px-4 py-2 text-xs rounded-lg border border-[#16404A] text-[#AABBC7] cursor-pointer"
+                className="px-4 py-2 text-xs rounded-lg border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] cursor-pointer"
               >
                 Cancel
               </button>
@@ -2587,7 +2587,7 @@ export function AdminServicesModule({
                 type="button"
                 disabled={deletingService}
                 onClick={() => void handleArchiveFromDeleteModal()}
-                className="px-4 py-2 text-xs font-semibold rounded-lg border border-amber-400/40 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25 cursor-pointer"
+                className="px-4 py-2 text-xs font-semibold rounded-lg border border-amber-400/40 bg-amber-500/15 text-amber-800 dark:text-amber-200 hover:bg-amber-500/25 cursor-pointer"
               >
                 {deletingService ? 'Working...' : 'Archive Safely'}
               </button>
@@ -2615,16 +2615,16 @@ export function AdminServicesModule({
         >
           <form
             onSubmit={handleSaveCategory}
-            className="w-full max-w-lg rounded-2xl bg-[#0F2532] border border-[#16404A] overflow-hidden"
+            className="w-full max-w-lg rounded-2xl bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] overflow-hidden"
           >
-            <div className="px-6 py-4 border-b border-[#16404A] flex items-center justify-between">
-              <h3 className="text-base font-bold text-[#F4F7FA]">
+            <div className="px-6 py-4 border-b border-[#DCE5EE] dark:border-[#16404A] flex items-center justify-between">
+              <h3 className="text-base font-bold text-[#091929] dark:text-[#F4F7FA]">
                 {isNewCat ? 'Create Service Category' : `Edit "${editingCat.name}"`}
               </h3>
               <button
                 type="button"
                 onClick={() => setEditingCat(null)}
-                className="text-[#AABBC7] hover:text-[#F4F7FA] cursor-pointer"
+                className="text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -2632,13 +2632,13 @@ export function AdminServicesModule({
 
             <div className="p-6 space-y-4">
               {catFormError && (
-                <div className="rounded-lg border border-red-400/50 bg-red-500/10 p-3 text-xs text-red-200">
+                <div className="rounded-lg border border-red-400/50 bg-red-500/10 p-3 text-xs text-red-800 dark:text-red-200">
                   {catFormError}
                 </div>
               )}
 
               <label className="block space-y-1">
-                <span className="text-xs font-medium text-[#F4F7FA]">Category Name *</span>
+                <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Category Name *</span>
                 <input
                   type="text"
                   required
@@ -2656,12 +2656,12 @@ export function AdminServicesModule({
                         : prev,
                     );
                   }}
-                  className="w-full px-3 py-2 text-sm rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                  className="w-full px-3 py-2 text-sm rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
                 />
               </label>
 
               <label className="block space-y-1">
-                <span className="text-xs font-medium text-[#F4F7FA]">Slug *</span>
+                <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Slug *</span>
                 <input
                   type="text"
                   required
@@ -2671,23 +2671,23 @@ export function AdminServicesModule({
                     setCatSlugTouched(true);
                     setEditingCat({ ...editingCat, slug: slugifyId(e.target.value) });
                   }}
-                  className="w-full px-3 py-2 text-sm font-mono rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                  className="w-full px-3 py-2 text-sm font-mono rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
                 />
               </label>
 
               <label className="block space-y-1">
-                <span className="text-xs font-medium text-[#F4F7FA]">Description</span>
+                <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Description</span>
                 <textarea
                   rows={3}
                   maxLength={500}
                   value={editingCat.description}
                   onChange={(e) => setEditingCat({ ...editingCat, description: e.target.value })}
-                  className="w-full px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                  className="w-full px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
                 />
               </label>
 
               <div className="space-y-1.5">
-                <span className="text-xs font-medium text-[#F4F7FA] block">Cover Image (optional)</span>
+                <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA] block">Cover Image (optional)</span>
                 <div className="flex gap-2">
                   <input
                     type="text"
@@ -2695,18 +2695,18 @@ export function AdminServicesModule({
                     value={editingCat.imageUrl || ''}
                     onChange={(e) => setEditingCat({ ...editingCat, imageUrl: e.target.value })}
                     placeholder="https://... or pick from Media Library"
-                    className="flex-1 px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                    className="flex-1 px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
                   />
                   <button
                     type="button"
                     onClick={() => setPickerTarget('category')}
-                    className="px-3 py-2 rounded-lg border border-[#16404A] bg-[#091929] text-[#00F6C5] cursor-pointer"
+                    className="px-3 py-2 rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#008975] dark:text-[#00F6C5] cursor-pointer"
                   >
                     <ImageIcon className="w-4 h-4" />
                   </button>
                 </div>
                 {editingCat.imageUrl && (
-                  <div className="w-full h-28 rounded-lg border border-[#16404A] overflow-hidden bg-[#091929] mt-2">
+                  <div className="w-full h-28 rounded-lg border border-[#DCE5EE] dark:border-[#16404A] overflow-hidden bg-[#F4F7FA] dark:bg-[#091929] mt-2">
                     <CmsImage src={editingCat.imageUrl} alt={editingCat.name} className="w-full h-full object-cover" />
                   </div>
                 )}
@@ -2714,18 +2714,18 @@ export function AdminServicesModule({
 
               <div className="grid grid-cols-2 gap-3 items-center">
                 <label className="block space-y-1">
-                  <span className="text-xs font-medium text-[#F4F7FA]">Sort Order</span>
+                  <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Sort Order</span>
                   <input
                     type="number"
                     min={0}
                     max={500}
                     value={editingCat.sortOrder}
                     onChange={(e) => setEditingCat({ ...editingCat, sortOrder: Number(e.target.value) || 0 })}
-                    className="w-full px-3 py-2 text-sm rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                    className="w-full px-3 py-2 text-sm rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
                   />
                 </label>
 
-                <label className="inline-flex items-center gap-2 text-xs text-[#F4F7FA] mt-5 cursor-pointer">
+                <label className="inline-flex items-center gap-2 text-xs text-[#091929] dark:text-[#F4F7FA] mt-5 cursor-pointer">
                   <input
                     type="checkbox"
                     disabled={editingCat.archived}
@@ -2738,18 +2738,18 @@ export function AdminServicesModule({
               </div>
             </div>
 
-            <div className="px-6 py-4 border-t border-[#16404A] flex justify-end gap-2.5 bg-[#091929]/50">
+            <div className="px-6 py-4 border-t border-[#DCE5EE] dark:border-[#16404A] flex justify-end gap-2.5 bg-[#F4F7FA]/50 dark:bg-[#091929]/50">
               <button
                 type="button"
                 onClick={() => setEditingCat(null)}
-                className="px-4 py-2 text-xs rounded-lg border border-[#16404A] text-[#AABBC7] cursor-pointer"
+                className="px-4 py-2 text-xs rounded-lg border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={catSaving}
-                className="px-5 py-2 text-xs font-semibold rounded-lg bg-[#00F6C5] text-[#091929] hover:bg-[#00BFA5] disabled:opacity-60 cursor-pointer"
+                className="px-5 py-2 text-xs font-semibold rounded-lg gd-admin-btn-primary disabled:opacity-60 cursor-pointer"
               >
                 {catSaving ? 'Saving...' : isNewCat ? 'Create Category' : 'Save Category'}
               </button>
@@ -2765,17 +2765,17 @@ export function AdminServicesModule({
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-md rounded-2xl bg-[#0F2532] border border-[#16404A] p-6 space-y-4">
-            <h3 className="text-base font-bold text-[#F4F7FA]">
+          <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] p-6 space-y-4">
+            <h3 className="text-base font-bold text-[#091929] dark:text-[#F4F7FA]">
               {deleteCatServiceList.length > 0
                 ? `Cannot Delete "${deleteCatTarget.name}" Yet`
                 : `Delete Category "${deleteCatTarget.name}"?`}
             </h3>
 
             {deleteCatServiceList.length > 0 ? (
-              <div className="space-y-3 text-xs text-[#AABBC7]">
+              <div className="space-y-3 text-xs text-[#475569] dark:text-[#AABBC7]">
                 <p>
-                  <strong className="text-[#F4F7FA]">{deleteCatServiceList.length} service(s)</strong>{' '}
+                  <strong className="text-[#091929] dark:text-[#F4F7FA]">{deleteCatServiceList.length} service(s)</strong>{' '}
                   currently belong to this category. Reassign them to another category first before deleting.
                 </p>
                 {reassignOptions.length > 0 ? (
@@ -2784,7 +2784,7 @@ export function AdminServicesModule({
                       aria-label="Reassign services to category"
                       value={reassignTargetName}
                       onChange={(e) => setReassignTargetName(e.target.value)}
-                      className="flex-1 px-2.5 py-2 rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                      className="flex-1 px-2.5 py-2 rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
                     >
                       {reassignOptions.map((n) => (
                         <option key={n} value={n}>
@@ -2796,17 +2796,17 @@ export function AdminServicesModule({
                       type="button"
                       disabled={reassigning || !reassignTargetName}
                       onClick={() => void handleReassignBeforeDelete()}
-                      className="px-3 py-2 font-semibold rounded-lg bg-[#00F6C5] text-[#091929] hover:bg-[#00BFA5] disabled:opacity-60 cursor-pointer"
+                      className="px-3 py-2 font-semibold rounded-lg gd-admin-btn-primary disabled:opacity-60 cursor-pointer"
                     >
                       {reassigning ? 'Moving...' : 'Move All'}
                     </button>
                   </div>
                 ) : (
-                  <p className="text-amber-300">Create another category first so these services can be reassigned.</p>
+                  <p className="text-amber-700 dark:text-amber-300">Create another category first so these services can be reassigned.</p>
                 )}
               </div>
             ) : (
-              <p className="text-xs text-[#AABBC7]">
+              <p className="text-xs text-[#475569] dark:text-[#AABBC7]">
                 This category has no assigned services and can be safely removed.
               </p>
             )}
@@ -2815,7 +2815,7 @@ export function AdminServicesModule({
               <button
                 type="button"
                 onClick={() => setDeleteCatTarget(null)}
-                className="px-4 py-2 text-xs rounded-lg border border-[#16404A] text-[#AABBC7] cursor-pointer"
+                className="px-4 py-2 text-xs rounded-lg border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] cursor-pointer"
               >
                 Close
               </button>

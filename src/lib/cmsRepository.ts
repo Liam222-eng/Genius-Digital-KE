@@ -20,6 +20,7 @@ import type {
   PricingPackageRecord,
 } from '../types/models';
 import { db, handleFirestoreError, OperationType } from './firebase';
+import { resolveCurrentAdminAccess, type AdminReadAccess } from './adminAccess';
 import { logAudit } from './repository';
 import { isValidSafeUrl } from './format';
 
@@ -368,50 +369,90 @@ export async function fetchPublicCmsData(): Promise<{
 
 // --- Admin CMS Fetches ---
 
-export async function fetchAllCmsAdminData(): Promise<{
+export async function fetchAllCmsAdminData(
+  accessOverride?: AdminReadAccess,
+): Promise<{
   mediaAssets: MediaAssetRecord[];
   pricingPackages: PricingPackageRecord[];
   blogPosts: BlogPostRecord[];
+  unavailableModules: string[];
 }> {
-  const [mediaSnap, pkgSnap, blogSnap] = await Promise.all([
-    getDocs(query(collection(db, 'mediaAssets'), limit(200))).catch((err) =>
-      handleFirestoreError(err, OperationType.LIST, 'mediaAssets'),
-    ),
-    getDocs(query(collection(db, 'pricingPackages'), limit(100))).catch((err) =>
-      handleFirestoreError(err, OperationType.LIST, 'pricingPackages'),
-    ),
-    getDocs(query(collection(db, 'blogPosts'), limit(150))).catch((err) =>
-      handleFirestoreError(err, OperationType.LIST, 'blogPosts'),
-    ),
+  const access = accessOverride ?? (await resolveCurrentAdminAccess());
+  const unavailableModules: string[] = [];
+
+  if (!access.isAdmin) {
+    return {
+      mediaAssets: [],
+      pricingPackages: [],
+      blogPosts: [],
+      unavailableModules: ['media', 'pricing', 'blog'],
+    };
+  }
+
+  if (!access.canReadMediaAssets) unavailableModules.push('media');
+
+  const [mediaRes, pkgRes, blogRes] = await Promise.allSettled([
+    access.canReadMediaAssets
+      ? getDocs(query(collection(db, 'mediaAssets'), limit(200)))
+      : Promise.resolve(null),
+    access.canReadAdminCatalog
+      ? getDocs(query(collection(db, 'pricingPackages'), limit(100)))
+      : Promise.resolve(null),
+    access.canReadAdminCatalog
+      ? getDocs(query(collection(db, 'blogPosts'), limit(150)))
+      : Promise.resolve(null),
   ]);
 
-  const mediaAssets = mediaSnap.docs
-    .map((d) => ({
-      ...(d.data() as MediaAssetRecord),
-      id: d.id,
-      createdAt: tsToIso(d.data().createdAt),
-      updatedAt: tsToIso(d.data().updatedAt),
-    }))
-    .sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+  if (mediaRes.status === 'rejected') {
+    unavailableModules.push('media');
+    console.warn('CMS read skipped for mediaAssets:', mediaRes.reason);
+  }
+  if (pkgRes.status === 'rejected') {
+    unavailableModules.push('pricing');
+    console.warn('CMS read skipped for pricingPackages:', pkgRes.reason);
+  }
+  if (blogRes.status === 'rejected') {
+    unavailableModules.push('blog');
+    console.warn('CMS read skipped for blogPosts:', blogRes.reason);
+  }
 
-  const pricingPackages = pkgSnap.docs
-    .map((d) => ({
-      ...(d.data() as PricingPackageRecord),
-      id: d.id,
-      createdAt: tsToIso(d.data().createdAt),
-      updatedAt: tsToIso(d.data().updatedAt),
-    }))
-    .sort((a, b) => a.sortOrder - b.sortOrder);
+  const mediaSnap = mediaRes.status === 'fulfilled' ? mediaRes.value : null;
+  const pkgSnap = pkgRes.status === 'fulfilled' ? pkgRes.value : null;
+  const blogSnap = blogRes.status === 'fulfilled' ? blogRes.value : null;
 
-  const blogPosts = blogSnap.docs
-    .map((d) => ({
-      ...(d.data() as BlogPostRecord),
-      id: d.id,
-      updatedAt: tsToIso(d.data().updatedAt),
-    }))
-    .sort((a, b) => (b.publishedAt || '').localeCompare(a.publishedAt || ''));
+  const mediaAssets = mediaSnap
+    ? mediaSnap.docs
+        .map((d) => ({
+          ...(d.data() as MediaAssetRecord),
+          id: d.id,
+          createdAt: tsToIso(d.data().createdAt),
+          updatedAt: tsToIso(d.data().updatedAt),
+        }))
+        .sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''))
+    : [];
 
-  return { mediaAssets, pricingPackages, blogPosts };
+  const pricingPackages = pkgSnap
+    ? pkgSnap.docs
+        .map((d) => ({
+          ...(d.data() as PricingPackageRecord),
+          id: d.id,
+          createdAt: tsToIso(d.data().createdAt),
+          updatedAt: tsToIso(d.data().updatedAt),
+        }))
+        .sort((a, b) => a.sortOrder - b.sortOrder)
+    : [];
+
+  const blogPosts = blogSnap
+    ? blogSnap.docs
+        .map((d) => ({
+          ...(d.data() as BlogPostRecord),
+          id: d.id,
+          updatedAt: tsToIso(d.data().updatedAt),
+        }))
+        .sort((a, b) => (b.publishedAt || '').localeCompare(a.publishedAt || ''))
+    : [];
+
+  return { mediaAssets, pricingPackages, blogPosts, unavailableModules };
 }
 
 // --- Media Library Mutations ---

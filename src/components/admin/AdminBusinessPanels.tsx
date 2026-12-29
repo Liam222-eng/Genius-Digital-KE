@@ -36,6 +36,7 @@ import {
   type EnquiryRecord,
   type HandoffStatus,
   type InvoicePaymentStatus,
+  type LiveVisitorSnapshot,
   type PaymentMethod,
   type PaymentRecordStatus,
   type PortalProjectRecord,
@@ -43,6 +44,7 @@ import {
   type QuoteRecord,
   type SiteSettings,
 } from '../../types/models';
+import { TrafficTrendChart } from './AdminCharts';
 import {
   adminSendPortalMessage,
   createClientRecord,
@@ -222,8 +224,8 @@ export function AdminCustomersPanel({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-semibold text-[#F4F7FA]">Customers</h2>
-          <p className="text-xs text-[#AABBC7] mt-0.5">
+          <h2 className="text-xl font-semibold text-[#091929] dark:text-[#F4F7FA]">Customers</h2>
+          <p className="text-xs text-[#475569] dark:text-[#AABBC7] mt-0.5">
             Manage customer profiles, inspect full project/billing history, and issue private portal links.
           </p>
         </div>
@@ -233,7 +235,7 @@ export function AdminCustomersPanel({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search customers..."
-            className="px-3.5 py-2 rounded-lg bg-[#0F2532] border border-[#16404A] text-xs text-[#F4F7FA] focus:outline-none focus:border-[#00F6C5]"
+            className="px-3.5 py-2 rounded-lg bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] text-xs text-[#091929] dark:text-[#F4F7FA] focus:outline-none focus:border-[#00F6C5]"
           />
           <button
             type="button"
@@ -247,8 +249,8 @@ export function AdminCustomersPanel({
       </div>
 
       {editing && (
-        <form onSubmit={handleSave} className="bg-[#0F2532] border border-[#00F6C5]/40 rounded-2xl p-6 space-y-4">
-          <h3 className="text-sm font-semibold text-[#F4F7FA]">
+        <form onSubmit={handleSave} className="bg-white dark:bg-[#0F2532] border border-[#008975]/40 dark:border-[#00F6C5]/40 rounded-2xl p-6 space-y-4">
+          <h3 className="text-sm font-semibold text-[#091929] dark:text-[#F4F7FA]">
             {editing.id ? 'Edit Customer' : 'Add New Customer'}
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
@@ -258,14 +260,14 @@ export function AdminCustomersPanel({
               placeholder="Full name *"
               value={editing.fullName || ''}
               onChange={(e) => setEditing({ ...editing, fullName: e.target.value })}
-              className="px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+              className="px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
             />
             <input
               type="text"
               placeholder="Organisation / Business"
               value={editing.businessName || ''}
               onChange={(e) => setEditing({ ...editing, businessName: e.target.value })}
-              className="px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+              className="px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
             />
             <input
               type="email"
@@ -273,14 +275,14 @@ export function AdminCustomersPanel({
               placeholder="Email address *"
               value={editing.email || ''}
               onChange={(e) => setEditing({ ...editing, email: e.target.value })}
-              className="px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+              className="px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
             />
             <input
               type="tel"
               placeholder="Phone / WhatsApp"
               value={editing.phone || ''}
               onChange={(e) => setEditing({ ...editing, phone: e.target.value })}
-              className="px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+              className="px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
             />
           </div>
           <textarea
@@ -288,7 +290,7 @@ export function AdminCustomersPanel({
             placeholder="Private administrative notes (never shown to clients)"
             value={editing.notes || ''}
             onChange={(e) => setEditing({ ...editing, notes: e.target.value })}
-            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+            className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
           />
           <div className="flex items-center gap-3">
             <button type="submit" disabled={saving} className="px-4 py-2 text-xs gd-btn-primary cursor-pointer">
@@ -302,21 +304,21 @@ export function AdminCustomersPanel({
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className={`${selectedClient ? 'lg:col-span-7' : 'lg:col-span-12'} bg-[#0F2532] border border-[#16404A] rounded-2xl overflow-hidden`}>
+        <div className={`${selectedClient ? 'lg:col-span-7' : 'lg:col-span-12'} bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl overflow-hidden`}>
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-left border-collapse">
               <thead>
-                <tr className="bg-[#091929]/75 border-b border-[#16404A] text-xs font-semibold text-[#F4F7FA]">
+                <tr className="bg-[#F4F7FA]/75 dark:bg-[#091929]/75 border-b border-[#DCE5EE] dark:border-[#16404A] text-xs font-semibold text-[#091929] dark:text-[#F4F7FA]">
                   <th className="py-3 px-4">Customer</th>
                   <th className="py-3 px-4">Contact</th>
                   <th className="py-3 px-4">Projects</th>
                   <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#16404A]">
+              <tbody className="divide-y divide-[#DCE5EE] dark:divide-[#16404A]">
                 {visible.length === 0 ? (
                   <tr>
-                    <td colSpan={4} className="py-8 px-4 text-center text-[#AABBC7] text-xs">
+                    <td colSpan={4} className="py-8 px-4 text-center text-[#475569] dark:text-[#AABBC7] text-xs">
                       No customers found yet. Add a customer or convert a quotation into a project.
                     </td>
                   </tr>
@@ -324,24 +326,24 @@ export function AdminCustomersPanel({
                   visible.map((c) => {
                     const prjCount = projects.filter((p) => p.clientId === c.id).length;
                     return (
-                      <tr key={c.id} className="hover:bg-[#16404A]/40">
+                      <tr key={c.id} className="hover:bg-[#E7F1F3]/40 dark:hover:bg-[#16404A]/40">
                         <td className="py-3 px-4">
-                          <p className="font-medium text-[#F4F7FA]">{c.fullName}</p>
-                          {c.businessName && <p className="text-xs text-[#AABBC7]">{c.businessName}</p>}
+                          <p className="font-medium text-[#091929] dark:text-[#F4F7FA]">{c.fullName}</p>
+                          {c.businessName && <p className="text-xs text-[#475569] dark:text-[#AABBC7]">{c.businessName}</p>}
                         </td>
-                        <td className="py-3 px-4 text-xs text-[#AABBC7]">
+                        <td className="py-3 px-4 text-xs text-[#475569] dark:text-[#AABBC7]">
                           <p>{c.email}</p>
                           {c.phone && <p>{c.phone}</p>}
                         </td>
-                        <td className="py-3 px-4 text-xs text-[#F4F7FA] tabular-nums">{prjCount}</td>
+                        <td className="py-3 px-4 text-xs text-[#091929] dark:text-[#F4F7FA] tabular-nums">{prjCount}</td>
                         <td className="py-3 px-4 text-right whitespace-nowrap space-x-2.5">
-                          <button type="button" onClick={() => setSelectedClient(c)} className="text-xs font-semibold text-[#00F6C5] cursor-pointer">
+                          <button type="button" onClick={() => setSelectedClient(c)} className="text-xs font-semibold text-[#008975] dark:text-[#00F6C5] cursor-pointer">
                             History
                           </button>
-                          <button type="button" onClick={() => setEditing(c)} className="text-xs text-[#AABBC7] hover:text-[#F4F7FA] cursor-pointer">
+                          <button type="button" onClick={() => setEditing(c)} className="text-xs text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] cursor-pointer">
                             Edit
                           </button>
-                          <button type="button" onClick={() => void handleQuickPortalLink(c)} className="text-xs text-[#00BFA5] hover:text-[#00F6C5] cursor-pointer">
+                          <button type="button" onClick={() => void handleQuickPortalLink(c)} className="text-xs text-[#008975] dark:text-[#00BFA5] hover:text-[#007564] dark:hover:text-[#00F6C5] cursor-pointer">
                             + Link
                           </button>
                           <button
@@ -352,7 +354,7 @@ export function AdminCustomersPanel({
                               await onReload();
                               onNotify(`Deleted customer "${c.fullName}".`);
                             }}
-                            className="text-xs text-red-300 hover:text-red-200 cursor-pointer"
+                            className="text-xs text-red-700 dark:text-red-300 hover:text-red-200 cursor-pointer"
                           >
                             Delete
                           </button>
@@ -367,52 +369,52 @@ export function AdminCustomersPanel({
         </div>
 
         {selectedClient && history && (
-          <div className="lg:col-span-5 bg-[#0F2532] border border-[#16404A] rounded-2xl p-5 space-y-4 h-fit">
-            <div className="flex items-start justify-between gap-2 border-b border-[#16404A] pb-3">
+          <div className="lg:col-span-5 bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl p-5 space-y-4 h-fit">
+            <div className="flex items-start justify-between gap-2 border-b border-[#DCE5EE] dark:border-[#16404A] pb-3">
               <div>
-                <h3 className="text-base font-semibold text-[#F4F7FA]">{selectedClient.fullName}</h3>
-                <p className="text-xs text-[#AABBC7]">{selectedClient.email}{selectedClient.phone ? ` · ${selectedClient.phone}` : ''}</p>
+                <h3 className="text-base font-semibold text-[#091929] dark:text-[#F4F7FA]">{selectedClient.fullName}</h3>
+                <p className="text-xs text-[#475569] dark:text-[#AABBC7]">{selectedClient.email}{selectedClient.phone ? ` · ${selectedClient.phone}` : ''}</p>
               </div>
-              <button type="button" onClick={() => setSelectedClient(null)} className="text-xs text-[#AABBC7] hover:text-[#00F6C5] cursor-pointer">
+              <button type="button" onClick={() => setSelectedClient(null)} className="text-xs text-[#475569] dark:text-[#AABBC7] hover:text-[#007564] dark:hover:text-[#00F6C5] cursor-pointer">
                 Close
               </button>
             </div>
             <div className="grid grid-cols-2 gap-2 text-xs">
-              <div className="bg-[#091929] border border-[#16404A] rounded-lg p-3">
-                <p className="text-[#AABBC7]">Enquiries</p>
-                <p className="text-base font-semibold text-[#F4F7FA] tabular-nums">{history.enquiries.length}</p>
+              <div className="bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] rounded-lg p-3">
+                <p className="text-[#475569] dark:text-[#AABBC7]">Enquiries</p>
+                <p className="text-base font-semibold text-[#091929] dark:text-[#F4F7FA] tabular-nums">{history.enquiries.length}</p>
               </div>
-              <div className="bg-[#091929] border border-[#16404A] rounded-lg p-3">
-                <p className="text-[#AABBC7]">Quotations</p>
-                <p className="text-base font-semibold text-[#F4F7FA] tabular-nums">{history.quotes.length}</p>
+              <div className="bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] rounded-lg p-3">
+                <p className="text-[#475569] dark:text-[#AABBC7]">Quotations</p>
+                <p className="text-base font-semibold text-[#091929] dark:text-[#F4F7FA] tabular-nums">{history.quotes.length}</p>
               </div>
-              <div className="bg-[#091929] border border-[#16404A] rounded-lg p-3">
-                <p className="text-[#AABBC7]">Projects</p>
-                <p className="text-base font-semibold text-[#F4F7FA] tabular-nums">{history.projects.length}</p>
+              <div className="bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] rounded-lg p-3">
+                <p className="text-[#475569] dark:text-[#AABBC7]">Projects</p>
+                <p className="text-base font-semibold text-[#091929] dark:text-[#F4F7FA] tabular-nums">{history.projects.length}</p>
               </div>
-              <div className="bg-[#091929] border border-[#16404A] rounded-lg p-3">
-                <p className="text-[#AABBC7]">Files</p>
-                <p className="text-base font-semibold text-[#F4F7FA] tabular-nums">{history.files.length}</p>
+              <div className="bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] rounded-lg p-3">
+                <p className="text-[#475569] dark:text-[#AABBC7]">Files</p>
+                <p className="text-base font-semibold text-[#091929] dark:text-[#F4F7FA] tabular-nums">{history.files.length}</p>
               </div>
             </div>
             {history.projects.length > 0 && (
               <div className="space-y-1.5">
-                <p className="text-xs font-semibold text-[#00F6C5]">Associated Projects</p>
+                <p className="text-xs font-semibold text-[#008975] dark:text-[#00F6C5]">Associated Projects</p>
                 {history.projects.map((p) => (
-                  <div key={p.id} className="text-xs bg-[#091929] border border-[#16404A] rounded-lg px-3 py-2 flex items-center justify-between">
-                    <span className="text-[#F4F7FA] truncate">{p.title}</span>
-                    <span className="text-[#00BFA5] tabular-nums shrink-0 ml-2">{p.progressPct}%</span>
+                  <div key={p.id} className="text-xs bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] rounded-lg px-3 py-2 flex items-center justify-between">
+                    <span className="text-[#091929] dark:text-[#F4F7FA] truncate">{p.title}</span>
+                    <span className="text-[#008975] dark:text-[#00BFA5] tabular-nums shrink-0 ml-2">{p.progressPct}%</span>
                   </div>
                 ))}
               </div>
             )}
             {history.invoices.length > 0 && (
               <div className="space-y-1.5">
-                <p className="text-xs font-semibold text-[#00F6C5]">Invoices</p>
+                <p className="text-xs font-semibold text-[#008975] dark:text-[#00F6C5]">Invoices</p>
                 {history.invoices.map((i) => (
-                  <div key={i.invoice.id} className="text-xs bg-[#091929] border border-[#16404A] rounded-lg px-3 py-2 flex items-center justify-between">
-                    <span className="text-[#F4F7FA]">{i.invoice.invoiceNumber}</span>
-                    <span className="text-[#AABBC7] tabular-nums">{formatKes(i.invoice.balanceKes)} bal.</span>
+                  <div key={i.invoice.id} className="text-xs bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] rounded-lg px-3 py-2 flex items-center justify-between">
+                    <span className="text-[#091929] dark:text-[#F4F7FA]">{i.invoice.invoiceNumber}</span>
+                    <span className="text-[#475569] dark:text-[#AABBC7] tabular-nums">{formatKes(i.invoice.balanceKes)} bal.</span>
                   </div>
                 ))}
               </div>
@@ -477,25 +479,25 @@ export function AdminLinksPanel({
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-semibold text-[#F4F7FA]">Client Access Links</h2>
-        <p className="text-xs text-[#AABBC7] mt-0.5">
+        <h2 className="text-xl font-semibold text-[#091929] dark:text-[#F4F7FA]">Client Access Links</h2>
+        <p className="text-xs text-[#475569] dark:text-[#AABBC7] mt-0.5">
           Passwordless, unpredictable SHA-256 capability links. Revoke, regenerate, or control which sections each customer can see.
         </p>
       </div>
 
       {editingVisProject && (
-        <div className="bg-[#0F2532] border border-[#00F6C5]/40 rounded-2xl p-6 space-y-4">
+        <div className="bg-white dark:bg-[#0F2532] border border-[#008975]/40 dark:border-[#00F6C5]/40 rounded-2xl p-6 space-y-4">
           <div className="flex items-center justify-between gap-4">
-            <h3 className="text-sm font-semibold text-[#F4F7FA]">
+            <h3 className="text-sm font-semibold text-[#091929] dark:text-[#F4F7FA]">
               Client View Permissions · {editingVisProject.projectRef} ({editingVisProject.title})
             </h3>
-            <button type="button" onClick={() => setEditingVisProject(null)} className="text-xs text-[#AABBC7] cursor-pointer">
+            <button type="button" onClick={() => setEditingVisProject(null)} className="text-xs text-[#475569] dark:text-[#AABBC7] cursor-pointer">
               Close
             </button>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {VISIBILITY_LABELS.map((item) => (
-              <label key={item.key} className="flex items-center gap-2.5 text-xs text-[#F4F7FA] bg-[#091929] border border-[#16404A] rounded-lg px-3 py-2.5 cursor-pointer">
+              <label key={item.key} className="flex items-center gap-2.5 text-xs text-[#091929] dark:text-[#F4F7FA] bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] rounded-lg px-3 py-2.5 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={draftVis[item.key]}
@@ -506,7 +508,7 @@ export function AdminLinksPanel({
               </label>
             ))}
           </div>
-          <p className="text-[11px] text-[#AABBC7]">
+          <p className="text-[11px] text-[#475569] dark:text-[#AABBC7]">
             Private administrative notes are stored exclusively in the admin project record and are never shared with clients.
           </p>
           <div className="flex gap-3">
@@ -520,11 +522,11 @@ export function AdminLinksPanel({
         </div>
       )}
 
-      <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl overflow-hidden">
+      <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-left border-collapse">
             <thead>
-              <tr className="bg-[#091929]/75 border-b border-[#16404A] text-xs font-semibold text-[#F4F7FA]">
+              <tr className="bg-[#F4F7FA]/75 dark:bg-[#091929]/75 border-b border-[#DCE5EE] dark:border-[#16404A] text-xs font-semibold text-[#091929] dark:text-[#F4F7FA]">
                 <th className="py-3 px-4">Project</th>
                 <th className="py-3 px-4">Customer</th>
                 <th className="py-3 px-4">Token Prefix</th>
@@ -532,10 +534,10 @@ export function AdminLinksPanel({
                 <th className="py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#16404A]">
+            <tbody className="divide-y divide-[#DCE5EE] dark:divide-[#16404A]">
               {projects.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-8 px-4 text-center text-[#AABBC7] text-xs">
+                  <td colSpan={5} className="py-8 px-4 text-center text-[#475569] dark:text-[#AABBC7] text-xs">
                     No client access links yet. Create a project in Projects or Customers.
                   </td>
                 </tr>
@@ -543,31 +545,31 @@ export function AdminLinksPanel({
                 projects.map((p) => {
                   const freshUrl = freshLinks[p.id];
                   return (
-                    <tr key={p.id} className="hover:bg-[#16404A]/40">
+                    <tr key={p.id} className="hover:bg-[#E7F1F3]/40 dark:hover:bg-[#16404A]/40">
                       <td className="py-3 px-4">
-                        <p className="font-medium text-[#F4F7FA]">{p.title}</p>
-                        <p className="text-xs font-mono text-[#00BFA5]">{p.projectRef}</p>
+                        <p className="font-medium text-[#091929] dark:text-[#F4F7FA]">{p.title}</p>
+                        <p className="text-xs font-mono text-[#008975] dark:text-[#00BFA5]">{p.projectRef}</p>
                         {freshUrl && (
-                          <div className="mt-1.5 flex items-center gap-2 text-[11px] bg-[#091929] border border-[#00F6C5]/40 rounded px-2 py-1 max-w-xs">
-                            <span className="truncate text-[#00F6C5]">{freshUrl}</span>
-                            <button type="button" onClick={() => void handleCopy(freshUrl)} className="shrink-0 text-[#F4F7FA] cursor-pointer" title="Copy">
+                          <div className="mt-1.5 flex items-center gap-2 text-[11px] bg-[#F4F7FA] dark:bg-[#091929] border border-[#008975]/40 dark:border-[#00F6C5]/40 rounded px-2 py-1 max-w-xs">
+                            <span className="truncate text-[#008975] dark:text-[#00F6C5]">{freshUrl}</span>
+                            <button type="button" onClick={() => void handleCopy(freshUrl)} className="shrink-0 text-[#091929] dark:text-[#F4F7FA] cursor-pointer" title="Copy">
                               <Copy className="w-3 h-3" />
                             </button>
-                            <a href={freshUrl} target="_blank" rel="noopener noreferrer" className="shrink-0 text-[#00F6C5]" title="Open">
+                            <a href={freshUrl} target="_blank" rel="noopener noreferrer" className="shrink-0 text-[#008975] dark:text-[#00F6C5]" title="Open">
                               <ExternalLink className="w-3 h-3" />
                             </a>
                           </div>
                         )}
                       </td>
-                      <td className="py-3 px-4 text-xs text-[#AABBC7]">{p.clientName}</td>
-                      <td className="py-3 px-4 text-xs font-mono text-[#AABBC7]">{p.tokenPrefix ? `${p.tokenPrefix}••••` : 'Hashed'}</td>
+                      <td className="py-3 px-4 text-xs text-[#475569] dark:text-[#AABBC7]">{p.clientName}</td>
+                      <td className="py-3 px-4 text-xs font-mono text-[#475569] dark:text-[#AABBC7]">{p.tokenPrefix ? `${p.tokenPrefix}••••` : 'Hashed'}</td>
                       <td className="py-3 px-4 text-xs font-semibold">
-                        <span className={p.linkStatus === 'active' ? 'text-[#00F6C5]' : 'text-red-300'}>
+                        <span className={p.linkStatus === 'active' ? 'text-[#008975] dark:text-[#00F6C5]' : 'text-red-700 dark:text-red-300'}>
                           {p.linkStatus === 'active' ? 'Active' : 'Revoked'}
                         </span>
                       </td>
                       <td className="py-3 px-4 text-right whitespace-nowrap space-x-2.5">
-                        <button type="button" onClick={() => openVis(p)} className="text-xs font-semibold text-[#F4F7FA] hover:text-[#00F6C5] cursor-pointer">
+                        <button type="button" onClick={() => openVis(p)} className="text-xs font-semibold text-[#091929] dark:text-[#F4F7FA] hover:text-[#007564] dark:hover:text-[#00F6C5] cursor-pointer">
                           Permissions
                         </button>
                         <button
@@ -586,7 +588,7 @@ export function AdminLinksPanel({
                               setBusyId(null);
                             }
                           }}
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-[#00F6C5] cursor-pointer"
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-[#008975] dark:text-[#00F6C5] cursor-pointer"
                         >
                           <RefreshCw className="w-3 h-3" />
                           Regenerate
@@ -607,7 +609,7 @@ export function AdminLinksPanel({
                                 setBusyId(null);
                               }
                             }}
-                            className="text-xs text-red-300 hover:text-red-200 cursor-pointer"
+                            className="text-xs text-red-700 dark:text-red-300 hover:text-red-200 cursor-pointer"
                           >
                             Revoke
                           </button>
@@ -651,8 +653,8 @@ export function AdminInvoicesPanel({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-semibold text-[#F4F7FA]">Invoices</h2>
-          <p className="text-xs text-[#AABBC7] mt-0.5">
+          <h2 className="text-xl font-semibold text-[#091929] dark:text-[#F4F7FA]">Invoices</h2>
+          <p className="text-xs text-[#475569] dark:text-[#AABBC7] mt-0.5">
             Track every project invoice, download official PDFs, or update invoice status. Create new invoices inside any Project workspace.
           </p>
         </div>
@@ -660,7 +662,7 @@ export function AdminInvoicesPanel({
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-3 py-2 text-xs rounded-lg bg-[#0F2532] border border-[#16404A] text-[#F4F7FA]"
+            className="px-3 py-2 text-xs rounded-lg bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
           >
             <option value="All">All statuses</option>
             {INVOICE_STATUSES.map((s) => (
@@ -673,11 +675,11 @@ export function AdminInvoicesPanel({
         </div>
       </div>
 
-      <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl overflow-hidden">
+      <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-left border-collapse">
             <thead>
-              <tr className="bg-[#091929]/75 border-b border-[#16404A] text-xs font-semibold text-[#F4F7FA]">
+              <tr className="bg-[#F4F7FA]/75 dark:bg-[#091929]/75 border-b border-[#DCE5EE] dark:border-[#16404A] text-xs font-semibold text-[#091929] dark:text-[#F4F7FA]">
                 <th className="py-3 px-4">Invoice</th>
                 <th className="py-3 px-4">Project</th>
                 <th className="py-3 px-4 text-right">Total</th>
@@ -687,24 +689,24 @@ export function AdminInvoicesPanel({
                 <th className="py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#16404A]">
+            <tbody className="divide-y divide-[#DCE5EE] dark:divide-[#16404A]">
               {filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-8 px-4 text-center text-[#AABBC7] text-xs">
+                  <td colSpan={7} className="py-8 px-4 text-center text-[#475569] dark:text-[#AABBC7] text-xs">
                     No invoices match this filter.
                   </td>
                 </tr>
               ) : (
                 filtered.map((row) => (
-                  <tr key={`${row.projectId}-${row.invoice.id}`} className="hover:bg-[#16404A]/40">
-                    <td className="py-3 px-4 font-mono text-xs text-[#00F6C5]">{row.invoice.invoiceNumber}</td>
+                  <tr key={`${row.projectId}-${row.invoice.id}`} className="hover:bg-[#E7F1F3]/40 dark:hover:bg-[#16404A]/40">
+                    <td className="py-3 px-4 font-mono text-xs text-[#008975] dark:text-[#00F6C5]">{row.invoice.invoiceNumber}</td>
                     <td className="py-3 px-4">
-                      <p className="text-xs font-medium text-[#F4F7FA]">{row.projectTitle}</p>
-                      <p className="text-[11px] text-[#AABBC7]">{row.invoice.clientName || row.projectRef}</p>
+                      <p className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">{row.projectTitle}</p>
+                      <p className="text-[11px] text-[#475569] dark:text-[#AABBC7]">{row.invoice.clientName || row.projectRef}</p>
                     </td>
-                    <td className="py-3 px-4 text-right text-xs tabular-nums text-[#F4F7FA]">{formatKes(row.invoice.totalKes)}</td>
-                    <td className="py-3 px-4 text-right text-xs tabular-nums font-semibold text-[#00F6C5]">{formatKes(row.invoice.balanceKes)}</td>
-                    <td className="py-3 px-4 text-xs text-[#AABBC7]">{formatDate(row.invoice.dueDate)}</td>
+                    <td className="py-3 px-4 text-right text-xs tabular-nums text-[#091929] dark:text-[#F4F7FA]">{formatKes(row.invoice.totalKes)}</td>
+                    <td className="py-3 px-4 text-right text-xs tabular-nums font-semibold text-[#008975] dark:text-[#00F6C5]">{formatKes(row.invoice.balanceKes)}</td>
+                    <td className="py-3 px-4 text-xs text-[#475569] dark:text-[#AABBC7]">{formatDate(row.invoice.dueDate)}</td>
                     <td className="py-3 px-4">
                       <select
                         value={row.invoice.paymentStatus}
@@ -713,7 +715,7 @@ export function AdminInvoicesPanel({
                           await onReload();
                           onNotify(`Updated ${row.invoice.invoiceNumber} to ${e.target.value}.`);
                         }}
-                        className="px-2 py-1 text-xs rounded bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                        className="px-2 py-1 text-xs rounded bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
                       >
                         {INVOICE_STATUSES.map((s) => (
                           <option key={s} value={s}>{s}</option>
@@ -729,7 +731,7 @@ export function AdminInvoicesPanel({
                             .map((p) => p.payment);
                           void downloadInvoicePdf(row.invoice, matchingPayments, settings);
                         }}
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-[#00F6C5] cursor-pointer"
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-[#008975] dark:text-[#00F6C5] cursor-pointer"
                       >
                         <Download className="w-3.5 h-3.5" />
                         PDF
@@ -799,21 +801,21 @@ export function AdminPaymentsPanel({
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-semibold text-[#F4F7FA]">Payments</h2>
-        <p className="text-xs text-[#AABBC7] mt-0.5">
+        <h2 className="text-xl font-semibold text-[#091929] dark:text-[#F4F7FA]">Payments</h2>
+        <p className="text-xs text-[#475569] dark:text-[#AABBC7] mt-0.5">
           Record verified full or partial payments manually. M-Pesa receipt fields are ready for future Daraja API integration without claiming unverified payments.
         </p>
       </div>
 
-      <div className="bg-[#0F2532] border border-[#00BFA5]/40 rounded-xl p-4 flex items-start gap-3">
-        <ShieldAlert className="w-4 h-4 text-[#00F6C5] shrink-0 mt-0.5" />
-        <p className="text-xs text-[#AABBC7]">
-          Automated M-Pesa STK Push is not active yet. Only mark a payment as <strong className="text-[#F4F7FA]">Verified</strong> after confirming funds in your account.
+      <div className="bg-white dark:bg-[#0F2532] border border-[#00BFA5]/40 rounded-xl p-4 flex items-start gap-3">
+        <ShieldAlert className="w-4 h-4 text-[#008975] dark:text-[#00F6C5] shrink-0 mt-0.5" />
+        <p className="text-xs text-[#475569] dark:text-[#AABBC7]">
+          Automated M-Pesa STK Push is not active yet. Only mark a payment as <strong className="text-[#091929] dark:text-[#F4F7FA]">Verified</strong> after confirming funds in your account.
         </p>
       </div>
 
-      <form onSubmit={handleRecord} className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-5 space-y-4">
-        <h3 className="text-sm font-semibold text-[#F4F7FA]">Record Verified or Partial Payment</h3>
+      <form onSubmit={handleRecord} className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl p-5 space-y-4">
+        <h3 className="text-sm font-semibold text-[#091929] dark:text-[#F4F7FA]">Record Verified or Partial Payment</h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           <select
             required
@@ -823,7 +825,7 @@ export function AdminPaymentsPanel({
               const hit = openInvoices.find((i) => `${i.spaceHash}::${i.invoice.id}` === e.target.value);
               if (hit) setAmountKes(hit.invoice.balanceKes);
             }}
-            className="px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+            className="px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
           >
             <option value="">Select open invoice...</option>
             {openInvoices.map((row) => (
@@ -839,9 +841,9 @@ export function AdminPaymentsPanel({
             placeholder="Amount (KES)"
             value={amountKes || ''}
             onChange={(e) => setAmountKes(Number(e.target.value) || 0)}
-            className="px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA] tabular-nums"
+            className="px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] tabular-nums"
           />
-          <select value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)} className="px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]">
+          <select value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)} className="px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]">
             {PAYMENT_METHODS.map((m) => <option key={m} value={m}>{m}</option>)}
           </select>
           <input
@@ -850,16 +852,16 @@ export function AdminPaymentsPanel({
             placeholder="Transaction reference *"
             value={reference}
             onChange={(e) => setReference(e.target.value)}
-            className="px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+            className="px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
           />
           <input
             type="text"
             placeholder="M-Pesa receipt code (optional)"
             value={mpesaReceipt}
             onChange={(e) => setMpesaReceipt(e.target.value)}
-            className="px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+            className="px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
           />
-          <select value={status} onChange={(e) => setStatus(e.target.value as PaymentRecordStatus)} className="px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]">
+          <select value={status} onChange={(e) => setStatus(e.target.value as PaymentRecordStatus)} className="px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]">
             {PAYMENT_RECORD_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
           </select>
         </div>
@@ -869,7 +871,7 @@ export function AdminPaymentsPanel({
             placeholder="Optional note"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            className="flex-1 min-w-[200px] px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+            className="flex-1 min-w-[200px] px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
           />
           <button type="submit" disabled={saving || !selectedInvoiceKey} className="px-5 py-2 text-xs gd-btn-primary disabled:opacity-50 cursor-pointer">
             {saving ? 'Recording...' : 'Record Payment'}
@@ -877,11 +879,11 @@ export function AdminPaymentsPanel({
         </div>
       </form>
 
-      <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl overflow-hidden">
+      <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-left border-collapse">
             <thead>
-              <tr className="bg-[#091929]/75 border-b border-[#16404A] text-xs font-semibold text-[#F4F7FA]">
+              <tr className="bg-[#F4F7FA]/75 dark:bg-[#091929]/75 border-b border-[#DCE5EE] dark:border-[#16404A] text-xs font-semibold text-[#091929] dark:text-[#F4F7FA]">
                 <th className="py-3 px-4">Invoice</th>
                 <th className="py-3 px-4">Method / Ref</th>
                 <th className="py-3 px-4 text-right">Amount</th>
@@ -889,25 +891,25 @@ export function AdminPaymentsPanel({
                 <th className="py-3 px-4">Date</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#16404A]">
+            <tbody className="divide-y divide-[#DCE5EE] dark:divide-[#16404A]">
               {payments.length === 0 ? (
-                <tr><td colSpan={5} className="py-8 text-center text-xs text-[#AABBC7]">No payments recorded yet.</td></tr>
+                <tr><td colSpan={5} className="py-8 text-center text-xs text-[#475569] dark:text-[#AABBC7]">No payments recorded yet.</td></tr>
               ) : (
                 payments.map((row) => (
                   <tr key={`${row.projectId}-${row.payment.id}`}>
                     <td className="py-3 px-4 text-xs">
-                      <p className="font-mono text-[#00F6C5]">{row.payment.invoiceNumber}</p>
-                      <p className="text-[#AABBC7]">{row.projectTitle}</p>
+                      <p className="font-mono text-[#008975] dark:text-[#00F6C5]">{row.payment.invoiceNumber}</p>
+                      <p className="text-[#475569] dark:text-[#AABBC7]">{row.projectTitle}</p>
                     </td>
-                    <td className="py-3 px-4 text-xs text-[#F4F7FA]">
+                    <td className="py-3 px-4 text-xs text-[#091929] dark:text-[#F4F7FA]">
                       {row.payment.method} · {row.payment.reference}
-                      {row.payment.mpesaReceiptNumber && <span className="text-[#00BFA5]"> ({row.payment.mpesaReceiptNumber})</span>}
+                      {row.payment.mpesaReceiptNumber && <span className="text-[#008975] dark:text-[#00BFA5]"> ({row.payment.mpesaReceiptNumber})</span>}
                     </td>
-                    <td className="py-3 px-4 text-right text-xs font-semibold tabular-nums text-[#F4F7FA]">
+                    <td className="py-3 px-4 text-right text-xs font-semibold tabular-nums text-[#091929] dark:text-[#F4F7FA]">
                       {formatKes(row.payment.amountKes)}
                     </td>
-                    <td className="py-3 px-4 text-xs text-[#00F6C5]">{row.payment.status}</td>
-                    <td className="py-3 px-4 text-xs text-[#AABBC7]">{row.payment.paidAt || formatDate(row.payment.createdAt)}</td>
+                    <td className="py-3 px-4 text-xs text-[#008975] dark:text-[#00F6C5]">{row.payment.status}</td>
+                    <td className="py-3 px-4 text-xs text-[#475569] dark:text-[#AABBC7]">{row.payment.paidAt || formatDate(row.payment.createdAt)}</td>
                   </tr>
                 ))
               )}
@@ -938,8 +940,8 @@ export function AdminFilesPanel({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-semibold text-[#F4F7FA]">Files and Deliverables</h2>
-          <p className="text-xs text-[#AABBC7] mt-0.5">
+          <h2 className="text-xl font-semibold text-[#091929] dark:text-[#F4F7FA]">Files and Deliverables</h2>
+          <p className="text-xs text-[#475569] dark:text-[#AABBC7] mt-0.5">
             Review deliverables across all client projects and control which items clients can download.
           </p>
         </div>
@@ -948,11 +950,11 @@ export function AdminFilesPanel({
         </button>
       </div>
 
-      <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl overflow-hidden">
+      <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-left border-collapse">
             <thead>
-              <tr className="bg-[#091929]/75 border-b border-[#16404A] text-xs font-semibold text-[#F4F7FA]">
+              <tr className="bg-[#F4F7FA]/75 dark:bg-[#091929]/75 border-b border-[#DCE5EE] dark:border-[#16404A] text-xs font-semibold text-[#091929] dark:text-[#F4F7FA]">
                 <th className="py-3 px-4">File</th>
                 <th className="py-3 px-4">Project</th>
                 <th className="py-3 px-4">Category</th>
@@ -960,18 +962,18 @@ export function AdminFilesPanel({
                 <th className="py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#16404A]">
+            <tbody className="divide-y divide-[#DCE5EE] dark:divide-[#16404A]">
               {files.length === 0 ? (
-                <tr><td colSpan={5} className="py-8 text-center text-xs text-[#AABBC7]">No project files uploaded yet.</td></tr>
+                <tr><td colSpan={5} className="py-8 text-center text-xs text-[#475569] dark:text-[#AABBC7]">No project files uploaded yet.</td></tr>
               ) : (
                 files.map((row) => (
                   <tr key={`${row.projectId}-${row.file.id}`}>
                     <td className="py-3 px-4 text-xs">
-                      <p className="font-medium text-[#F4F7FA]">{row.file.title}</p>
-                      <p className="text-[#AABBC7]">{row.file.fileName}{row.file.sizeBytes ? ` · ${formatFileSize(row.file.sizeBytes)}` : ''}</p>
+                      <p className="font-medium text-[#091929] dark:text-[#F4F7FA]">{row.file.title}</p>
+                      <p className="text-[#475569] dark:text-[#AABBC7]">{row.file.fileName}{row.file.sizeBytes ? ` · ${formatFileSize(row.file.sizeBytes)}` : ''}</p>
                     </td>
-                    <td className="py-3 px-4 text-xs text-[#AABBC7]">{row.projectTitle}</td>
-                    <td className="py-3 px-4 text-xs text-[#00BFA5]">{row.file.category}</td>
+                    <td className="py-3 px-4 text-xs text-[#475569] dark:text-[#AABBC7]">{row.projectTitle}</td>
+                    <td className="py-3 px-4 text-xs text-[#008975] dark:text-[#00BFA5]">{row.file.category}</td>
                     <td className="py-3 px-4 text-xs">
                       <button
                         type="button"
@@ -980,15 +982,15 @@ export function AdminFilesPanel({
                           await onReload();
                           onNotify(`${row.file.title} ${!row.file.approvedForClient ? 'approved for client' : 'hidden from client'}.`);
                         }}
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold cursor-pointer text-[#00F6C5]"
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold cursor-pointer text-[#008975] dark:text-[#00F6C5]"
                       >
-                        {row.file.approvedForClient ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5 text-[#AABBC7]" />}
+                        {row.file.approvedForClient ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5 text-[#475569] dark:text-[#AABBC7]" />}
                         {row.file.approvedForClient ? 'Visible' : 'Hidden'}
                       </button>
                     </td>
                     <td className="py-3 px-4 text-right whitespace-nowrap space-x-3">
                       {row.file.externalUrl && (
-                        <a href={row.file.externalUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-[#00F6C5] hover:underline">
+                        <a href={row.file.externalUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-[#008975] dark:text-[#00F6C5] hover:underline">
                           Open
                         </a>
                       )}
@@ -999,7 +1001,7 @@ export function AdminFilesPanel({
                           await onReload();
                           onNotify(`Deleted "${row.file.title}".`);
                         }}
-                        className="text-xs text-red-300 hover:text-red-200 cursor-pointer"
+                        className="text-xs text-red-700 dark:text-red-300 hover:text-red-200 cursor-pointer"
                       >
                         Delete
                       </button>
@@ -1048,16 +1050,16 @@ export function AdminMessagesPanel({
     <div className="space-y-8">
       <div className="space-y-4">
         <div>
-          <h2 className="text-xl font-semibold text-[#F4F7FA]">Client Project Messages</h2>
-          <p className="text-xs text-[#AABBC7] mt-0.5">
+          <h2 className="text-xl font-semibold text-[#091929] dark:text-[#F4F7FA]">Client Project Messages</h2>
+          <p className="text-xs text-[#475569] dark:text-[#AABBC7] mt-0.5">
             Direct messages exchanged inside private client project links.
           </p>
         </div>
 
         {replyTarget && (
-          <form onSubmit={handleReply} className="bg-[#0F2532] border border-[#00F6C5]/40 rounded-2xl p-4 space-y-3">
-            <p className="text-xs text-[#00F6C5]">Replying to {replyTarget.clientName} ({replyTarget.projectRef})</p>
-            <textarea rows={2} required value={replyText} onChange={(e) => setReplyText(e.target.value)} className="w-full px-3 py-2 text-sm rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]" />
+          <form onSubmit={handleReply} className="bg-white dark:bg-[#0F2532] border border-[#008975]/40 dark:border-[#00F6C5]/40 rounded-2xl p-4 space-y-3">
+            <p className="text-xs text-[#008975] dark:text-[#00F6C5]">Replying to {replyTarget.clientName} ({replyTarget.projectRef})</p>
+            <textarea rows={2} required value={replyText} onChange={(e) => setReplyText(e.target.value)} className="w-full px-3 py-2 text-sm rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]" />
             <div className="flex gap-2">
               <button type="submit" className="px-4 py-1.5 text-xs gd-btn-primary cursor-pointer">Send Reply</button>
               <button type="button" onClick={() => setReplyTarget(null)} className="px-4 py-1.5 text-xs gd-btn-secondary cursor-pointer">Cancel</button>
@@ -1065,20 +1067,20 @@ export function AdminMessagesPanel({
           </form>
         )}
 
-        <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl divide-y divide-[#16404A]">
+        <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl divide-y divide-[#DCE5EE] dark:divide-[#16404A]">
           {messages.length === 0 ? (
-            <p className="py-8 text-center text-xs text-[#AABBC7]">No project messages yet.</p>
+            <p className="py-8 text-center text-xs text-[#475569] dark:text-[#AABBC7]">No project messages yet.</p>
           ) : (
             messages.slice(0, 40).map((row) => (
               <div key={`${row.projectId}-${row.message.id}`} className="p-4 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                 <div className="space-y-1">
-                  <p className="text-xs text-[#AABBC7]">
-                    <strong className="text-[#F4F7FA]">{row.message.senderName}</strong> · {row.projectTitle} ({row.message.sender}) · {formatDateTime(row.message.createdAt)}
+                  <p className="text-xs text-[#475569] dark:text-[#AABBC7]">
+                    <strong className="text-[#091929] dark:text-[#F4F7FA]">{row.message.senderName}</strong> · {row.projectTitle} ({row.message.sender}) · {formatDateTime(row.message.createdAt)}
                   </p>
-                  <p className="text-sm text-[#F4F7FA]/90 leading-relaxed">{row.message.body}</p>
+                  <p className="text-sm text-[#091929] dark:text-[#F4F7FA]/90 leading-relaxed">{row.message.body}</p>
                 </div>
                 {row.message.sender === 'client' && (
-                  <button type="button" onClick={() => setReplyTarget(row)} className="text-xs font-semibold text-[#00F6C5] shrink-0 cursor-pointer">
+                  <button type="button" onClick={() => setReplyTarget(row)} className="text-xs font-semibold text-[#008975] dark:text-[#00F6C5] shrink-0 cursor-pointer">
                     Reply
                   </button>
                 )}
@@ -1089,19 +1091,19 @@ export function AdminMessagesPanel({
       </div>
 
       <div className="space-y-4">
-        <h3 className="text-lg font-semibold text-[#F4F7FA]">Chatbot Handoffs ({handoffs.length})</h3>
-        <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl divide-y divide-[#16404A]">
+        <h3 className="text-lg font-semibold text-[#091929] dark:text-[#F4F7FA]">Chatbot Handoffs ({handoffs.length})</h3>
+        <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl divide-y divide-[#DCE5EE] dark:divide-[#16404A]">
           {handoffs.length === 0 ? (
-            <p className="py-6 text-center text-xs text-[#AABBC7]">No assistant handoff messages captured.</p>
+            <p className="py-6 text-center text-xs text-[#475569] dark:text-[#AABBC7]">No assistant handoff messages captured.</p>
           ) : (
             handoffs.map((h) => (
               <div key={h.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="space-y-1">
-                  <p className="text-xs text-[#AABBC7]">
-                    <strong className="text-[#F4F7FA]">{h.visitorName || 'Website Visitor'}</strong>
+                  <p className="text-xs text-[#475569] dark:text-[#AABBC7]">
+                    <strong className="text-[#091929] dark:text-[#F4F7FA]">{h.visitorName || 'Website Visitor'}</strong>
                     {h.visitorContact ? ` · ${h.visitorContact}` : ''} · {formatDateTime(h.createdAt)}
                   </p>
-                  <p className="text-sm text-[#F4F7FA]">{h.question}</p>
+                  <p className="text-sm text-[#091929] dark:text-[#F4F7FA]">{h.question}</p>
                 </div>
                 <select
                   value={h.status}
@@ -1110,7 +1112,7 @@ export function AdminMessagesPanel({
                     await onReload();
                     onNotify(`Updated handoff status to ${e.target.value}.`);
                   }}
-                  className="px-2.5 py-1.5 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA] shrink-0"
+                  className="px-2.5 py-1.5 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] shrink-0"
                 >
                   {HANDOFF_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
                 </select>
@@ -1171,8 +1173,8 @@ export function AdminCyberRequestsPanel({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-semibold text-[#F4F7FA]">Cyber Service Requests</h2>
-          <p className="text-xs text-[#AABBC7] mt-0.5">
+          <h2 className="text-xl font-semibold text-[#091929] dark:text-[#F4F7FA]">Cyber Service Requests</h2>
+          <p className="text-xs text-[#475569] dark:text-[#AABBC7] mt-0.5">
             Track online application assistance requests with minimal personal data handling.
           </p>
         </div>
@@ -1181,7 +1183,7 @@ export function AdminCyberRequestsPanel({
             <button
               type="button"
               onClick={onEditCyberServices}
-              className="px-3.5 py-2 text-xs font-semibold rounded-lg border border-[#00F6C5]/60 bg-[#0F2532] text-[#00F6C5] hover:bg-[#00F6C5] hover:text-[#091929] transition-colors cursor-pointer"
+              className="px-3.5 py-2 text-xs font-semibold rounded-lg border border-[#008975]/60 dark:border-[#00F6C5]/60 bg-white dark:bg-[#0F2532] text-[#008975] dark:text-[#00F6C5] hover:bg-[#00F6C5] hover:text-[#091929] transition-colors cursor-pointer"
             >
               Edit Cyber Services &amp; Fees
             </button>
@@ -1189,7 +1191,7 @@ export function AdminCyberRequestsPanel({
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-3 py-2 text-xs rounded-lg bg-[#0F2532] border border-[#16404A] text-[#F4F7FA]"
+            className="px-3 py-2 text-xs rounded-lg bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
           >
             <option value="All">All statuses</option>
             {CYBER_REQUEST_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
@@ -1198,53 +1200,53 @@ export function AdminCyberRequestsPanel({
       </div>
 
       {editing && (
-        <form onSubmit={handleSave} className="bg-[#0F2532] border border-[#00F6C5]/40 rounded-2xl p-6 space-y-4">
+        <form onSubmit={handleSave} className="bg-white dark:bg-[#0F2532] border border-[#008975]/40 dark:border-[#00F6C5]/40 rounded-2xl p-6 space-y-4">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <h3 className="text-sm font-semibold text-[#F4F7FA]">{editing.serviceTitle} · {editing.referenceId}</h3>
-              <p className="text-xs text-[#AABBC7]">{editing.customerName} · {editing.phone} · {editing.email}</p>
+              <h3 className="text-sm font-semibold text-[#091929] dark:text-[#F4F7FA]">{editing.serviceTitle} · {editing.referenceId}</h3>
+              <p className="text-xs text-[#475569] dark:text-[#AABBC7]">{editing.customerName} · {editing.phone} · {editing.email}</p>
             </div>
-            <button type="button" onClick={() => setEditing(null)} className="text-xs text-[#AABBC7] cursor-pointer">Close</button>
+            <button type="button" onClick={() => setEditing(null)} className="text-xs text-[#475569] dark:text-[#AABBC7] cursor-pointer">Close</button>
           </div>
-          <p className="text-xs text-[#F4F7FA]/90 bg-[#091929] border border-[#16404A] rounded-lg p-3">{editing.requestDetails}</p>
+          <p className="text-xs text-[#091929] dark:text-[#F4F7FA]/90 bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] rounded-lg p-3">{editing.requestDetails}</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <label className="block space-y-1">
-              <span className="text-xs text-[#AABBC7]">Status</span>
+              <span className="text-xs text-[#475569] dark:text-[#AABBC7]">Status</span>
               <select
                 value={editing.status}
                 onChange={(e) => setEditing({ ...editing, status: e.target.value as CyberRequestStatus })}
-                className="w-full px-3 py-2 text-sm rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                className="w-full px-3 py-2 text-sm rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
               >
                 {CYBER_REQUEST_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
               </select>
             </label>
             <label className="block space-y-1">
-              <span className="text-xs text-[#AABBC7]">Assistance Fee (KES)</span>
+              <span className="text-xs text-[#475569] dark:text-[#AABBC7]">Assistance Fee (KES)</span>
               <input
                 type="number"
                 min={0}
                 value={editing.serviceFeeKes}
                 onChange={(e) => setEditing({ ...editing, serviceFeeKes: Number(e.target.value) || 0 })}
-                className="w-full px-3 py-2 text-sm rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA] tabular-nums"
+                className="w-full px-3 py-2 text-sm rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] tabular-nums"
               />
             </label>
           </div>
           <label className="block space-y-1">
-            <span className="text-xs text-[#AABBC7]">Progress message for customer (WhatsApp / email copy)</span>
+            <span className="text-xs text-[#475569] dark:text-[#AABBC7]">Progress message for customer (WhatsApp / email copy)</span>
             <textarea
               rows={2}
               value={editing.clientStatusNote || ''}
               onChange={(e) => setEditing({ ...editing, clientStatusNote: e.target.value })}
-              className="w-full px-3 py-2 text-sm rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+              className="w-full px-3 py-2 text-sm rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
             />
           </label>
           <label className="block space-y-1">
-            <span className="text-xs text-[#AABBC7]">Internal admin notes (private)</span>
+            <span className="text-xs text-[#475569] dark:text-[#AABBC7]">Internal admin notes (private)</span>
             <textarea
               rows={2}
               value={editing.adminNotes || ''}
               onChange={(e) => setEditing({ ...editing, adminNotes: e.target.value })}
-              className="w-full px-3 py-2 text-sm rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+              className="w-full px-3 py-2 text-sm rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
             />
           </label>
           <div className="flex flex-wrap items-center gap-3">
@@ -1266,11 +1268,11 @@ export function AdminCyberRequestsPanel({
         </form>
       )}
 
-      <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl overflow-hidden">
+      <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-left border-collapse">
             <thead>
-              <tr className="bg-[#091929]/75 border-b border-[#16404A] text-xs font-semibold text-[#F4F7FA]">
+              <tr className="bg-[#F4F7FA]/75 dark:bg-[#091929]/75 border-b border-[#DCE5EE] dark:border-[#16404A] text-xs font-semibold text-[#091929] dark:text-[#F4F7FA]">
                 <th className="py-3 px-4">Reference</th>
                 <th className="py-3 px-4">Customer</th>
                 <th className="py-3 px-4">Service</th>
@@ -1279,22 +1281,22 @@ export function AdminCyberRequestsPanel({
                 <th className="py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#16404A]">
+            <tbody className="divide-y divide-[#DCE5EE] dark:divide-[#16404A]">
               {visible.length === 0 ? (
-                <tr><td colSpan={6} className="py-8 text-center text-xs text-[#AABBC7]">No cyber service requests yet.</td></tr>
+                <tr><td colSpan={6} className="py-8 text-center text-xs text-[#475569] dark:text-[#AABBC7]">No cyber service requests yet.</td></tr>
               ) : (
                 visible.map((r) => (
-                  <tr key={r.id} className="hover:bg-[#16404A]/40">
-                    <td className="py-3 px-4 font-mono text-xs text-[#00F6C5]">{r.referenceId}</td>
+                  <tr key={r.id} className="hover:bg-[#E7F1F3]/40 dark:hover:bg-[#16404A]/40">
+                    <td className="py-3 px-4 font-mono text-xs text-[#008975] dark:text-[#00F6C5]">{r.referenceId}</td>
                     <td className="py-3 px-4 text-xs">
-                      <p className="font-medium text-[#F4F7FA]">{r.customerName}</p>
-                      <p className="text-[#AABBC7]">{r.phone}</p>
+                      <p className="font-medium text-[#091929] dark:text-[#F4F7FA]">{r.customerName}</p>
+                      <p className="text-[#475569] dark:text-[#AABBC7]">{r.phone}</p>
                     </td>
-                    <td className="py-3 px-4 text-xs text-[#F4F7FA]">{r.serviceTitle}</td>
-                    <td className="py-3 px-4 text-right text-xs tabular-nums text-[#F4F7FA]">{formatKes(r.serviceFeeKes)}</td>
-                    <td className="py-3 px-4 text-xs text-[#00BFA5]">{r.status}</td>
+                    <td className="py-3 px-4 text-xs text-[#091929] dark:text-[#F4F7FA]">{r.serviceTitle}</td>
+                    <td className="py-3 px-4 text-right text-xs tabular-nums text-[#091929] dark:text-[#F4F7FA]">{formatKes(r.serviceFeeKes)}</td>
+                    <td className="py-3 px-4 text-xs text-[#008975] dark:text-[#00BFA5]">{r.status}</td>
                     <td className="py-3 px-4 text-right whitespace-nowrap space-x-3">
-                      <button type="button" onClick={() => setEditing(r)} className="text-xs font-semibold text-[#00F6C5] cursor-pointer">
+                      <button type="button" onClick={() => setEditing(r)} className="text-xs font-semibold text-[#008975] dark:text-[#00F6C5] cursor-pointer">
                         Manage
                       </button>
                       <button
@@ -1304,7 +1306,7 @@ export function AdminCyberRequestsPanel({
                           await onReload();
                           onNotify(`Deleted cyber request ${r.referenceId}.`);
                         }}
-                        className="text-xs text-red-300 hover:text-red-200 cursor-pointer"
+                        className="text-xs text-red-700 dark:text-red-300 hover:text-red-200 cursor-pointer"
                       >
                         Delete
                       </button>
@@ -1333,6 +1335,8 @@ export function AdminAnalyticsPanel({
   payments,
   cyberRequests,
   analyticsEvents = [],
+  liveVisitors = null,
+  analyticsStorageMode,
 }: {
   clients: ClientRecord[];
   enquiries: EnquiryRecord[];
@@ -1342,8 +1346,18 @@ export function AdminAnalyticsPanel({
   payments: CrossProjectPaymentItem[];
   cyberRequests: CyberServiceRequestRecord[];
   analyticsEvents?: AnalyticsEventRecord[];
+  liveVisitors?: LiveVisitorSnapshot | null;
+  analyticsStorageMode?: 'server_file' | 'memory_ephemeral' | 'firestore_only';
 }) {
   const [rangeDays, setRangeDays] = useState<7 | 30 | 90>(30);
+
+  const todayDateKey = useMemo(() => {
+    const d = new Date();
+    const y = d.getUTCFullYear();
+    const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+    const day = String(d.getUTCDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }, []);
 
   const cutoffDateKey = useMemo(() => {
     const d = new Date();
@@ -1389,12 +1403,10 @@ export function AdminAnalyticsPanel({
     return Array.from(map.entries()).sort((a, b) => b[1] - a[1]);
   }, [pageViews]);
 
-  const dailyTraffic = useMemo(() => {
-    const map = new Map<string, number>();
-    pageViews.forEach((e) => map.set(e.dateKey, (map.get(e.dateKey) || 0) + 1));
-    return Array.from(map.entries()).sort((a, b) => a[0].localeCompare(b[0])).slice(-14);
-  }, [pageViews]);
-  const maxDaily = Math.max(1, ...dailyTraffic.map((d) => d[1]));
+  const uniqueSessions = useMemo(
+    () => new Set(pageViews.map((e) => e.sessionId || `${e.visitorId}:${e.dateKey}`)).size,
+    [pageViews],
+  );
 
   const quoteValueTotal = quotes.reduce((s, q) => s + (q.totalKes || 0), 0);
   const acceptedQuotesCount = quotes.filter((q) => q.status === 'Accepted').length;
@@ -1424,13 +1436,16 @@ export function AdminAnalyticsPanel({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-semibold text-[#F4F7FA]">Website Analytics &amp; Reports</h2>
-          <p className="text-xs text-[#AABBC7] mt-0.5">
-            100% real traffic, service views, and business conversion metrics computed from Firestore.
+          <h2 className="text-xl font-semibold text-[#091929] dark:text-[#F4F7FA]">Website Analytics &amp; Reports</h2>
+          <p className="text-xs text-[#475569] dark:text-[#AABBC7] mt-0.5">
+            First-party privacy-safe traffic analytics (server ingestion merged with legacy Firestore records).
+            {analyticsStorageMode === 'memory_ephemeral'
+              ? ' Note: currently running in ephemeral serverless memory.'
+              : ''}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-lg border border-[#16404A] bg-[#0F2532] p-0.5">
+          <div className="inline-flex rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] p-0.5">
             {([
               { days: 7, label: '7 Days' },
               { days: 30, label: '30 Days' },
@@ -1441,7 +1456,7 @@ export function AdminAnalyticsPanel({
                 type="button"
                 onClick={() => setRangeDays(opt.days)}
                 className={`px-3 py-1.5 text-xs font-semibold rounded-md cursor-pointer ${
-                  rangeDays === opt.days ? 'bg-[#00F6C5] text-[#091929]' : 'text-[#AABBC7] hover:text-[#F4F7FA]'
+                  rangeDays === opt.days ? 'gd-admin-btn-primary' : 'text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA]'
                 }`}
               >
                 {opt.label}
@@ -1453,8 +1468,22 @@ export function AdminAnalyticsPanel({
             onClick={() =>
               downloadCsv(
                 `genius-digital-traffic-${rangeDays}d.csv`,
-                ['Date', 'Type', 'Path', 'Service', 'Source', 'Device', 'VisitorID'],
-                scopedEvents.map((e) => [e.dateKey, e.type, e.path, e.serviceTitle || '', e.source, e.device, e.visitorId]),
+                ['Date', 'Type', 'Path', 'LandingPath', 'Service', 'Source', 'ReferrerHost', 'UTMSource', 'UTMMedium', 'UTMCampaign', 'Device', 'VisitorID', 'SessionID'],
+                scopedEvents.map((e) => [
+                  e.dateKey,
+                  e.type,
+                  e.path,
+                  e.landingPath || '',
+                  e.serviceTitle || '',
+                  e.source === 'Search' ? 'Organic Search' : e.source,
+                  e.referrerHost || '',
+                  e.utmSource || '',
+                  e.utmMedium || '',
+                  e.utmCampaign || '',
+                  e.device,
+                  e.visitorId,
+                  e.sessionId || '',
+                ]),
               )
             }
             className="inline-flex items-center gap-1.5 px-3 py-2 text-xs gd-btn-secondary cursor-pointer"
@@ -1486,76 +1515,123 @@ export function AdminAnalyticsPanel({
       </div>
 
       {/* Real Traffic & Conversion KPIs */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-        <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-4 space-y-1">
-          <p className="text-xs text-[#AABBC7]">Total Visits ({rangeDays}d)</p>
-          <p className="text-2xl font-semibold text-[#00F6C5] tabular-nums">{pageViews.length}</p>
+      <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-4">
+        <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl p-4 space-y-1">
+          <p className="text-xs text-[#475569] dark:text-[#AABBC7]">Live Visitors</p>
+          <p className="text-2xl font-semibold text-[#008975] dark:text-[#00F6C5] tabular-nums">
+            {liveVisitors ? liveVisitors.count : '—'}
+          </p>
+          <p className="text-[10px] text-[#64748B] dark:text-[#AABBC7]">
+            {liveVisitors ? `${liveVisitors.activeSessions} active session${liveVisitors.activeSessions === 1 ? '' : 's'}` : 'Offline'}
+          </p>
         </div>
-        <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-4 space-y-1">
-          <p className="text-xs text-[#AABBC7]">Unique Visitors</p>
-          <p className="text-2xl font-semibold text-[#F4F7FA] tabular-nums">{uniqueVisitors}</p>
+        <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl p-4 space-y-1">
+          <p className="text-xs text-[#475569] dark:text-[#AABBC7]">Page Views ({rangeDays}d)</p>
+          <p className="text-2xl font-semibold text-[#008975] dark:text-[#00F6C5] tabular-nums">{pageViews.length}</p>
         </div>
-        <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-4 space-y-1">
-          <p className="text-xs text-[#AABBC7]">Quote Conversion</p>
-          <p className="text-2xl font-semibold text-[#00F6C5] tabular-nums">{conversionRatePct}%</p>
+        <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl p-4 space-y-1">
+          <p className="text-xs text-[#475569] dark:text-[#AABBC7]">Unique Visitors</p>
+          <p className="text-2xl font-semibold text-[#091929] dark:text-[#F4F7FA] tabular-nums">{uniqueVisitors}</p>
+          <p className="text-[10px] text-[#64748B] dark:text-[#AABBC7]">{uniqueSessions} sessions</p>
         </div>
-        <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-4 space-y-1">
-          <p className="text-xs text-[#AABBC7]">Total Quote Value</p>
-          <p className="text-lg font-semibold text-[#F4F7FA] tabular-nums">{formatKes(quoteValueTotal)}</p>
+        <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl p-4 space-y-1">
+          <p className="text-xs text-[#475569] dark:text-[#AABBC7]">Quote Conversion</p>
+          <p className="text-2xl font-semibold text-[#008975] dark:text-[#00F6C5] tabular-nums">{conversionRatePct}%</p>
         </div>
-        <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-4 space-y-1">
-          <p className="text-xs text-[#AABBC7]">Verified Revenue</p>
-          <p className="text-lg font-semibold text-[#00F6C5] tabular-nums">{formatKes(verifiedRevenue)}</p>
+        <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl p-4 space-y-1">
+          <p className="text-xs text-[#475569] dark:text-[#AABBC7]">Total Quote Value</p>
+          <p className="text-lg font-semibold text-[#091929] dark:text-[#F4F7FA] tabular-nums">{formatKes(quoteValueTotal)}</p>
         </div>
-        <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-4 space-y-1">
-          <p className="text-xs text-[#AABBC7]">Outstanding Invoices</p>
-          <p className="text-lg font-semibold text-[#F4F7FA] tabular-nums">{formatKes(outstandingTotal)}</p>
+        <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl p-4 space-y-1">
+          <p className="text-xs text-[#475569] dark:text-[#AABBC7]">Verified Revenue</p>
+          <p className="text-lg font-semibold text-[#008975] dark:text-[#00F6C5] tabular-nums">{formatKes(verifiedRevenue)}</p>
+        </div>
+        <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl p-4 space-y-1">
+          <p className="text-xs text-[#475569] dark:text-[#AABBC7]">Outstanding Invoices</p>
+          <p className="text-lg font-semibold text-[#091929] dark:text-[#F4F7FA] tabular-nums">{formatKes(outstandingTotal)}</p>
         </div>
       </div>
 
-      {/* Daily Traffic Bar Chart */}
-      <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-6 space-y-4">
-        <div className="flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-[#F4F7FA]">Daily Traffic ({rangeDays} days)</h3>
-          <span className="text-xs text-[#AABBC7] tabular-nums">{serviceViews.length} service detail views</span>
+      {/* Daily & Monthly Traffic Trend Chart */}
+      <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm font-semibold text-[#091929] dark:text-[#F4F7FA]">
+            Traffic Trend ({rangeDays} days)
+          </h3>
+          <span className="text-xs text-[#475569] dark:text-[#AABBC7] tabular-nums">
+            {serviceViews.length} service detail views
+          </span>
         </div>
-        {dailyTraffic.length === 0 ? (
-          <p className="text-xs text-[#AABBC7] py-6 text-center">
-            No public page visits recorded in this date window yet. Real visits start appearing automatically as visitors browse the live site.
-          </p>
-        ) : (
-          <div className="grid grid-cols-7 sm:grid-cols-14 gap-2 items-end h-36 pt-2">
-            {dailyTraffic.map(([dateKey, count]) => (
-              <div key={dateKey} className="flex flex-col items-center gap-1 h-full justify-end">
-                <span className="text-[10px] text-[#AABBC7] tabular-nums">{count}</span>
-                <div
-                  className="w-full max-w-[28px] rounded-t-md bg-[#00F6C5] min-h-[4px]"
-                  style={{ height: `${Math.max(6, (count / maxDaily) * 100)}%` }}
-                  title={`${dateKey}: ${count} visits`}
-                />
-                <span className="text-[9px] text-[#AABBC7] tabular-nums">{dateKey.slice(5)}</span>
-              </div>
-            ))}
-          </div>
-        )}
+        <TrafficTrendChart
+          events={analyticsEvents}
+          startKey={cutoffDateKey}
+          endKey={todayDateKey}
+          defaultGranularity={rangeDays === 90 ? 'monthly' : 'daily'}
+        />
       </div>
+
+      {/* Active Public Sessions (Real-Time Presence) */}
+      {liveVisitors && liveVisitors.sessions.length > 0 && (
+        <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl p-6 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold text-[#091929] dark:text-[#F4F7FA]">
+              Active Public Sessions ({liveVisitors.activeSessions})
+            </h3>
+            <span className="text-[11px] text-[#64748B] dark:text-[#AABBC7]">
+              Auto-expires after {Math.round(liveVisitors.timeoutSeconds / 60)} min of inactivity
+            </span>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="text-[11px] text-[#64748B] dark:text-[#AABBC7] border-b border-[#DCE5EE] dark:border-[#16404A]">
+                <tr>
+                  <th className="py-2 pr-3 font-medium">Current Page</th>
+                  <th className="py-2 pr-3 font-medium">Landing Page</th>
+                  <th className="py-2 pr-3 font-medium">Source</th>
+                  <th className="py-2 pr-3 font-medium">Device</th>
+                  <th className="py-2 font-medium text-right">Last Seen</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E2E8F0] dark:divide-[#16404A]/60">
+                {liveVisitors.sessions.slice(0, 12).map((s) => (
+                  <tr key={s.sessionId}>
+                    <td className="py-2 pr-3 font-mono text-[#091929] dark:text-[#F4F7FA]">{s.path}</td>
+                    <td className="py-2 pr-3 font-mono text-[#475569] dark:text-[#AABBC7]">{s.landingPath}</td>
+                    <td className="py-2 pr-3 text-[#091929] dark:text-[#F4F7FA]">
+                      {s.source === 'Search' ? 'Organic Search' : s.source}
+                    </td>
+                    <td className="py-2 pr-3 text-[#475569] dark:text-[#AABBC7]">{s.device}</td>
+                    <td className="py-2 text-right text-[#64748B] dark:text-[#AABBC7] tabular-nums">
+                      {new Date(s.lastSeenAt).toLocaleTimeString('en-KE', {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        second: '2-digit',
+                      })}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
 
       {/* Most Visited Pages, Most Viewed Services, Sources, Devices */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-6 space-y-3">
-          <h3 className="text-sm font-semibold text-[#F4F7FA]">Most Visited Pages</h3>
+        <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl p-6 space-y-3">
+          <h3 className="text-sm font-semibold text-[#091929] dark:text-[#F4F7FA]">Most Visited Pages</h3>
           {topPages.length === 0 ? (
-            <p className="text-xs text-[#AABBC7]">No page views tracked yet.</p>
+            <p className="text-xs text-[#475569] dark:text-[#AABBC7]">No page views tracked yet.</p>
           ) : (
             <div className="space-y-2">
               {topPages.map(([path, count]) => (
                 <div key={path} className="space-y-1">
                   <div className="flex justify-between text-xs">
-                    <span className="font-mono text-[#F4F7FA]">{path}</span>
-                    <span className="text-[#00F6C5] tabular-nums">{count}</span>
+                    <span className="font-mono text-[#091929] dark:text-[#F4F7FA]">{path}</span>
+                    <span className="text-[#008975] dark:text-[#00F6C5] tabular-nums">{count}</span>
                   </div>
-                  <div className="h-1.5 rounded-full bg-[#091929] overflow-hidden">
-                    <div className="h-full bg-[#00F6C5]" style={{ width: `${(count / Math.max(1, pageViews.length)) * 100}%` }} />
+                  <div className="h-1.5 rounded-full bg-[#F4F7FA] dark:bg-[#091929] overflow-hidden">
+                    <div className="h-full bg-[#008975] dark:bg-[#00F6C5]" style={{ width: `${(count / Math.max(1, pageViews.length)) * 100}%` }} />
                   </div>
                 </div>
               ))}
@@ -1563,19 +1639,19 @@ export function AdminAnalyticsPanel({
           )}
         </div>
 
-        <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-6 space-y-3">
-          <h3 className="text-sm font-semibold text-[#F4F7FA]">Most Viewed Services</h3>
+        <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl p-6 space-y-3">
+          <h3 className="text-sm font-semibold text-[#091929] dark:text-[#F4F7FA]">Most Viewed Services</h3>
           {topServices.length === 0 ? (
-            <p className="text-xs text-[#AABBC7]">No service detail views tracked yet.</p>
+            <p className="text-xs text-[#475569] dark:text-[#AABBC7]">No service detail views tracked yet.</p>
           ) : (
             <div className="space-y-2">
               {topServices.map(([title, count]) => (
                 <div key={title} className="space-y-1">
                   <div className="flex justify-between text-xs gap-2">
-                    <span className="text-[#F4F7FA] truncate">{title}</span>
-                    <span className="text-[#00BFA5] tabular-nums shrink-0">{count}</span>
+                    <span className="text-[#091929] dark:text-[#F4F7FA] truncate">{title}</span>
+                    <span className="text-[#008975] dark:text-[#00BFA5] tabular-nums shrink-0">{count}</span>
                   </div>
-                  <div className="h-1.5 rounded-full bg-[#091929] overflow-hidden">
+                  <div className="h-1.5 rounded-full bg-[#F4F7FA] dark:bg-[#091929] overflow-hidden">
                     <div className="h-full bg-[#00BFA5]" style={{ width: `${(count / Math.max(1, serviceViews.length)) * 100}%` }} />
                   </div>
                 </div>
@@ -1584,16 +1660,18 @@ export function AdminAnalyticsPanel({
           )}
         </div>
 
-        <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-6 space-y-3">
-          <h3 className="text-sm font-semibold text-[#F4F7FA]">Traffic Sources</h3>
+        <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl p-6 space-y-3">
+          <h3 className="text-sm font-semibold text-[#091929] dark:text-[#F4F7FA]">Traffic Sources</h3>
           {sources.length === 0 ? (
-            <p className="text-xs text-[#AABBC7]">No source data yet.</p>
+            <p className="text-xs text-[#475569] dark:text-[#AABBC7]">No source data yet.</p>
           ) : (
             <div className="space-y-2">
               {sources.map(([src, count]) => (
-                <div key={src} className="flex justify-between text-xs border-b border-[#16404A]/60 pb-1.5">
-                  <span className="text-[#F4F7FA]">{src}</span>
-                  <span className="text-[#00F6C5] tabular-nums">
+                <div key={src} className="flex justify-between text-xs border-b border-[#DCE5EE]/60 dark:border-[#16404A]/60 pb-1.5">
+                  <span className="text-[#091929] dark:text-[#F4F7FA]">
+                    {src === 'Search' ? 'Organic Search' : src}
+                  </span>
+                  <span className="text-[#008975] dark:text-[#00F6C5] tabular-nums">
                     {count} ({Math.round((count / Math.max(1, pageViews.length)) * 100)}%)
                   </span>
                 </div>
@@ -1602,16 +1680,16 @@ export function AdminAnalyticsPanel({
           )}
         </div>
 
-        <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-6 space-y-3">
-          <h3 className="text-sm font-semibold text-[#F4F7FA]">Device Categories</h3>
+        <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl p-6 space-y-3">
+          <h3 className="text-sm font-semibold text-[#091929] dark:text-[#F4F7FA]">Device Categories</h3>
           {devices.length === 0 ? (
-            <p className="text-xs text-[#AABBC7]">No device data yet.</p>
+            <p className="text-xs text-[#475569] dark:text-[#AABBC7]">No device data yet.</p>
           ) : (
             <div className="space-y-2">
               {devices.map(([dev, count]) => (
-                <div key={dev} className="flex justify-between text-xs border-b border-[#16404A]/60 pb-1.5">
-                  <span className="text-[#F4F7FA]">{dev}</span>
-                  <span className="text-[#00BFA5] tabular-nums">
+                <div key={dev} className="flex justify-between text-xs border-b border-[#DCE5EE]/60 dark:border-[#16404A]/60 pb-1.5">
+                  <span className="text-[#091929] dark:text-[#F4F7FA]">{dev}</span>
+                  <span className="text-[#008975] dark:text-[#00BFA5] tabular-nums">
                     {count} ({Math.round((count / Math.max(1, pageViews.length)) * 100)}%)
                   </span>
                 </div>
@@ -1623,17 +1701,17 @@ export function AdminAnalyticsPanel({
 
       {/* Business Pipeline Breakdowns */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-6 space-y-4">
-          <h3 className="text-sm font-semibold text-[#F4F7FA]">Quotations by Status ({quotes.length})</h3>
+        <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl p-6 space-y-4">
+          <h3 className="text-sm font-semibold text-[#091929] dark:text-[#F4F7FA]">Quotations by Status ({quotes.length})</h3>
           {quoteGroups.length === 0 ? (
-            <p className="text-xs text-[#AABBC7]">No quotations recorded yet.</p>
+            <p className="text-xs text-[#475569] dark:text-[#AABBC7]">No quotations recorded yet.</p>
           ) : (
             <div className="space-y-2.5">
               {quoteGroups.map(([label, count]) => (
                 <div key={label} className="space-y-1">
-                  <div className="flex justify-between text-xs"><span className="text-[#AABBC7]">{label}</span><span className="text-[#F4F7FA] tabular-nums">{count}</span></div>
-                  <div className="h-2 rounded-full bg-[#091929] overflow-hidden">
-                    <div className="h-full bg-[#00F6C5]" style={{ width: `${(count / Math.max(1, quotes.length)) * 100}%` }} />
+                  <div className="flex justify-between text-xs"><span className="text-[#475569] dark:text-[#AABBC7]">{label}</span><span className="text-[#091929] dark:text-[#F4F7FA] tabular-nums">{count}</span></div>
+                  <div className="h-2 rounded-full bg-[#F4F7FA] dark:bg-[#091929] overflow-hidden">
+                    <div className="h-full bg-[#008975] dark:bg-[#00F6C5]" style={{ width: `${(count / Math.max(1, quotes.length)) * 100}%` }} />
                   </div>
                 </div>
               ))}
@@ -1641,17 +1719,17 @@ export function AdminAnalyticsPanel({
           )}
         </div>
 
-        <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-6 space-y-4">
-          <h3 className="text-sm font-semibold text-[#F4F7FA]">Enquiries by Status ({enquiries.length})</h3>
+        <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl p-6 space-y-4">
+          <h3 className="text-sm font-semibold text-[#091929] dark:text-[#F4F7FA]">Enquiries by Status ({enquiries.length})</h3>
           {enquiryGroups.length === 0 ? (
-            <p className="text-xs text-[#AABBC7]">No enquiries recorded yet.</p>
+            <p className="text-xs text-[#475569] dark:text-[#AABBC7]">No enquiries recorded yet.</p>
           ) : (
             <div className="space-y-2.5">
               {enquiryGroups.map(([label, count]) => (
                 <div key={label} className="space-y-1">
-                  <div className="flex justify-between text-xs"><span className="text-[#AABBC7]">{label}</span><span className="text-[#F4F7FA] tabular-nums">{count}</span></div>
-                  <div className="h-2 rounded-full bg-[#091929] overflow-hidden">
-                    <div className="h-full bg-[#00F6C5]" style={{ width: `${(count / Math.max(1, enquiries.length)) * 100}%` }} />
+                  <div className="flex justify-between text-xs"><span className="text-[#475569] dark:text-[#AABBC7]">{label}</span><span className="text-[#091929] dark:text-[#F4F7FA] tabular-nums">{count}</span></div>
+                  <div className="h-2 rounded-full bg-[#F4F7FA] dark:bg-[#091929] overflow-hidden">
+                    <div className="h-full bg-[#008975] dark:bg-[#00F6C5]" style={{ width: `${(count / Math.max(1, enquiries.length)) * 100}%` }} />
                   </div>
                 </div>
               ))}
@@ -1659,16 +1737,16 @@ export function AdminAnalyticsPanel({
           )}
         </div>
 
-        <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-6 space-y-4">
-          <h3 className="text-sm font-semibold text-[#F4F7FA]">Projects by Status ({projects.length})</h3>
+        <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl p-6 space-y-4">
+          <h3 className="text-sm font-semibold text-[#091929] dark:text-[#F4F7FA]">Projects by Status ({projects.length})</h3>
           {projectGroups.length === 0 ? (
-            <p className="text-xs text-[#AABBC7]">No projects created yet.</p>
+            <p className="text-xs text-[#475569] dark:text-[#AABBC7]">No projects created yet.</p>
           ) : (
             <div className="space-y-2.5">
               {projectGroups.map(([label, count]) => (
                 <div key={label} className="space-y-1">
-                  <div className="flex justify-between text-xs"><span className="text-[#AABBC7]">{label}</span><span className="text-[#F4F7FA] tabular-nums">{count}</span></div>
-                  <div className="h-2 rounded-full bg-[#091929] overflow-hidden">
+                  <div className="flex justify-between text-xs"><span className="text-[#475569] dark:text-[#AABBC7]">{label}</span><span className="text-[#091929] dark:text-[#F4F7FA] tabular-nums">{count}</span></div>
+                  <div className="h-2 rounded-full bg-[#F4F7FA] dark:bg-[#091929] overflow-hidden">
                     <div className="h-full bg-[#00BFA5]" style={{ width: `${(count / Math.max(1, projects.length)) * 100}%` }} />
                   </div>
                 </div>
@@ -1678,7 +1756,7 @@ export function AdminAnalyticsPanel({
         </div>
       </div>
 
-      <div className="text-xs text-[#AABBC7]">
+      <div className="text-xs text-[#475569] dark:text-[#AABBC7]">
         Also tracked: {cyberRequests.length} cyber assistance requests · {acceptedQuotesCount} accepted of {quotes.length} quotations.
       </div>
     </div>
@@ -1737,9 +1815,9 @@ export function AdminWebsiteContentPanel({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-semibold text-[#F4F7FA]">Website Content</h2>
-          <p className="text-xs text-[#AABBC7] mt-0.5">
-            Update homepage hero messaging and call-to-action labels. Saves to the shared <code className="text-[#00F6C5]">settings/site</code> record.
+          <h2 className="text-xl font-semibold text-[#091929] dark:text-[#F4F7FA]">Website Content</h2>
+          <p className="text-xs text-[#475569] dark:text-[#AABBC7] mt-0.5">
+            Update homepage hero messaging and call-to-action labels. Saves to the shared <code className="text-[#008975] dark:text-[#00F6C5]">settings/site</code> record.
           </p>
         </div>
         <button type="button" onClick={onJumpServices} className="px-4 py-2 text-xs gd-btn-secondary cursor-pointer">
@@ -1748,67 +1826,67 @@ export function AdminWebsiteContentPanel({
       </div>
 
       {saveError && (
-        <div role="alert" className="rounded-xl border border-red-500/50 bg-red-950/60 px-4 py-3 text-xs text-red-100">
+        <div role="alert" className="rounded-xl border border-red-500/50 bg-red-50 dark:bg-red-950/60 px-4 py-3 text-xs text-red-900 dark:text-red-100">
           {saveError}
         </div>
       )}
       {savedMsg && !saveError && (
-        <div role="status" className="rounded-xl border border-[#00BFA5]/50 bg-[#091929]/70 px-4 py-3 text-xs text-[#00F6C5]">
+        <div role="status" className="rounded-xl border border-[#00BFA5]/50 bg-[#F4F7FA]/70 dark:bg-[#091929]/70 px-4 py-3 text-xs text-[#008975] dark:text-[#00F6C5]">
           {savedMsg}
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-6 space-y-4">
+      <form onSubmit={handleSubmit} className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl p-6 space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-[#F4F7FA]">Hero Eyebrow</span>
+            <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Hero Eyebrow</span>
             <input
               type="text"
               maxLength={120}
               value={draft.heroEyebrow || ''}
               onChange={(e) => updateDraft('heroEyebrow', e.target.value)}
-              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+              className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
             />
           </label>
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-[#F4F7FA]">Primary CTA Label</span>
+            <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Primary CTA Label</span>
             <input
               type="text"
               maxLength={60}
               value={draft.heroPrimaryCta || ''}
               onChange={(e) => updateDraft('heroPrimaryCta', e.target.value)}
-              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+              className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
             />
           </label>
         </div>
         <label className="block space-y-1">
-          <span className="text-xs font-medium text-[#F4F7FA]">Hero Headline</span>
+          <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Hero Headline</span>
           <input
             type="text"
             maxLength={180}
             value={draft.heroHeadline || ''}
             onChange={(e) => updateDraft('heroHeadline', e.target.value)}
-            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+            className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
           />
         </label>
         <label className="block space-y-1">
-          <span className="text-xs font-medium text-[#F4F7FA]">Hero Description</span>
+          <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Hero Description</span>
           <textarea
             rows={3}
             maxLength={600}
             value={draft.heroDescription || ''}
             onChange={(e) => updateDraft('heroDescription', e.target.value)}
-            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+            className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
           />
         </label>
         <label className="block space-y-1 max-w-sm">
-          <span className="text-xs font-medium text-[#F4F7FA]">Secondary CTA Label</span>
+          <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Secondary CTA Label</span>
           <input
             type="text"
             maxLength={60}
             value={draft.heroSecondaryCta || ''}
             onChange={(e) => updateDraft('heroSecondaryCta', e.target.value)}
-            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+            className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
           />
         </label>
         <div className="flex flex-wrap items-center gap-2.5 pt-2">

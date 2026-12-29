@@ -136,39 +136,43 @@ export function ContactPage({ settings, websiteInfo, onNavigate }: ContactPagePr
                   </div>
                 </div>
 
-                {settings.phoneDisplay && (
-                  <div className="flex items-start gap-3.5">
-                    <Phone className="w-5 h-5 text-[#00F6C5] shrink-0 mt-0.5" aria-hidden="true" />
-                    <div>
-                      <p className="text-xs text-[#00F6C5]">Phone</p>
-                      {buildTelUrl(settings.phoneDisplay) ? (
-                        <a
-                          href={buildTelUrl(settings.phoneDisplay)}
-                          className="font-medium text-[#F4F7FA] hover:text-[#00F6C5] transition-colors"
-                        >
-                          {settings.phoneDisplay}
-                        </a>
-                      ) : (
-                        <p className="font-medium text-[#F4F7FA]">{settings.phoneDisplay}</p>
-                      )}
-                      {settings.altPhoneDisplay && (
-                        <p className="text-xs text-[#AABBC7] mt-1">
-                          Alt:{' '}
-                          {buildTelUrl(settings.altPhoneDisplay) ? (
-                            <a
-                              href={buildTelUrl(settings.altPhoneDisplay)}
-                              className="hover:text-[#00F6C5] transition-colors"
-                            >
-                              {settings.altPhoneDisplay}
-                            </a>
-                          ) : (
-                            settings.altPhoneDisplay
-                          )}
-                        </p>
-                      )}
+                {(settings.phoneDisplay?.trim() || settings.whatsappDisplay?.trim()) && (() => {
+                  const displayPhone = settings.phoneDisplay?.trim() || settings.whatsappDisplay?.trim() || '';
+                  const telUrl = buildTelUrl(displayPhone);
+                  return (
+                    <div className="flex items-start gap-3.5">
+                      <Phone className="w-5 h-5 text-[#00F6C5] shrink-0 mt-0.5" aria-hidden="true" />
+                      <div>
+                        <p className="text-xs text-[#00F6C5]">Phone</p>
+                        {telUrl ? (
+                          <a
+                            href={telUrl}
+                            className="font-medium text-[#F4F7FA] hover:text-[#00F6C5] transition-colors whitespace-nowrap"
+                          >
+                            {displayPhone}
+                          </a>
+                        ) : (
+                          <p className="font-medium text-[#F4F7FA] whitespace-nowrap">{displayPhone}</p>
+                        )}
+                        {settings.altPhoneDisplay && (
+                          <p className="text-xs text-[#AABBC7] mt-1">
+                            Alt:{' '}
+                            {buildTelUrl(settings.altPhoneDisplay) ? (
+                              <a
+                                href={buildTelUrl(settings.altPhoneDisplay)}
+                                className="hover:text-[#00F6C5] transition-colors whitespace-nowrap"
+                              >
+                                {settings.altPhoneDisplay}
+                              </a>
+                            ) : (
+                              settings.altPhoneDisplay
+                            )}
+                          </p>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                )}
+                  );
+                })()}
 
                 <div className="flex items-start gap-3.5">
                   <MapPin className="w-5 h-5 text-[#00F6C5] shrink-0 mt-0.5" aria-hidden="true" />

@@ -56,11 +56,11 @@ export function AdminDocumentStudioPanel({
 
   return (
     <div className="space-y-6">
-      <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-6 space-y-5 no-print">
-        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#16404A] pb-4">
+      <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl p-6 space-y-5 no-print">
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#DCE5EE] dark:border-[#16404A] pb-4">
           <div>
-            <h2 className="text-lg font-bold text-[#F4F7FA]">Branded Documents & Letterhead</h2>
-            <p className="text-xs text-[#AABBC7] mt-1">
+            <h2 className="text-lg font-bold text-[#091929] dark:text-[#F4F7FA]">Branded Documents & Letterhead</h2>
+            <p className="text-xs text-[#475569] dark:text-[#AABBC7] mt-1">
               Preview, print, or export standardized A4 PDFs with your official logo, Poppins identity, and subtle static network watermark.
             </p>
           </div>
@@ -87,7 +87,7 @@ export function AdminDocumentStudioPanel({
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <label className="block space-y-1.5">
-            <span className="text-xs font-medium text-[#AABBC7]">Document Type</span>
+            <span className="text-xs font-medium text-[#475569] dark:text-[#AABBC7]">Document Type</span>
             <select
               value={documentType}
               onChange={(e) => setDocumentType(e.target.value as BrandedDocumentType)}
@@ -102,7 +102,7 @@ export function AdminDocumentStudioPanel({
           </label>
 
           <label className="block space-y-1.5">
-            <span className="text-xs font-medium text-[#AABBC7]">Reference No.</span>
+            <span className="text-xs font-medium text-[#475569] dark:text-[#AABBC7]">Reference No.</span>
             <input
               type="text"
               value={reference}
@@ -113,7 +113,7 @@ export function AdminDocumentStudioPanel({
           </label>
 
           <label className="block space-y-1.5">
-            <span className="text-xs font-medium text-[#AABBC7]">Recipient (optional)</span>
+            <span className="text-xs font-medium text-[#475569] dark:text-[#AABBC7]">Recipient (optional)</span>
             <input
               type="text"
               value={recipient}
@@ -126,7 +126,7 @@ export function AdminDocumentStudioPanel({
         </div>
 
         <label className="block space-y-1.5">
-          <span className="text-xs font-medium text-[#AABBC7]">Subject / Heading</span>
+          <span className="text-xs font-medium text-[#475569] dark:text-[#AABBC7]">Subject / Heading</span>
           <input
             type="text"
             value={subject}
@@ -138,7 +138,7 @@ export function AdminDocumentStudioPanel({
         </label>
 
         <label className="block space-y-1.5">
-          <span className="text-xs font-medium text-[#AABBC7]">Document Body</span>
+          <span className="text-xs font-medium text-[#475569] dark:text-[#AABBC7]">Document Body</span>
           <textarea
             rows={5}
             value={bodyText}
@@ -147,7 +147,7 @@ export function AdminDocumentStudioPanel({
           />
         </label>
 
-        <label className="inline-flex items-center gap-2 text-xs text-[#AABBC7] cursor-pointer">
+        <label className="inline-flex items-center gap-2 text-xs text-[#475569] dark:text-[#AABBC7] cursor-pointer">
           <input
             type="checkbox"
             checked={includeSignature}

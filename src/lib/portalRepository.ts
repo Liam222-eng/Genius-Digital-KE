@@ -52,6 +52,7 @@ import {
   makePortalRef,
   makeShortEntityId,
 } from './portalToken';
+import { resolveCurrentAdminAccess, type AdminReadAccess } from './adminAccess';
 import { logAudit } from './repository';
 
 const MAX_INLINE_FILE_BYTES = 600 * 1024; // 600 KB (base64 safely under Firestore 1 MiB doc cap)
@@ -298,35 +299,65 @@ export async function fetchPortalFileInlineContent(
 // 2. ADMIN PORTAL MANAGEMENT (Verified Firebase Admin Auth Required)
 // =========================================================================
 
-export async function fetchAdminPortalOverview(): Promise<{
+export async function fetchAdminPortalOverview(
+  accessOverride?: AdminReadAccess,
+): Promise<{
   clients: ClientRecord[];
   projects: PortalProjectRecord[];
+  unavailableModules: string[];
 }> {
-  try {
-    const [clientsSnap, projectsSnap] = await Promise.all([
-      getDocs(query(collection(db, 'clients'), orderBy('createdAt', 'desc'), limit(150))),
-      getDocs(query(collection(db, 'projects'), orderBy('createdAt', 'desc'), limit(150))),
-    ]);
+  const access = accessOverride ?? (await resolveCurrentAdminAccess());
+  const unavailableModules: string[] = [];
 
-    return {
-      clients: clientsSnap.docs.map((d) => ({
-        ...(d.data() as ClientRecord),
-        id: d.id,
-        createdAt: tsToIso(d.data().createdAt),
-        updatedAt: tsToIso(d.data().updatedAt),
-      })),
-      projects: projectsSnap.docs.map((d) => ({
-        ...(d.data() as PortalProjectRecord),
-        id: d.id,
-        tokenCreatedAt: tsToIso(d.data().tokenCreatedAt),
-        lastTokenRotatedAt: tsToIso(d.data().lastTokenRotatedAt),
-        createdAt: tsToIso(d.data().createdAt),
-        updatedAt: tsToIso(d.data().updatedAt),
-      })),
-    };
-  } catch (err) {
-    handleFirestoreError(err, OperationType.LIST, 'admin-portal-overview');
+  if (!access.canReadClients) unavailableModules.push('clients');
+  if (!access.canReadProjects) unavailableModules.push('projects');
+
+  if (!access.canReadClients && !access.canReadProjects) {
+    return { clients: [], projects: [], unavailableModules };
   }
+
+  const [clientsRes, projectsRes] = await Promise.allSettled([
+    access.canReadClients
+      ? getDocs(query(collection(db, 'clients'), orderBy('createdAt', 'desc'), limit(150)))
+      : Promise.resolve(null),
+    access.canReadProjects
+      ? getDocs(query(collection(db, 'projects'), orderBy('createdAt', 'desc'), limit(150)))
+      : Promise.resolve(null),
+  ]);
+
+  if (clientsRes.status === 'rejected') {
+    unavailableModules.push('clients');
+    console.warn('Portal overview read skipped for clients:', clientsRes.reason);
+  }
+  if (projectsRes.status === 'rejected') {
+    unavailableModules.push('projects');
+    console.warn('Portal overview read skipped for projects:', projectsRes.reason);
+  }
+
+  const clientsSnap = clientsRes.status === 'fulfilled' ? clientsRes.value : null;
+  const projectsSnap = projectsRes.status === 'fulfilled' ? projectsRes.value : null;
+
+  return {
+    clients: clientsSnap
+      ? clientsSnap.docs.map((d) => ({
+          ...(d.data() as ClientRecord),
+          id: d.id,
+          createdAt: tsToIso(d.data().createdAt),
+          updatedAt: tsToIso(d.data().updatedAt),
+        }))
+      : [],
+    projects: projectsSnap
+      ? projectsSnap.docs.map((d) => ({
+          ...(d.data() as PortalProjectRecord),
+          id: d.id,
+          tokenCreatedAt: tsToIso(d.data().tokenCreatedAt),
+          lastTokenRotatedAt: tsToIso(d.data().lastTokenRotatedAt),
+          createdAt: tsToIso(d.data().createdAt),
+          updatedAt: tsToIso(d.data().updatedAt),
+        }))
+      : [],
+    unavailableModules,
+  };
 }
 
 export async function fetchAdminProjectDetail(project: PortalProjectRecord): Promise<{
@@ -1410,7 +1441,10 @@ export async function updatePortalInvoice(
   }
 }
 
-export async function fetchCrossProjectAdminAggregates(projects: PortalProjectRecord[]): Promise<{
+export async function fetchCrossProjectAdminAggregates(
+  projects: PortalProjectRecord[],
+  accessOverride?: AdminReadAccess,
+): Promise<{
   invoices: CrossProjectInvoiceItem[];
   payments: CrossProjectPaymentItem[];
   files: CrossProjectFileItem[];
@@ -1421,17 +1455,41 @@ export async function fetchCrossProjectAdminAggregates(projects: PortalProjectRe
   const files: CrossProjectFileItem[] = [];
   const messages: CrossProjectMessageItem[] = [];
 
-  await Promise.all(
+  if (projects.length === 0) {
+    return { invoices, payments, files, messages };
+  }
+
+  const access = accessOverride ?? (await resolveCurrentAdminAccess());
+  if (
+    !access.canReadProjects ||
+    (!access.canReadInvoices &&
+      !access.canReadPayments &&
+      !access.canReadFiles &&
+      !access.canReadMessages)
+  ) {
+    return { invoices, payments, files, messages };
+  }
+
+  await Promise.allSettled(
     projects.slice(0, 60).map(async (project) => {
       const base = `portalSpaces/${project.currentSpaceHash}`;
-      try {
-        const [invSnap, paySnap, filSnap, msgSnap] = await Promise.all([
-          getDocs(query(collection(db, base, 'invoices'), limit(50))),
-          getDocs(query(collection(db, base, 'payments'), limit(100))),
-          getDocs(query(collection(db, base, 'files'), limit(80))),
-          getDocs(query(collection(db, base, 'messages'), limit(100))),
-        ]);
-        invSnap.docs.forEach((d) => {
+      const [invRes, payRes, filRes, msgRes] = await Promise.allSettled([
+        access.canReadInvoices
+          ? getDocs(query(collection(db, base, 'invoices'), limit(50)))
+          : Promise.resolve(null),
+        access.canReadPayments
+          ? getDocs(query(collection(db, base, 'payments'), limit(100)))
+          : Promise.resolve(null),
+        access.canReadFiles
+          ? getDocs(query(collection(db, base, 'files'), limit(80)))
+          : Promise.resolve(null),
+        access.canReadMessages
+          ? getDocs(query(collection(db, base, 'messages'), limit(100)))
+          : Promise.resolve(null),
+      ]);
+
+      if (invRes.status === 'fulfilled' && invRes.value) {
+        invRes.value.docs.forEach((d) => {
           invoices.push({
             projectId: project.id,
             projectRef: project.projectRef,
@@ -1445,7 +1503,9 @@ export async function fetchCrossProjectAdminAggregates(projects: PortalProjectRe
             },
           });
         });
-        paySnap.docs.forEach((d) => {
+      }
+      if (payRes.status === 'fulfilled' && payRes.value) {
+        payRes.value.docs.forEach((d) => {
           payments.push({
             projectId: project.id,
             projectRef: project.projectRef,
@@ -1458,7 +1518,9 @@ export async function fetchCrossProjectAdminAggregates(projects: PortalProjectRe
             },
           });
         });
-        filSnap.docs.forEach((d) => {
+      }
+      if (filRes.status === 'fulfilled' && filRes.value) {
+        filRes.value.docs.forEach((d) => {
           files.push({
             projectId: project.id,
             projectRef: project.projectRef,
@@ -1472,7 +1534,9 @@ export async function fetchCrossProjectAdminAggregates(projects: PortalProjectRe
             },
           });
         });
-        msgSnap.docs.forEach((d) => {
+      }
+      if (msgRes.status === 'fulfilled' && msgRes.value) {
+        msgRes.value.docs.forEach((d) => {
           messages.push({
             projectId: project.id,
             projectRef: project.projectRef,
@@ -1486,8 +1550,6 @@ export async function fetchCrossProjectAdminAggregates(projects: PortalProjectRe
             },
           });
         });
-      } catch {
-        // Skip inaccessible project space gracefully
       }
     }),
   );

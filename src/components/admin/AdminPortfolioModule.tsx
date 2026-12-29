@@ -66,19 +66,19 @@ type ViewMode = 'grid' | 'table';
 const STATUS_BADGES: Record<PortfolioPublicationStatus, { label: string; cls: string }> = {
   published: {
     label: 'Published',
-    cls: 'bg-[#00F6C5]/15 text-[#00F6C5] border-[#00F6C5]/35',
+    cls: 'bg-[#008975]/15 dark:bg-[#00F6C5]/15 text-[#008975] dark:text-[#00F6C5] border-[#008975]/35 dark:border-[#00F6C5]/35',
   },
   draft: {
     label: 'Draft',
-    cls: 'bg-amber-500/15 text-amber-300 border-amber-500/35',
+    cls: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/35',
   },
   unpublished: {
     label: 'Unpublished',
-    cls: 'bg-slate-500/20 text-[#AABBC7] border-[#16404A]',
+    cls: 'bg-slate-500/20 text-[#475569] dark:text-[#AABBC7] border-[#DCE5EE] dark:border-[#16404A]',
   },
   archived: {
     label: 'Archived',
-    cls: 'bg-rose-500/15 text-rose-300 border-rose-500/35',
+    cls: 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/35',
   },
 };
 
@@ -107,21 +107,21 @@ function ConfirmModal({
       onClick={onCancel}
     >
       <div
-        className="w-full max-w-md rounded-2xl border border-[#16404A] bg-[#0F2532] p-6 space-y-4"
+        className="w-full max-w-md rounded-2xl border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] p-6 space-y-4"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">
-          <h3 className="text-base font-semibold text-[#F4F7FA]">{title}</h3>
+          <h3 className="text-base font-semibold text-[#091929] dark:text-[#F4F7FA]">{title}</h3>
           <button
             type="button"
             onClick={onCancel}
-            className="text-[#AABBC7] hover:text-[#F4F7FA] cursor-pointer"
+            className="text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] cursor-pointer"
             aria-label="Close confirmation"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
-        <p className="text-sm text-[#AABBC7] leading-relaxed">{message}</p>
+        <p className="text-sm text-[#475569] dark:text-[#AABBC7] leading-relaxed">{message}</p>
         <div className="flex justify-end gap-3 pt-2">
           <button
             type="button"
@@ -137,7 +137,7 @@ function ConfirmModal({
             className={`px-4 py-2 text-sm font-semibold rounded-lg cursor-pointer disabled:opacity-60 ${
               danger
                 ? 'bg-rose-600 hover:bg-rose-500 text-white'
-                : 'bg-[#00F6C5] hover:bg-[#00BFA5] text-[#091929]'
+                : 'gd-admin-btn-primary'
             }`}
           >
             {busy ? 'Working...' : confirmLabel}
@@ -741,9 +741,9 @@ export function AdminPortfolioModule({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <p className="text-xs font-medium text-[#00F6C5]">Module 06 · Portfolio Management</p>
-          <h2 className="text-2xl font-semibold text-[#F4F7FA]">Our Work &amp; Case Studies</h2>
-          <p className="text-sm text-[#AABBC7] mt-1">
+          <p className="text-xs font-medium text-[#008975] dark:text-[#00F6C5]">Module 06 · Portfolio Management</p>
+          <h2 className="text-2xl font-semibold text-[#091929] dark:text-[#F4F7FA]">Our Work &amp; Case Studies</h2>
+          <p className="text-sm text-[#475569] dark:text-[#AABBC7] mt-1">
             Create, categorize, preview, feature, and publish real portfolio projects connected directly to the public website, Homepage CMS, and Module 05 Media Library.
           </p>
         </div>
@@ -773,17 +773,17 @@ export function AdminPortfolioModule({
       {/* Real Database KPI Summary Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
         {[
-          { label: 'Total Projects', value: kpis.total, accent: 'text-[#F4F7FA]' },
-          { label: 'Published', value: kpis.published, accent: 'text-[#00F6C5]' },
-          { label: 'Drafts', value: kpis.draft, accent: 'text-amber-300' },
-          { label: 'Featured', value: kpis.featured, accent: 'text-[#00BFA5]' },
-          { label: 'Archived', value: kpis.archived, accent: 'text-rose-300' },
+          { label: 'Total Projects', value: kpis.total, accent: 'text-[#091929] dark:text-[#F4F7FA]' },
+          { label: 'Published', value: kpis.published, accent: 'text-[#008975] dark:text-[#00F6C5]' },
+          { label: 'Drafts', value: kpis.draft, accent: 'text-amber-700 dark:text-amber-300' },
+          { label: 'Featured', value: kpis.featured, accent: 'text-[#008975] dark:text-[#00BFA5]' },
+          { label: 'Archived', value: kpis.archived, accent: 'text-rose-700 dark:text-rose-300' },
         ].map((card) => (
           <div
             key={card.label}
-            className="rounded-xl border border-[#16404A] bg-[#0F2532] px-4 py-3.5"
+            className="rounded-xl border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] px-4 py-3.5"
           >
-            <p className="text-xs text-[#AABBC7]">{card.label}</p>
+            <p className="text-xs text-[#475569] dark:text-[#AABBC7]">{card.label}</p>
             <p className={`text-2xl font-semibold tabular-nums mt-1 ${card.accent}`}>
               {card.value}
             </p>
@@ -792,7 +792,7 @@ export function AdminPortfolioModule({
       </div>
 
       {/* Sub-navigation Tabs */}
-      <div className="flex flex-wrap items-center gap-1.5 p-1 bg-[#0F2532] border border-[#16404A] rounded-lg w-fit">
+      <div className="flex flex-wrap items-center gap-1.5 p-1 bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-lg w-fit">
         {(
           [
             { id: 'projects', label: `Projects (${portfolio.length})`, icon: Layers },
@@ -810,7 +810,7 @@ export function AdminPortfolioModule({
               className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
                 active
                   ? 'bg-[#00F6C5] text-[#091929]'
-                  : 'text-[#AABBC7] hover:text-[#F4F7FA]'
+                  : 'text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA]'
               }`}
             >
               <Icon className="w-3.5 h-3.5" />
@@ -828,14 +828,14 @@ export function AdminPortfolioModule({
             <form
               ref={formRef}
               onSubmit={(e) => void handleSaveProject(e)}
-              className="rounded-2xl border border-[#00F6C5]/40 bg-[#0F2532] p-5 sm:p-6 space-y-6"
+              className="rounded-2xl border border-[#008975]/40 dark:border-[#00F6C5]/40 bg-white dark:bg-[#0F2532] p-5 sm:p-6 space-y-6"
             >
-              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#16404A] pb-4">
+              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#DCE5EE] dark:border-[#16404A] pb-4">
                 <div>
-                  <h3 className="text-lg font-semibold text-[#F4F7FA]">
+                  <h3 className="text-lg font-semibold text-[#091929] dark:text-[#F4F7FA]">
                     {isNew ? 'Add New Portfolio Project' : `Edit Project: ${editing.title || 'Untitled'}`}
                   </h3>
-                  <p className="text-xs text-[#AABBC7] mt-0.5">
+                  <p className="text-xs text-[#475569] dark:text-[#AABBC7] mt-0.5">
                     Leave optional fields empty if not applicable. Only published projects appear on the public website.
                   </p>
                 </div>
@@ -865,7 +865,7 @@ export function AdminPortfolioModule({
                   <button
                     type="button"
                     onClick={() => setEditing(null)}
-                    className="text-[#AABBC7] hover:text-[#F4F7FA] p-1 cursor-pointer"
+                    className="text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] p-1 cursor-pointer"
                     aria-label="Close project editor"
                   >
                     <X className="w-5 h-5" />
@@ -874,19 +874,19 @@ export function AdminPortfolioModule({
               </div>
 
               {formError && (
-                <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-200">
+                <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-800 dark:text-rose-200">
                   {formError}
                 </div>
               )}
 
               {/* Section A: Basic Information */}
               <div className="space-y-4">
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-[#00F6C5]">
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-[#008975] dark:text-[#00F6C5]">
                   Basic Information
                 </h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <label className="block space-y-1.5">
-                    <span className="text-xs font-medium text-[#F4F7FA]">Project Title *</span>
+                    <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Project Title *</span>
                     <input
                       type="text"
                       required
@@ -905,12 +905,12 @@ export function AdminPortfolioModule({
                         );
                       }}
                       placeholder="e.g. Corporate Website & Booking Portal"
-                      className="w-full px-3 py-2 text-sm rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA] focus:border-[#00F6C5] focus:outline-none"
+                      className="w-full px-3 py-2 text-sm rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] focus:border-[#00F6C5] focus:outline-none"
                     />
                   </label>
 
                   <label className="block space-y-1.5">
-                    <span className="text-xs font-medium text-[#F4F7FA]">Project Slug</span>
+                    <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Project Slug</span>
                     <input
                       type="text"
                       maxLength={120}
@@ -920,16 +920,16 @@ export function AdminPortfolioModule({
                         setEditing({ ...editing, slug: sanitizeSlug(e.target.value) });
                       }}
                       placeholder="auto-generated-from-title"
-                      className="w-full px-3 py-2 text-sm font-mono rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA] focus:border-[#00F6C5] focus:outline-none"
+                      className="w-full px-3 py-2 text-sm font-mono rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] focus:border-[#00F6C5] focus:outline-none"
                     />
                   </label>
 
                   <label className="block space-y-1.5">
-                    <span className="text-xs font-medium text-[#F4F7FA]">Project Category *</span>
+                    <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Project Category *</span>
                     <select
                       value={editing.category}
                       onChange={(e) => setEditing({ ...editing, category: e.target.value })}
-                      className="w-full px-3 py-2 text-sm rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA] focus:border-[#00F6C5] focus:outline-none"
+                      className="w-full px-3 py-2 text-sm rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] focus:border-[#00F6C5] focus:outline-none"
                     >
                       {availableCategoryNames.map((name) => (
                         <option key={name} value={name}>
@@ -940,42 +940,42 @@ export function AdminPortfolioModule({
                   </label>
 
                   <label className="block space-y-1.5">
-                    <span className="text-xs font-medium text-[#F4F7FA]">Project Type (optional)</span>
+                    <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Project Type (optional)</span>
                     <input
                       type="text"
                       maxLength={80}
                       value={editing.projectType || ''}
                       onChange={(e) => setEditing({ ...editing, projectType: e.target.value })}
                       placeholder="e.g. Client Project, Concept Study, Internal Tool"
-                      className="w-full px-3 py-2 text-sm rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA] focus:border-[#00F6C5] focus:outline-none"
+                      className="w-full px-3 py-2 text-sm rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] focus:border-[#00F6C5] focus:outline-none"
                     />
                   </label>
 
                   <label className="block space-y-1.5">
-                    <span className="text-xs font-medium text-[#F4F7FA]">Client Name (optional)</span>
+                    <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Client Name (optional)</span>
                     <input
                       type="text"
                       maxLength={120}
                       value={editing.clientName || ''}
                       onChange={(e) => setEditing({ ...editing, clientName: e.target.value })}
                       placeholder="Only enter an approved real client name"
-                      className="w-full px-3 py-2 text-sm rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA] focus:border-[#00F6C5] focus:outline-none"
+                      className="w-full px-3 py-2 text-sm rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] focus:border-[#00F6C5] focus:outline-none"
                     />
                   </label>
 
                   <label className="block space-y-1.5">
-                    <span className="text-xs font-medium text-[#F4F7FA]">Completion Date (optional)</span>
+                    <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Completion Date (optional)</span>
                     <input
                       type="date"
                       value={editing.completionDate || ''}
                       onChange={(e) => setEditing({ ...editing, completionDate: e.target.value })}
-                      className="w-full px-3 py-2 text-sm rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA] focus:border-[#00F6C5] focus:outline-none"
+                      className="w-full px-3 py-2 text-sm rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] focus:border-[#00F6C5] focus:outline-none"
                     />
                   </label>
                 </div>
 
                 <label className="block space-y-1.5">
-                  <span className="text-xs font-medium text-[#F4F7FA]">Short Description *</span>
+                  <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Short Description *</span>
                   <textarea
                     required
                     rows={2}
@@ -983,50 +983,50 @@ export function AdminPortfolioModule({
                     value={editing.summary}
                     onChange={(e) => setEditing({ ...editing, summary: e.target.value })}
                     placeholder="Concise summary shown on portfolio cards and homepage showcase."
-                    className="w-full px-3 py-2 text-sm rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA] focus:border-[#00F6C5] focus:outline-none"
+                    className="w-full px-3 py-2 text-sm rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] focus:border-[#00F6C5] focus:outline-none"
                   />
                 </label>
 
                 <label className="block space-y-1.5">
-                  <span className="text-xs font-medium text-[#F4F7FA]">Full Project Description</span>
+                  <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Full Project Description</span>
                   <textarea
                     rows={4}
                     maxLength={4000}
                     value={editing.description}
                     onChange={(e) => setEditing({ ...editing, description: e.target.value })}
                     placeholder="Detailed project overview displayed inside the project details modal."
-                    className="w-full px-3 py-2 text-sm rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA] focus:border-[#00F6C5] focus:outline-none"
+                    className="w-full px-3 py-2 text-sm rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] focus:border-[#00F6C5] focus:outline-none"
                   />
                 </label>
               </div>
 
               {/* Section B: Project Visuals (via Module 05 Media Library) */}
-              <div className="space-y-4 pt-4 border-t border-[#16404A]">
+              <div className="space-y-4 pt-4 border-t border-[#DCE5EE] dark:border-[#16404A]">
                 <div>
-                  <h4 className="text-xs font-semibold uppercase tracking-wider text-[#00F6C5]">
+                  <h4 className="text-xs font-semibold uppercase tracking-wider text-[#008975] dark:text-[#00F6C5]">
                     Project Visuals &amp; Media Library
                   </h4>
-                  <p className="text-xs text-[#AABBC7] mt-0.5">
+                  <p className="text-xs text-[#475569] dark:text-[#AABBC7] mt-0.5">
                     Select existing files or upload new assets using the shared Module 05 Media Picker. Referenced files are protected from accidental deletion.
                   </p>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {/* Main Featured Image */}
-                  <div className="rounded-xl border border-[#16404A] bg-[#091929] p-4 space-y-3">
+                  <div className="rounded-xl border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] p-4 space-y-3">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-[#F4F7FA]">Main Featured Image *</span>
+                      <span className="text-xs font-semibold text-[#091929] dark:text-[#F4F7FA]">Main Featured Image *</span>
                       {editing.coverImageUrl && (
                         <button
                           type="button"
                           onClick={() => setEditing({ ...editing, coverImageUrl: '', mainMediaId: '' })}
-                          className="text-[11px] text-rose-300 hover:text-rose-200 cursor-pointer"
+                          className="text-[11px] text-rose-700 dark:text-rose-300 hover:text-rose-200 cursor-pointer"
                         >
                           Remove
                         </button>
                       )}
                     </div>
-                    <div className="aspect-[16/10] rounded-lg overflow-hidden border border-[#16404A] bg-[#0F2532] flex items-center justify-center">
+                    <div className="aspect-[16/10] rounded-lg overflow-hidden border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] flex items-center justify-center">
                       {editing.coverImageUrl ? (
                         <CmsImage
                           src={editing.coverImageUrl}
@@ -1034,7 +1034,7 @@ export function AdminPortfolioModule({
                           className="w-full h-full object-cover"
                         />
                       ) : (
-                        <ImageIcon className="w-8 h-8 text-[#AABBC7]/40" />
+                        <ImageIcon className="w-8 h-8 text-[#475569] dark:text-[#AABBC7]/40" />
                       )}
                     </div>
                     <button
@@ -1047,22 +1047,22 @@ export function AdminPortfolioModule({
                   </div>
 
                   {/* Optional Thumbnail */}
-                  <div className="rounded-xl border border-[#16404A] bg-[#091929] p-4 space-y-3">
+                  <div className="rounded-xl border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] p-4 space-y-3">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-[#F4F7FA]">
-                        Card Thumbnail <span className="text-[#AABBC7] font-normal">(optional)</span>
+                      <span className="text-xs font-semibold text-[#091929] dark:text-[#F4F7FA]">
+                        Card Thumbnail <span className="text-[#475569] dark:text-[#AABBC7] font-normal">(optional)</span>
                       </span>
                       {editing.thumbnailUrl && (
                         <button
                           type="button"
                           onClick={() => setEditing({ ...editing, thumbnailUrl: '', thumbnailMediaId: '' })}
-                          className="text-[11px] text-rose-300 hover:text-rose-200 cursor-pointer"
+                          className="text-[11px] text-rose-700 dark:text-rose-300 hover:text-rose-200 cursor-pointer"
                         >
                           Use Main Image
                         </button>
                       )}
                     </div>
-                    <div className="aspect-[16/10] rounded-lg overflow-hidden border border-[#16404A] bg-[#0F2532] flex items-center justify-center">
+                    <div className="aspect-[16/10] rounded-lg overflow-hidden border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] flex items-center justify-center">
                       {editing.thumbnailUrl || editing.coverImageUrl ? (
                         <CmsImage
                           src={editing.thumbnailUrl || editing.coverImageUrl}
@@ -1070,7 +1070,7 @@ export function AdminPortfolioModule({
                           className="w-full h-full object-cover"
                         />
                       ) : (
-                        <ImageIcon className="w-8 h-8 text-[#AABBC7]/40" />
+                        <ImageIcon className="w-8 h-8 text-[#475569] dark:text-[#AABBC7]/40" />
                       )}
                     </div>
                     <button
@@ -1084,13 +1084,13 @@ export function AdminPortfolioModule({
                 </div>
 
                 {/* Gallery Images (reorder, alt text, promote to main, remove) */}
-                <div className="rounded-xl border border-[#16404A] bg-[#091929] p-4 space-y-3">
+                <div className="rounded-xl border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] p-4 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <p className="text-xs font-semibold text-[#F4F7FA]">
+                      <p className="text-xs font-semibold text-[#091929] dark:text-[#F4F7FA]">
                         Additional Gallery Images ({(editing.galleryItems || []).length}/12)
                       </p>
-                      <p className="text-[11px] text-[#AABBC7]">
+                      <p className="text-[11px] text-[#475569] dark:text-[#AABBC7]">
                         Reorder images, edit alt text, replace, or promote any gallery image to the main featured image.
                       </p>
                     </div>
@@ -1106,7 +1106,7 @@ export function AdminPortfolioModule({
                   </div>
 
                   {(editing.galleryItems || []).length === 0 ? (
-                    <p className="text-xs text-[#AABBC7]/75 py-3 text-center border border-dashed border-[#16404A] rounded-lg">
+                    <p className="text-xs text-[#475569] dark:text-[#AABBC7]/75 py-3 text-center border border-dashed border-[#DCE5EE] dark:border-[#16404A] rounded-lg">
                       No extra gallery images attached yet. The main featured image will be shown alone.
                     </p>
                   ) : (
@@ -1116,9 +1116,9 @@ export function AdminPortfolioModule({
                         return (
                           <div
                             key={`${g.url}-${idx}`}
-                            className="flex gap-3 p-2.5 rounded-lg border border-[#16404A] bg-[#0F2532]"
+                            className="flex gap-3 p-2.5 rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532]"
                           >
-                            <div className="w-20 h-16 rounded overflow-hidden bg-[#091929] shrink-0">
+                            <div className="w-20 h-16 rounded overflow-hidden bg-[#F4F7FA] dark:bg-[#091929] shrink-0">
                               <CmsImage src={g.url} alt={g.altText || `Gallery ${idx + 1}`} className="w-full h-full object-cover" />
                             </div>
                             <div className="flex-1 min-w-0 space-y-1.5">
@@ -1128,14 +1128,14 @@ export function AdminPortfolioModule({
                                 value={g.altText || ''}
                                 onChange={(e) => updateGalleryAlt(idx, e.target.value)}
                                 placeholder="Image alt text (optional)"
-                                className="w-full px-2 py-1 text-[11px] rounded bg-[#091929] border border-[#16404A] text-[#F4F7FA] focus:border-[#00F6C5] focus:outline-none"
+                                className="w-full px-2 py-1 text-[11px] rounded bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] focus:border-[#00F6C5] focus:outline-none"
                               />
                               <div className="flex flex-wrap items-center gap-1">
                                 <button
                                   type="button"
                                   disabled={idx === 0}
                                   onClick={() => moveGalleryItem(idx, idx - 1)}
-                                  className="p-1 rounded border border-[#16404A] text-[#AABBC7] hover:text-[#00F6C5] disabled:opacity-30 cursor-pointer"
+                                  className="p-1 rounded border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] hover:text-[#007564] dark:hover:text-[#00F6C5] disabled:opacity-30 cursor-pointer"
                                   aria-label="Move gallery image up"
                                 >
                                   <ArrowUp className="w-3 h-3" />
@@ -1144,7 +1144,7 @@ export function AdminPortfolioModule({
                                   type="button"
                                   disabled={idx === (editing.galleryItems || []).length - 1}
                                   onClick={() => moveGalleryItem(idx, idx + 1)}
-                                  className="p-1 rounded border border-[#16404A] text-[#AABBC7] hover:text-[#00F6C5] disabled:opacity-30 cursor-pointer"
+                                  className="p-1 rounded border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] hover:text-[#007564] dark:hover:text-[#00F6C5] disabled:opacity-30 cursor-pointer"
                                   aria-label="Move gallery image down"
                                 >
                                   <ArrowDown className="w-3 h-3" />
@@ -1152,7 +1152,7 @@ export function AdminPortfolioModule({
                                 <button
                                   type="button"
                                   onClick={() => setPickerTarget({ kind: 'gallery-replace', index: idx })}
-                                  className="px-2 py-0.5 text-[10px] rounded border border-[#16404A] text-[#AABBC7] hover:text-[#F4F7FA] cursor-pointer"
+                                  className="px-2 py-0.5 text-[10px] rounded border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] cursor-pointer"
                                 >
                                   Replace
                                 </button>
@@ -1161,8 +1161,8 @@ export function AdminPortfolioModule({
                                   onClick={() => setGalleryAsMain(g)}
                                   className={`px-2 py-0.5 text-[10px] rounded border cursor-pointer ${
                                     isMain
-                                      ? 'border-[#00F6C5]/50 text-[#00F6C5] bg-[#00F6C5]/10'
-                                      : 'border-[#16404A] text-[#AABBC7] hover:text-[#00F6C5]'
+                                      ? 'border-[#008975]/50 dark:border-[#00F6C5]/50 text-[#008975] dark:text-[#00F6C5] bg-[#008975]/10 dark:bg-[#00F6C5]/10'
+                                      : 'border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] hover:text-[#007564] dark:hover:text-[#00F6C5]'
                                   }`}
                                 >
                                   {isMain ? 'Main' : 'Set Main'}
@@ -1170,7 +1170,7 @@ export function AdminPortfolioModule({
                                 <button
                                   type="button"
                                   onClick={() => removeGalleryItem(idx)}
-                                  className="p-1 rounded border border-[#16404A] text-rose-300 hover:bg-rose-500/10 cursor-pointer"
+                                  className="p-1 rounded border border-[#DCE5EE] dark:border-[#16404A] text-rose-700 dark:text-rose-300 hover:bg-rose-500/10 cursor-pointer"
                                   aria-label="Remove gallery image"
                                 >
                                   <Trash2 className="w-3 h-3" />
@@ -1188,11 +1188,11 @@ export function AdminPortfolioModule({
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-medium text-[#F4F7FA]">Optional Video URL</span>
+                      <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Optional Video URL</span>
                       <button
                         type="button"
                         onClick={() => setPickerTarget({ kind: 'video' })}
-                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#00F6C5] hover:text-[#00BFA5] cursor-pointer"
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#008975] dark:text-[#00F6C5] hover:text-[#00BFA5] cursor-pointer"
                       >
                         <Video className="w-3 h-3" />
                         Pick from Library
@@ -1204,17 +1204,17 @@ export function AdminPortfolioModule({
                       value={editing.videoUrl || ''}
                       onChange={(e) => setEditing({ ...editing, videoUrl: e.target.value })}
                       placeholder="https://cdn.example.com/project-demo.mp4"
-                      className="w-full px-3 py-2 text-sm rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA] focus:border-[#00F6C5] focus:outline-none"
+                      className="w-full px-3 py-2 text-sm rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] focus:border-[#00F6C5] focus:outline-none"
                     />
                   </div>
 
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-medium text-[#F4F7FA]">Optional Document / Brief</span>
+                      <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Optional Document / Brief</span>
                       <button
                         type="button"
                         onClick={() => setPickerTarget({ kind: 'document' })}
-                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#00F6C5] hover:text-[#00BFA5] cursor-pointer"
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#008975] dark:text-[#00F6C5] hover:text-[#00BFA5] cursor-pointer"
                       >
                         <FileText className="w-3 h-3" />
                         Pick PDF / Doc
@@ -1227,7 +1227,7 @@ export function AdminPortfolioModule({
                         value={editing.documentUrl || ''}
                         onChange={(e) => setEditing({ ...editing, documentUrl: e.target.value })}
                         placeholder="URL or /media/..."
-                        className="px-3 py-2 text-sm rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA] focus:border-[#00F6C5] focus:outline-none"
+                        className="px-3 py-2 text-sm rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] focus:border-[#00F6C5] focus:outline-none"
                       />
                       <input
                         type="text"
@@ -1235,7 +1235,7 @@ export function AdminPortfolioModule({
                         value={editing.documentLabel || ''}
                         onChange={(e) => setEditing({ ...editing, documentLabel: e.target.value })}
                         placeholder="Button label"
-                        className="px-3 py-2 text-sm rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA] focus:border-[#00F6C5] focus:outline-none"
+                        className="px-3 py-2 text-sm rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] focus:border-[#00F6C5] focus:outline-none"
                       />
                     </div>
                   </div>
@@ -1243,15 +1243,15 @@ export function AdminPortfolioModule({
               </div>
 
               {/* Section C: Project Details */}
-              <div className="space-y-4 pt-4 border-t border-[#16404A]">
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-[#00F6C5]">
+              <div className="space-y-4 pt-4 border-t border-[#DCE5EE] dark:border-[#16404A]">
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-[#008975] dark:text-[#00F6C5]">
                   Project Details (Optional Sections Hidden When Blank)
                 </h4>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {/* Services Provided */}
                   <div className="space-y-2">
-                    <span className="text-xs font-medium text-[#F4F7FA] block">
+                    <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA] block">
                       Services Provided ({(editing.servicesProvided || []).length}/12)
                     </span>
                     <div className="flex gap-2">
@@ -1266,7 +1266,7 @@ export function AdminPortfolioModule({
                           }
                         }}
                         placeholder="Add service & press Enter"
-                        className="flex-1 px-3 py-1.5 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA] focus:border-[#00F6C5] focus:outline-none"
+                        className="flex-1 px-3 py-1.5 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] focus:border-[#00F6C5] focus:outline-none"
                       />
                       <button
                         type="button"
@@ -1283,7 +1283,7 @@ export function AdminPortfolioModule({
                             key={s.id}
                             type="button"
                             onClick={() => addChip(s.title, 'servicesProvided', 12, () => {})}
-                            className="px-2 py-0.5 text-[10px] rounded border border-[#16404A] text-[#AABBC7] hover:text-[#00F6C5] hover:border-[#00F6C5]/40 cursor-pointer"
+                            className="px-2 py-0.5 text-[10px] rounded border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] hover:text-[#007564] dark:hover:text-[#00F6C5] hover:border-[#008975]/40 dark:hover:border-[#00F6C5]/40 cursor-pointer"
                           >
                             + {s.title}
                           </button>
@@ -1294,7 +1294,7 @@ export function AdminPortfolioModule({
                       {(editing.servicesProvided || []).map((val) => (
                         <span
                           key={val}
-                          className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] rounded bg-[#00F6C5]/15 text-[#00F6C5] border border-[#00F6C5]/30"
+                          className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] rounded bg-[#008975]/15 dark:bg-[#00F6C5]/15 text-[#008975] dark:text-[#00F6C5] border border-[#008975]/30 dark:border-[#00F6C5]/30"
                         >
                           {val}
                           <button
@@ -1317,7 +1317,7 @@ export function AdminPortfolioModule({
 
                   {/* Technologies Used */}
                   <div className="space-y-2">
-                    <span className="text-xs font-medium text-[#F4F7FA] block">
+                    <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA] block">
                       Technologies Used ({(editing.technologiesUsed || []).length}/16)
                     </span>
                     <div className="flex gap-2">
@@ -1332,7 +1332,7 @@ export function AdminPortfolioModule({
                           }
                         }}
                         placeholder="e.g. React, TypeScript, Tailwind"
-                        className="flex-1 px-3 py-1.5 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA] focus:border-[#00F6C5] focus:outline-none"
+                        className="flex-1 px-3 py-1.5 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] focus:border-[#00F6C5] focus:outline-none"
                       />
                       <button
                         type="button"
@@ -1346,7 +1346,7 @@ export function AdminPortfolioModule({
                       {(editing.technologiesUsed || []).map((val) => (
                         <span
                           key={val}
-                          className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] rounded bg-[#091929] text-[#F4F7FA] border border-[#16404A]"
+                          className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] rounded bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA] border border-[#DCE5EE] dark:border-[#16404A]"
                         >
                           {val}
                           <button
@@ -1357,7 +1357,7 @@ export function AdminPortfolioModule({
                                 technologiesUsed: (editing.technologiesUsed || []).filter((x) => x !== val),
                               })
                             }
-                            className="cursor-pointer text-[#AABBC7] hover:text-white"
+                            className="cursor-pointer text-[#475569] dark:text-[#AABBC7] hover:text-white"
                             aria-label={`Remove ${val}`}
                           >
                             <X className="w-3 h-3" />
@@ -1369,7 +1369,7 @@ export function AdminPortfolioModule({
                 </div>
 
                 <label className="block space-y-1.5">
-                  <span className="text-xs font-medium text-[#F4F7FA]">
+                  <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">
                     Short Deliverables Line (shown on cards)
                   </span>
                   <input
@@ -1378,109 +1378,109 @@ export function AdminPortfolioModule({
                     value={editing.deliverablesLabel || ''}
                     onChange={(e) => setEditing({ ...editing, deliverablesLabel: e.target.value })}
                     placeholder="e.g. Web Architecture · Brand Guidelines · Responsive UI"
-                    className="w-full px-3 py-2 text-sm rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA] focus:border-[#00F6C5] focus:outline-none"
+                    className="w-full px-3 py-2 text-sm rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] focus:border-[#00F6C5] focus:outline-none"
                   />
                 </label>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <label className="block space-y-1.5">
-                    <span className="text-xs font-medium text-[#F4F7FA]">Project Objectives</span>
+                    <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Project Objectives</span>
                     <textarea
                       rows={3}
                       maxLength={2000}
                       value={editing.objectives || ''}
                       onChange={(e) => setEditing({ ...editing, objectives: e.target.value })}
                       placeholder="What the project set out to achieve."
-                      className="w-full px-3 py-2 text-sm rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA] focus:border-[#00F6C5] focus:outline-none"
+                      className="w-full px-3 py-2 text-sm rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] focus:border-[#00F6C5] focus:outline-none"
                     />
                   </label>
 
                   <label className="block space-y-1.5">
-                    <span className="text-xs font-medium text-[#F4F7FA]">Project Challenges (optional)</span>
+                    <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Project Challenges (optional)</span>
                     <textarea
                       rows={3}
                       maxLength={2000}
                       value={editing.challenges || ''}
                       onChange={(e) => setEditing({ ...editing, challenges: e.target.value })}
                       placeholder="Constraints or problems solved during execution."
-                      className="w-full px-3 py-2 text-sm rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA] focus:border-[#00F6C5] focus:outline-none"
+                      className="w-full px-3 py-2 text-sm rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] focus:border-[#00F6C5] focus:outline-none"
                     />
                   </label>
 
                   <label className="block space-y-1.5">
-                    <span className="text-xs font-medium text-[#F4F7FA]">Project Solution (optional)</span>
+                    <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Project Solution (optional)</span>
                     <textarea
                       rows={3}
                       maxLength={2000}
                       value={editing.solution || ''}
                       onChange={(e) => setEditing({ ...editing, solution: e.target.value })}
                       placeholder="Design, architecture, or delivery approach applied."
-                      className="w-full px-3 py-2 text-sm rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA] focus:border-[#00F6C5] focus:outline-none"
+                      className="w-full px-3 py-2 text-sm rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] focus:border-[#00F6C5] focus:outline-none"
                     />
                   </label>
 
                   <label className="block space-y-1.5">
-                    <span className="text-xs font-medium text-[#F4F7FA]">Project Results (optional)</span>
+                    <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Project Results (optional)</span>
                     <textarea
                       rows={3}
                       maxLength={2000}
                       value={editing.results || ''}
                       onChange={(e) => setEditing({ ...editing, results: e.target.value })}
                       placeholder="Only include verified outcomes; leave blank if none."
-                      className="w-full px-3 py-2 text-sm rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA] focus:border-[#00F6C5] focus:outline-none"
+                      className="w-full px-3 py-2 text-sm rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] focus:border-[#00F6C5] focus:outline-none"
                     />
                   </label>
                 </div>
               </div>
 
               {/* Section D: External Links */}
-              <div className="space-y-4 pt-4 border-t border-[#16404A]">
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-[#00F6C5]">
+              <div className="space-y-4 pt-4 border-t border-[#DCE5EE] dark:border-[#16404A]">
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-[#008975] dark:text-[#00F6C5]">
                   External Links (Validated HTTPS/HTTP Only)
                 </h4>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <label className="block space-y-1.5">
-                    <span className="text-xs font-medium text-[#F4F7FA]">Live Website URL</span>
+                    <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Live Website URL</span>
                     <input
                       type="url"
                       maxLength={500}
                       value={editing.liveUrl || ''}
                       onChange={(e) => setEditing({ ...editing, liveUrl: e.target.value })}
                       placeholder="https://example.com"
-                      className="w-full px-3 py-2 text-sm rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA] focus:border-[#00F6C5] focus:outline-none"
+                      className="w-full px-3 py-2 text-sm rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] focus:border-[#00F6C5] focus:outline-none"
                     />
                   </label>
 
                   <label className="block space-y-1.5">
-                    <span className="text-xs font-medium text-[#F4F7FA]">External Project URL</span>
+                    <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">External Project URL</span>
                     <input
                       type="url"
                       maxLength={500}
                       value={editing.externalUrl || ''}
                       onChange={(e) => setEditing({ ...editing, externalUrl: e.target.value })}
                       placeholder="https://github.com/..."
-                      className="w-full px-3 py-2 text-sm rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA] focus:border-[#00F6C5] focus:outline-none"
+                      className="w-full px-3 py-2 text-sm rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] focus:border-[#00F6C5] focus:outline-none"
                     />
                   </label>
 
                   <label className="block space-y-1.5">
-                    <span className="text-xs font-medium text-[#F4F7FA]">Case Study URL</span>
+                    <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Case Study URL</span>
                     <input
                       type="url"
                       maxLength={500}
                       value={editing.caseStudyUrl || ''}
                       onChange={(e) => setEditing({ ...editing, caseStudyUrl: e.target.value })}
                       placeholder="https://..."
-                      className="w-full px-3 py-2 text-sm rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA] focus:border-[#00F6C5] focus:outline-none"
+                      className="w-full px-3 py-2 text-sm rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] focus:border-[#00F6C5] focus:outline-none"
                     />
                   </label>
                 </div>
               </div>
 
               {/* Section E: Status & Ordering */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-4 border-t border-[#16404A] items-end">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-4 border-t border-[#DCE5EE] dark:border-[#16404A] items-end">
                 <label className="block space-y-1.5">
-                  <span className="text-xs font-medium text-[#F4F7FA]">Publication Status</span>
+                  <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Publication Status</span>
                   <select
                     value={getEffectivePortfolioStatus(editing)}
                     onChange={(e) => {
@@ -1492,7 +1492,7 @@ export function AdminPortfolioModule({
                         ...(next === 'archived' ? { featured: false } : {}),
                       });
                     }}
-                    className="w-full px-3 py-2 text-sm rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA] focus:border-[#00F6C5] focus:outline-none"
+                    className="w-full px-3 py-2 text-sm rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] focus:border-[#00F6C5] focus:outline-none"
                   >
                     {PORTFOLIO_PUBLICATION_STATUSES.map((st) => (
                       <option key={st} value={st}>
@@ -1503,7 +1503,7 @@ export function AdminPortfolioModule({
                 </label>
 
                 <label className="block space-y-1.5">
-                  <span className="text-xs font-medium text-[#F4F7FA]">Manual Display Order</span>
+                  <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Manual Display Order</span>
                   <input
                     type="number"
                     min={0}
@@ -1512,11 +1512,11 @@ export function AdminPortfolioModule({
                     onChange={(e) =>
                       setEditing({ ...editing, sortOrder: Math.max(0, Number(e.target.value) || 0) })
                     }
-                    className="w-full px-3 py-2 text-sm rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA] focus:border-[#00F6C5] focus:outline-none"
+                    className="w-full px-3 py-2 text-sm rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] focus:border-[#00F6C5] focus:outline-none"
                   />
                 </label>
 
-                <label className="flex items-center gap-2 text-xs text-[#F4F7FA] py-2 cursor-pointer">
+                <label className="flex items-center gap-2 text-xs text-[#091929] dark:text-[#F4F7FA] py-2 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={Boolean(editing.featured)}
@@ -1527,7 +1527,7 @@ export function AdminPortfolioModule({
                   Mark as Featured Project
                 </label>
 
-                <label className="flex items-center gap-2 text-xs text-[#AABBC7] py-2 cursor-pointer">
+                <label className="flex items-center gap-2 text-xs text-[#475569] dark:text-[#AABBC7] py-2 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={Boolean(editing.isSample)}
@@ -1539,7 +1539,7 @@ export function AdminPortfolioModule({
               </div>
 
               {/* Form Footer Actions */}
-              <div className="flex flex-wrap items-center justify-end gap-3 pt-4 border-t border-[#16404A]">
+              <div className="flex flex-wrap items-center justify-end gap-3 pt-4 border-t border-[#DCE5EE] dark:border-[#16404A]">
                 <button
                   type="button"
                   onClick={() => setEditing(null)}
@@ -1551,7 +1551,7 @@ export function AdminPortfolioModule({
                   type="button"
                   disabled={saving}
                   onClick={(e) => void handleSaveProject(e, 'draft')}
-                  className="px-4 py-2 text-sm font-semibold rounded-lg border border-amber-500/40 bg-amber-500/10 text-amber-200 hover:bg-amber-500/20 cursor-pointer disabled:opacity-60"
+                  className="px-4 py-2 text-sm font-semibold rounded-lg border border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-200 hover:bg-amber-500/20 cursor-pointer disabled:opacity-60"
                 >
                   Save as Draft
                 </button>
@@ -1566,7 +1566,7 @@ export function AdminPortfolioModule({
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-4 py-2 text-sm font-semibold rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA] hover:border-[#00F6C5]/50 cursor-pointer disabled:opacity-60"
+                  className="px-4 py-2 text-sm font-semibold rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA] hover:border-[#008975]/50 dark:hover:border-[#00F6C5]/50 cursor-pointer disabled:opacity-60"
                 >
                   Save Changes
                 </button>
@@ -1575,16 +1575,16 @@ export function AdminPortfolioModule({
           )}
 
           {/* Filter & Control Toolbar */}
-          <div className="rounded-2xl border border-[#16404A] bg-[#0F2532] p-4 space-y-3">
+          <div className="rounded-2xl border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] p-4 space-y-3">
             <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
               <div className="md:col-span-4 relative">
-                <Search className="w-4 h-4 text-[#AABBC7] absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-[#475569] dark:text-[#AABBC7] absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="search"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search title, description, client, tech..."
-                  className="w-full pl-9 pr-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA] focus:border-[#00F6C5] focus:outline-none"
+                  className="w-full pl-9 pr-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] focus:border-[#00F6C5] focus:outline-none"
                 />
               </div>
 
@@ -1592,7 +1592,7 @@ export function AdminPortfolioModule({
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value)}
                 aria-label="Filter by category"
-                className="md:col-span-2 px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA] focus:border-[#00F6C5] focus:outline-none"
+                className="md:col-span-2 px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] focus:border-[#00F6C5] focus:outline-none"
               >
                 <option value="All">All Categories</option>
                 {availableCategoryNames.map((c) => (
@@ -1606,7 +1606,7 @@ export function AdminPortfolioModule({
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value as 'all' | PortfolioPublicationStatus)}
                 aria-label="Filter by status"
-                className="md:col-span-2 px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA] focus:border-[#00F6C5] focus:outline-none"
+                className="md:col-span-2 px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] focus:border-[#00F6C5] focus:outline-none"
               >
                 <option value="all">All Statuses</option>
                 {PORTFOLIO_PUBLICATION_STATUSES.map((st) => (
@@ -1620,7 +1620,7 @@ export function AdminPortfolioModule({
                 value={featuredFilter}
                 onChange={(e) => setFeaturedFilter(e.target.value as 'all' | 'featured' | 'regular')}
                 aria-label="Filter by featured status"
-                className="md:col-span-2 px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA] focus:border-[#00F6C5] focus:outline-none"
+                className="md:col-span-2 px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] focus:border-[#00F6C5] focus:outline-none"
               >
                 <option value="all">All Visibility</option>
                 <option value="featured">Featured Only</option>
@@ -1632,19 +1632,19 @@ export function AdminPortfolioModule({
                   value={sortMode}
                   onChange={(e) => setSortMode(e.target.value as SortMode)}
                   aria-label="Sort projects"
-                  className="flex-1 min-w-0 px-2 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA] focus:border-[#00F6C5] focus:outline-none"
+                  className="flex-1 min-w-0 px-2 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] focus:border-[#00F6C5] focus:outline-none"
                 >
                   <option value="order">Manual Order</option>
                   <option value="newest">Newest</option>
                   <option value="oldest">Oldest</option>
                   <option value="alpha">A–Z</option>
                 </select>
-                <div className="inline-flex rounded-lg border border-[#16404A] bg-[#091929] p-0.5 shrink-0">
+                <div className="inline-flex rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] p-0.5 shrink-0">
                   <button
                     type="button"
                     onClick={() => setViewMode('grid')}
                     className={`p-1.5 rounded cursor-pointer ${
-                      viewMode === 'grid' ? 'bg-[#00F6C5] text-[#091929]' : 'text-[#AABBC7]'
+                      viewMode === 'grid' ? 'bg-[#00F6C5] text-[#091929]' : 'text-[#475569] dark:text-[#AABBC7]'
                     }`}
                     aria-label="Grid view"
                   >
@@ -1654,7 +1654,7 @@ export function AdminPortfolioModule({
                     type="button"
                     onClick={() => setViewMode('table')}
                     className={`p-1.5 rounded cursor-pointer ${
-                      viewMode === 'table' ? 'bg-[#00F6C5] text-[#091929]' : 'text-[#AABBC7]'
+                      viewMode === 'table' ? 'bg-[#00F6C5] text-[#091929]' : 'text-[#475569] dark:text-[#AABBC7]'
                     }`}
                     aria-label="Table view"
                   >
@@ -1667,14 +1667,14 @@ export function AdminPortfolioModule({
 
           {/* Empty State */}
           {filteredProjects.length === 0 ? (
-            <div className="rounded-2xl border border-[#16404A] bg-[#0F2532] p-12 text-center space-y-3">
-              <ImageIcon className="w-10 h-10 text-[#AABBC7]/40 mx-auto" />
-              <p className="text-base font-medium text-[#F4F7FA]">
+            <div className="rounded-2xl border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] p-12 text-center space-y-3">
+              <ImageIcon className="w-10 h-10 text-[#475569] dark:text-[#AABBC7]/40 mx-auto" />
+              <p className="text-base font-medium text-[#091929] dark:text-[#F4F7FA]">
                 {portfolio.length === 0
                   ? 'No portfolio projects saved in the database yet.'
                   : 'No projects match the current filters.'}
               </p>
-              <p className="text-xs text-[#AABBC7] max-w-md mx-auto">
+              <p className="text-xs text-[#475569] dark:text-[#AABBC7] max-w-md mx-auto">
                 {portfolio.length === 0
                   ? 'Click Add Project to create your first real portfolio item using the Module 05 Media Library.'
                   : 'Adjust search, category, status, or featured filters to see other projects.'}
@@ -1700,9 +1700,9 @@ export function AdminPortfolioModule({
                 return (
                   <article
                     key={item.id}
-                    className="rounded-2xl border border-[#16404A] bg-[#0F2532] overflow-hidden flex flex-col"
+                    className="rounded-2xl border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] overflow-hidden flex flex-col"
                   >
-                    <div className="relative aspect-[16/10] bg-[#091929] border-b border-[#16404A]">
+                    <div className="relative aspect-[16/10] bg-[#F4F7FA] dark:bg-[#091929] border-b border-[#DCE5EE] dark:border-[#16404A]">
                       {getProjectDisplayImage(item) ? (
                         <CmsImage
                           src={getProjectDisplayImage(item)}
@@ -1710,7 +1710,7 @@ export function AdminPortfolioModule({
                           className="w-full h-full object-cover"
                         />
                       ) : (
-                        <div className="w-full h-full flex items-center justify-center text-[#AABBC7]/40">
+                        <div className="w-full h-full flex items-center justify-center text-[#475569] dark:text-[#AABBC7]/40">
                           <ImageIcon className="w-8 h-8" />
                         </div>
                       )}
@@ -1719,7 +1719,7 @@ export function AdminPortfolioModule({
                           {badge.label}
                         </span>
                         {item.featured && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-semibold rounded border border-[#00F6C5]/40 bg-[#091929]/85 text-[#00F6C5]">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-semibold rounded border border-[#008975]/40 dark:border-[#00F6C5]/40 bg-[#F4F7FA]/85 dark:bg-[#091929]/85 text-[#008975] dark:text-[#00F6C5]">
                             <Star className="w-2.5 h-2.5 fill-current" />
                             Featured
                           </span>
@@ -1729,14 +1729,14 @@ export function AdminPortfolioModule({
 
                     <div className="p-4 flex flex-col flex-1 gap-3">
                       <div className="space-y-1 flex-1">
-                        <p className="text-[11px] text-[#00BFA5] font-medium">{item.category}</p>
-                        <h3 className="text-sm font-semibold text-[#F4F7FA] line-clamp-2">
+                        <p className="text-[11px] text-[#008975] dark:text-[#00BFA5] font-medium">{item.category}</p>
+                        <h3 className="text-sm font-semibold text-[#091929] dark:text-[#F4F7FA] line-clamp-2">
                           {item.title}
                         </h3>
-                        <p className="text-xs text-[#AABBC7] line-clamp-2">{item.summary}</p>
+                        <p className="text-xs text-[#475569] dark:text-[#AABBC7] line-clamp-2">{item.summary}</p>
                       </div>
 
-                      <div className="flex items-center justify-between text-[10px] text-[#AABBC7] pt-2 border-t border-[#16404A]">
+                      <div className="flex items-center justify-between text-[10px] text-[#475569] dark:text-[#AABBC7] pt-2 border-t border-[#DCE5EE] dark:border-[#16404A]">
                         <span>Created: {formatDate(item.createdAt)}</span>
                         <span>Updated: {formatDate(item.updatedAt)}</span>
                       </div>
@@ -1745,7 +1745,7 @@ export function AdminPortfolioModule({
                         <button
                           type="button"
                           onClick={() => openEditProject(item)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA] hover:border-[#00F6C5] hover:text-[#00F6C5] cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA] hover:border-[#008975] dark:hover:border-[#00F6C5] hover:text-[#007564] dark:hover:text-[#00F6C5] cursor-pointer"
                         >
                           <Edit3 className="w-3 h-3" />
                           Edit
@@ -1756,7 +1756,7 @@ export function AdminPortfolioModule({
                             setPreviewProject(item);
                             setPreviewMode('detail');
                           }}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] rounded-lg border border-[#16404A] bg-[#091929] text-[#AABBC7] hover:text-[#F4F7FA] cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] cursor-pointer"
                         >
                           <Eye className="w-3 h-3" />
                           Preview
@@ -1768,8 +1768,8 @@ export function AdminPortfolioModule({
                           title={item.featured ? 'Remove from featured' : 'Mark as featured'}
                           className={`p-1.5 rounded-lg border cursor-pointer disabled:opacity-40 ${
                             item.featured
-                              ? 'border-[#00F6C5]/40 bg-[#00F6C5]/10 text-[#00F6C5]'
-                              : 'border-[#16404A] bg-[#091929] text-[#AABBC7] hover:text-[#00F6C5]'
+                              ? 'border-[#008975]/40 dark:border-[#00F6C5]/40 bg-[#008975]/10 dark:bg-[#00F6C5]/10 text-[#008975] dark:text-[#00F6C5]'
+                              : 'border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#475569] dark:text-[#AABBC7] hover:text-[#007564] dark:hover:text-[#00F6C5]'
                           }`}
                           aria-label={item.featured ? 'Unfeature project' : 'Feature project'}
                         >
@@ -1780,7 +1780,7 @@ export function AdminPortfolioModule({
                           disabled={isBusy}
                           onClick={() => void handleDuplicate(item)}
                           title="Duplicate as draft"
-                          className="p-1.5 rounded-lg border border-[#16404A] bg-[#091929] text-[#AABBC7] hover:text-[#F4F7FA] cursor-pointer disabled:opacity-40"
+                          className="p-1.5 rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] cursor-pointer disabled:opacity-40"
                           aria-label="Duplicate project"
                         >
                           <Copy className="w-3.5 h-3.5" />
@@ -1791,7 +1791,7 @@ export function AdminPortfolioModule({
                             type="button"
                             disabled={isBusy}
                             onClick={() => void handleQuickStatus(item, 'published')}
-                            className="inline-flex items-center gap-1 px-2 py-1.5 text-[11px] rounded-lg border border-[#00F6C5]/40 bg-[#00F6C5]/10 text-[#00F6C5] hover:bg-[#00F6C5]/20 cursor-pointer disabled:opacity-40"
+                            className="inline-flex items-center gap-1 px-2 py-1.5 text-[11px] rounded-lg border border-[#008975]/40 dark:border-[#00F6C5]/40 bg-[#008975]/10 dark:bg-[#00F6C5]/10 text-[#008975] dark:text-[#00F6C5] hover:bg-[#00F6C5]/20 cursor-pointer disabled:opacity-40"
                           >
                             <CheckCircle2 className="w-3 h-3" />
                             Publish
@@ -1802,7 +1802,7 @@ export function AdminPortfolioModule({
                             type="button"
                             disabled={isBusy}
                             onClick={() => void handleQuickStatus(item, 'unpublished')}
-                            className="inline-flex items-center gap-1 px-2 py-1.5 text-[11px] rounded-lg border border-[#16404A] bg-[#091929] text-[#AABBC7] hover:text-[#F4F7FA] cursor-pointer disabled:opacity-40"
+                            className="inline-flex items-center gap-1 px-2 py-1.5 text-[11px] rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] cursor-pointer disabled:opacity-40"
                           >
                             <EyeOff className="w-3 h-3" />
                             Unpublish
@@ -1813,7 +1813,7 @@ export function AdminPortfolioModule({
                             type="button"
                             disabled={isBusy}
                             onClick={() => void handleQuickStatus(item, 'draft')}
-                            className="inline-flex items-center gap-1 px-2 py-1.5 text-[11px] rounded-lg border border-[#00F6C5]/40 bg-[#00F6C5]/10 text-[#00F6C5] cursor-pointer disabled:opacity-40"
+                            className="inline-flex items-center gap-1 px-2 py-1.5 text-[11px] rounded-lg border border-[#008975]/40 dark:border-[#00F6C5]/40 bg-[#008975]/10 dark:bg-[#00F6C5]/10 text-[#008975] dark:text-[#00F6C5] cursor-pointer disabled:opacity-40"
                           >
                             <RotateCcw className="w-3 h-3" />
                             Restore
@@ -1823,7 +1823,7 @@ export function AdminPortfolioModule({
                             type="button"
                             disabled={isBusy}
                             onClick={() => setConfirmAction({ kind: 'archive', item })}
-                            className="p-1.5 rounded-lg border border-[#16404A] bg-[#091929] text-amber-300 hover:bg-amber-500/10 cursor-pointer disabled:opacity-40"
+                            className="p-1.5 rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-amber-700 dark:text-amber-300 hover:bg-amber-500/10 cursor-pointer disabled:opacity-40"
                             aria-label="Archive project"
                             title="Archive project"
                           >
@@ -1834,7 +1834,7 @@ export function AdminPortfolioModule({
                           type="button"
                           disabled={isBusy}
                           onClick={() => setConfirmAction({ kind: 'delete', item })}
-                          className="p-1.5 rounded-lg border border-[#16404A] bg-[#091929] text-rose-300 hover:bg-rose-500/10 cursor-pointer disabled:opacity-40"
+                          className="p-1.5 rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-rose-700 dark:text-rose-300 hover:bg-rose-500/10 cursor-pointer disabled:opacity-40"
                           aria-label="Delete project"
                           title="Delete project"
                         >
@@ -1848,9 +1848,9 @@ export function AdminPortfolioModule({
             </div>
           ) : (
             /* TABLE VIEW */
-            <div className="rounded-2xl border border-[#16404A] bg-[#0F2532] overflow-x-auto">
+            <div className="rounded-2xl border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="border-b border-[#16404A] bg-[#091929]/70 text-[#AABBC7]">
+                <thead className="border-b border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA]/70 dark:bg-[#091929]/70 text-[#475569] dark:text-[#AABBC7]">
                   <tr>
                     <th className="px-4 py-3 font-semibold">Project</th>
                     <th className="px-3 py-3 font-semibold">Category</th>
@@ -1861,16 +1861,16 @@ export function AdminPortfolioModule({
                     <th className="px-4 py-3 font-semibold text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#16404A]">
+                <tbody className="divide-y divide-[#DCE5EE] dark:divide-[#16404A]">
                   {paginatedProjects.map((item) => {
                     const st = getEffectivePortfolioStatus(item);
                     const badge = STATUS_BADGES[st];
                     const isBusy = busyId === item.id;
                     return (
-                      <tr key={item.id} className="hover:bg-[#091929]/40">
+                      <tr key={item.id} className="hover:bg-[#EEF3F7]/40 dark:hover:bg-[#091929]/40">
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-3 min-w-[200px]">
-                            <div className="w-12 h-9 rounded overflow-hidden border border-[#16404A] bg-[#091929] shrink-0">
+                            <div className="w-12 h-9 rounded overflow-hidden border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] shrink-0">
                               {getProjectDisplayImage(item) ? (
                                 <CmsImage
                                   src={getProjectDisplayImage(item)}
@@ -1878,22 +1878,22 @@ export function AdminPortfolioModule({
                                   className="w-full h-full object-cover"
                                 />
                               ) : (
-                                <div className="w-full h-full flex items-center justify-center text-[#AABBC7]/40">
+                                <div className="w-full h-full flex items-center justify-center text-[#475569] dark:text-[#AABBC7]/40">
                                   <ImageIcon className="w-4 h-4" />
                                 </div>
                               )}
                             </div>
                             <div className="min-w-0">
-                              <p className="font-semibold text-[#F4F7FA] truncate max-w-[220px]">
+                              <p className="font-semibold text-[#091929] dark:text-[#F4F7FA] truncate max-w-[220px]">
                                 {item.title}
                               </p>
-                              <p className="text-[11px] text-[#AABBC7] font-mono truncate max-w-[220px]">
+                              <p className="text-[11px] text-[#475569] dark:text-[#AABBC7] font-mono truncate max-w-[220px]">
                                 /{item.slug || sanitizeSlug(item.title)}
                               </p>
                             </div>
                           </div>
                         </td>
-                        <td className="px-3 py-3 text-[#AABBC7] whitespace-nowrap">{item.category}</td>
+                        <td className="px-3 py-3 text-[#475569] dark:text-[#AABBC7] whitespace-nowrap">{item.category}</td>
                         <td className="px-3 py-3 whitespace-nowrap">
                           <span className={`px-2 py-0.5 text-[10px] font-semibold rounded border ${badge.cls}`}>
                             {badge.label}
@@ -1905,17 +1905,17 @@ export function AdminPortfolioModule({
                             disabled={isBusy || st === 'archived'}
                             onClick={() => void handleToggleFeatured(item)}
                             className={`inline-flex items-center gap-1 text-[11px] cursor-pointer disabled:opacity-40 ${
-                              item.featured ? 'text-[#00F6C5]' : 'text-[#AABBC7]'
+                              item.featured ? 'text-[#008975] dark:text-[#00F6C5]' : 'text-[#475569] dark:text-[#AABBC7]'
                             }`}
                           >
                             <Star className={`w-3.5 h-3.5 ${item.featured ? 'fill-current' : ''}`} />
                             {item.featured ? 'Yes' : 'No'}
                           </button>
                         </td>
-                        <td className="px-3 py-3 text-[#AABBC7] whitespace-nowrap">
+                        <td className="px-3 py-3 text-[#475569] dark:text-[#AABBC7] whitespace-nowrap">
                           {formatDate(item.createdAt)}
                         </td>
-                        <td className="px-3 py-3 text-[#AABBC7] whitespace-nowrap">
+                        <td className="px-3 py-3 text-[#475569] dark:text-[#AABBC7] whitespace-nowrap">
                           {formatDate(item.updatedAt)}
                         </td>
                         <td className="px-4 py-3 text-right whitespace-nowrap">
@@ -1926,7 +1926,7 @@ export function AdminPortfolioModule({
                                 setPreviewProject(item);
                                 setPreviewMode('detail');
                               }}
-                              className="p-1.5 rounded border border-[#16404A] text-[#AABBC7] hover:text-[#F4F7FA] cursor-pointer"
+                              className="p-1.5 rounded border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] cursor-pointer"
                               aria-label="Preview project"
                             >
                               <Eye className="w-3.5 h-3.5" />
@@ -1934,7 +1934,7 @@ export function AdminPortfolioModule({
                             <button
                               type="button"
                               onClick={() => openEditProject(item)}
-                              className="p-1.5 rounded border border-[#16404A] text-[#F4F7FA] hover:text-[#00F6C5] cursor-pointer"
+                              className="p-1.5 rounded border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] hover:text-[#007564] dark:hover:text-[#00F6C5] cursor-pointer"
                               aria-label="Edit project"
                             >
                               <Edit3 className="w-3.5 h-3.5" />
@@ -1943,7 +1943,7 @@ export function AdminPortfolioModule({
                               type="button"
                               disabled={isBusy}
                               onClick={() => void handleDuplicate(item)}
-                              className="p-1.5 rounded border border-[#16404A] text-[#AABBC7] hover:text-[#F4F7FA] cursor-pointer"
+                              className="p-1.5 rounded border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] cursor-pointer"
                               aria-label="Duplicate project"
                             >
                               <Copy className="w-3.5 h-3.5" />
@@ -1953,7 +1953,7 @@ export function AdminPortfolioModule({
                                 type="button"
                                 disabled={isBusy}
                                 onClick={() => void handleQuickStatus(item, 'draft')}
-                                className="p-1.5 rounded border border-[#00F6C5]/40 text-[#00F6C5] cursor-pointer"
+                                className="p-1.5 rounded border border-[#008975]/40 dark:border-[#00F6C5]/40 text-[#008975] dark:text-[#00F6C5] cursor-pointer"
                                 aria-label="Restore project"
                               >
                                 <RotateCcw className="w-3.5 h-3.5" />
@@ -1963,7 +1963,7 @@ export function AdminPortfolioModule({
                                 type="button"
                                 disabled={isBusy}
                                 onClick={() => setConfirmAction({ kind: 'archive', item })}
-                                className="p-1.5 rounded border border-[#16404A] text-amber-300 cursor-pointer"
+                                className="p-1.5 rounded border border-[#DCE5EE] dark:border-[#16404A] text-amber-700 dark:text-amber-300 cursor-pointer"
                                 aria-label="Archive project"
                               >
                                 <Archive className="w-3.5 h-3.5" />
@@ -1973,7 +1973,7 @@ export function AdminPortfolioModule({
                               type="button"
                               disabled={isBusy}
                               onClick={() => setConfirmAction({ kind: 'delete', item })}
-                              className="p-1.5 rounded border border-[#16404A] text-rose-300 cursor-pointer"
+                              className="p-1.5 rounded border border-[#DCE5EE] dark:border-[#16404A] text-rose-700 dark:text-rose-300 cursor-pointer"
                               aria-label="Delete project"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -1990,7 +1990,7 @@ export function AdminPortfolioModule({
 
           {/* Pagination */}
           {filteredProjects.length > 0 && (
-            <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-[#AABBC7]">
+            <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-[#475569] dark:text-[#AABBC7]">
               <div className="flex items-center gap-2">
                 <span>
                   Showing {(safePage - 1) * pageSize + 1}–
@@ -2000,7 +2000,7 @@ export function AdminPortfolioModule({
                   value={pageSize}
                   onChange={(e) => setPageSize(Number(e.target.value))}
                   aria-label="Items per page"
-                  className="px-2 py-1 rounded bg-[#0F2532] border border-[#16404A] text-[#F4F7FA]"
+                  className="px-2 py-1 rounded bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
                 >
                   <option value={12}>12 / page</option>
                   <option value={24}>24 / page</option>
@@ -2012,7 +2012,7 @@ export function AdminPortfolioModule({
                   type="button"
                   disabled={safePage <= 1}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="px-3 py-1 rounded border border-[#16404A] bg-[#0F2532] disabled:opacity-40 cursor-pointer"
+                  className="px-3 py-1 rounded border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] disabled:opacity-40 cursor-pointer"
                 >
                   Prev
                 </button>
@@ -2023,7 +2023,7 @@ export function AdminPortfolioModule({
                   type="button"
                   disabled={safePage >= totalPages}
                   onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  className="px-3 py-1 rounded border border-[#16404A] bg-[#0F2532] disabled:opacity-40 cursor-pointer"
+                  className="px-3 py-1 rounded border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] disabled:opacity-40 cursor-pointer"
                 >
                   Next
                 </button>
@@ -2036,17 +2036,17 @@ export function AdminPortfolioModule({
       {/* ================= TAB: FEATURED ORDER ================= */}
       {subTab === 'featured' && (
         <div className="space-y-6">
-          <div className="rounded-2xl border border-[#16404A] bg-[#0F2532] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="rounded-2xl border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1">
-              <h3 className="text-base font-semibold text-[#F4F7FA]">
+              <h3 className="text-base font-semibold text-[#091929] dark:text-[#F4F7FA]">
                 Featured Projects &amp; Homepage Sync
               </h3>
-              <p className="text-xs text-[#AABBC7]">
+              <p className="text-xs text-[#475569] dark:text-[#AABBC7]">
                 Order featured projects below and sync them directly to the Homepage CMS draft without creating duplicate records.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3 shrink-0">
-              <label className="flex items-center gap-2 text-xs text-[#AABBC7]">
+              <label className="flex items-center gap-2 text-xs text-[#475569] dark:text-[#AABBC7]">
                 <span>Max on homepage</span>
                 <input
                   type="number"
@@ -2056,7 +2056,7 @@ export function AdminPortfolioModule({
                   onChange={(e) =>
                     setMaxFeaturedHomepage(Math.max(2, Math.min(8, Number(e.target.value) || 4)))
                   }
-                  className="w-16 px-2 py-1.5 rounded bg-[#091929] border border-[#16404A] text-[#F4F7FA] text-center"
+                  className="w-16 px-2 py-1.5 rounded bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] text-center"
                 />
               </label>
               <button
@@ -2071,10 +2071,10 @@ export function AdminPortfolioModule({
           </div>
 
           {featuredProjects.length === 0 ? (
-            <div className="rounded-2xl border border-[#16404A] bg-[#0F2532] p-10 text-center space-y-2">
-              <Star className="w-8 h-8 text-[#AABBC7]/40 mx-auto" />
-              <p className="text-sm font-medium text-[#F4F7FA]">No projects marked as featured yet.</p>
-              <p className="text-xs text-[#AABBC7]">
+            <div className="rounded-2xl border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] p-10 text-center space-y-2">
+              <Star className="w-8 h-8 text-[#475569] dark:text-[#AABBC7]/40 mx-auto" />
+              <p className="text-sm font-medium text-[#091929] dark:text-[#F4F7FA]">No projects marked as featured yet.</p>
+              <p className="text-xs text-[#475569] dark:text-[#AABBC7]">
                 Use the star button on any project in the Projects tab to feature it here.
               </p>
             </div>
@@ -2087,12 +2087,12 @@ export function AdminPortfolioModule({
                   return (
                     <div
                       key={item.id}
-                      className="flex items-center gap-3 rounded-xl border border-[#16404A] bg-[#0F2532] p-3"
+                      className="flex items-center gap-3 rounded-xl border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] p-3"
                     >
-                      <span className="w-6 h-6 rounded bg-[#091929] border border-[#16404A] text-[11px] font-mono text-[#00F6C5] flex items-center justify-center shrink-0">
+                      <span className="w-6 h-6 rounded bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[11px] font-mono text-[#008975] dark:text-[#00F6C5] flex items-center justify-center shrink-0">
                         {idx + 1}
                       </span>
-                      <div className="w-12 h-9 rounded overflow-hidden bg-[#091929] shrink-0">
+                      <div className="w-12 h-9 rounded overflow-hidden bg-[#F4F7FA] dark:bg-[#091929] shrink-0">
                         <CmsImage
                           src={getProjectDisplayImage(item)}
                           alt={item.title}
@@ -2100,10 +2100,10 @@ export function AdminPortfolioModule({
                         />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="text-xs font-semibold text-[#F4F7FA] truncate">{item.title}</p>
-                        <p className="text-[10px] text-[#AABBC7]">
+                        <p className="text-xs font-semibold text-[#091929] dark:text-[#F4F7FA] truncate">{item.title}</p>
+                        <p className="text-[10px] text-[#475569] dark:text-[#AABBC7]">
                           {item.category} ·{' '}
-                          <span className={st === 'published' ? 'text-[#00F6C5]' : 'text-amber-300'}>
+                          <span className={st === 'published' ? 'text-[#008975] dark:text-[#00F6C5]' : 'text-amber-700 dark:text-amber-300'}>
                             {STATUS_BADGES[st].label}
                           </span>
                         </p>
@@ -2113,7 +2113,7 @@ export function AdminPortfolioModule({
                           type="button"
                           disabled={reorderingFeatured || idx === 0}
                           onClick={() => void handleMoveFeatured(idx, -1)}
-                          className="p-1 rounded border border-[#16404A] text-[#AABBC7] hover:text-[#00F6C5] disabled:opacity-30 cursor-pointer"
+                          className="p-1 rounded border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] hover:text-[#007564] dark:hover:text-[#00F6C5] disabled:opacity-30 cursor-pointer"
                           aria-label="Move up"
                         >
                           <ArrowUp className="w-3.5 h-3.5" />
@@ -2122,7 +2122,7 @@ export function AdminPortfolioModule({
                           type="button"
                           disabled={reorderingFeatured || idx === featuredProjects.length - 1}
                           onClick={() => void handleMoveFeatured(idx, 1)}
-                          className="p-1 rounded border border-[#16404A] text-[#AABBC7] hover:text-[#00F6C5] disabled:opacity-30 cursor-pointer"
+                          className="p-1 rounded border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] hover:text-[#007564] dark:hover:text-[#00F6C5] disabled:opacity-30 cursor-pointer"
                           aria-label="Move down"
                         >
                           <ArrowDown className="w-3.5 h-3.5" />
@@ -2130,7 +2130,7 @@ export function AdminPortfolioModule({
                         <button
                           type="button"
                           onClick={() => void handleToggleFeatured(item)}
-                          className="p-1 rounded border border-[#16404A] text-rose-300 hover:bg-rose-500/10 cursor-pointer"
+                          className="p-1 rounded border border-[#DCE5EE] dark:border-[#16404A] text-rose-700 dark:text-rose-300 hover:bg-rose-500/10 cursor-pointer"
                           aria-label="Remove from featured"
                         >
                           <X className="w-3.5 h-3.5" />
@@ -2143,7 +2143,7 @@ export function AdminPortfolioModule({
 
               {/* Featured Homepage Presentation Preview */}
               <div className="lg:col-span-7 space-y-3">
-                <p className="text-xs font-semibold text-[#00F6C5]">
+                <p className="text-xs font-semibold text-[#008975] dark:text-[#00F6C5]">
                   Featured Presentation Preview (first {maxFeaturedHomepage} published items appear on Homepage)
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -2155,20 +2155,20 @@ export function AdminPortfolioModule({
                         setPreviewProject(item);
                         setPreviewMode('detail');
                       }}
-                      className="text-left rounded-2xl border border-[#16404A] bg-[#0F2532] overflow-hidden cursor-pointer hover:border-[#00F6C5]/60 transition-colors"
+                      className="text-left rounded-2xl border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] overflow-hidden cursor-pointer hover:border-[#008975]/60 dark:hover:border-[#00F6C5]/60 transition-colors"
                     >
                       <BrandedMedia
                         src={getProjectDisplayImage(item)}
                         alt={item.title}
-                        className="aspect-[4/3] border-b border-[#16404A]"
+                        className="aspect-[4/3] border-b border-[#DCE5EE] dark:border-[#16404A]"
                       />
                       <div className="p-4">
-                        <p className="text-[11px] text-[#00BFA5]">{item.category}</p>
-                        <h4 className="text-sm font-semibold text-[#F4F7FA] mt-0.5 flex items-center justify-between gap-2">
+                        <p className="text-[11px] text-[#008975] dark:text-[#00BFA5]">{item.category}</p>
+                        <h4 className="text-sm font-semibold text-[#091929] dark:text-[#F4F7FA] mt-0.5 flex items-center justify-between gap-2">
                           <span className="truncate">{item.title}</span>
-                          <ArrowUpRight className="w-3.5 h-3.5 text-[#00F6C5] shrink-0" />
+                          <ArrowUpRight className="w-3.5 h-3.5 text-[#008975] dark:text-[#00F6C5] shrink-0" />
                         </h4>
-                        <p className="text-xs text-[#AABBC7] line-clamp-2 mt-1">{item.summary}</p>
+                        <p className="text-xs text-[#475569] dark:text-[#AABBC7] line-clamp-2 mt-1">{item.summary}</p>
                       </div>
                     </button>
                   ))}
@@ -2184,8 +2184,8 @@ export function AdminPortfolioModule({
         <div className="space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h3 className="text-base font-semibold text-[#F4F7FA]">Project Categories</h3>
-              <p className="text-xs text-[#AABBC7]">
+              <h3 className="text-base font-semibold text-[#091929] dark:text-[#F4F7FA]">Project Categories</h3>
+              <p className="text-xs text-[#475569] dark:text-[#AABBC7]">
                 Renaming a category automatically updates assigned projects. Categories referenced by projects cannot be deleted.
               </p>
             </div>
@@ -2225,28 +2225,28 @@ export function AdminPortfolioModule({
           {catEditing && (
             <form
               onSubmit={(e) => void handleSaveCategory(e)}
-              className="rounded-2xl border border-[#00F6C5]/40 bg-[#0F2532] p-5 space-y-4"
+              className="rounded-2xl border border-[#008975]/40 dark:border-[#00F6C5]/40 bg-white dark:bg-[#0F2532] p-5 space-y-4"
             >
               <div className="flex items-center justify-between">
-                <h4 className="text-sm font-semibold text-[#F4F7FA]">
+                <h4 className="text-sm font-semibold text-[#091929] dark:text-[#F4F7FA]">
                   {catIsNew ? 'Create Portfolio Category' : `Edit Category: ${catPrevName}`}
                 </h4>
                 <button
                   type="button"
                   onClick={() => setCatEditing(null)}
-                  className="text-[#AABBC7] hover:text-[#F4F7FA] cursor-pointer"
+                  className="text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
               {catError && (
-                <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
+                <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-800 dark:text-rose-200">
                   {catError}
                 </div>
               )}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <label className="block space-y-1">
-                  <span className="text-xs text-[#F4F7FA]">Name *</span>
+                  <span className="text-xs text-[#091929] dark:text-[#F4F7FA]">Name *</span>
                   <input
                     type="text"
                     required
@@ -2259,43 +2259,43 @@ export function AdminPortfolioModule({
                         slug: catIsNew ? sanitizeSlug(e.target.value) : catEditing.slug,
                       })
                     }
-                    className="w-full px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                    className="w-full px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
                   />
                 </label>
                 <label className="block space-y-1">
-                  <span className="text-xs text-[#F4F7FA]">Slug</span>
+                  <span className="text-xs text-[#091929] dark:text-[#F4F7FA]">Slug</span>
                   <input
                     type="text"
                     maxLength={80}
                     value={catEditing.slug}
                     onChange={(e) => setCatEditing({ ...catEditing, slug: sanitizeSlug(e.target.value) })}
-                    className="w-full px-3 py-2 text-xs font-mono rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                    className="w-full px-3 py-2 text-xs font-mono rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
                   />
                 </label>
                 <label className="block space-y-1">
-                  <span className="text-xs text-[#F4F7FA]">Order</span>
+                  <span className="text-xs text-[#091929] dark:text-[#F4F7FA]">Order</span>
                   <input
                     type="number"
                     min={0}
                     max={500}
                     value={catEditing.sortOrder}
                     onChange={(e) => setCatEditing({ ...catEditing, sortOrder: Number(e.target.value) || 0 })}
-                    className="w-full px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                    className="w-full px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
                   />
                 </label>
               </div>
               <label className="block space-y-1">
-                <span className="text-xs text-[#F4F7FA]">Description</span>
+                <span className="text-xs text-[#091929] dark:text-[#F4F7FA]">Description</span>
                 <input
                   type="text"
                   maxLength={400}
                   value={catEditing.description}
                   onChange={(e) => setCatEditing({ ...catEditing, description: e.target.value })}
-                  className="w-full px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                  className="w-full px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
                 />
               </label>
               <div className="flex items-center justify-between gap-3">
-                <label className="inline-flex items-center gap-2 text-xs text-[#F4F7FA] cursor-pointer">
+                <label className="inline-flex items-center gap-2 text-xs text-[#091929] dark:text-[#F4F7FA] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={catEditing.active}
@@ -2325,11 +2325,11 @@ export function AdminPortfolioModule({
           )}
 
           {catLoading ? (
-            <p className="text-xs text-[#AABBC7]">Loading categories...</p>
+            <p className="text-xs text-[#475569] dark:text-[#AABBC7]">Loading categories...</p>
           ) : categories.length === 0 ? (
-            <div className="rounded-2xl border border-[#16404A] bg-[#0F2532] p-10 text-center space-y-2">
-              <p className="text-sm font-medium text-[#F4F7FA]">No persistent categories created yet.</p>
-              <p className="text-xs text-[#AABBC7]">
+            <div className="rounded-2xl border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] p-10 text-center space-y-2">
+              <p className="text-sm font-medium text-[#091929] dark:text-[#F4F7FA]">No persistent categories created yet.</p>
+              <p className="text-xs text-[#475569] dark:text-[#AABBC7]">
                 Click &ldquo;Init 9 Suggested Categories&rdquo; above or create your own category.
               </p>
             </div>
@@ -2340,22 +2340,22 @@ export function AdminPortfolioModule({
                 return (
                   <div
                     key={cat.id}
-                    className="rounded-xl border border-[#16404A] bg-[#0F2532] p-4 flex flex-col justify-between gap-3"
+                    className="rounded-xl border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] p-4 flex flex-col justify-between gap-3"
                   >
                     <div className="space-y-1">
                       <div className="flex items-start justify-between gap-2">
-                        <h4 className="text-sm font-semibold text-[#F4F7FA]">{cat.name}</h4>
-                        <span className="text-[10px] px-2 py-0.5 rounded bg-[#091929] border border-[#16404A] text-[#00F6C5] shrink-0">
+                        <h4 className="text-sm font-semibold text-[#091929] dark:text-[#F4F7FA]">{cat.name}</h4>
+                        <span className="text-[10px] px-2 py-0.5 rounded bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#008975] dark:text-[#00F6C5] shrink-0">
                           {count} project{count === 1 ? '' : 's'}
                         </span>
                       </div>
-                      <p className="text-[11px] font-mono text-[#AABBC7]/75">/{cat.slug}</p>
+                      <p className="text-[11px] font-mono text-[#475569] dark:text-[#AABBC7]/75">/{cat.slug}</p>
                       {cat.description && (
-                        <p className="text-xs text-[#AABBC7] leading-relaxed">{cat.description}</p>
+                        <p className="text-xs text-[#475569] dark:text-[#AABBC7] leading-relaxed">{cat.description}</p>
                       )}
                     </div>
-                    <div className="flex items-center justify-between pt-2 border-t border-[#16404A]">
-                      <span className={`text-[10px] ${cat.active ? 'text-[#00F6C5]' : 'text-[#AABBC7]'}`}>
+                    <div className="flex items-center justify-between pt-2 border-t border-[#DCE5EE] dark:border-[#16404A]">
+                      <span className={`text-[10px] ${cat.active ? 'text-[#008975] dark:text-[#00F6C5]' : 'text-[#475569] dark:text-[#AABBC7]'}`}>
                         {cat.active ? 'Public filter active' : 'Hidden'}
                       </span>
                       <div className="flex items-center gap-1.5">
@@ -2367,7 +2367,7 @@ export function AdminPortfolioModule({
                             setCatError('');
                             setCatEditing({ ...cat });
                           }}
-                          className="px-2.5 py-1 text-[11px] rounded border border-[#16404A] bg-[#091929] text-[#F4F7FA] hover:text-[#00F6C5] cursor-pointer"
+                          className="px-2.5 py-1 text-[11px] rounded border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA] hover:text-[#007564] dark:hover:text-[#00F6C5] cursor-pointer"
                         >
                           Edit
                         </button>
@@ -2380,7 +2380,7 @@ export function AdminPortfolioModule({
                               : 'Delete unused category'
                           }
                           onClick={() => setConfirmAction({ kind: 'delete-category', cat })}
-                          className="p-1.5 rounded border border-[#16404A] bg-[#091929] text-rose-300 hover:bg-rose-500/10 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+                          className="p-1.5 rounded border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-rose-700 dark:text-rose-300 hover:bg-rose-500/10 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
                           aria-label={`Delete ${cat.name}`}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -2438,35 +2438,35 @@ export function AdminPortfolioModule({
           onClick={() => setPreviewProject(null)}
         >
           <div
-            className="w-full max-w-lg rounded-2xl border border-[#16404A] bg-[#091929] p-5 space-y-4"
+            className="w-full max-w-lg rounded-2xl border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] p-5 space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-amber-300">{previewBadgeLabel}</span>
+              <span className="text-xs font-semibold text-amber-700 dark:text-amber-300">{previewBadgeLabel}</span>
               <button
                 type="button"
                 onClick={() => setPreviewProject(null)}
-                className="text-[#AABBC7] hover:text-[#F4F7FA] cursor-pointer"
+                className="text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="rounded-2xl border border-[#16404A] bg-[#0F2532] overflow-hidden">
+            <div className="rounded-2xl border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] overflow-hidden">
               <BrandedMedia
                 src={getProjectDisplayImage(previewProject)}
                 alt={previewProject.title}
-                className="aspect-[4/3] border-b border-[#16404A]"
+                className="aspect-[4/3] border-b border-[#DCE5EE] dark:border-[#16404A]"
               />
               <div className="p-5 space-y-2">
-                <p className="text-xs text-[#00BFA5]">{previewProject.category}</p>
-                <h4 className="text-lg font-semibold text-[#F4F7FA]">{previewProject.title}</h4>
-                <p className="text-sm text-[#AABBC7]">{previewProject.summary}</p>
+                <p className="text-xs text-[#008975] dark:text-[#00BFA5]">{previewProject.category}</p>
+                <h4 className="text-lg font-semibold text-[#091929] dark:text-[#F4F7FA]">{previewProject.title}</h4>
+                <p className="text-sm text-[#475569] dark:text-[#AABBC7]">{previewProject.summary}</p>
                 {previewProject.liveUrl && isValidSafeUrl(previewProject.liveUrl) && (
                   <a
                     href={previewProject.liveUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-xs text-[#00F6C5] underline underline-offset-2"
+                    className="inline-flex items-center gap-1 text-xs text-[#008975] dark:text-[#00F6C5] underline underline-offset-2"
                   >
                     Live Website <ExternalLink className="w-3 h-3" />
                   </a>

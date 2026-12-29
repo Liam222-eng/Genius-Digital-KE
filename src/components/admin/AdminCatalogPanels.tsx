@@ -413,8 +413,8 @@ export function ServicesAdminPanel({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-semibold text-[#F4F7FA]">Services & Starting Prices</h2>
-          <p className="text-xs text-[#AABBC7] mt-0.5">
+          <h2 className="text-xl font-semibold text-[#091929] dark:text-[#F4F7FA]">Services & Starting Prices</h2>
+          <p className="text-xs text-[#475569] dark:text-[#AABBC7] mt-0.5">
             {services.length} saved in database
             {missingDefaults.length > 0 ? ` · ${missingDefaults.length} website defaults ready to sync` : ' · All website services synced'}. Changes reflect across Services, Pricing, Quote Builder, and Homepage.
           </p>
@@ -425,7 +425,7 @@ export function ServicesAdminPanel({
               type="button"
               disabled={syncing}
               onClick={() => void handleSyncMissing()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg border border-[#00F6C5]/60 bg-[#0F2532] text-[#00F6C5] hover:bg-[#00F6C5] hover:text-[#091929] transition-colors cursor-pointer disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg border border-[#008975]/60 dark:border-[#00F6C5]/60 bg-white dark:bg-[#0F2532] text-[#008975] dark:text-[#00F6C5] hover:bg-[#00F6C5] hover:text-[#091929] transition-colors cursor-pointer disabled:opacity-60"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} />
               {syncing ? 'Syncing…' : `Sync Missing (${missingDefaults.length})`}
@@ -434,7 +434,7 @@ export function ServicesAdminPanel({
           <button
             type="button"
             onClick={openNew}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-[#091929] bg-[#00F6C5] hover:bg-[#00BFA5] rounded-lg cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold gd-admin-btn-primary rounded-lg cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             Add Service
@@ -443,11 +443,11 @@ export function ServicesAdminPanel({
       </div>
 
       {missingDefaults.length > 0 && (
-        <div className="bg-[#0F2532] border border-[#00BFA5]/50 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <p className="text-xs text-[#F4F7FA] leading-relaxed">
-            Showing <strong className="text-[#00F6C5]">{missingDefaults.length}</strong> additional website services below so you can edit every service right away. Clicking <strong>Sync Missing</strong> saves all of them to your database without overwriting your existing edits.
+        <div className="bg-white dark:bg-[#0F2532] border border-[#00BFA5]/50 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <p className="text-xs text-[#091929] dark:text-[#F4F7FA] leading-relaxed">
+            Showing <strong className="text-[#008975] dark:text-[#00F6C5]">{missingDefaults.length}</strong> additional website services below so you can edit every service right away. Clicking <strong>Sync Missing</strong> saves all of them to your database without overwriting your existing edits.
           </p>
-          <label className="flex items-center gap-2 text-xs text-[#AABBC7] shrink-0 cursor-pointer">
+          <label className="flex items-center gap-2 text-xs text-[#475569] dark:text-[#AABBC7] shrink-0 cursor-pointer">
             <input
               type="checkbox"
               checked={showUnsynced}
@@ -472,15 +472,15 @@ export function ServicesAdminPanel({
               onClick={() => setCategoryFilter(active ? 'All' : cat)}
               className={`text-left p-4 rounded-xl border transition-colors cursor-pointer ${
                 active
-                  ? 'bg-[#091929] border-[#00F6C5]'
-                  : 'bg-[#0F2532] border-[#16404A] hover:border-[#00BFA5]/70'
+                  ? 'bg-[#F4F7FA] dark:bg-[#091929] border-[#008975] dark:border-[#00F6C5]'
+                  : 'bg-white dark:bg-[#0F2532] border-[#DCE5EE] dark:border-[#16404A] hover:border-[#008975]/70 dark:hover:border-[#00BFA5]/70'
               }`}
             >
-              <p className={`text-xs font-semibold ${active ? 'text-[#00F6C5]' : 'text-[#F4F7FA]'}`}>
+              <p className={`text-xs font-semibold ${active ? 'text-[#008975] dark:text-[#00F6C5]' : 'text-[#091929] dark:text-[#F4F7FA]'}`}>
                 {shortCategoryName(cat)}
               </p>
-              <p className="text-xl font-bold text-[#F4F7FA] mt-1 tabular-nums">{total}</p>
-              <p className="text-[11px] text-[#AABBC7] mt-0.5 tabular-nums">
+              <p className="text-xl font-bold text-[#091929] dark:text-[#F4F7FA] mt-1 tabular-nums">{total}</p>
+              <p className="text-[11px] text-[#475569] dark:text-[#AABBC7] mt-0.5 tabular-nums">
                 {stats.saved} saved{stats.unsynced > 0 ? ` · ${stats.unsynced} default` : ''}
               </p>
             </button>
@@ -492,35 +492,35 @@ export function ServicesAdminPanel({
         <form
           ref={formRef}
           onSubmit={handleSave}
-          className="bg-[#0F2532] border border-[#00BFA5]/60 rounded-xl p-6 space-y-4 scroll-mt-20"
+          className="bg-white dark:bg-[#0F2532] border border-[#00BFA5]/60 rounded-xl p-6 space-y-4 scroll-mt-20"
         >
-          <h3 className="text-base font-semibold text-[#F4F7FA]">
+          <h3 className="text-base font-semibold text-[#091929] dark:text-[#F4F7FA]">
             {isNew ? 'New Service' : `Edit: ${editing.title}`}
           </h3>
           {formError && (
-            <div role="alert" className="bg-red-950/60 border border-red-500/40 text-red-200 text-xs rounded-lg p-3">
+            <div role="alert" className="bg-red-50 dark:bg-red-950/60 border border-red-500/40 text-red-800 dark:text-red-200 text-xs rounded-lg p-3">
               {formError}
             </div>
           )}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <label className="block space-y-1">
-              <span className="text-xs font-medium text-[#F4F7FA]">Title *</span>
+              <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Title *</span>
               <input
                 type="text"
                 required
                 minLength={2}
                 value={editing.title}
                 onChange={(e) => setEditing({ ...editing, title: e.target.value })}
-                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
               />
             </label>
             <label className="block space-y-1">
-              <span className="text-xs font-medium text-[#F4F7FA]">Category</span>
+              <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Category</span>
               <select
                 required
                 value={editing.category}
                 onChange={(e) => setEditing({ ...editing, category: e.target.value })}
-                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
               >
                 {SERVICE_CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>{cat}</option>
@@ -531,7 +531,7 @@ export function ServicesAdminPanel({
               </select>
             </label>
             <label className="block space-y-1">
-              <span className="text-xs font-medium text-[#F4F7FA]">Pricing Type</span>
+              <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Pricing Type</span>
               <select
                 value={editing.pricingType || (editing.quoteOnly ? 'Custom Quote' : 'Starting From')}
                 onChange={(e) => {
@@ -542,7 +542,7 @@ export function ServicesAdminPanel({
                     quoteOnly: pt === 'Custom Quote',
                   });
                 }}
-                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
               >
                 {SERVICE_PRICING_TYPES.map((pt) => (
                   <option key={pt} value={pt}>{pt}</option>
@@ -550,7 +550,7 @@ export function ServicesAdminPanel({
               </select>
             </label>
             <label className="block space-y-1">
-              <span className="text-xs font-medium text-[#F4F7FA]">
+              <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">
                 Price (KES){editing.pricingType === 'Custom Quote' ? ' (optional)' : ''}
               </span>
               <input
@@ -562,32 +562,32 @@ export function ServicesAdminPanel({
                 onChange={(e) =>
                   setEditing({ ...editing, startingPriceKes: Number(e.target.value) || 0 })
                 }
-                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg tabular-nums disabled:opacity-50"
+                className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg tabular-nums disabled:opacity-50"
               />
             </label>
             <label className="block space-y-1">
-              <span className="text-xs font-medium text-[#F4F7FA]">Unit Label</span>
+              <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Unit Label</span>
               <input
                 type="text"
                 required
                 value={editing.unitLabel}
                 onChange={(e) => setEditing({ ...editing, unitLabel: e.target.value })}
-                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
               />
             </label>
             <label className="block space-y-1">
-              <span className="text-xs font-medium text-[#F4F7FA]">Display Order</span>
+              <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Display Order</span>
               <input
                 type="number"
                 min={0}
                 value={editing.sortOrder}
                 onChange={(e) => setEditing({ ...editing, sortOrder: Number(e.target.value) || 0 })}
-                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg tabular-nums"
+                className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg tabular-nums"
               />
             </label>
           </div>
 
-          <div className="flex flex-wrap items-center gap-6 py-2 px-3 rounded-xl bg-[#091929]/50 border border-[#16404A]">
+          <div className="flex flex-wrap items-center gap-6 py-2 px-3 rounded-xl bg-[#F4F7FA]/50 dark:bg-[#091929]/50 border border-[#DCE5EE] dark:border-[#16404A]">
             <label className="flex items-center gap-2 cursor-pointer">
               <input
                 type="checkbox"
@@ -601,7 +601,7 @@ export function ServicesAdminPanel({
                 }
                 className="accent-[#00F6C5] w-4 h-4"
               />
-              <span className="text-xs font-medium text-[#F4F7FA]">Published on website</span>
+              <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Published on website</span>
             </label>
             <label className="flex items-center gap-2 cursor-pointer">
               <input
@@ -616,7 +616,7 @@ export function ServicesAdminPanel({
                 }
                 className="accent-[#00F6C5] w-4 h-4"
               />
-              <span className="text-xs font-medium text-[#F4F7FA]">Feature on homepage</span>
+              <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Feature on homepage</span>
             </label>
             <label className="flex items-center gap-2 cursor-pointer">
               <input
@@ -632,18 +632,18 @@ export function ServicesAdminPanel({
                 }
                 className="accent-[#00F6C5] w-4 h-4"
               />
-              <span className="text-xs font-medium text-[#AABBC7]">Archived (hidden)</span>
+              <span className="text-xs font-medium text-[#475569] dark:text-[#AABBC7]">Archived (hidden)</span>
             </label>
           </div>
 
           {/* Primary Image + Direct Upload + Link + Live Preview */}
-          <div className="rounded-xl border border-[#16404A] bg-[#091929]/50 p-4 space-y-4">
+          <div className="rounded-xl border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA]/50 dark:bg-[#091929]/50 p-4 space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
               <div className="md:col-span-4">
-                <div className="aspect-[16/10] rounded-xl border border-[#16404A] bg-[#091929] overflow-hidden flex items-center justify-center">
+                <div className="aspect-[16/10] rounded-xl border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] overflow-hidden flex items-center justify-center">
                   {editing.imageUrl?.trim() ? (
                     primaryPreviewFailed ? (
-                      <p className="text-[11px] text-red-300 text-center px-3">
+                      <p className="text-[11px] text-red-700 dark:text-red-300 text-center px-3">
                         Image link could not be loaded. Check the URL or upload the photo directly.
                       </p>
                     ) : (
@@ -652,11 +652,11 @@ export function ServicesAdminPanel({
                         alt={editing.title || 'Service preview'}
                         className="w-full h-full object-cover"
                         onError={() => setPrimaryPreviewFailed(true)}
-                        fallback={<ImageIcon className="w-6 h-6 text-[#AABBC7]/40" />}
+                        fallback={<ImageIcon className="w-6 h-6 text-[#475569] dark:text-[#AABBC7]/40" />}
                       />
                     )
                   ) : (
-                    <div className="text-center text-[#AABBC7] px-3">
+                    <div className="text-center text-[#475569] dark:text-[#AABBC7] px-3">
                       <ImageIcon className="w-6 h-6 mx-auto mb-1 opacity-50" />
                       <p className="text-[11px]">No custom image set yet</p>
                     </div>
@@ -665,7 +665,7 @@ export function ServicesAdminPanel({
               </div>
               <div className="md:col-span-8 space-y-3">
                 <div className="space-y-1">
-                  <span className="text-xs font-semibold text-[#F4F7FA] block">
+                  <span className="text-xs font-semibold text-[#091929] dark:text-[#F4F7FA] block">
                     Primary Service Image (Upload, Media Library, or Paste HTTPS Link)
                   </span>
                   <input
@@ -677,7 +677,7 @@ export function ServicesAdminPanel({
                       setEditing({ ...editing, imageUrl: e.target.value });
                     }}
                     placeholder="https://... or /media/..."
-                    className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                    className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
                   />
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -692,7 +692,7 @@ export function ServicesAdminPanel({
                     type="button"
                     disabled={uploadingPhoto !== null}
                     onClick={() => primaryFileRef.current?.click()}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg bg-[#00F6C5] text-[#091929] hover:bg-[#00BFA5] cursor-pointer disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg gd-admin-btn-primary cursor-pointer disabled:opacity-50"
                   >
                     <Upload className="w-3.5 h-3.5" />
                     {uploadingPhoto === 'primary' ? 'Optimizing & Uploading…' : 'Upload Photo'}
@@ -700,7 +700,7 @@ export function ServicesAdminPanel({
                   <button
                     type="button"
                     onClick={() => setPickerTarget('primary')}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-[#16404A] bg-[#091929] text-[#00F6C5] hover:border-[#00F6C5] cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#008975] dark:text-[#00F6C5] hover:border-[#008975] dark:hover:border-[#00F6C5] cursor-pointer"
                   >
                     <ImageIcon className="w-3.5 h-3.5" /> Media Library
                   </button>
@@ -711,22 +711,22 @@ export function ServicesAdminPanel({
                         setPrimaryPreviewFailed(false);
                         setEditing({ ...editing, imageUrl: '' });
                       }}
-                      className="inline-flex items-center gap-1 px-2.5 py-2 text-xs rounded-lg border border-[#16404A] text-[#AABBC7] hover:text-[#F4F7FA] cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-2 text-xs rounded-lg border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] cursor-pointer"
                     >
                       <X className="w-3.5 h-3.5" /> Clear
                     </button>
                   )}
                 </div>
-                <p className="text-[11px] text-[#AABBC7]">
+                <p className="text-[11px] text-[#475569] dark:text-[#AABBC7]">
                   Works directly from phone gallery or desktop. Large images are auto-compressed so uploads finish reliably.
                 </p>
               </div>
             </div>
 
             {/* Multiple Service Images (Gallery) */}
-            <div className="pt-3 border-t border-[#16404A] space-y-2.5">
+            <div className="pt-3 border-t border-[#DCE5EE] dark:border-[#16404A] space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-[#F4F7FA]">
+                <span className="text-xs font-semibold text-[#091929] dark:text-[#F4F7FA]">
                   Additional Gallery Images ({(editing.galleryUrls || []).length}/8)
                 </span>
                 <div className="flex flex-wrap items-center gap-2">
@@ -741,16 +741,16 @@ export function ServicesAdminPanel({
                     type="button"
                     disabled={uploadingPhoto !== null || (editing.galleryUrls || []).length >= 8}
                     onClick={() => galleryFileRef.current?.click()}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-medium rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA] hover:border-[#00F6C5] cursor-pointer disabled:opacity-50"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-medium rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA] hover:border-[#008975] dark:hover:border-[#00F6C5] cursor-pointer disabled:opacity-50"
                   >
-                    <Upload className="w-3 h-3 text-[#00F6C5]" />
+                    <Upload className="w-3 h-3 text-[#008975] dark:text-[#00F6C5]" />
                     {uploadingPhoto === 'gallery' ? 'Uploading…' : 'Upload to Gallery'}
                   </button>
                   <button
                     type="button"
                     disabled={(editing.galleryUrls || []).length >= 8}
                     onClick={() => setPickerTarget('gallery')}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-medium rounded-lg border border-[#16404A] bg-[#091929] text-[#00F6C5] hover:border-[#00F6C5] cursor-pointer disabled:opacity-50"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-medium rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#008975] dark:text-[#00F6C5] hover:border-[#008975] dark:hover:border-[#00F6C5] cursor-pointer disabled:opacity-50"
                   >
                     <Plus className="w-3 h-3" /> Add from Library
                   </button>
@@ -763,12 +763,12 @@ export function ServicesAdminPanel({
                   value={galleryUrlInput}
                   onChange={(e) => setGalleryUrlInput(e.target.value)}
                   placeholder="Paste https:// image link and click Add…"
-                  className="flex-1 px-3 py-1.5 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                  className="flex-1 px-3 py-1.5 text-xs bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
                 />
                 <button
                   type="button"
                   onClick={handleAddGalleryLink}
-                  className="px-3 py-1.5 text-xs font-medium rounded-lg border border-[#16404A] bg-[#091929] text-[#00F6C5] hover:border-[#00F6C5] cursor-pointer"
+                  className="px-3 py-1.5 text-xs font-medium rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#008975] dark:text-[#00F6C5] hover:border-[#008975] dark:hover:border-[#00F6C5] cursor-pointer"
                 >
                   Add Link
                 </button>
@@ -778,14 +778,14 @@ export function ServicesAdminPanel({
                   {(editing.galleryUrls || []).map((url, idx) => (
                     <div
                       key={`${url}-${idx}`}
-                      className="rounded-lg border border-[#16404A] bg-[#091929] overflow-hidden flex flex-col"
+                      className="rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] overflow-hidden flex flex-col"
                     >
-                      <div className="aspect-video overflow-hidden bg-[#0F2532] flex items-center justify-center">
+                      <div className="aspect-video overflow-hidden bg-white dark:bg-[#0F2532] flex items-center justify-center">
                         <CmsImage
                           src={url}
                           alt={`Gallery ${idx + 1}`}
                           className="w-full h-full object-cover"
-                          fallback={<ImageIcon className="w-4 h-4 text-[#AABBC7]/40" />}
+                          fallback={<ImageIcon className="w-4 h-4 text-[#475569] dark:text-[#AABBC7]/40" />}
                         />
                       </div>
                       <div className="flex items-center justify-between gap-1 p-1.5 text-[10px]">
@@ -795,7 +795,7 @@ export function ServicesAdminPanel({
                             setPrimaryPreviewFailed(false);
                             setEditing({ ...editing, imageUrl: url });
                           }}
-                          className="text-[#00F6C5] hover:underline cursor-pointer truncate"
+                          className="text-[#008975] dark:text-[#00F6C5] hover:underline cursor-pointer truncate"
                         >
                           Make Cover
                         </button>
@@ -807,7 +807,7 @@ export function ServicesAdminPanel({
                               galleryUrls: (editing.galleryUrls || []).filter((_, i) => i !== idx),
                             })
                           }
-                          className="text-[#AABBC7] hover:text-red-300 cursor-pointer"
+                          className="text-[#475569] dark:text-[#AABBC7] hover:text-red-300 cursor-pointer"
                           title="Remove from gallery"
                         >
                           <Trash2 className="w-3 h-3" />
@@ -821,58 +821,58 @@ export function ServicesAdminPanel({
           </div>
 
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-[#F4F7FA]">Short summary</span>
+            <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Short summary</span>
             <input
               type="text"
               maxLength={320}
               value={editing.shortSummary}
               onChange={(e) => setEditing({ ...editing, shortSummary: e.target.value })}
-              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+              className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
             />
           </label>
 
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-[#F4F7FA]">Full description</span>
+            <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Full description</span>
             <textarea
               rows={3}
               maxLength={1600}
               value={editing.description}
               onChange={(e) => setEditing({ ...editing, description: e.target.value })}
-              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+              className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
             />
           </label>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <label className="block space-y-1">
-              <span className="text-xs font-medium text-[#F4F7FA]">
+              <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">
                 Deliverables (one per line, max 10)
               </span>
               <textarea
                 rows={4}
                 value={deliverablesText}
                 onChange={(e) => setDeliverablesText(e.target.value)}
-                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
               />
             </label>
             <div className="space-y-3">
               <label className="block space-y-1">
-                <span className="text-xs font-medium text-[#F4F7FA]">Scope note</span>
+                <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Scope note</span>
                 <input
                   type="text"
                   maxLength={320}
                   value={editing.scopeNote}
                   onChange={(e) => setEditing({ ...editing, scopeNote: e.target.value })}
-                  className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                  className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
                 />
               </label>
               <label className="block space-y-1">
-                <span className="text-xs font-medium text-[#F4F7FA]">Process note</span>
+                <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Process note</span>
                 <input
                   type="text"
                   maxLength={500}
                   value={editing.processNote}
                   onChange={(e) => setEditing({ ...editing, processNote: e.target.value })}
-                  className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                  className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
                 />
               </label>
             </div>
@@ -889,7 +889,7 @@ export function ServicesAdminPanel({
             <button
               type="button"
               onClick={() => setEditing(null)}
-              className="px-4 py-2 text-sm font-medium text-[#AABBC7] hover:text-[#00F6C5] cursor-pointer"
+              className="px-4 py-2 text-sm font-medium text-[#475569] dark:text-[#AABBC7] hover:text-[#007564] dark:hover:text-[#00F6C5] cursor-pointer"
             >
               Cancel
             </button>
@@ -899,19 +899,19 @@ export function ServicesAdminPanel({
 
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative flex-1 min-w-[200px]">
-          <Search className="w-4 h-4 text-[#AABBC7] absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[#475569] dark:text-[#AABBC7] absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search services…"
-            className="w-full pl-9 pr-3 py-2 text-sm bg-[#0F2532] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+            className="w-full pl-9 pr-3 py-2 text-sm bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
           />
         </div>
         <select
           value={categoryFilter}
           onChange={(e) => setCategoryFilter(e.target.value)}
-          className="px-3 py-2 text-sm bg-[#0F2532] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+          className="px-3 py-2 text-sm bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
         >
           <option value="All">All categories</option>
           {SERVICE_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
@@ -919,7 +919,7 @@ export function ServicesAdminPanel({
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value as 'all' | 'live' | 'hidden' | 'archived')}
-          className="px-3 py-2 text-sm bg-[#0F2532] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+          className="px-3 py-2 text-sm bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
         >
           <option value="all">All statuses</option>
           <option value="live">Published</option>
@@ -928,11 +928,11 @@ export function ServicesAdminPanel({
         </select>
       </div>
 
-      <div className="bg-[#0F2532] border border-[#16404A] rounded-xl overflow-hidden">
+      <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-left border-collapse">
             <thead>
-              <tr className="bg-[#091929]/75 border-b border-[#16404A] text-xs font-semibold text-[#F4F7FA]">
+              <tr className="bg-[#F4F7FA]/75 dark:bg-[#091929]/75 border-b border-[#DCE5EE] dark:border-[#16404A] text-xs font-semibold text-[#091929] dark:text-[#F4F7FA]">
                 <th className="py-3 px-4">Order</th>
                 <th className="py-3 px-4">Service</th>
                 <th className="py-3 px-4">Category</th>
@@ -941,37 +941,37 @@ export function ServicesAdminPanel({
                 <th className="py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#16404A]">
+            <tbody className="divide-y divide-[#DCE5EE] dark:divide-[#16404A]">
               {filteredServices.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-8 px-4 text-center text-[#AABBC7]">
+                  <td colSpan={6} className="py-8 px-4 text-center text-[#475569] dark:text-[#AABBC7]">
                     No matching services found.
                   </td>
                 </tr>
               ) : (
                 filteredServices.map((svc) => (
-                  <tr key={svc.id} className={`hover:bg-[#16404A]/60 ${svc.archived ? 'opacity-65' : ''}`}>
-                    <td className="py-3 px-4 tabular-nums text-[#AABBC7]">{svc.sortOrder}</td>
-                    <td className="py-3 px-4 font-medium text-[#F4F7FA]">
+                  <tr key={svc.id} className={`hover:bg-[#E7F1F3]/60 dark:hover:bg-[#16404A]/60 ${svc.archived ? 'opacity-65' : ''}`}>
+                    <td className="py-3 px-4 tabular-nums text-[#475569] dark:text-[#AABBC7]">{svc.sortOrder}</td>
+                    <td className="py-3 px-4 font-medium text-[#091929] dark:text-[#F4F7FA]">
                       <div className="flex items-center gap-2.5">
-                        <div className="w-11 h-7 rounded-md border border-[#16404A] bg-[#091929] overflow-hidden shrink-0 flex items-center justify-center">
+                        <div className="w-11 h-7 rounded-md border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] overflow-hidden shrink-0 flex items-center justify-center">
                           <CmsImage
                             src={svc.imageUrl}
                             alt={svc.title}
                             className="w-full h-full object-cover"
-                            fallback={<ImageIcon className="w-3.5 h-3.5 text-[#AABBC7]/40" />}
+                            fallback={<ImageIcon className="w-3.5 h-3.5 text-[#475569] dark:text-[#AABBC7]/40" />}
                           />
                         </div>
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
                             <span>{svc.title}</span>
                             {svc.isUnsyncedDefault && (
-                              <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-[#091929] border border-[#16404A] text-[#AABBC7]">
+                              <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7]">
                                 Default
                               </span>
                             )}
                             {svc.galleryUrls && svc.galleryUrls.length > 0 && (
-                              <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-[#091929] border border-[#16404A] text-[#00F6C5]">
+                              <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#008975] dark:text-[#00F6C5]">
                                 +{svc.galleryUrls.length} img
                               </span>
                             )}
@@ -979,10 +979,10 @@ export function ServicesAdminPanel({
                         </div>
                       </div>
                     </td>
-                    <td className="py-3 px-4 text-[#AABBC7]">{shortCategoryName(svc.category)}</td>
+                    <td className="py-3 px-4 text-[#475569] dark:text-[#AABBC7]">{shortCategoryName(svc.category)}</td>
                     <td className="py-3 px-4 text-right tabular-nums">
-                      <p className="font-medium text-[#F4F7FA]">{formatServicePriceLabel(svc, true)}</p>
-                      <p className="text-[10px] text-[#AABBC7]">{svc.pricingType || (svc.quoteOnly ? 'Custom Quote' : 'Starting From')}</p>
+                      <p className="font-medium text-[#091929] dark:text-[#F4F7FA]">{formatServicePriceLabel(svc, true)}</p>
+                      <p className="text-[10px] text-[#475569] dark:text-[#AABBC7]">{svc.pricingType || (svc.quoteOnly ? 'Custom Quote' : 'Starting From')}</p>
                     </td>
                     <td className="py-3 px-4 whitespace-nowrap">
                       <div className="flex items-center gap-1.5">
@@ -993,8 +993,8 @@ export function ServicesAdminPanel({
                           title={svc.active ? 'Unpublish from website' : 'Publish on website'}
                           className={`inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium border cursor-pointer disabled:opacity-50 ${
                             svc.active && !svc.archived
-                              ? 'bg-[#091929] border-[#00BFA5]/50 text-[#00F6C5]'
-                              : 'bg-[#091929] border-[#16404A] text-[#AABBC7]'
+                              ? 'bg-[#F4F7FA] dark:bg-[#091929] border-[#00BFA5]/50 text-[#008975] dark:text-[#00F6C5]'
+                              : 'bg-[#F4F7FA] dark:bg-[#091929] border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7]'
                           }`}
                         >
                           {svc.active && !svc.archived ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
@@ -1008,8 +1008,8 @@ export function ServicesAdminPanel({
                             title={svc.featuredOnHome ? 'Remove from homepage' : 'Feature on homepage'}
                             className={`inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium border cursor-pointer disabled:opacity-50 ${
                               svc.featuredOnHome
-                                ? 'bg-[#00F6C5]/15 border-[#00F6C5]/60 text-[#00F6C5]'
-                                : 'bg-[#091929] border-[#16404A] text-[#AABBC7] hover:text-[#F4F7FA]'
+                                ? 'bg-[#008975]/15 dark:bg-[#00F6C5]/15 border-[#008975]/60 dark:border-[#00F6C5]/60 text-[#008975] dark:text-[#00F6C5]'
+                                : 'bg-[#F4F7FA] dark:bg-[#091929] border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA]'
                             }`}
                           >
                             <Star className="w-3 h-3" />
@@ -1021,7 +1021,7 @@ export function ServicesAdminPanel({
                           disabled={busyId === svc.id}
                           onClick={() => void handleQuickToggle(svc, 'archived')}
                           title={svc.archived ? 'Restore service' : 'Archive service'}
-                          className="p-1 rounded border border-[#16404A] bg-[#091929] text-[#AABBC7] hover:text-[#00F6C5] cursor-pointer disabled:opacity-50"
+                          className="p-1 rounded border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#475569] dark:text-[#AABBC7] hover:text-[#007564] dark:hover:text-[#00F6C5] cursor-pointer disabled:opacity-50"
                         >
                           <Archive className="w-3 h-3" />
                         </button>
@@ -1031,7 +1031,7 @@ export function ServicesAdminPanel({
                       <button
                         type="button"
                         onClick={() => openEdit(svc)}
-                        className="text-xs font-medium text-[#00F6C5] hover:underline cursor-pointer"
+                        className="text-xs font-medium text-[#008975] dark:text-[#00F6C5] hover:underline cursor-pointer"
                       >
                         Edit
                       </button>
@@ -1039,7 +1039,7 @@ export function ServicesAdminPanel({
                         <button
                           type="button"
                           onClick={() => setConfirmDelete(svc)}
-                          className="text-xs font-medium text-[#AABBC7] hover:text-[#00F6C5] hover:underline cursor-pointer"
+                          className="text-xs font-medium text-[#475569] dark:text-[#AABBC7] hover:text-[#007564] dark:hover:text-[#00F6C5] hover:underline cursor-pointer"
                         >
                           Delete
                         </button>
@@ -1055,9 +1055,9 @@ export function ServicesAdminPanel({
 
       {confirmDelete && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4" role="dialog" aria-modal="true">
-          <div className="w-full max-w-md rounded-2xl border border-[#16404A] bg-[#0F2532] p-6 space-y-4">
-            <h3 className="text-base font-bold text-[#F4F7FA]">Delete service?</h3>
-            <p className="text-sm text-[#AABBC7]">Remove “{confirmDelete.title}” permanently from the public website and quote builder?</p>
+          <div className="w-full max-w-md rounded-2xl border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] p-6 space-y-4">
+            <h3 className="text-base font-bold text-[#091929] dark:text-[#F4F7FA]">Delete service?</h3>
+            <p className="text-sm text-[#475569] dark:text-[#AABBC7]">Remove “{confirmDelete.title}” permanently from the public website and quote builder?</p>
             <div className="flex justify-end gap-3">
               <button type="button" onClick={() => setConfirmDelete(null)} className="px-4 py-2 text-sm gd-btn-secondary cursor-pointer">Cancel</button>
               <button
@@ -1067,7 +1067,7 @@ export function ServicesAdminPanel({
                   setConfirmDelete(null);
                   await handleDelete(target);
                 }}
-                className="px-4 py-2 rounded-lg text-sm font-semibold bg-[#00F6C5] text-[#091929] hover:bg-[#00BFA5] cursor-pointer"
+                className="px-4 py-2 rounded-lg text-sm font-semibold gd-admin-btn-primary cursor-pointer"
               >
                 Confirm Delete
               </button>
@@ -1262,8 +1262,8 @@ export function PortfolioAdminPanel({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-semibold text-[#F4F7FA]">Portfolio Projects</h2>
-          <p className="text-xs text-[#AABBC7] mt-0.5">
+          <h2 className="text-xl font-semibold text-[#091929] dark:text-[#F4F7FA]">Portfolio Projects</h2>
+          <p className="text-xs text-[#475569] dark:text-[#AABBC7] mt-0.5">
             {portfolio.length} saved in database
             {missingPortfolio.length > 0 ? ` · ${missingPortfolio.length} starter previews ready to edit or sync` : ''}.
           </p>
@@ -1274,7 +1274,7 @@ export function PortfolioAdminPanel({
               type="button"
               disabled={syncing}
               onClick={() => void handleSyncPortfolio()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg border border-[#00F6C5]/60 bg-[#0F2532] text-[#00F6C5] hover:bg-[#00F6C5] hover:text-[#091929] transition-colors cursor-pointer disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg border border-[#008975]/60 dark:border-[#00F6C5]/60 bg-white dark:bg-[#0F2532] text-[#008975] dark:text-[#00F6C5] hover:bg-[#00F6C5] hover:text-[#091929] transition-colors cursor-pointer disabled:opacity-60"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} />
               {syncing ? 'Syncing…' : `Sync Missing (${missingPortfolio.length})`}
@@ -1295,35 +1295,35 @@ export function PortfolioAdminPanel({
         <form
           ref={formRef}
           onSubmit={handleSave}
-          className="bg-[#0F2532] border border-[#00BFA5]/60 rounded-xl p-6 space-y-4 scroll-mt-20"
+          className="bg-white dark:bg-[#0F2532] border border-[#00BFA5]/60 rounded-xl p-6 space-y-4 scroll-mt-20"
         >
-          <h3 className="text-base font-semibold text-[#F4F7FA]">
+          <h3 className="text-base font-semibold text-[#091929] dark:text-[#F4F7FA]">
             {isNew ? 'New Portfolio Entry' : `Edit: ${editing.title}`}
           </h3>
           {formError && (
-            <div role="alert" className="bg-red-950/60 border border-red-500/40 text-red-200 text-xs rounded-lg p-3">
+            <div role="alert" className="bg-red-50 dark:bg-red-950/60 border border-red-500/40 text-red-800 dark:text-red-200 text-xs rounded-lg p-3">
               {formError}
             </div>
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <label className="block space-y-1">
-              <span className="text-xs font-medium text-[#F4F7FA]">Title *</span>
+              <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Title *</span>
               <input
                 type="text"
                 required
                 minLength={2}
                 value={editing.title}
                 onChange={(e) => setEditing({ ...editing, title: e.target.value })}
-                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
               />
             </label>
             <label className="block space-y-1">
-              <span className="text-xs font-medium text-[#F4F7FA]">Category</span>
+              <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Category</span>
               <select
                 value={editing.category}
                 onChange={(e) => setEditing({ ...editing, category: e.target.value })}
-                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
               >
                 {PORTFOLIO_CATEGORIES.filter((c) => c !== 'All').map((cat) => (
                   <option key={cat} value={cat}>
@@ -1333,55 +1333,55 @@ export function PortfolioAdminPanel({
               </select>
             </label>
             <label className="block space-y-1">
-              <span className="text-xs font-medium text-[#F4F7FA]">Display Order</span>
+              <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Display Order</span>
               <input
                 type="number"
                 min={0}
                 value={editing.sortOrder}
                 onChange={(e) => setEditing({ ...editing, sortOrder: Number(e.target.value) || 0 })}
-                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg tabular-nums"
+                className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg tabular-nums"
               />
             </label>
           </div>
 
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-[#F4F7FA]">Summary</span>
+            <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Summary</span>
             <input
               type="text"
               maxLength={360}
               value={editing.summary}
               onChange={(e) => setEditing({ ...editing, summary: e.target.value })}
-              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+              className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
             />
           </label>
 
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-[#F4F7FA]">Description</span>
+            <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Description</span>
             <textarea
               rows={3}
               maxLength={2000}
               value={editing.description}
               onChange={(e) => setEditing({ ...editing, description: e.target.value })}
-              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+              className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
             />
           </label>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1">
-              <span className="text-xs font-medium text-[#F4F7FA] block">Cover Image URL</span>
+              <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA] block">Cover Image URL</span>
               <div className="flex gap-2">
                 <input
                   type="text"
                   value={editing.coverImageUrl}
                   onChange={(e) => setEditing({ ...editing, coverImageUrl: e.target.value })}
                   placeholder="/media/... or https://..."
-                  className="flex-1 px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                  className="flex-1 px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
                 />
                 {onAssetsChanged && (
                   <button
                     type="button"
                     onClick={() => setPickerTarget('cover')}
-                    className="px-3 py-2 text-xs font-medium rounded-lg border border-[#16404A] bg-[#091929] text-[#00F6C5] hover:border-[#00F6C5] cursor-pointer shrink-0"
+                    className="px-3 py-2 text-xs font-medium rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#008975] dark:text-[#00F6C5] hover:border-[#008975] dark:hover:border-[#00F6C5] cursor-pointer shrink-0"
                   >
                     Library
                   </button>
@@ -1389,25 +1389,25 @@ export function PortfolioAdminPanel({
               </div>
             </div>
             <label className="block space-y-1">
-              <span className="text-xs font-medium text-[#F4F7FA]">Deliverables Label</span>
+              <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Deliverables Label</span>
               <input
                 type="text"
                 value={editing.deliverablesLabel || ''}
                 onChange={(e) => setEditing({ ...editing, deliverablesLabel: e.target.value })}
                 placeholder="Logo · Stationery · Guidelines"
-                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
               />
             </label>
             <div className="space-y-1">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-[#F4F7FA]">
+                <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">
                   Gallery URLs (one per line, max 8)
                 </span>
                 {onAssetsChanged && (
                   <button
                     type="button"
                     onClick={() => setPickerTarget('gallery')}
-                    className="text-[11px] font-medium text-[#00F6C5] hover:underline cursor-pointer"
+                    className="text-[11px] font-medium text-[#008975] dark:text-[#00F6C5] hover:underline cursor-pointer"
                   >
                     + Add from Library
                   </button>
@@ -1417,12 +1417,12 @@ export function PortfolioAdminPanel({
                 rows={3}
                 value={galleryText}
                 onChange={(e) => setGalleryText(e.target.value)}
-                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
               />
             </div>
             <div className="space-y-3">
               <label className="block space-y-1">
-                <span className="text-xs font-medium text-[#F4F7FA]">
+                <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">
                   Optional Document / PDF URL
                 </span>
                 <input
@@ -1430,27 +1430,27 @@ export function PortfolioAdminPanel({
                   value={editing.documentUrl || ''}
                   onChange={(e) => setEditing({ ...editing, documentUrl: e.target.value })}
                   placeholder="/assets/... or https://..."
-                  className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                  className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
                 />
               </label>
               <label className="block space-y-1">
-                <span className="text-xs font-medium text-[#F4F7FA]">Document Button Label</span>
+                <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Document Button Label</span>
                 <input
                   type="text"
                   value={editing.documentLabel || ''}
                   onChange={(e) => setEditing({ ...editing, documentLabel: e.target.value })}
                   placeholder="View Project Brief (PDF)"
-                  className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                  className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
                 />
               </label>
               <label className="block space-y-1">
-                <span className="text-xs font-medium text-[#F4F7FA]">Optional Video URL (MP4 / HTTPS)</span>
+                <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Optional Video URL (MP4 / HTTPS)</span>
                 <input
                   type="text"
                   value={editing.videoUrl || ''}
                   onChange={(e) => setEditing({ ...editing, videoUrl: e.target.value })}
                   placeholder="https://...mp4"
-                  className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                  className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
                 />
               </label>
             </div>
@@ -1464,7 +1464,7 @@ export function PortfolioAdminPanel({
                 onChange={(e) => setEditing({ ...editing, active: e.target.checked })}
                 className="accent-[#00F6C5] w-4 h-4"
               />
-              <span className="text-xs font-medium text-[#F4F7FA]">Visible on website</span>
+              <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Visible on website</span>
             </label>
             <label className="flex items-center gap-2 cursor-pointer">
               <input
@@ -1473,7 +1473,7 @@ export function PortfolioAdminPanel({
                 onChange={(e) => setEditing({ ...editing, isSample: e.target.checked })}
                 className="accent-[#00F6C5] w-4 h-4"
               />
-              <span className="text-xs font-medium text-[#F4F7FA]">Mark as sample showcase</span>
+              <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Mark as sample showcase</span>
             </label>
           </div>
 
@@ -1488,7 +1488,7 @@ export function PortfolioAdminPanel({
             <button
               type="button"
               onClick={() => setEditing(null)}
-              className="px-4 py-2 text-sm font-medium text-[#AABBC7] hover:text-[#00F6C5] cursor-pointer"
+              className="px-4 py-2 text-sm font-medium text-[#475569] dark:text-[#AABBC7] hover:text-[#007564] dark:hover:text-[#00F6C5] cursor-pointer"
             >
               Cancel
             </button>
@@ -1496,11 +1496,11 @@ export function PortfolioAdminPanel({
         </form>
       )}
 
-      <div className="bg-[#0F2532] border border-[#16404A] rounded-xl overflow-hidden">
+      <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-left border-collapse">
             <thead>
-              <tr className="bg-[#091929]/75 border-b border-[#16404A] text-xs font-semibold text-[#F4F7FA]">
+              <tr className="bg-[#F4F7FA]/75 dark:bg-[#091929]/75 border-b border-[#DCE5EE] dark:border-[#16404A] text-xs font-semibold text-[#091929] dark:text-[#F4F7FA]">
                 <th className="py-3 px-4">Order</th>
                 <th className="py-3 px-4">Project</th>
                 <th className="py-3 px-4">Category</th>
@@ -1509,29 +1509,29 @@ export function PortfolioAdminPanel({
                 <th className="py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#16404A]">
+            <tbody className="divide-y divide-[#DCE5EE] dark:divide-[#16404A]">
               {combinedPortfolio.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-8 px-4 text-center text-[#AABBC7]">
+                  <td colSpan={6} className="py-8 px-4 text-center text-[#475569] dark:text-[#AABBC7]">
                     No portfolio items stored yet. Click Sync Missing or Add Project.
                   </td>
                 </tr>
               ) : (
                 combinedPortfolio.map((item) => (
-                  <tr key={item.id} className="hover:bg-[#16404A]/60">
-                    <td className="py-3 px-4 tabular-nums text-[#AABBC7]">{item.sortOrder}</td>
-                    <td className="py-3 px-4 font-medium text-[#F4F7FA]">
+                  <tr key={item.id} className="hover:bg-[#E7F1F3]/60 dark:hover:bg-[#16404A]/60">
+                    <td className="py-3 px-4 tabular-nums text-[#475569] dark:text-[#AABBC7]">{item.sortOrder}</td>
+                    <td className="py-3 px-4 font-medium text-[#091929] dark:text-[#F4F7FA]">
                       <div className="flex flex-wrap items-center gap-2">
                         <span>{item.title}</span>
                         {item.isUnsyncedDefault && (
-                          <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-[#091929] border border-[#16404A] text-[#AABBC7]">
+                          <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7]">
                             Default
                           </span>
                         )}
                       </div>
                     </td>
-                    <td className="py-3 px-4 text-[#AABBC7]">{item.category}</td>
-                    <td className="py-3 px-4 text-xs text-[#AABBC7]">
+                    <td className="py-3 px-4 text-[#475569] dark:text-[#AABBC7]">{item.category}</td>
+                    <td className="py-3 px-4 text-xs text-[#475569] dark:text-[#AABBC7]">
                       {item.isSample ? 'Sample' : 'Approved Client Work'}
                     </td>
                     <td className="py-3 px-4 text-xs">
@@ -1541,8 +1541,8 @@ export function PortfolioAdminPanel({
                         onClick={() => void handleTogglePortfolioActive(item)}
                         className={`inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium border cursor-pointer disabled:opacity-50 ${
                           item.active
-                            ? 'bg-[#091929] border-[#00BFA5]/50 text-[#00F6C5]'
-                            : 'bg-[#091929] border-[#16404A] text-[#AABBC7]'
+                            ? 'bg-[#F4F7FA] dark:bg-[#091929] border-[#00BFA5]/50 text-[#008975] dark:text-[#00F6C5]'
+                            : 'bg-[#F4F7FA] dark:bg-[#091929] border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7]'
                         }`}
                       >
                         {item.active ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
@@ -1553,7 +1553,7 @@ export function PortfolioAdminPanel({
                       <button
                         type="button"
                         onClick={() => openEdit(item)}
-                        className="text-xs font-medium text-[#00F6C5] hover:underline cursor-pointer"
+                        className="text-xs font-medium text-[#008975] dark:text-[#00F6C5] hover:underline cursor-pointer"
                       >
                         Edit
                       </button>
@@ -1561,7 +1561,7 @@ export function PortfolioAdminPanel({
                         <button
                           type="button"
                           onClick={() => setConfirmDelete(item)}
-                          className="text-xs font-medium text-[#AABBC7] hover:text-[#00F6C5] hover:underline cursor-pointer"
+                          className="text-xs font-medium text-[#475569] dark:text-[#AABBC7] hover:text-[#007564] dark:hover:text-[#00F6C5] hover:underline cursor-pointer"
                         >
                           Delete
                         </button>
@@ -1577,9 +1577,9 @@ export function PortfolioAdminPanel({
 
       {confirmDelete && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4" role="dialog" aria-modal="true">
-          <div className="w-full max-w-md rounded-2xl border border-[#16404A] bg-[#0F2532] p-6 space-y-4">
-            <h3 className="text-base font-bold text-[#F4F7FA]">Delete portfolio project?</h3>
-            <p className="text-sm text-[#AABBC7]">Permanently remove “{confirmDelete.title}” from the portfolio showcase?</p>
+          <div className="w-full max-w-md rounded-2xl border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] p-6 space-y-4">
+            <h3 className="text-base font-bold text-[#091929] dark:text-[#F4F7FA]">Delete portfolio project?</h3>
+            <p className="text-sm text-[#475569] dark:text-[#AABBC7]">Permanently remove “{confirmDelete.title}” from the portfolio showcase?</p>
             <div className="flex justify-end gap-3">
               <button type="button" onClick={() => setConfirmDelete(null)} className="px-4 py-2 text-sm gd-btn-secondary cursor-pointer">Cancel</button>
               <button
@@ -1591,7 +1591,7 @@ export function PortfolioAdminPanel({
                   await onReload();
                   onNotify(`Deleted "${target.title}".`);
                 }}
-                className="px-4 py-2 rounded-lg text-sm font-semibold bg-[#00F6C5] text-[#091929] hover:bg-[#00BFA5] cursor-pointer"
+                className="px-4 py-2 rounded-lg text-sm font-semibold gd-admin-btn-primary cursor-pointer"
               >
                 Confirm Delete
               </button>
@@ -1764,8 +1764,8 @@ export function ChatbotAdminPanel({
       <div className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h2 className="text-xl font-semibold text-[#F4F7FA]">Approved Chatbot FAQs</h2>
-            <p className="text-xs text-[#AABBC7] mt-0.5">
+            <h2 className="text-xl font-semibold text-[#091929] dark:text-[#F4F7FA]">Approved Chatbot FAQs</h2>
+            <p className="text-xs text-[#475569] dark:text-[#AABBC7] mt-0.5">
               {faqs.length} saved in database
               {missingFaqs.length > 0 ? ` · ${missingFaqs.length} starter FAQs ready to edit or sync` : ''}.
             </p>
@@ -1776,7 +1776,7 @@ export function ChatbotAdminPanel({
                 type="button"
                 disabled={syncingFaqs}
                 onClick={() => void handleSyncFaqs()}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg border border-[#00F6C5]/60 bg-[#0F2532] text-[#00F6C5] hover:bg-[#00F6C5] hover:text-[#091929] transition-colors cursor-pointer disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg border border-[#008975]/60 dark:border-[#00F6C5]/60 bg-white dark:bg-[#0F2532] text-[#008975] dark:text-[#00F6C5] hover:bg-[#00F6C5] hover:text-[#091929] transition-colors cursor-pointer disabled:opacity-60"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${syncingFaqs ? 'animate-spin' : ''}`} />
                 {syncingFaqs ? 'Syncing…' : `Sync Missing (${missingFaqs.length})`}
@@ -1797,39 +1797,39 @@ export function ChatbotAdminPanel({
           <form
             ref={formRef}
             onSubmit={handleSaveFaq}
-            className="bg-[#0F2532] border border-[#00BFA5]/60 rounded-xl p-6 space-y-4 scroll-mt-20"
+            className="bg-white dark:bg-[#0F2532] border border-[#00BFA5]/60 rounded-xl p-6 space-y-4 scroll-mt-20"
           >
-            <h3 className="text-base font-semibold text-[#F4F7FA]">
+            <h3 className="text-base font-semibold text-[#091929] dark:text-[#F4F7FA]">
               {isNew ? 'New FAQ Entry' : 'Edit FAQ Entry'}
             </h3>
             {faqError && (
-              <div role="alert" className="bg-red-950/60 border border-red-500/40 text-red-200 text-xs rounded-lg p-3">
+              <div role="alert" className="bg-red-50 dark:bg-red-950/60 border border-red-500/40 text-red-800 dark:text-red-200 text-xs rounded-lg p-3">
                 {faqError}
               </div>
             )}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <label className="block space-y-1">
-                <span className="text-xs font-medium text-[#F4F7FA]">Category</span>
+                <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Category</span>
                 <input
                   type="text"
                   value={editing.category}
                   onChange={(e) => setEditing({ ...editing, category: e.target.value })}
-                  className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                  className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
                 />
               </label>
               <label className="block space-y-1">
-                <span className="text-xs font-medium text-[#F4F7FA]">Keywords (comma separated)</span>
+                <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Keywords (comma separated)</span>
                 <input
                   type="text"
                   value={keywordsText}
                   onChange={(e) => setKeywordsText(e.target.value)}
                   placeholder="quote, kes, whatsapp"
-                  className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                  className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
                 />
               </label>
             </div>
             <label className="block space-y-1">
-              <span className="text-xs font-medium text-[#F4F7FA]">Question *</span>
+              <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Question *</span>
               <input
                 type="text"
                 required
@@ -1837,11 +1837,11 @@ export function ChatbotAdminPanel({
                 maxLength={240}
                 value={editing.question}
                 onChange={(e) => setEditing({ ...editing, question: e.target.value })}
-                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
               />
             </label>
             <label className="block space-y-1">
-              <span className="text-xs font-medium text-[#F4F7FA]">Approved Answer *</span>
+              <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Approved Answer *</span>
               <textarea
                 rows={3}
                 required
@@ -1849,7 +1849,7 @@ export function ChatbotAdminPanel({
                 maxLength={1400}
                 value={editing.answer}
                 onChange={(e) => setEditing({ ...editing, answer: e.target.value })}
-                className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
               />
             </label>
             <label className="flex items-center gap-2 cursor-pointer">
@@ -1859,7 +1859,7 @@ export function ChatbotAdminPanel({
                 onChange={(e) => setEditing({ ...editing, active: e.target.checked })}
                 className="accent-[#00F6C5] w-4 h-4"
               />
-              <span className="text-xs font-medium text-[#F4F7FA]">Active in assistant knowledge base</span>
+              <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Active in assistant knowledge base</span>
             </label>
             <div className="flex items-center gap-3">
               <button
@@ -1872,7 +1872,7 @@ export function ChatbotAdminPanel({
               <button
                 type="button"
                 onClick={() => setEditing(null)}
-                className="px-4 py-2 text-sm text-[#AABBC7] cursor-pointer"
+                className="px-4 py-2 text-sm text-[#475569] dark:text-[#AABBC7] cursor-pointer"
               >
                 Cancel
               </button>
@@ -1880,25 +1880,25 @@ export function ChatbotAdminPanel({
           </form>
         )}
 
-        <div className="bg-[#0F2532] border border-[#16404A] rounded-xl divide-y divide-[#16404A]">
+        <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-xl divide-y divide-[#DCE5EE] dark:divide-[#16404A]">
           {combinedFaqs.length === 0 ? (
-            <p className="py-8 px-5 text-center text-sm text-[#AABBC7]">
+            <p className="py-8 px-5 text-center text-sm text-[#475569] dark:text-[#AABBC7]">
               No FAQs stored yet. Click Sync Missing or Add FAQ.
             </p>
           ) : (
             combinedFaqs.map((faq) => (
               <div key={faq.id} className="p-5 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                 <div className="space-y-1">
-                  <p className="text-xs text-[#00F6C5] flex flex-wrap items-center gap-2">
+                  <p className="text-xs text-[#008975] dark:text-[#00F6C5] flex flex-wrap items-center gap-2">
                     <span>{faq.category} · {faq.active ? 'Active' : 'Hidden'}</span>
                     {faq.isUnsyncedDefault && (
-                      <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-[#091929] border border-[#16404A] text-[#AABBC7]">
+                      <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7]">
                         Default
                       </span>
                     )}
                   </p>
-                  <p className="text-sm font-semibold text-[#F4F7FA]">{faq.question}</p>
-                  <p className="text-xs text-[#AABBC7] leading-relaxed max-w-2xl">{faq.answer}</p>
+                  <p className="text-sm font-semibold text-[#091929] dark:text-[#F4F7FA]">{faq.question}</p>
+                  <p className="text-xs text-[#475569] dark:text-[#AABBC7] leading-relaxed max-w-2xl">{faq.answer}</p>
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
                   <button
@@ -1907,8 +1907,8 @@ export function ChatbotAdminPanel({
                     onClick={() => void handleToggleFaqActive(faq)}
                     className={`inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium border cursor-pointer disabled:opacity-50 ${
                       faq.active
-                        ? 'bg-[#091929] border-[#00BFA5]/50 text-[#00F6C5]'
-                        : 'bg-[#091929] border-[#16404A] text-[#AABBC7]'
+                        ? 'bg-[#F4F7FA] dark:bg-[#091929] border-[#00BFA5]/50 text-[#008975] dark:text-[#00F6C5]'
+                        : 'bg-[#F4F7FA] dark:bg-[#091929] border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7]'
                     }`}
                   >
                     {faq.active ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
@@ -1927,7 +1927,7 @@ export function ChatbotAdminPanel({
                         formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                       });
                     }}
-                    className="text-xs font-medium text-[#00F6C5] hover:underline cursor-pointer"
+                    className="text-xs font-medium text-[#008975] dark:text-[#00F6C5] hover:underline cursor-pointer"
                   >
                     Edit
                   </button>
@@ -1935,7 +1935,7 @@ export function ChatbotAdminPanel({
                     <button
                       type="button"
                       onClick={() => setConfirmDeleteFaq(faq)}
-                      className="text-xs font-medium text-[#AABBC7] hover:text-[#00F6C5] hover:underline cursor-pointer"
+                      className="text-xs font-medium text-[#475569] dark:text-[#AABBC7] hover:text-[#007564] dark:hover:text-[#00F6C5] hover:underline cursor-pointer"
                     >
                       Delete
                     </button>
@@ -1948,9 +1948,9 @@ export function ChatbotAdminPanel({
 
         {confirmDeleteFaq && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4" role="dialog" aria-modal="true">
-            <div className="w-full max-w-md rounded-2xl border border-[#16404A] bg-[#0F2532] p-6 space-y-4">
-              <h3 className="text-base font-bold text-[#F4F7FA]">Delete FAQ?</h3>
-              <p className="text-sm text-[#AABBC7]">Permanently remove “{confirmDeleteFaq.question}” from the assistant knowledge base?</p>
+            <div className="w-full max-w-md rounded-2xl border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] p-6 space-y-4">
+              <h3 className="text-base font-bold text-[#091929] dark:text-[#F4F7FA]">Delete FAQ?</h3>
+              <p className="text-sm text-[#475569] dark:text-[#AABBC7]">Permanently remove “{confirmDeleteFaq.question}” from the assistant knowledge base?</p>
               <div className="flex justify-end gap-3">
                 <button type="button" onClick={() => setConfirmDeleteFaq(null)} className="px-4 py-2 text-sm gd-btn-secondary cursor-pointer">Cancel</button>
                 <button
@@ -1966,7 +1966,7 @@ export function ChatbotAdminPanel({
                       onNotify('Could not delete FAQ.');
                     }
                   }}
-                  className="px-4 py-2 rounded-lg text-sm font-semibold bg-[#00F6C5] text-[#091929] hover:bg-[#00BFA5] cursor-pointer"
+                  className="px-4 py-2 rounded-lg text-sm font-semibold gd-admin-btn-primary cursor-pointer"
                 >
                   Confirm Delete
                 </button>
@@ -1978,26 +1978,26 @@ export function ChatbotAdminPanel({
 
       {/* Handoffs */}
       <div className="space-y-4">
-        <h3 className="text-lg font-semibold text-[#F4F7FA]">
+        <h3 className="text-lg font-semibold text-[#091929] dark:text-[#F4F7FA]">
           Visitor Handoffs & Unresolved Questions
         </h3>
-        <div className="bg-[#0F2532] border border-[#16404A] rounded-xl divide-y divide-[#16404A]">
+        <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-xl divide-y divide-[#DCE5EE] dark:divide-[#16404A]">
           {handoffs.length === 0 ? (
-            <p className="py-8 px-5 text-center text-sm text-[#AABBC7]">
+            <p className="py-8 px-5 text-center text-sm text-[#475569] dark:text-[#AABBC7]">
               No voluntary chatbot follow-ups received yet.
             </p>
           ) : (
             handoffs.map((h) => (
               <div key={h.id} className="p-5 flex flex-col md:flex-row md:items-start justify-between gap-4">
                 <div className="space-y-1">
-                  <p className="text-xs text-[#AABBC7]">
+                  <p className="text-xs text-[#475569] dark:text-[#AABBC7]">
                     <span>{h.kind === 'handoff' ? 'Follow-up request' : 'Unresolved question'}</span>
                     <span aria-hidden="true"> · </span>
                     <span>{formatDateTime(h.createdAt)}</span>
                   </p>
-                  <p className="text-sm font-medium text-[#F4F7FA]">{h.question}</p>
+                  <p className="text-sm font-medium text-[#091929] dark:text-[#F4F7FA]">{h.question}</p>
                   {(h.visitorName || h.visitorContact) && (
-                    <p className="text-xs text-[#AABBC7]">
+                    <p className="text-xs text-[#475569] dark:text-[#AABBC7]">
                       Visitor: {h.visitorName || 'Anonymous'} {h.visitorContact ? `· ${h.visitorContact}` : ''}
                     </p>
                   )}
@@ -2010,7 +2010,7 @@ export function ChatbotAdminPanel({
                     await onReload();
                     onNotify('Updated handoff status.');
                   }}
-                  className="px-3 py-1.5 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg shrink-0"
+                  className="px-3 py-1.5 text-xs bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg shrink-0"
                 >
                   {HANDOFF_STATUSES.map((st) => (
                     <option key={st} value={st}>
@@ -2199,16 +2199,16 @@ export function SettingsAdminPanel({
     : '/favicon.png';
 
   return (
-    <form onSubmit={handleSave} noValidate className="bg-[#0F2532] border border-[#16404A] rounded-xl p-6 sm:p-8 space-y-8">
+    <form onSubmit={handleSave} noValidate className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-xl p-6 sm:p-8 space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
         <div>
-          <h2 className="text-xl font-semibold text-[#F4F7FA]">General Website, Contact &amp; Social Settings</h2>
-          <p className="text-xs text-[#AABBC7] mt-1">
-            Single source of truth stored in <code className="text-[#00F6C5]">settings/site</code>. Saved changes sync live to the website header, footer, Contact page, quotations, and SEO metadata.
+          <h2 className="text-xl font-semibold text-[#091929] dark:text-[#F4F7FA]">General Website, Contact &amp; Social Settings</h2>
+          <p className="text-xs text-[#475569] dark:text-[#AABBC7] mt-1">
+            Single source of truth stored in <code className="text-[#008975] dark:text-[#00F6C5]">settings/site</code>. Saved changes sync live to the website header, footer, Contact page, quotations, and SEO metadata.
           </p>
         </div>
         {dirty && (
-          <span className="inline-flex items-center self-start px-2.5 py-1 text-[11px] font-semibold rounded-md border border-amber-400/50 bg-amber-950/50 text-amber-200 shrink-0">
+          <span className="inline-flex items-center self-start px-2.5 py-1 text-[11px] font-semibold rounded-md border border-amber-400/50 bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-200 shrink-0">
             Unsaved changes
           </span>
         )}
@@ -2217,18 +2217,18 @@ export function SettingsAdminPanel({
       {saveError && (
         <div
           role="alert"
-          className="rounded-xl border border-red-500/50 bg-red-950/60 px-4 py-3 text-sm text-red-100"
+          className="rounded-xl border border-red-500/50 bg-red-50 dark:bg-red-950/60 px-4 py-3 text-sm text-red-900 dark:text-red-100"
         >
           <p className="font-semibold">Settings could not be saved</p>
-          <p className="text-xs text-red-200 mt-0.5">{saveError}</p>
-          <p className="text-[11px] text-red-300/90 mt-1">Your unsaved edits are still in the form below.</p>
+          <p className="text-xs text-red-800 dark:text-red-200 mt-0.5">{saveError}</p>
+          <p className="text-[11px] text-red-700 dark:text-red-300/90 mt-1">Your unsaved edits are still in the form below.</p>
         </div>
       )}
 
       {savedAt && !saveError && (
         <div
           role="status"
-          className="rounded-xl border border-[#00BFA5]/50 bg-[#091929]/70 px-4 py-3 text-xs text-[#00F6C5]"
+          className="rounded-xl border border-[#00BFA5]/50 bg-[#F4F7FA]/70 dark:bg-[#091929]/70 px-4 py-3 text-xs text-[#008975] dark:text-[#00F6C5]"
         >
           Saved and published to Firestore at {savedAt}. Public pages now read these updated settings.
         </div>
@@ -2236,58 +2236,58 @@ export function SettingsAdminPanel({
 
       {/* Section 1: Business Identity & Brand Assets */}
       <div className="space-y-4">
-        <h3 className="text-xs font-bold uppercase tracking-wider text-[#00F6C5]">1. Business Identity &amp; Brand Assets</h3>
+        <h3 className="text-xs font-bold uppercase tracking-wider text-[#008975] dark:text-[#00F6C5]">1. Business Identity &amp; Brand Assets</h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-[#F4F7FA]">Business Name *</span>
+            <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Business Name *</span>
             <input
               type="text"
               required
               maxLength={100}
               value={form.businessName}
               onChange={(e) => updateField('businessName', e.target.value)}
-              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+              className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
             />
-            {fieldErrors.businessName && <span className="block text-[11px] text-red-300">{fieldErrors.businessName}</span>}
+            {fieldErrors.businessName && <span className="block text-[11px] text-red-700 dark:text-red-300">{fieldErrors.businessName}</span>}
           </label>
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-[#F4F7FA]">Tagline</span>
+            <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Tagline</span>
             <input
               type="text"
               maxLength={220}
               value={form.tagline}
               onChange={(e) => updateField('tagline', e.target.value)}
-              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+              className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
             />
           </label>
           <label className="block space-y-1 sm:col-span-2">
-            <span className="text-xs font-medium text-[#F4F7FA]">About Overview</span>
+            <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">About Overview</span>
             <textarea
               rows={3}
               maxLength={2000}
               value={form.aboutOverview}
               onChange={(e) => updateField('aboutOverview', e.target.value)}
-              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+              className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
             />
           </label>
           <label className="block space-y-1 sm:col-span-2">
-            <span className="text-xs font-medium text-[#F4F7FA]">Mission Statement</span>
+            <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Mission Statement</span>
             <textarea
               rows={2}
               maxLength={800}
               value={form.missionStatement}
               onChange={(e) => updateField('missionStatement', e.target.value)}
-              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+              className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
             />
           </label>
 
-          <div className="space-y-2 bg-[#091929]/50 border border-[#16404A] rounded-xl p-3.5">
+          <div className="space-y-2 bg-[#F4F7FA]/50 dark:bg-[#091929]/50 border border-[#DCE5EE] dark:border-[#16404A] rounded-xl p-3.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-[#F4F7FA]">Logo Reference URL (optional)</span>
+              <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Logo Reference URL (optional)</span>
               <img
                 src={previewLogo}
                 alt="Logo preview"
-                className="h-7 w-auto max-w-[96px] object-contain rounded bg-[#0F2532] px-1.5 py-0.5 border border-[#16404A]"
+                className="h-7 w-auto max-w-[96px] object-contain rounded bg-white dark:bg-[#0F2532] px-1.5 py-0.5 border border-[#DCE5EE] dark:border-[#16404A]"
               />
             </div>
             <input
@@ -2296,18 +2296,18 @@ export function SettingsAdminPanel({
               value={form.logoUrl || ''}
               onChange={(e) => updateField('logoUrl', e.target.value)}
               placeholder="/assets/aistudio/genius-logo-dark.png or https://..."
-              className="w-full px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg font-mono"
+              className="w-full px-3 py-2 text-xs bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg font-mono"
             />
-            {fieldErrors.logoUrl && <span className="block text-[11px] text-red-300">{fieldErrors.logoUrl}</span>}
+            {fieldErrors.logoUrl && <span className="block text-[11px] text-red-700 dark:text-red-300">{fieldErrors.logoUrl}</span>}
           </div>
 
-          <div className="space-y-2 bg-[#091929]/50 border border-[#16404A] rounded-xl p-3.5">
+          <div className="space-y-2 bg-[#F4F7FA]/50 dark:bg-[#091929]/50 border border-[#DCE5EE] dark:border-[#16404A] rounded-xl p-3.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-[#F4F7FA]">Favicon Reference URL (optional)</span>
+              <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Favicon Reference URL (optional)</span>
               <img
                 src={previewFavicon}
                 alt="Favicon preview"
-                className="h-7 w-7 object-contain rounded bg-[#0F2532] p-0.5 border border-[#16404A]"
+                className="h-7 w-7 object-contain rounded bg-white dark:bg-[#0F2532] p-0.5 border border-[#DCE5EE] dark:border-[#16404A]"
               />
             </div>
             <input
@@ -2316,136 +2316,136 @@ export function SettingsAdminPanel({
               value={form.faviconUrl || ''}
               onChange={(e) => updateField('faviconUrl', e.target.value)}
               placeholder="/favicon.png or https://..."
-              className="w-full px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg font-mono"
+              className="w-full px-3 py-2 text-xs bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg font-mono"
             />
-            {fieldErrors.faviconUrl && <span className="block text-[11px] text-red-300">{fieldErrors.faviconUrl}</span>}
+            {fieldErrors.faviconUrl && <span className="block text-[11px] text-red-700 dark:text-red-300">{fieldErrors.faviconUrl}</span>}
           </div>
         </div>
       </div>
 
       {/* Section 2: Contact Information & Working Hours */}
-      <div className="space-y-4 pt-6 border-t border-[#16404A]">
-        <h3 className="text-xs font-bold uppercase tracking-wider text-[#00F6C5]">2. Contact Information &amp; Location</h3>
+      <div className="space-y-4 pt-6 border-t border-[#DCE5EE] dark:border-[#16404A]">
+        <h3 className="text-xs font-bold uppercase tracking-wider text-[#008975] dark:text-[#00F6C5]">2. Contact Information &amp; Location</h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-[#F4F7FA]">Contact Email *</span>
+            <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Contact Email *</span>
             <input
               type="email"
               required
               maxLength={160}
               value={form.email}
               onChange={(e) => updateField('email', e.target.value)}
-              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+              className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
             />
-            {fieldErrors.email && <span className="block text-[11px] text-red-300">{fieldErrors.email}</span>}
+            {fieldErrors.email && <span className="block text-[11px] text-red-700 dark:text-red-300">{fieldErrors.email}</span>}
           </label>
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-[#F4F7FA]">Location *</span>
+            <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Location *</span>
             <input
               type="text"
               required
               maxLength={140}
               value={form.location}
               onChange={(e) => updateField('location', e.target.value)}
-              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+              className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
             />
-            {fieldErrors.location && <span className="block text-[11px] text-red-300">{fieldErrors.location}</span>}
+            {fieldErrors.location && <span className="block text-[11px] text-red-700 dark:text-red-300">{fieldErrors.location}</span>}
           </label>
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-[#F4F7FA]">WhatsApp Display Number *</span>
+            <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">WhatsApp Display Number *</span>
             <input
               type="text"
               required
               maxLength={32}
               value={form.whatsappDisplay}
               onChange={(e) => updateField('whatsappDisplay', e.target.value)}
-              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+              className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
             />
-            {fieldErrors.whatsappDisplay && <span className="block text-[11px] text-red-300">{fieldErrors.whatsappDisplay}</span>}
+            {fieldErrors.whatsappDisplay && <span className="block text-[11px] text-red-700 dark:text-red-300">{fieldErrors.whatsappDisplay}</span>}
           </label>
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-[#F4F7FA]">WhatsApp Digits Only (for wa.me) *</span>
+            <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">WhatsApp Digits Only (for wa.me) *</span>
             <input
               type="text"
               required
               maxLength={20}
               value={form.whatsappDigits}
               onChange={(e) => updateField('whatsappDigits', e.target.value.replace(/[^0-9]/g, ''))}
-              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg font-mono"
+              className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg font-mono"
             />
-            {fieldErrors.whatsappDigits && <span className="block text-[11px] text-red-300">{fieldErrors.whatsappDigits}</span>}
+            {fieldErrors.whatsappDigits && <span className="block text-[11px] text-red-700 dark:text-red-300">{fieldErrors.whatsappDigits}</span>}
             {form.whatsappDigits && !fieldErrors.whatsappDigits && (
-              <span className="block text-[11px] text-[#AABBC7] truncate">
+              <span className="block text-[11px] text-[#475569] dark:text-[#AABBC7] truncate">
                 {buildWhatsAppUrl(form.whatsappDigits, 'Hello Genius Digital')}
               </span>
             )}
           </label>
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-[#F4F7FA]">Primary Phone Number Display</span>
+            <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Primary Phone Number Display</span>
             <input
               type="text"
               maxLength={32}
               value={form.phoneDisplay || ''}
               onChange={(e) => updateField('phoneDisplay', e.target.value)}
               placeholder="+254 7XX XXX XXX"
-              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+              className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
             />
           </label>
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-[#F4F7FA]">Alternative Phone Number (optional)</span>
+            <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Alternative Phone Number (optional)</span>
             <input
               type="text"
               maxLength={32}
               value={form.altPhoneDisplay || ''}
               onChange={(e) => updateField('altPhoneDisplay', e.target.value)}
               placeholder="Optional secondary line"
-              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+              className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
             />
           </label>
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-[#F4F7FA]">Physical / Office Address (optional)</span>
+            <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Physical / Office Address (optional)</span>
             <input
               type="text"
               maxLength={240}
               value={form.physicalAddress || ''}
               onChange={(e) => updateField('physicalAddress', e.target.value)}
               placeholder="Building, street, or floor (leave blank if remote)"
-              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+              className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
             />
           </label>
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-[#F4F7FA]">Working Hours (optional)</span>
+            <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Working Hours (optional)</span>
             <input
               type="text"
               maxLength={200}
               value={form.workingHours || ''}
               onChange={(e) => updateField('workingHours', e.target.value)}
               placeholder="e.g. Mon – Fri: 8:00 AM – 6:00 PM EAT"
-              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+              className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
             />
           </label>
           <label className="block space-y-1 sm:col-span-2">
-            <span className="text-xs font-medium text-[#F4F7FA]">Google Maps Link (optional)</span>
+            <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Google Maps Link (optional)</span>
             <input
               type="url"
               maxLength={500}
               value={form.googleMapsUrl || ''}
               onChange={(e) => updateField('googleMapsUrl', e.target.value)}
               placeholder="https://maps.google.com/..."
-              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+              className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
             />
-            {fieldErrors.googleMapsUrl && <span className="block text-[11px] text-red-300">{fieldErrors.googleMapsUrl}</span>}
+            {fieldErrors.googleMapsUrl && <span className="block text-[11px] text-red-700 dark:text-red-300">{fieldErrors.googleMapsUrl}</span>}
           </label>
         </div>
       </div>
 
       {/* Section 3: Social Media Links */}
-      <div className="space-y-4 pt-6 border-t border-[#16404A]">
+      <div className="space-y-4 pt-6 border-t border-[#DCE5EE] dark:border-[#16404A]">
         <div>
-          <h3 className="text-xs font-bold uppercase tracking-wider text-[#00F6C5]">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-[#008975] dark:text-[#00F6C5]">
             3. Social Media Profile Links
           </h3>
-          <p className="text-xs text-[#AABBC7] mt-0.5">
+          <p className="text-xs text-[#475569] dark:text-[#AABBC7] mt-0.5">
             Enter a full profile URL (https://..., up to {MAX_SOCIAL_URL_LEN} characters) or an @handle. Saved links sync directly to the public website footer and Contact page.
           </p>
         </div>
@@ -2455,9 +2455,9 @@ export function SettingsAdminPanel({
             const rawVal = form[key] || '';
             const previewUrl = rawVal.trim() ? normalizeSocialUrl(platform, rawVal) : '';
             return (
-              <label key={key} className="block space-y-1.5 bg-[#091929]/50 border border-[#16404A] rounded-xl p-3.5">
-                <span className="flex items-center gap-2 text-xs font-medium text-[#F4F7FA]">
-                  <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-[#0F2532] border border-[#16404A] text-[#00F6C5]">
+              <label key={key} className="block space-y-1.5 bg-[#F4F7FA]/50 dark:bg-[#091929]/50 border border-[#DCE5EE] dark:border-[#16404A] rounded-xl p-3.5">
+                <span className="flex items-center gap-2 text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">
+                  <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] text-[#008975] dark:text-[#00F6C5]">
                     <SocialIcon platform={platform} className="w-3.5 h-3.5" />
                   </span>
                   {label}
@@ -2468,12 +2468,12 @@ export function SettingsAdminPanel({
                   value={rawVal}
                   onChange={(e) => updateField(key, e.target.value)}
                   placeholder={placeholder}
-                  className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                  className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
                 />
                 {fieldErrors[key] ? (
-                  <span className="block text-[11px] text-red-300">{fieldErrors[key]}</span>
+                  <span className="block text-[11px] text-red-700 dark:text-red-300">{fieldErrors[key]}</span>
                 ) : previewUrl ? (
-                  <span className="block text-[11px] text-[#00F6C5]/85 truncate" title={previewUrl}>
+                  <span className="block text-[11px] text-[#008975] dark:text-[#00F6C5]/85 truncate" title={previewUrl}>
                     Resolves to: {previewUrl}
                   </span>
                 ) : null}
@@ -2484,11 +2484,11 @@ export function SettingsAdminPanel({
       </div>
 
       {/* Section 4: General, Quotation & Maintenance */}
-      <div className="space-y-4 pt-6 border-t border-[#16404A]">
-        <h3 className="text-xs font-bold uppercase tracking-wider text-[#00F6C5]">4. General Configuration, Quotations &amp; Maintenance</h3>
+      <div className="space-y-4 pt-6 border-t border-[#DCE5EE] dark:border-[#16404A]">
+        <h3 className="text-xs font-bold uppercase tracking-wider text-[#008975] dark:text-[#00F6C5]">4. General Configuration, Quotations &amp; Maintenance</h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-[#F4F7FA]">Tax Rate %</span>
+            <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Tax Rate %</span>
             <input
               type="number"
               min={0}
@@ -2496,69 +2496,69 @@ export function SettingsAdminPanel({
               step={0.5}
               value={form.taxRatePct}
               onChange={(e) => updateField('taxRatePct', Number(e.target.value) || 0)}
-              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg tabular-nums"
+              className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg tabular-nums"
             />
           </label>
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-[#F4F7FA]">Quote Validity (days)</span>
+            <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Quote Validity (days)</span>
             <input
               type="number"
               min={1}
               max={180}
               value={form.quoteValidityDays}
               onChange={(e) => updateField('quoteValidityDays', Number(e.target.value) || 30)}
-              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg tabular-nums"
+              className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg tabular-nums"
             />
           </label>
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-[#F4F7FA]">Data Retention (days)</span>
+            <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Data Retention (days)</span>
             <input
               type="number"
               min={7}
               max={3650}
               value={form.privacyRetentionDays}
               onChange={(e) => updateField('privacyRetentionDays', Number(e.target.value) || 365)}
-              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg tabular-nums"
+              className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg tabular-nums"
             />
           </label>
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-[#F4F7FA]">Document Prefix</span>
+            <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Document Prefix</span>
             <input
               type="text"
               maxLength={16}
               value={form.documentPrefix || ''}
               onChange={(e) => updateField('documentPrefix', e.target.value.toUpperCase())}
               placeholder="GD"
-              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg font-mono"
+              className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg font-mono"
             />
           </label>
         </div>
 
         <label className="block space-y-1">
-          <span className="text-xs font-medium text-[#F4F7FA]">Footer Notice / Extra Information</span>
+          <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Footer Notice / Extra Information</span>
           <input
             type="text"
             maxLength={400}
             value={form.footerNote || ''}
             onChange={(e) => updateField('footerNote', e.target.value)}
             placeholder="Serving businesses and individuals across Nairobi and Kenya."
-            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+            className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
           />
         </label>
 
         <label className="block space-y-1">
-          <span className="text-xs font-medium text-[#F4F7FA]">Quotation PDF Terms &amp; Notes</span>
+          <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Quotation PDF Terms &amp; Notes</span>
           <textarea
             rows={4}
             maxLength={2500}
             value={form.quoteTerms}
             onChange={(e) => updateField('quoteTerms', e.target.value)}
-            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+            className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
           />
         </label>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <label className="flex items-start gap-3 p-3.5 rounded-xl bg-[#091929]/50 border border-[#16404A] cursor-pointer">
+          <label className="flex items-start gap-3 p-3.5 rounded-xl bg-[#F4F7FA]/50 dark:bg-[#091929]/50 border border-[#DCE5EE] dark:border-[#16404A] cursor-pointer">
             <input
               type="checkbox"
               checked={form.showPricingPublic !== false}
@@ -2566,12 +2566,12 @@ export function SettingsAdminPanel({
               className="mt-0.5 accent-[#00F6C5]"
             />
             <span className="space-y-0.5">
-              <span className="block text-xs font-semibold text-[#F4F7FA]">Show Public Pricing Packages</span>
-              <span className="block text-[11px] text-[#AABBC7]">When off, the Pricing page operates in Quote-Only mode.</span>
+              <span className="block text-xs font-semibold text-[#091929] dark:text-[#F4F7FA]">Show Public Pricing Packages</span>
+              <span className="block text-[11px] text-[#475569] dark:text-[#AABBC7]">When off, the Pricing page operates in Quote-Only mode.</span>
             </span>
           </label>
 
-          <label className="flex items-start gap-3 p-3.5 rounded-xl bg-[#091929]/50 border border-[#16404A] cursor-pointer">
+          <label className="flex items-start gap-3 p-3.5 rounded-xl bg-[#F4F7FA]/50 dark:bg-[#091929]/50 border border-[#DCE5EE] dark:border-[#16404A] cursor-pointer">
             <input
               type="checkbox"
               checked={Boolean(form.maintenanceMode)}
@@ -2579,51 +2579,51 @@ export function SettingsAdminPanel({
               className="mt-0.5 accent-[#00F6C5]"
             />
             <span className="space-y-0.5">
-              <span className="block text-xs font-semibold text-[#F4F7FA]">Maintenance Notice Banner</span>
-              <span className="block text-[11px] text-[#AABBC7]">Displays a maintenance notice on public pages without locking out /admin.</span>
+              <span className="block text-xs font-semibold text-[#091929] dark:text-[#F4F7FA]">Maintenance Notice Banner</span>
+              <span className="block text-[11px] text-[#475569] dark:text-[#AABBC7]">Displays a maintenance notice on public pages without locking out /admin.</span>
             </span>
           </label>
         </div>
 
         {form.maintenanceMode && (
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-[#F4F7FA]">Maintenance Notice Message</span>
+            <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Maintenance Notice Message</span>
             <input
               type="text"
               maxLength={400}
               value={form.maintenanceMessage || ''}
               onChange={(e) => updateField('maintenanceMessage', e.target.value)}
               placeholder="We are currently performing scheduled website updates. Enquiries remain open via WhatsApp and email."
-              className="w-full px-3 py-2 text-sm bg-[#091929] border border-amber-500/40 text-[#F4F7FA] rounded-lg"
+              className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-amber-500/40 text-[#091929] dark:text-[#F4F7FA] rounded-lg"
             />
           </label>
         )}
       </div>
 
       {/* Section 5: SEO Defaults & Navigation Labels */}
-      <div className="space-y-4 pt-6 border-t border-[#16404A]">
-        <h3 className="text-xs font-bold uppercase tracking-wider text-[#00F6C5]">5. SEO Defaults &amp; Navigation Labels</h3>
+      <div className="space-y-4 pt-6 border-t border-[#DCE5EE] dark:border-[#16404A]">
+        <h3 className="text-xs font-bold uppercase tracking-wider text-[#008975] dark:text-[#00F6C5]">5. SEO Defaults &amp; Navigation Labels</h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-[#F4F7FA]">SEO Site Title</span>
+            <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">SEO Site Title</span>
             <input
               type="text"
               maxLength={120}
               value={form.metaTitle || ''}
               onChange={(e) => updateField('metaTitle', e.target.value)}
               placeholder="Genius Digital — Digital Solutions & Brand Design"
-              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+              className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
             />
           </label>
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-[#F4F7FA]">SEO Meta Description</span>
+            <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">SEO Meta Description</span>
             <input
               type="text"
               maxLength={300}
               value={form.metaDescription || ''}
               onChange={(e) => updateField('metaDescription', e.target.value)}
               placeholder="Web development, brand design, data solutions and online cyber services in Kenya."
-              className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+              className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
             />
           </label>
         </div>
@@ -2638,7 +2638,7 @@ export function SettingsAdminPanel({
             ['contact', 'Contact'],
           ] as const).map(([key, fallback]) => (
             <label key={key} className="block space-y-1">
-              <span className="text-[11px] text-[#AABBC7] capitalize">{fallback}</span>
+              <span className="text-[11px] text-[#475569] dark:text-[#AABBC7] capitalize">{fallback}</span>
               <input
                 type="text"
                 maxLength={32}
@@ -2647,18 +2647,18 @@ export function SettingsAdminPanel({
                   updateField('navLabels', { ...(form.navLabels || {}), [key]: e.target.value })
                 }
                 placeholder={fallback}
-                className="w-full px-3 py-1.5 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                className="w-full px-3 py-1.5 text-xs bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
               />
             </label>
           ))}
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-3 pt-4 border-t border-[#16404A]">
+      <div className="flex flex-wrap items-center gap-3 pt-4 border-t border-[#DCE5EE] dark:border-[#16404A]">
         <button
           type="submit"
           disabled={saving}
-          className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-[#091929] bg-[#00F6C5] hover:bg-[#00BFA5] rounded-lg cursor-pointer disabled:opacity-60"
+          className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold gd-admin-btn-primary rounded-lg cursor-pointer disabled:opacity-60"
         >
           <Check className="w-4 h-4" />
           {saving ? 'Saving...' : 'Save Settings'}
@@ -3005,23 +3005,23 @@ export function AuditAndAdminsPanel({
       <div className="space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <h2 className="text-xl font-semibold text-[#F4F7FA]">Admin Users, Roles &amp; Permissions</h2>
-            <p className="text-xs text-[#AABBC7] mt-0.5">
+            <h2 className="text-xl font-semibold text-[#091929] dark:text-[#F4F7FA]">Admin Users, Roles &amp; Permissions</h2>
+            <p className="text-xs text-[#475569] dark:text-[#AABBC7] mt-0.5">
               Access rules are enforced server-side in Firestore Security Rules. Passwords, keys, and tokens are never stored or exposed here.
             </p>
           </div>
           <div className="flex flex-wrap gap-2 text-[11px]">
-            <span className="px-2.5 py-1 rounded-md border border-[#16404A] bg-[#0F2532] text-[#F4F7FA]">
+            <span className="px-2.5 py-1 rounded-md border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] text-[#091929] dark:text-[#F4F7FA]">
               Total: <strong className="tabular-nums">{safeAdmins.length + missingOwnerEmails.length}</strong>
             </span>
-            <span className="px-2.5 py-1 rounded-md border border-[#00BFA5]/40 bg-[#091929] text-[#00F6C5]">
+            <span className="px-2.5 py-1 rounded-md border border-[#00BFA5]/40 bg-[#F4F7FA] dark:bg-[#091929] text-[#008975] dark:text-[#00F6C5]">
               Active: <strong className="tabular-nums">{activeCount + missingOwnerEmails.length}</strong>
             </span>
-            <span className="px-2.5 py-1 rounded-md border border-[#16404A] bg-[#091929] text-[#AABBC7]">
+            <span className="px-2.5 py-1 rounded-md border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#475569] dark:text-[#AABBC7]">
               Super Admins: <strong className="tabular-nums">{activeSuperAdminCount}</strong>
             </span>
             {inactiveCount > 0 && (
-              <span className="px-2.5 py-1 rounded-md border border-amber-500/40 bg-amber-950/40 text-amber-200">
+              <span className="px-2.5 py-1 rounded-md border border-amber-500/40 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200">
                 Inactive: <strong className="tabular-nums">{inactiveCount}</strong>
               </span>
             )}
@@ -3029,13 +3029,13 @@ export function AuditAndAdminsPanel({
         </div>
 
         {roleError && (
-          <div role="alert" className="rounded-xl border border-red-500/50 bg-red-950/60 px-4 py-3 text-xs text-red-100">
+          <div role="alert" className="rounded-xl border border-red-500/50 bg-red-50 dark:bg-red-950/60 px-4 py-3 text-xs text-red-900 dark:text-red-100">
             {roleError}
           </div>
         )}
 
         {!isOwner && (
-          <div className="rounded-xl border border-[#16404A] bg-[#0F2532] px-4 py-3 text-xs text-[#AABBC7]">
+          <div className="rounded-xl border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] px-4 py-3 text-xs text-[#475569] dark:text-[#AABBC7]">
             Read-only view: Only an active Super Administrator can create, modify, deactivate, or remove admin accounts and role assignments.
           </div>
         )}
@@ -3043,47 +3043,47 @@ export function AuditAndAdminsPanel({
         {isOwner && (
           <form
             onSubmit={handleAddAdmin}
-            className="bg-[#0F2532] border border-[#16404A] rounded-xl p-5 space-y-4"
+            className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-xl p-5 space-y-4"
           >
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
               <label className="block space-y-1">
-                <span className="text-xs font-medium text-[#F4F7FA]">Firebase User UID *</span>
+                <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Firebase User UID *</span>
                 <input
                   type="text"
                   required
                   value={uid}
                   onChange={(e) => setUid(e.target.value)}
                   placeholder="Exact UID from Firebase Auth"
-                  className="w-full px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg font-mono"
+                  className="w-full px-3 py-2 text-xs bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg font-mono"
                 />
               </label>
               <label className="block space-y-1">
-                <span className="text-xs font-medium text-[#F4F7FA]">Email *</span>
+                <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Email *</span>
                 <input
                   type="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="user@company.com"
-                  className="w-full px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                  className="w-full px-3 py-2 text-xs bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
                 />
               </label>
               <label className="block space-y-1">
-                <span className="text-xs font-medium text-[#F4F7FA]">Display Name</span>
+                <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Display Name</span>
                 <input
                   type="text"
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
                   placeholder="Full name"
-                  className="w-full px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                  className="w-full px-3 py-2 text-xs bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
                 />
               </label>
               <label className="block space-y-1">
-                <span className="text-xs font-medium text-[#F4F7FA]">Role</span>
+                <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Role</span>
                 <select
                   value={role}
                   onChange={(e) => handleRoleSelectChange(e.target.value as AdminRole)}
-                  className="w-full px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                  className="w-full px-3 py-2 text-xs bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
                 >
                   {ADMIN_ROLE_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>
@@ -3095,24 +3095,24 @@ export function AuditAndAdminsPanel({
               <button
                 type="submit"
                 disabled={savingAdd}
-                className="py-2 px-4 text-xs font-semibold text-[#091929] bg-[#00F6C5] hover:bg-[#00BFA5] rounded-lg cursor-pointer disabled:opacity-60"
+                className="py-2 px-4 text-xs font-semibold gd-admin-btn-primary rounded-lg cursor-pointer disabled:opacity-60"
               >
                 {savingAdd ? 'Adding...' : 'Add Admin User'}
               </button>
             </div>
-            <p className="text-[11px] text-[#AABBC7]">
+            <p className="text-[11px] text-[#475569] dark:text-[#AABBC7]">
               {ADMIN_ROLE_OPTIONS.find((opt) => opt.value === role)?.description}
             </p>
-            <div className="pt-3 border-t border-[#16404A] space-y-2.5">
+            <div className="pt-3 border-t border-[#DCE5EE] dark:border-[#16404A] space-y-2.5">
               {isSuperRole(role) ? (
-                <div className="rounded-lg bg-[#091929]/70 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-[#00F6C5]">{SUPER_ADMIN_ACCESS_LABEL}</span>
-                  <span className="text-[11px] text-[#AABBC7]">
+                <div className="rounded-lg bg-[#F4F7FA]/70 dark:bg-[#091929]/70 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-[#008975] dark:text-[#00F6C5]">{SUPER_ADMIN_ACCESS_LABEL}</span>
+                  <span className="text-[11px] text-[#475569] dark:text-[#AABBC7]">
                     Automatic and read-only — all {ADMIN_PERMISSION_MODULES.length} modules are enabled.
                   </span>
                 </div>
               ) : (
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#00F6C5]">Assigned Module Permissions</p>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#008975] dark:text-[#00F6C5]">Assigned Module Permissions</p>
               )}
               <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-2">
                 {ADMIN_PERMISSION_MODULES.map((mod) => {
@@ -3122,7 +3122,7 @@ export function AuditAndAdminsPanel({
                     <label
                       key={mod.key}
                       className={`flex items-center gap-1.5 text-xs ${
-                        isSuperSelection ? 'text-[#F4F7FA]/85 cursor-not-allowed' : 'text-[#AABBC7] cursor-pointer'
+                        isSuperSelection ? 'text-[#091929] dark:text-[#F4F7FA]/85 cursor-not-allowed' : 'text-[#475569] dark:text-[#AABBC7] cursor-pointer'
                       }`}
                     >
                       <input
@@ -3145,20 +3145,20 @@ export function AuditAndAdminsPanel({
           </form>
         )}
 
-        <div className="bg-[#0F2532] border border-[#16404A] rounded-xl divide-y divide-[#16404A]">
+        <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-xl divide-y divide-[#DCE5EE] dark:divide-[#16404A]">
           {missingOwnerEmails.map((ownerEmail) => (
             <div key={ownerEmail} className="p-4 flex flex-wrap items-center justify-between gap-2 text-sm">
               <div>
-                <p className="font-medium text-[#F4F7FA]">Permanent Website Owner</p>
-                <p className="text-xs text-[#AABBC7]">
+                <p className="font-medium text-[#091929] dark:text-[#F4F7FA]">Permanent Website Owner</p>
+                <p className="text-xs text-[#475569] dark:text-[#AABBC7]">
                   {ownerEmail} · Owner · {PERMANENT_OWNER_ACCESS_LABEL}
                 </p>
               </div>
               <div className="flex items-center gap-2">
-                <span className="px-2 py-0.5 text-[11px] font-medium rounded border border-[#00BFA5]/50 text-[#00F6C5]">
+                <span className="px-2 py-0.5 text-[11px] font-medium rounded border border-[#00BFA5]/50 text-[#008975] dark:text-[#00F6C5]">
                   Protected Owner
                 </span>
-                <span className="px-2.5 py-0.5 text-[11px] font-semibold rounded border border-[#00F6C5]/40 bg-[#091929] text-[#00F6C5]">
+                <span className="px-2.5 py-0.5 text-[11px] font-semibold rounded border border-[#008975]/40 dark:border-[#00F6C5]/40 bg-[#F4F7FA] dark:bg-[#091929] text-[#008975] dark:text-[#00F6C5]">
                   {PERMANENT_OWNER_ACCESS_LABEL}
                 </span>
               </div>
@@ -3190,31 +3190,31 @@ export function AuditAndAdminsPanel({
               <div key={memberId} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className={`font-medium ${isActive ? 'text-[#F4F7FA]' : 'text-[#AABBC7] line-through'}`}>
+                    <p className={`font-medium ${isActive ? 'text-[#091929] dark:text-[#F4F7FA]' : 'text-[#475569] dark:text-[#AABBC7] line-through'}`}>
                       {memberDisplayName}
                     </p>
                     <span
                       className={`px-2 py-0.5 text-[10px] font-semibold rounded border ${
                         isActive
-                          ? 'border-[#00BFA5]/50 text-[#00F6C5] bg-[#091929]/60'
-                          : 'border-amber-500/40 text-amber-200 bg-amber-950/40'
+                          ? 'border-[#00BFA5]/50 text-[#008975] dark:text-[#00F6C5] bg-[#F4F7FA]/60 dark:bg-[#091929]/60'
+                          : 'border-amber-500/40 text-amber-800 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/40'
                       }`}
                     >
                       {isProtectedOwner ? 'Protected Owner' : isActive ? 'Active' : 'Inactive'}
                     </span>
                     {isSuper && isActive && (
-                      <span className="px-2 py-0.5 text-[10px] font-semibold rounded border border-[#00F6C5]/40 bg-[#091929] text-[#00F6C5]">
+                      <span className="px-2 py-0.5 text-[10px] font-semibold rounded border border-[#008975]/40 dark:border-[#00F6C5]/40 bg-[#F4F7FA] dark:bg-[#091929] text-[#008975] dark:text-[#00F6C5]">
                         {isProtectedOwner ? PERMANENT_OWNER_ACCESS_LABEL : SUPER_ADMIN_ACCESS_LABEL}
                       </span>
                     )}
                     {isSelf && (
-                      <span className="text-[10px] text-[#AABBC7]">(You)</span>
+                      <span className="text-[10px] text-[#475569] dark:text-[#AABBC7]">(You)</span>
                     )}
                   </div>
-                  <p className="text-xs text-[#AABBC7] mt-0.5 truncate">
+                  <p className="text-xs text-[#475569] dark:text-[#AABBC7] mt-0.5 truncate">
                     {memberEmail} · {isProtectedOwner ? 'Owner (Permanent)' : formatRoleLabel(m?.role)} · {accessSummary}
                   </p>
-                  <p className="text-[11px] text-[#AABBC7]/75 mt-1 tabular-nums">
+                  <p className="text-[11px] text-[#475569] dark:text-[#AABBC7]/75 mt-1 tabular-nums">
                     UID: <span className="font-mono">{memberId}</span>
                     {typeof m?.createdAt === 'string' && m.createdAt ? ` · Added: ${formatDateTime(m.createdAt)}` : ''}
                     {typeof m?.updatedAt === 'string' && m.updatedAt ? ` · Last record update: ${formatDateTime(m.updatedAt)}` : ''}
@@ -3249,7 +3249,7 @@ export function AuditAndAdminsPanel({
                           ),
                         });
                       }}
-                      className="px-3 py-1 text-xs rounded-lg border border-[#16404A] text-[#00F6C5] hover:border-[#00F6C5] cursor-pointer"
+                      className="px-3 py-1 text-xs rounded-lg border border-[#DCE5EE] dark:border-[#16404A] text-[#008975] dark:text-[#00F6C5] hover:border-[#008975] dark:hover:border-[#00F6C5] cursor-pointer"
                     >
                       Edit Access
                     </button>
@@ -3267,7 +3267,7 @@ export function AuditAndAdminsPanel({
                                 : `Deactivate ${memberEmail}`
                         }
                         onClick={() => setConfirmAction({ kind: 'deactivate', member: m })}
-                        className="px-3 py-1 text-xs rounded-lg border border-[#16404A] text-amber-200 hover:border-amber-400/60 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                        className="px-3 py-1 text-xs rounded-lg border border-[#DCE5EE] dark:border-[#16404A] text-amber-800 dark:text-amber-200 hover:border-amber-400/60 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                       >
                         Deactivate
                       </button>
@@ -3275,7 +3275,7 @@ export function AuditAndAdminsPanel({
                       <button
                         type="button"
                         onClick={() => void handleReactivate(m)}
-                        className="px-3 py-1 text-xs rounded-lg border border-[#00BFA5]/50 text-[#00F6C5] hover:bg-[#00F6C5]/10 cursor-pointer"
+                        className="px-3 py-1 text-xs rounded-lg border border-[#00BFA5]/50 text-[#008975] dark:text-[#00F6C5] hover:bg-[#00F6C5]/10 cursor-pointer"
                       >
                         Activate
                       </button>
@@ -3293,7 +3293,7 @@ export function AuditAndAdminsPanel({
                               : `Remove ${memberEmail}`
                       }
                       onClick={() => setConfirmAction({ kind: 'delete', member: m })}
-                      className="text-[#AABBC7] hover:text-red-300 p-1.5 rounded-md cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                      className="text-[#475569] dark:text-[#AABBC7] hover:text-red-300 p-1.5 rounded-md cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
                       aria-label={`Remove ${memberEmail}`}
                     >
                       <Trash2 className="w-4 h-4" />
@@ -3307,22 +3307,22 @@ export function AuditAndAdminsPanel({
 
         {editingMember && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" role="dialog" aria-modal="true">
-            <form onSubmit={handleSaveMemberPerms} className="w-full max-w-xl rounded-2xl border border-[#16404A] bg-[#0F2532] p-6 space-y-4">
+            <form onSubmit={handleSaveMemberPerms} className="w-full max-w-xl rounded-2xl border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] p-6 space-y-4">
               <div className="flex items-center justify-between">
-                <h3 className="text-base font-bold text-[#F4F7FA]">Edit Access: {editingMember.displayName}</h3>
-                <button type="button" onClick={() => setEditingMember(null)} className="text-[#AABBC7] hover:text-[#F4F7FA] cursor-pointer">
+                <h3 className="text-base font-bold text-[#091929] dark:text-[#F4F7FA]">Edit Access: {editingMember.displayName}</h3>
+                <button type="button" onClick={() => setEditingMember(null)} className="text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] cursor-pointer">
                   <X className="w-5 h-5" />
                 </button>
               </div>
               <label className="block space-y-1">
-                <span className="text-xs font-medium text-[#F4F7FA]">Display Name</span>
+                <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Display Name</span>
                 <input
                   type="text"
                   required
                   maxLength={120}
                   value={editingMember.displayName}
                   onChange={(e) => setEditingMember({ ...editingMember, displayName: e.target.value })}
-                  className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                  className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
                 />
               </label>
               {(() => {
@@ -3347,7 +3347,7 @@ export function AuditAndAdminsPanel({
                 return (
                   <>
                     <label className="block space-y-1">
-                      <span className="text-xs font-medium text-[#F4F7FA]">Assigned Role</span>
+                      <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Assigned Role</span>
                       <select
                         value={isEditingProtectedOwner ? 'owner' : editingMember.role}
                         disabled={lockIdentityControls}
@@ -3364,7 +3364,7 @@ export function AuditAndAdminsPanel({
                                   : ADMIN_DEFAULT_PERMISSIONS_BY_ROLE[nextRole] || [],
                           });
                         }}
-                        className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg disabled:opacity-60 disabled:cursor-not-allowed"
+                        className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg disabled:opacity-60 disabled:cursor-not-allowed"
                       >
                         {ADMIN_ROLE_OPTIONS.map((opt) => (
                           <option key={opt.value} value={opt.value}>
@@ -3373,14 +3373,14 @@ export function AuditAndAdminsPanel({
                         ))}
                       </select>
                       {isEditingProtectedOwner ? (
-                        <p className="text-[11px] text-[#00F6C5]">
+                        <p className="text-[11px] text-[#008975] dark:text-[#00F6C5]">
                           Permanent website owner role is protected in Firestore Security Rules and cannot be downgraded.
                         </p>
                       ) : currentUserUid && editingMember.id === currentUserUid ? (
-                        <p className="text-[11px] text-[#AABBC7]">You cannot change your own role.</p>
+                        <p className="text-[11px] text-[#475569] dark:text-[#AABBC7]">You cannot change your own role.</p>
                       ) : null}
                     </label>
-                    <label className="flex items-center gap-2 text-xs text-[#F4F7FA] cursor-pointer">
+                    <label className="flex items-center gap-2 text-xs text-[#091929] dark:text-[#F4F7FA] cursor-pointer">
                       <input
                         type="checkbox"
                         checked={isEditingProtectedOwner ? true : editingMember.active !== false}
@@ -3394,13 +3394,13 @@ export function AuditAndAdminsPanel({
                           : 'Account active (unchecking revokes backend access immediately)'}
                       </span>
                     </label>
-                    <div className="space-y-2.5 pt-3 border-t border-[#16404A]">
+                    <div className="space-y-2.5 pt-3 border-t border-[#DCE5EE] dark:border-[#16404A]">
                       {isEditingSuper ? (
-                        <div className="space-y-1 rounded-lg bg-[#091929]/70 px-3.5 py-2.5">
-                          <p className="text-xs font-semibold text-[#00F6C5]">
+                        <div className="space-y-1 rounded-lg bg-[#F4F7FA]/70 dark:bg-[#091929]/70 px-3.5 py-2.5">
+                          <p className="text-xs font-semibold text-[#008975] dark:text-[#00F6C5]">
                             {isEditingProtectedOwner ? PERMANENT_OWNER_ACCESS_LABEL : SUPER_ADMIN_ACCESS_LABEL}
                           </p>
-                          <p className="text-[11px] text-[#AABBC7]">
+                          <p className="text-[11px] text-[#475569] dark:text-[#AABBC7]">
                             {isEditingProtectedOwner
                               ? `Permanent owner privileges are enforced independently of editable admin records across all ${ADMIN_PERMISSION_MODULES.length} modules. Controls are read-only.`
                               : `Super Administrators automatically receive access to all ${ADMIN_PERMISSION_MODULES.length} modules even if stored permissions are empty or incomplete. Controls are read-only.`}
@@ -3408,10 +3408,10 @@ export function AuditAndAdminsPanel({
                         </div>
                       ) : (
                       <div className="flex items-center justify-between gap-2">
-                        <p className="text-[11px] font-semibold uppercase tracking-wider text-[#00F6C5]">
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-[#008975] dark:text-[#00F6C5]">
                           Module Permissions
                         </p>
-                        <span className="text-[11px] text-[#AABBC7] tabular-nums">
+                        <span className="text-[11px] text-[#475569] dark:text-[#AABBC7] tabular-nums">
                           {checkedCount} of {ADMIN_PERMISSION_MODULES.length} assigned
                         </span>
                       </div>
@@ -3421,7 +3421,7 @@ export function AuditAndAdminsPanel({
                         <label
                           key={mod.key}
                           className={`flex items-center gap-1.5 text-xs ${
-                            isEditingSuper ? 'text-[#F4F7FA]/85 cursor-not-allowed' : 'text-[#AABBC7] cursor-pointer'
+                            isEditingSuper ? 'text-[#091929] dark:text-[#F4F7FA]/85 cursor-not-allowed' : 'text-[#475569] dark:text-[#AABBC7] cursor-pointer'
                           }`}
                         >
                           <input
@@ -3460,11 +3460,11 @@ export function AuditAndAdminsPanel({
 
         {confirmAction && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" role="dialog" aria-modal="true">
-            <div className="w-full max-w-md rounded-2xl border border-[#16404A] bg-[#0F2532] p-6 space-y-4">
-              <h3 className="text-base font-bold text-[#F4F7FA]">
+            <div className="w-full max-w-md rounded-2xl border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] p-6 space-y-4">
+              <h3 className="text-base font-bold text-[#091929] dark:text-[#F4F7FA]">
                 {confirmAction.kind === 'delete' ? 'Remove Admin Account?' : 'Deactivate Admin Account?'}
               </h3>
-              <p className="text-xs text-[#AABBC7] leading-relaxed">
+              <p className="text-xs text-[#475569] dark:text-[#AABBC7] leading-relaxed">
                 {confirmAction.kind === 'delete'
                   ? `Are you sure you want to permanently remove "${confirmAction.member.displayName}" (${confirmAction.member.email})? They will immediately lose all admin portal and Firestore write access.`
                   : `Deactivating "${confirmAction.member.displayName}" (${confirmAction.member.email}) immediately blocks their access without deleting their record. You can reactivate them later.`}
@@ -3501,35 +3501,35 @@ export function AuditAndAdminsPanel({
       <div className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <div>
-            <h3 className="text-lg font-semibold text-[#F4F7FA]">Audit Trail</h3>
-            <p className="text-xs text-[#AABBC7]">
+            <h3 className="text-lg font-semibold text-[#091929] dark:text-[#F4F7FA]">Audit Trail</h3>
+            <p className="text-xs text-[#475569] dark:text-[#AABBC7]">
               Immutable activity log recording settings, role, account, and content changes.
             </p>
           </div>
-          <span className="text-xs text-[#AABBC7] tabular-nums">
-            Showing <strong className="text-[#F4F7FA]">{filteredAuditLogs.length}</strong> of{' '}
-            <strong className="text-[#F4F7FA]">{safeAuditLogs.length}</strong> events
+          <span className="text-xs text-[#475569] dark:text-[#AABBC7] tabular-nums">
+            Showing <strong className="text-[#091929] dark:text-[#F4F7FA]">{filteredAuditLogs.length}</strong> of{' '}
+            <strong className="text-[#091929] dark:text-[#F4F7FA]">{safeAuditLogs.length}</strong> events
           </span>
         </div>
 
-        <div className="bg-[#0F2532] border border-[#16404A] rounded-xl p-4 space-y-3">
+        <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-xl p-4 space-y-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
             <label className="block space-y-1 lg:col-span-2">
-              <span className="text-[11px] font-medium text-[#AABBC7]">Search Logs</span>
+              <span className="text-[11px] font-medium text-[#475569] dark:text-[#AABBC7]">Search Logs</span>
               <input
                 type="search"
                 value={auditSearch}
                 onChange={(e) => setAuditSearch(e.target.value)}
                 placeholder="Summary, email, action, or record ID..."
-                className="w-full px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg placeholder:text-[#AABBC7]/50"
+                className="w-full px-3 py-2 text-xs bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg placeholder:text-[#AABBC7]/50"
               />
             </label>
             <label className="block space-y-1">
-              <span className="text-[11px] font-medium text-[#AABBC7]">Administrator</span>
+              <span className="text-[11px] font-medium text-[#475569] dark:text-[#AABBC7]">Administrator</span>
               <select
                 value={auditActorFilter}
                 onChange={(e) => setAuditActorFilter(e.target.value)}
-                className="w-full px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                className="w-full px-3 py-2 text-xs bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
               >
                 <option value="all">All Administrators</option>
                 {auditActors.map((actor) => (
@@ -3540,11 +3540,11 @@ export function AuditAndAdminsPanel({
               </select>
             </label>
             <label className="block space-y-1">
-              <span className="text-[11px] font-medium text-[#AABBC7]">Action</span>
+              <span className="text-[11px] font-medium text-[#475569] dark:text-[#AABBC7]">Action</span>
               <select
                 value={auditActionFilter}
                 onChange={(e) => setAuditActionFilter(e.target.value)}
-                className="w-full px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                className="w-full px-3 py-2 text-xs bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
               >
                 <option value="all">All Actions</option>
                 {auditActions.map((act) => (
@@ -3555,11 +3555,11 @@ export function AuditAndAdminsPanel({
               </select>
             </label>
             <label className="block space-y-1">
-              <span className="text-[11px] font-medium text-[#AABBC7]">Module / Record</span>
+              <span className="text-[11px] font-medium text-[#475569] dark:text-[#AABBC7]">Module / Record</span>
               <select
                 value={auditModuleFilter}
                 onChange={(e) => setAuditModuleFilter(e.target.value)}
-                className="w-full px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                className="w-full px-3 py-2 text-xs bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
               >
                 <option value="all">All Modules</option>
                 {auditModules.map((mod) => (
@@ -3573,21 +3573,21 @@ export function AuditAndAdminsPanel({
           <div className="flex flex-wrap items-end justify-between gap-3 pt-1">
             <div className="flex flex-wrap items-end gap-3">
               <label className="block space-y-1">
-                <span className="text-[11px] font-medium text-[#AABBC7]">From Date</span>
+                <span className="text-[11px] font-medium text-[#475569] dark:text-[#AABBC7]">From Date</span>
                 <input
                   type="date"
                   value={auditDateFrom}
                   onChange={(e) => setAuditDateFrom(e.target.value)}
-                  className="px-3 py-1.5 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                  className="px-3 py-1.5 text-xs bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
                 />
               </label>
               <label className="block space-y-1">
-                <span className="text-[11px] font-medium text-[#AABBC7]">To Date</span>
+                <span className="text-[11px] font-medium text-[#475569] dark:text-[#AABBC7]">To Date</span>
                 <input
                   type="date"
                   value={auditDateTo}
                   onChange={(e) => setAuditDateTo(e.target.value)}
-                  className="px-3 py-1.5 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                  className="px-3 py-1.5 text-xs bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
                 />
               </label>
             </div>
@@ -3595,7 +3595,7 @@ export function AuditAndAdminsPanel({
               <button
                 type="button"
                 onClick={clearAuditFilters}
-                className="px-3 py-1.5 text-xs font-medium rounded-lg border border-[#16404A] text-[#00F6C5] hover:border-[#00F6C5] cursor-pointer"
+                className="px-3 py-1.5 text-xs font-medium rounded-lg border border-[#DCE5EE] dark:border-[#16404A] text-[#008975] dark:text-[#00F6C5] hover:border-[#008975] dark:hover:border-[#00F6C5] cursor-pointer"
               >
                 Clear Filters
               </button>
@@ -3603,9 +3603,9 @@ export function AuditAndAdminsPanel({
           </div>
         </div>
 
-        <div className="bg-[#0F2532] border border-[#16404A] rounded-xl divide-y divide-[#16404A]">
+        <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-xl divide-y divide-[#DCE5EE] dark:divide-[#16404A]">
           {filteredAuditLogs.length === 0 ? (
-            <p className="py-8 px-5 text-center text-sm text-[#AABBC7]">
+            <p className="py-8 px-5 text-center text-sm text-[#475569] dark:text-[#AABBC7]">
               {safeAuditLogs.length === 0
                 ? 'No admin activity logged yet.'
                 : 'No audit log entries match the selected filters.'}
@@ -3626,19 +3626,19 @@ export function AuditAndAdminsPanel({
                 <div key={safeText(log?.id, `audit-${idx}`)} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <p className="font-medium text-[#F4F7FA]">{safeText(log?.summary, 'Activity logged')}</p>
+                      <p className="font-medium text-[#091929] dark:text-[#F4F7FA]">{safeText(log?.summary, 'Activity logged')}</p>
                       {actorIsSuper && (
-                        <span className="px-1.5 py-0.5 text-[10px] font-semibold rounded border border-[#00F6C5]/40 bg-[#091929] text-[#00F6C5]">
+                        <span className="px-1.5 py-0.5 text-[10px] font-semibold rounded border border-[#008975]/40 dark:border-[#00F6C5]/40 bg-[#F4F7FA] dark:bg-[#091929] text-[#008975] dark:text-[#00F6C5]">
                           Super Administrator
                         </span>
                       )}
                     </div>
-                    <p className="text-[#AABBC7] mt-0.5">
+                    <p className="text-[#475569] dark:text-[#AABBC7] mt-0.5">
                       {actorEmail} · {safeText(log?.action, 'action')}
                       {entityType ? ` · ${entityType}${entityId ? `/${entityId}` : ''}` : ''}
                     </p>
                   </div>
-                  <span className="text-[#AABBC7] tabular-nums shrink-0">
+                  <span className="text-[#475569] dark:text-[#AABBC7] tabular-nums shrink-0">
                     {formatDateTime(typeof log?.createdAt === 'string' ? log.createdAt : undefined)}
                   </span>
                 </div>

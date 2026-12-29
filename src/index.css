@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   /* Official Genius Digital White Canvas + Midnight Ocean Liquid Glass Brand Palette */
@@ -637,22 +638,204 @@ footer .gd-mint-text-glow {
   text-shadow: 0 0 22px rgba(0, 246, 197, 0.20);
 }
 
-/* Subtle Admin Workspace glass card polish (applies gently without altering layout or logic) */
+/* Admin Portal Dual-Theme Workspace (Light default, .dark = Midnight Ocean + Deep Teal) */
 .gd-admin-shell {
+  background-color: #F4F7FA;
+  color: #091929;
+  color-scheme: light;
+}
+
+.gd-admin-shell .gd-admin-surface {
+  background-color: #FFFFFF;
+  border-color: #DCE5EE;
+  box-shadow: 0 1px 2px rgba(9, 25, 41, 0.04), 0 8px 24px -18px rgba(9, 25, 41, 0.10);
+}
+
+.gd-admin-shell .gd-admin-sidebar {
+  background-color: #FFFFFF;
+  border-color: #DCE5EE;
+}
+
+.gd-admin-shell .gd-admin-card {
+  background-color: #FFFFFF;
+  border: 1px solid #DCE5EE;
+  box-shadow: 0 1px 2px rgba(9, 25, 41, 0.03), 0 10px 26px -20px rgba(9, 25, 41, 0.12);
+}
+
+.gd-admin-shell .gd-input {
+  background: #F8FAFC;
+  border: 1px solid #CBD5E1;
+  color: #091929;
+}
+
+.gd-admin-shell .gd-input::placeholder,
+.gd-admin-shell input::placeholder,
+.gd-admin-shell textarea::placeholder {
+  color: #64748B;
+}
+
+.gd-admin-shell select option {
+  background-color: #FFFFFF;
+  color: #091929;
+}
+
+.gd-admin-shell .gd-btn-secondary {
+  background: #FFFFFF;
+  border: 1px solid #CBD5E1;
+  color: #091929;
+  box-shadow: 0 1px 2px rgba(9, 25, 41, 0.05);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.gd-admin-shell .gd-btn-secondary::before {
+  display: none;
+}
+
+.gd-admin-shell .gd-btn-secondary:hover:not(:disabled) {
+  background: #F0FDF9;
+  border-color: #008975;
+  color: #091929;
+  transform: translateY(-1px);
+}
+
+.gd-admin-shell.dark {
   background:
     radial-gradient(920px circle at 10% 0%, rgba(0, 191, 165, 0.10), transparent 56%),
     radial-gradient(760px circle at 92% 14%, rgba(0, 246, 197, 0.06), transparent 58%),
     #091929;
+  color: #F4F7FA;
+  color-scheme: dark;
 }
 
-.gd-admin-shell .gd-admin-surface {
-  background: linear-gradient(155deg, rgba(18, 48, 64, 0.62) 0%, rgba(10, 28, 44, 0.56) 100%);
-  border-color: rgba(0, 246, 197, 0.16);
+.gd-admin-shell.dark .gd-admin-surface {
+  background: linear-gradient(155deg, rgba(15, 37, 50, 0.88) 0%, rgba(10, 28, 44, 0.82) 100%);
+  border-color: rgba(0, 246, 197, 0.14);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.11),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
     0 14px 32px -20px rgba(1, 8, 16, 0.65);
-  backdrop-filter: blur(10px) saturate(128%);
-  -webkit-backdrop-filter: blur(10px) saturate(128%);
+  backdrop-filter: blur(12px) saturate(128%);
+  -webkit-backdrop-filter: blur(12px) saturate(128%);
+}
+
+.gd-admin-shell.dark .gd-admin-sidebar {
+  background: linear-gradient(180deg, rgba(15, 37, 50, 0.96) 0%, rgba(10, 26, 40, 0.98) 100%);
+  border-color: rgba(0, 246, 197, 0.12);
+}
+
+.gd-admin-shell.dark .gd-admin-card {
+  background: linear-gradient(160deg, rgba(15, 37, 50, 0.94) 0%, rgba(11, 29, 43, 0.92) 100%);
+  border: 1px solid #16404A;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 14px 30px -22px rgba(0, 0, 0, 0.6);
+}
+
+.gd-admin-shell.dark .gd-input {
+  background: linear-gradient(180deg, rgba(6, 19, 32, 0.72) 0%, rgba(11, 30, 46, 0.62) 100%);
+  border: 1px solid #16404A;
+  color: #F4F7FA;
+}
+
+.gd-admin-shell.dark .gd-input:focus {
+  border-color: rgba(0, 246, 197, 0.72);
+  background: rgba(6, 19, 32, 0.86);
+  box-shadow: 0 0 0 3px rgba(0, 246, 197, 0.14);
+}
+
+.gd-admin-shell.dark .gd-input::placeholder,
+.gd-admin-shell.dark input::placeholder,
+.gd-admin-shell.dark textarea::placeholder {
+  color: rgba(170, 187, 199, 0.72);
+}
+
+.gd-admin-shell.dark select option {
+  background-color: #0F2532;
+  color: #F4F7FA;
+}
+
+.gd-admin-shell.dark .gd-btn-secondary {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.08) 0%, rgba(15, 37, 50, 0.68) 100%);
+  border: 1px solid #16404A;
+  color: #F4F7FA;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.gd-admin-shell.dark .gd-btn-secondary:hover:not(:disabled) {
+  background: rgba(22, 64, 74, 0.72);
+  border-color: rgba(0, 246, 197, 0.55);
+  color: #00F6C5;
+}
+
+/* Soft tinted KPI card surfaces for Light mode (override cleanly to glass Deep Teal in Dark mode) */
+.gd-stat-mint {
+  background-color: #ECFDF8;
+  border-color: #B7EFE1;
+}
+.gd-admin-shell.dark .gd-stat-mint {
+  background: linear-gradient(160deg, rgba(15, 37, 50, 0.94) 0%, rgba(11, 31, 44, 0.94) 100%);
+  border-color: rgba(0, 246, 197, 0.24);
+}
+.gd-stat-teal {
+  background-color: #F0FDFA;
+  border-color: #C2EFE7;
+}
+.gd-admin-shell.dark .gd-stat-teal {
+  background: linear-gradient(160deg, rgba(15, 37, 50, 0.94) 0%, rgba(10, 29, 43, 0.94) 100%);
+  border-color: #16404A;
+}
+.gd-stat-sky {
+  background-color: #F2F7FB;
+  border-color: #D4E3EF;
+}
+.gd-admin-shell.dark .gd-stat-sky {
+  background: linear-gradient(160deg, rgba(15, 37, 50, 0.94) 0%, rgba(12, 30, 46, 0.94) 100%);
+  border-color: #16404A;
+}
+.gd-stat-amber {
+  background-color: #FFFBF0;
+  border-color: #F4DFAD;
+}
+.gd-admin-shell.dark .gd-stat-amber {
+  background: linear-gradient(160deg, rgba(15, 37, 50, 0.94) 0%, rgba(28, 34, 42, 0.94) 100%);
+  border-color: rgba(245, 158, 11, 0.28);
+}
+
+/* Primary button inside Light mode Admin uses accessible Teal Green (#008975) with crisp white ink; Dark mode uses Electric Mint (#00F6C5) with Midnight Ocean ink */
+.gd-admin-btn-primary {
+  background-color: #008975;
+  color: #FFFFFF;
+  border: 1px solid #007564;
+}
+.gd-admin-btn-primary:hover:not(:disabled) {
+  background-color: #007564;
+}
+.gd-admin-shell.dark .gd-admin-btn-primary {
+  background-color: #00F6C5;
+  color: #091929;
+  border-color: #00F6C5;
+}
+.gd-admin-shell.dark .gd-admin-btn-primary:hover:not(:disabled) {
+  background-color: #00BFA5;
+  border-color: #00BFA5;
+}
+
+/* Clean custom scrollbars inside Admin sidebar & tables */
+.gd-admin-shell ::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+.gd-admin-shell ::-webkit-scrollbar-track {
+  background: transparent;
+}
+.gd-admin-shell ::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 999px;
+}
+.gd-admin-shell.dark ::-webkit-scrollbar-thumb {
+  background: #1B4B57;
 }
 
 /* Lightweight page entrance (opacity-only so position:fixed modals always anchor to viewport) */

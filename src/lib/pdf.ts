@@ -283,7 +283,8 @@ function drawPrimaryHeader(
     doc.setTextColor(...ELECTRIC_CYAN);
     if (settings.location) doc.text(settings.location, MARGIN, 25);
     doc.setTextColor(...MUTED_LIGHT);
-    if (settings.email) doc.text(settings.email, MARGIN, 30);
+    const contactLine = [settings.email, settings.whatsappDisplay].filter(Boolean).join('  ·  ');
+    if (contactLine) doc.text(contactLine, MARGIN, 30);
   }
 
   // Right-aligned title block

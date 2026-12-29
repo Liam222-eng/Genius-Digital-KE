@@ -127,11 +127,11 @@ function formatDateTime(iso?: string): string {
 
 function StatusBadge({ status }: { status: HomepageSectionStatus | 'draft' | 'published' | 'restored' }) {
   const styles: Record<string, string> = {
-    published: 'bg-[#00F6C5]/15 text-[#00F6C5] border-[#00F6C5]/35',
-    draft: 'bg-amber-400/15 text-amber-200 border-amber-400/35',
-    unpublished: 'bg-[#091929] text-[#AABBC7] border-[#16404A]',
-    archived: 'bg-red-500/10 text-red-300 border-red-400/30',
-    restored: 'bg-sky-400/15 text-sky-200 border-sky-400/35',
+    published: 'bg-[#008975]/15 dark:bg-[#00F6C5]/15 text-[#008975] dark:text-[#00F6C5] border-[#008975]/35 dark:border-[#00F6C5]/35',
+    draft: 'bg-amber-400/15 text-amber-800 dark:text-amber-200 border-amber-400/35',
+    unpublished: 'bg-[#F4F7FA] dark:bg-[#091929] text-[#475569] dark:text-[#AABBC7] border-[#DCE5EE] dark:border-[#16404A]',
+    archived: 'bg-red-500/10 text-red-700 dark:text-red-300 border-red-400/30',
+    restored: 'bg-sky-400/15 text-sky-800 dark:text-sky-200 border-sky-400/35',
   };
   return (
     <span className={`inline-flex items-center px-2 py-0.5 text-[11px] font-medium rounded border capitalize ${styles[status] || styles.draft}`}>
@@ -155,13 +155,13 @@ function ImageFieldControl({
 }) {
   return (
     <div className="space-y-1.5">
-      <label className="block text-xs font-medium text-[#AABBC7]">{label}</label>
+      <label className="block text-xs font-medium text-[#475569] dark:text-[#AABBC7]">{label}</label>
       <div className="flex items-start gap-2.5">
-        <div className="w-16 h-12 rounded-lg border border-[#16404A] bg-[#091929] overflow-hidden shrink-0 flex items-center justify-center">
+        <div className="w-16 h-12 rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] overflow-hidden shrink-0 flex items-center justify-center">
           {value ? (
             <CmsImage src={value} alt={label} className="w-full h-full object-cover" />
           ) : (
-            <ImageIcon className="w-4 h-4 text-[#AABBC7]/50" />
+            <ImageIcon className="w-4 h-4 text-[#475569] dark:text-[#AABBC7]/50" />
           )}
         </div>
         <div className="flex-1 min-w-0 space-y-1.5">
@@ -169,7 +169,7 @@ function ImageFieldControl({
             <button
               type="button"
               onClick={onOpenPicker}
-              className="px-3 py-1.5 text-xs rounded-lg border border-[#00F6C5]/40 bg-[#00F6C5]/10 text-[#00F6C5] hover:bg-[#00F6C5]/20 cursor-pointer"
+              className="px-3 py-1.5 text-xs rounded-lg border border-[#008975]/40 dark:border-[#00F6C5]/40 bg-[#008975]/10 dark:bg-[#00F6C5]/10 text-[#008975] dark:text-[#00F6C5] hover:bg-[#00F6C5]/20 cursor-pointer"
             >
               {value ? 'Replace from Media Library' : 'Select / Upload Image'}
             </button>
@@ -177,7 +177,7 @@ function ImageFieldControl({
               <button
                 type="button"
                 onClick={() => onChange('')}
-                className="px-2.5 py-1.5 text-xs rounded-lg border border-[#16404A] text-[#AABBC7] hover:text-red-300 cursor-pointer"
+                className="px-2.5 py-1.5 text-xs rounded-lg border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] hover:text-red-300 cursor-pointer"
               >
                 Clear
               </button>
@@ -190,7 +190,7 @@ function ImageFieldControl({
             placeholder="https://... or /media/..."
             className="w-full gd-input px-2.5 py-1.5 text-xs"
           />
-          {hint && <p className="text-[11px] text-[#AABBC7]/80">{hint}</p>}
+          {hint && <p className="text-[11px] text-[#475569] dark:text-[#AABBC7]/80">{hint}</p>}
         </div>
       </div>
     </div>
@@ -419,8 +419,8 @@ export function AdminHomepageCmsModule({
 
   if (loading) {
     return (
-      <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-10 flex items-center justify-center gap-3 text-sm text-[#AABBC7]">
-        <Loader2 className="w-4 h-4 animate-spin text-[#00F6C5]" />
+      <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl p-10 flex items-center justify-center gap-3 text-sm text-[#475569] dark:text-[#AABBC7]">
+        <Loader2 className="w-4 h-4 animate-spin text-[#008975] dark:text-[#00F6C5]" />
         Loading Homepage CMS draft, published state, and version history...
       </div>
     );
@@ -429,25 +429,25 @@ export function AdminHomepageCmsModule({
   return (
     <div className="space-y-5">
       {/* Top Toolbar */}
-      <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-4 sm:p-5 space-y-4">
+      <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl p-4 sm:p-5 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2.5">
-              <h2 className="text-xl font-bold text-[#F4F7FA]">Homepage CMS</h2>
+              <h2 className="text-xl font-bold text-[#091929] dark:text-[#F4F7FA]">Homepage CMS</h2>
               <StatusBadge status={published ? 'published' : 'draft'} />
-              <span className="text-xs text-[#AABBC7] tabular-nums">
+              <span className="text-xs text-[#475569] dark:text-[#AABBC7] tabular-nums">
                 Draft v{draft.versionNumber}
                 {published ? ` · Live v${published.versionNumber}` : ' · Not yet published to homepageConfigs'}
               </span>
             </div>
-            <p className="text-xs text-[#AABBC7]">
-              Drafts are stored privately in <code className="text-[#00F6C5]">homepageConfigs/draft</code> and never appear on the live site until you publish.
+            <p className="text-xs text-[#475569] dark:text-[#AABBC7]">
+              Drafts are stored privately in <code className="text-[#008975] dark:text-[#00F6C5]">homepageConfigs/draft</code> and never appear on the live site until you publish.
               {changedSections.length > 0 ? (
-                <span className="text-amber-200 ml-1">
+                <span className="text-amber-800 dark:text-amber-200 ml-1">
                   {changedSections.length} pending change{changedSections.length === 1 ? '' : 's'}.
                 </span>
               ) : (
-                hasDraftDoc && <span className="text-[#00F6C5] ml-1">Draft matches live homepage.</span>
+                hasDraftDoc && <span className="text-[#008975] dark:text-[#00F6C5] ml-1">Draft matches live homepage.</span>
               )}
             </p>
           </div>
@@ -456,32 +456,32 @@ export function AdminHomepageCmsModule({
             <button
               type="button"
               onClick={() => setPreviewOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA] hover:border-[#00F6C5]/50 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA] hover:border-[#008975]/50 dark:hover:border-[#00F6C5]/50 cursor-pointer"
             >
-              <Eye className="w-3.5 h-3.5 text-[#00F6C5]" />
+              <Eye className="w-3.5 h-3.5 text-[#008975] dark:text-[#00F6C5]" />
               Preview Draft
             </button>
             <button
               type="button"
               onClick={() => setCompareOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA] hover:border-[#00F6C5]/50 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA] hover:border-[#008975]/50 dark:hover:border-[#00F6C5]/50 cursor-pointer"
             >
-              <GitCompare className="w-3.5 h-3.5 text-[#00F6C5]" />
+              <GitCompare className="w-3.5 h-3.5 text-[#008975] dark:text-[#00F6C5]" />
               Compare ({changedSections.length})
             </button>
             <button
               type="button"
               onClick={() => setHistoryOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA] hover:border-[#00F6C5]/50 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA] hover:border-[#008975]/50 dark:hover:border-[#00F6C5]/50 cursor-pointer"
             >
-              <History className="w-3.5 h-3.5 text-[#00F6C5]" />
+              <History className="w-3.5 h-3.5 text-[#008975] dark:text-[#00F6C5]" />
               History ({revisions.length})
             </button>
             <button
               type="button"
               disabled={saving || publishing}
               onClick={handleSaveDraft}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg border border-[#00F6C5]/40 bg-[#00F6C5]/10 text-[#00F6C5] hover:bg-[#00F6C5]/20 disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg border border-[#008975]/40 dark:border-[#00F6C5]/40 bg-[#008975]/10 dark:bg-[#00F6C5]/10 text-[#008975] dark:text-[#00F6C5] hover:bg-[#00F6C5]/20 disabled:opacity-50 cursor-pointer"
             >
               {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
               Save Draft
@@ -498,7 +498,7 @@ export function AdminHomepageCmsModule({
           </div>
         </div>
 
-        <div className="flex flex-col sm:flex-row sm:items-center gap-2 pt-3 border-t border-[#16404A]">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2 pt-3 border-t border-[#DCE5EE] dark:border-[#16404A]">
           <input
             type="text"
             value={revisionNote}
@@ -510,19 +510,19 @@ export function AdminHomepageCmsModule({
         </div>
 
         {loadError && (
-          <div className="p-3 rounded-lg bg-red-500/10 border border-red-400/35 text-xs text-red-200 flex items-center gap-2">
+          <div className="p-3 rounded-lg bg-red-500/10 border border-red-400/35 text-xs text-red-800 dark:text-red-200 flex items-center gap-2">
             <AlertTriangle className="w-4 h-4 shrink-0" />
             <span>{loadError}</span>
           </div>
         )}
         {error && (
-          <div className="p-3 rounded-lg bg-red-500/10 border border-red-400/35 text-xs text-red-200 flex items-center gap-2">
+          <div className="p-3 rounded-lg bg-red-500/10 border border-red-400/35 text-xs text-red-800 dark:text-red-200 flex items-center gap-2">
             <AlertTriangle className="w-4 h-4 shrink-0" />
             <span>{error}</span>
           </div>
         )}
         {notice && (
-          <div className="p-3 rounded-lg bg-[#00F6C5]/10 border border-[#00F6C5]/35 text-xs text-[#00F6C5] flex items-center gap-2">
+          <div className="p-3 rounded-lg bg-[#008975]/10 dark:bg-[#00F6C5]/10 border border-[#008975]/35 dark:border-[#00F6C5]/35 text-xs text-[#008975] dark:text-[#00F6C5] flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 shrink-0" />
             <span>{notice}</span>
           </div>
@@ -530,7 +530,7 @@ export function AdminHomepageCmsModule({
       </div>
 
       {/* Horizontal Section Navigation */}
-      <div className="flex flex-wrap gap-1.5 bg-[#0F2532]/70 border border-[#16404A] rounded-xl p-2">
+      <div className="flex flex-wrap gap-1.5 bg-white/70 dark:bg-[#0F2532]/70 border border-[#DCE5EE] dark:border-[#16404A] rounded-xl p-2">
         {EDITOR_NAV.map((item) => {
           const active = activeTab === item.id;
           return (
@@ -541,7 +541,7 @@ export function AdminHomepageCmsModule({
               className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
                 active
                   ? 'bg-[#00F6C5] text-[#091929] font-semibold'
-                  : 'text-[#AABBC7] hover:text-[#F4F7FA] hover:bg-[#091929]/70'
+                  : 'text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] hover:bg-[#EEF3F7]/70 dark:hover:bg-[#091929]/70'
               }`}
             >
               {item.label}
@@ -551,17 +551,17 @@ export function AdminHomepageCmsModule({
       </div>
 
       {/* Active Panel */}
-      <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-5 sm:p-6 space-y-6">
+      <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl p-5 sm:p-6 space-y-6">
         {/* 1. SECTION ORDER & LIFECYCLE */}
         {activeTab === 'sections' && (
           <div className="space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
-                <h3 className="text-base font-semibold text-[#F4F7FA] flex items-center gap-2">
-                  <Layers className="w-4 h-4 text-[#00F6C5]" />
+                <h3 className="text-base font-semibold text-[#091929] dark:text-[#F4F7FA] flex items-center gap-2">
+                  <Layers className="w-4 h-4 text-[#008975] dark:text-[#00F6C5]" />
                   Homepage Section Management
                 </h3>
-                <p className="text-xs text-[#AABBC7] mt-0.5">
+                <p className="text-xs text-[#475569] dark:text-[#AABBC7] mt-0.5">
                   Drag rows (or use arrows) to reorder. Only enabled sections with status <strong>published</strong> appear on the live homepage.
                 </p>
               </div>
@@ -583,24 +583,24 @@ export function AdminHomepageCmsModule({
                   onDragEnd={() => setDragIndex(null)}
                   className={`flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl border transition-colors ${
                     dragIndex === idx
-                      ? 'border-[#00F6C5] bg-[#091929]'
-                      : 'border-[#16404A] bg-[#091929]/75 hover:border-[#00F6C5]/35'
+                      ? 'border-[#008975] dark:border-[#00F6C5] bg-[#F4F7FA] dark:bg-[#091929]'
+                      : 'border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA]/75 dark:bg-[#091929]/75 hover:border-[#008975]/35 dark:hover:border-[#00F6C5]/35'
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <GripVertical className="w-4 h-4 text-[#AABBC7]/60 cursor-grab shrink-0" />
-                    <span className="text-xs font-mono text-[#00BFA5] w-6 tabular-nums">
+                    <GripVertical className="w-4 h-4 text-[#475569] dark:text-[#AABBC7]/60 cursor-grab shrink-0" />
+                    <span className="text-xs font-mono text-[#008975] dark:text-[#00BFA5] w-6 tabular-nums">
                       {String(idx + 1).padStart(2, '0')}
                     </span>
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <p className="text-sm font-semibold text-[#F4F7FA] truncate">{sec.label}</p>
+                        <p className="text-sm font-semibold text-[#091929] dark:text-[#F4F7FA] truncate">{sec.label}</p>
                         <StatusBadge status={sec.status} />
                         {!sec.enabled && (
-                          <span className="text-[11px] text-[#AABBC7]">(hidden)</span>
+                          <span className="text-[11px] text-[#475569] dark:text-[#AABBC7]">(hidden)</span>
                         )}
                       </div>
-                      <p className="text-[11px] text-[#AABBC7]">
+                      <p className="text-[11px] text-[#475569] dark:text-[#AABBC7]">
                         Type: <code>{sec.type}</code>
                       </p>
                     </div>
@@ -611,7 +611,7 @@ export function AdminHomepageCmsModule({
                       type="button"
                       disabled={idx === 0}
                       onClick={() => updateSections((secs) => moveItem(secs, idx, idx - 1))}
-                      className="p-1.5 rounded-lg border border-[#16404A] text-[#AABBC7] hover:text-[#00F6C5] disabled:opacity-30 cursor-pointer"
+                      className="p-1.5 rounded-lg border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] hover:text-[#007564] dark:hover:text-[#00F6C5] disabled:opacity-30 cursor-pointer"
                       title="Move up"
                     >
                       <ArrowUp className="w-3.5 h-3.5" />
@@ -620,7 +620,7 @@ export function AdminHomepageCmsModule({
                       type="button"
                       disabled={idx === sortedSections.length - 1}
                       onClick={() => updateSections((secs) => moveItem(secs, idx, idx + 1))}
-                      className="p-1.5 rounded-lg border border-[#16404A] text-[#AABBC7] hover:text-[#00F6C5] disabled:opacity-30 cursor-pointer"
+                      className="p-1.5 rounded-lg border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] hover:text-[#007564] dark:hover:text-[#00F6C5] disabled:opacity-30 cursor-pointer"
                       title="Move down"
                     >
                       <ArrowDown className="w-3.5 h-3.5" />
@@ -642,8 +642,8 @@ export function AdminHomepageCmsModule({
                       }
                       className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs rounded-lg border cursor-pointer ${
                         sec.enabled
-                          ? 'border-[#00F6C5]/40 bg-[#00F6C5]/10 text-[#00F6C5]'
-                          : 'border-[#16404A] text-[#AABBC7]'
+                          ? 'border-[#008975]/40 dark:border-[#00F6C5]/40 bg-[#008975]/10 dark:bg-[#00F6C5]/10 text-[#008975] dark:text-[#00F6C5]'
+                          : 'border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7]'
                       }`}
                     >
                       {sec.enabled ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
@@ -671,7 +671,7 @@ export function AdminHomepageCmsModule({
                     <button
                       type="button"
                       onClick={() => setActiveTab(sec.type as EditorTab)}
-                      className="px-2.5 py-1.5 text-xs rounded-lg border border-[#16404A] text-[#F4F7FA] hover:border-[#00F6C5]/50 cursor-pointer"
+                      className="px-2.5 py-1.5 text-xs rounded-lg border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] hover:border-[#008975]/50 dark:hover:border-[#00F6C5]/50 cursor-pointer"
                     >
                       Edit
                     </button>
@@ -679,7 +679,7 @@ export function AdminHomepageCmsModule({
                       <button
                         type="button"
                         onClick={() => void handleUnpublishSection(sec.id)}
-                        className="px-2 py-1.5 text-xs rounded-lg border border-amber-400/30 text-amber-200 hover:bg-amber-400/10 cursor-pointer"
+                        className="px-2 py-1.5 text-xs rounded-lg border border-amber-400/30 text-amber-800 dark:text-amber-200 hover:bg-amber-400/10 cursor-pointer"
                         title="Unpublish section"
                       >
                         Unpublish
@@ -689,7 +689,7 @@ export function AdminHomepageCmsModule({
                       <button
                         type="button"
                         onClick={() => handleArchiveSection(sec.id)}
-                        className="p-1.5 rounded-lg border border-[#16404A] text-[#AABBC7] hover:text-red-300 cursor-pointer"
+                        className="p-1.5 rounded-lg border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] hover:text-red-300 cursor-pointer"
                         title="Archive section"
                       >
                         <Archive className="w-3.5 h-3.5" />
@@ -701,15 +701,15 @@ export function AdminHomepageCmsModule({
             </div>
 
             {missingOrArchivedTypes.length > 0 && (
-              <div className="pt-4 border-t border-[#16404A] space-y-2">
-                <p className="text-xs font-semibold text-[#F4F7FA]">Add / Restore Supported Section</p>
+              <div className="pt-4 border-t border-[#DCE5EE] dark:border-[#16404A] space-y-2">
+                <p className="text-xs font-semibold text-[#091929] dark:text-[#F4F7FA]">Add / Restore Supported Section</p>
                 <div className="flex flex-wrap gap-2">
                   {missingOrArchivedTypes.map((meta) => (
                     <button
                       key={meta.type}
                       type="button"
                       onClick={() => handleAddMissingSection(meta.type)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg border border-[#16404A] bg-[#091929] text-[#00F6C5] hover:border-[#00F6C5]/50 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#008975] dark:text-[#00F6C5] hover:border-[#008975]/50 dark:hover:border-[#00F6C5]/50 cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       {meta.label}
@@ -725,18 +725,18 @@ export function AdminHomepageCmsModule({
         {activeTab === 'hero' && (
           <div className="space-y-6">
             <div>
-              <h3 className="text-base font-semibold text-[#F4F7FA] flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-[#00F6C5]" />
+              <h3 className="text-base font-semibold text-[#091929] dark:text-[#F4F7FA] flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-[#008975] dark:text-[#00F6C5]" />
                 Hero Content, Visuals &amp; Animation Controls
               </h3>
-              <p className="text-xs text-[#AABBC7] mt-0.5">
+              <p className="text-xs text-[#475569] dark:text-[#AABBC7] mt-0.5">
                 Displays the static photographic Genius Digital workspace hero alongside the subtle Midnight Ocean <code>NetworkBackground</code> pattern while letting you control copy and layout settings.
               </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="md:col-span-2">
-                <label className="block text-xs font-medium text-[#AABBC7] mb-1">Eyebrow / Supporting Heading</label>
+                <label className="block text-xs font-medium text-[#475569] dark:text-[#AABBC7] mb-1">Eyebrow / Supporting Heading</label>
                 <input
                   type="text"
                   maxLength={120}
@@ -746,7 +746,7 @@ export function AdminHomepageCmsModule({
                 />
               </div>
               <div className="md:col-span-2">
-                <label className="block text-xs font-medium text-[#AABBC7] mb-1">Main Headline</label>
+                <label className="block text-xs font-medium text-[#475569] dark:text-[#AABBC7] mb-1">Main Headline</label>
                 <input
                   type="text"
                   maxLength={180}
@@ -754,12 +754,12 @@ export function AdminHomepageCmsModule({
                   onChange={(e) => setDraft((p) => ({ ...p, hero: { ...p.hero, headline: e.target.value } }))}
                   className="w-full gd-input px-3 py-2 text-sm"
                 />
-                <p className="text-[11px] text-[#AABBC7]/80 mt-1">
+                <p className="text-[11px] text-[#475569] dark:text-[#AABBC7]/80 mt-1">
                   Tip: Use 3 dot-separated phrases (e.g. “Digital Solutions. Creative Thinking. Business Growth.”) to apply the Electric Mint glow to the middle phrase.
                 </p>
               </div>
               <div className="md:col-span-2">
-                <label className="block text-xs font-medium text-[#AABBC7] mb-1">Hero Description</label>
+                <label className="block text-xs font-medium text-[#475569] dark:text-[#AABBC7] mb-1">Hero Description</label>
                 <textarea
                   rows={3}
                   maxLength={600}
@@ -770,7 +770,7 @@ export function AdminHomepageCmsModule({
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#AABBC7] mb-1">Primary CTA Text</label>
+                <label className="block text-xs font-medium text-[#475569] dark:text-[#AABBC7] mb-1">Primary CTA Text</label>
                 <input
                   type="text"
                   maxLength={60}
@@ -780,7 +780,7 @@ export function AdminHomepageCmsModule({
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#AABBC7] mb-1">Primary CTA Destination</label>
+                <label className="block text-xs font-medium text-[#475569] dark:text-[#AABBC7] mb-1">Primary CTA Destination</label>
                 <select
                   value={draft.hero.primaryCtaRoute}
                   onChange={(e) => setDraft((p) => ({ ...p, hero: { ...p.hero, primaryCtaRoute: e.target.value } }))}
@@ -793,7 +793,7 @@ export function AdminHomepageCmsModule({
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#AABBC7] mb-1">Secondary CTA Text</label>
+                <label className="block text-xs font-medium text-[#475569] dark:text-[#AABBC7] mb-1">Secondary CTA Text</label>
                 <input
                   type="text"
                   maxLength={60}
@@ -803,7 +803,7 @@ export function AdminHomepageCmsModule({
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#AABBC7] mb-1">Secondary CTA Destination</label>
+                <label className="block text-xs font-medium text-[#475569] dark:text-[#AABBC7] mb-1">Secondary CTA Destination</label>
                 <select
                   value={draft.hero.secondaryCtaRoute}
                   onChange={(e) => setDraft((p) => ({ ...p, hero: { ...p.hero, secondaryCtaRoute: e.target.value } }))}
@@ -816,7 +816,7 @@ export function AdminHomepageCmsModule({
               </div>
 
               <div className="md:col-span-2">
-                <label className="block text-xs font-medium text-[#AABBC7] mb-1">Location / Audience Footnote</label>
+                <label className="block text-xs font-medium text-[#475569] dark:text-[#AABBC7] mb-1">Location / Audience Footnote</label>
                 <input
                   type="text"
                   maxLength={200}
@@ -827,7 +827,7 @@ export function AdminHomepageCmsModule({
               </div>
             </div>
 
-            <div className="pt-5 border-t border-[#16404A] grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div className="pt-5 border-t border-[#DCE5EE] dark:border-[#16404A] grid grid-cols-1 md:grid-cols-2 gap-5">
               <ImageFieldControl
                 label="Hero Background Image (Desktop)"
                 value={draft.hero.bgImageUrl}
@@ -874,10 +874,10 @@ export function AdminHomepageCmsModule({
               />
             </div>
 
-            <div className="pt-5 border-t border-[#16404A] space-y-4">
-              <h4 className="text-sm font-semibold text-[#F4F7FA]">Hero Animation &amp; Visual Effect Settings</h4>
+            <div className="pt-5 border-t border-[#DCE5EE] dark:border-[#16404A] space-y-4">
+              <h4 className="text-sm font-semibold text-[#091929] dark:text-[#F4F7FA]">Hero Animation &amp; Visual Effect Settings</h4>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                <label className="flex items-center gap-2.5 p-3 rounded-xl bg-[#091929] border border-[#16404A] text-xs text-[#F4F7FA] cursor-pointer">
+                <label className="flex items-center gap-2.5 p-3 rounded-xl bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-xs text-[#091929] dark:text-[#F4F7FA] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={draft.hero.animation.enableFloating}
@@ -890,7 +890,7 @@ export function AdminHomepageCmsModule({
                   />
                   Floating 3D Devices
                 </label>
-                <label className="flex items-center gap-2.5 p-3 rounded-xl bg-[#091929] border border-[#16404A] text-xs text-[#F4F7FA] cursor-pointer">
+                <label className="flex items-center gap-2.5 p-3 rounded-xl bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-xs text-[#091929] dark:text-[#F4F7FA] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={draft.hero.animation.enableMovement}
@@ -903,7 +903,7 @@ export function AdminHomepageCmsModule({
                   />
                   Parallax &amp; Mesh Motion
                 </label>
-                <label className="flex items-center gap-2.5 p-3 rounded-xl bg-[#091929] border border-[#16404A] text-xs text-[#F4F7FA] cursor-pointer">
+                <label className="flex items-center gap-2.5 p-3 rounded-xl bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-xs text-[#091929] dark:text-[#F4F7FA] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={draft.hero.animation.enableGlows}
@@ -916,7 +916,7 @@ export function AdminHomepageCmsModule({
                   />
                   Decorative Mint Glows
                 </label>
-                <label className="flex items-center gap-2.5 p-3 rounded-xl bg-[#091929] border border-[#16404A] text-xs text-[#F4F7FA] cursor-pointer">
+                <label className="flex items-center gap-2.5 p-3 rounded-xl bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-xs text-[#091929] dark:text-[#F4F7FA] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={draft.hero.showHeroCards}
@@ -930,7 +930,7 @@ export function AdminHomepageCmsModule({
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-xs font-medium text-[#AABBC7] mb-1">Animation Speed</label>
+                  <label className="block text-xs font-medium text-[#475569] dark:text-[#AABBC7] mb-1">Animation Speed</label>
                   <select
                     value={draft.hero.animation.speed}
                     onChange={(e) =>
@@ -953,7 +953,7 @@ export function AdminHomepageCmsModule({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#AABBC7] mb-1">
+                  <label className="block text-xs font-medium text-[#475569] dark:text-[#AABBC7] mb-1">
                     Network Mesh Opacity ({Math.round(draft.hero.animation.networkOpacity * 100)}%)
                   </label>
                   <input
@@ -975,7 +975,7 @@ export function AdminHomepageCmsModule({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#AABBC7] mb-1">
+                  <label className="block text-xs font-medium text-[#475569] dark:text-[#AABBC7] mb-1">
                     BG Image Overlay Opacity ({Math.round(draft.hero.animation.bgOverlayOpacity * 100)}%)
                   </label>
                   <input
@@ -1004,11 +1004,11 @@ export function AdminHomepageCmsModule({
         {/* 3. PROMO BANNER */}
         {activeTab === 'promo_banner' && (
           <div className="space-y-4">
-            <h3 className="text-base font-semibold text-[#F4F7FA]">Announcement Banner</h3>
-            <p className="text-xs text-[#AABBC7]">Enable or publish this bar in Section Order to show it at the top of the homepage.</p>
+            <h3 className="text-base font-semibold text-[#091929] dark:text-[#F4F7FA]">Announcement Banner</h3>
+            <p className="text-xs text-[#475569] dark:text-[#AABBC7]">Enable or publish this bar in Section Order to show it at the top of the homepage.</p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="md:col-span-2">
-                <label className="block text-xs font-medium text-[#AABBC7] mb-1">Banner Message</label>
+                <label className="block text-xs font-medium text-[#475569] dark:text-[#AABBC7] mb-1">Banner Message</label>
                 <input
                   type="text"
                   maxLength={240}
@@ -1019,7 +1019,7 @@ export function AdminHomepageCmsModule({
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#AABBC7] mb-1">Link Text</label>
+                <label className="block text-xs font-medium text-[#475569] dark:text-[#AABBC7] mb-1">Link Text</label>
                 <input
                   type="text"
                   maxLength={60}
@@ -1030,7 +1030,7 @@ export function AdminHomepageCmsModule({
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#AABBC7] mb-1">Destination Route</label>
+                <label className="block text-xs font-medium text-[#475569] dark:text-[#AABBC7] mb-1">Destination Route</label>
                 <select
                   value={draft.promoBanner.ctaRoute}
                   onChange={(e) => setDraft((p) => ({ ...p, promoBanner: { ...p.promoBanner, ctaRoute: e.target.value } }))}
@@ -1048,10 +1048,10 @@ export function AdminHomepageCmsModule({
         {/* 4. ABOUT PREVIEW */}
         {activeTab === 'about' && (
           <div className="space-y-4">
-            <h3 className="text-base font-semibold text-[#F4F7FA]">About Preview Section</h3>
+            <h3 className="text-base font-semibold text-[#091929] dark:text-[#F4F7FA]">About Preview Section</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-medium text-[#AABBC7] mb-1">Eyebrow</label>
+                <label className="block text-xs font-medium text-[#475569] dark:text-[#AABBC7] mb-1">Eyebrow</label>
                 <input
                   type="text"
                   maxLength={80}
@@ -1061,7 +1061,7 @@ export function AdminHomepageCmsModule({
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#AABBC7] mb-1">Heading</label>
+                <label className="block text-xs font-medium text-[#475569] dark:text-[#AABBC7] mb-1">Heading</label>
                 <input
                   type="text"
                   maxLength={180}
@@ -1071,7 +1071,7 @@ export function AdminHomepageCmsModule({
                 />
               </div>
               <div className="md:col-span-2">
-                <label className="block text-xs font-medium text-[#AABBC7] mb-1">Description</label>
+                <label className="block text-xs font-medium text-[#475569] dark:text-[#AABBC7] mb-1">Description</label>
                 <textarea
                   rows={4}
                   maxLength={1600}
@@ -1081,7 +1081,7 @@ export function AdminHomepageCmsModule({
                 />
               </div>
               <div className="md:col-span-2">
-                <label className="block text-xs font-medium text-[#AABBC7] mb-1">Supporting Highlight / Mission Note</label>
+                <label className="block text-xs font-medium text-[#475569] dark:text-[#AABBC7] mb-1">Supporting Highlight / Mission Note</label>
                 <textarea
                   rows={2}
                   maxLength={1200}
@@ -1091,7 +1091,7 @@ export function AdminHomepageCmsModule({
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#AABBC7] mb-1">CTA Button Text</label>
+                <label className="block text-xs font-medium text-[#475569] dark:text-[#AABBC7] mb-1">CTA Button Text</label>
                 <input
                   type="text"
                   maxLength={60}
@@ -1101,7 +1101,7 @@ export function AdminHomepageCmsModule({
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#AABBC7] mb-1">CTA Destination</label>
+                <label className="block text-xs font-medium text-[#475569] dark:text-[#AABBC7] mb-1">CTA Destination</label>
                 <select
                   value={draft.about.ctaRoute}
                   onChange={(e) => setDraft((p) => ({ ...p, about: { ...p.about, ctaRoute: e.target.value } }))}
@@ -1132,14 +1132,14 @@ export function AdminHomepageCmsModule({
         {activeTab === 'services' && (
           <div className="space-y-5">
             <div>
-              <h3 className="text-base font-semibold text-[#F4F7FA]">Services Preview (Existing Services Collection)</h3>
-              <p className="text-xs text-[#AABBC7]">
+              <h3 className="text-base font-semibold text-[#091929] dark:text-[#F4F7FA]">Services Preview (Existing Services Collection)</h3>
+              <p className="text-xs text-[#475569] dark:text-[#AABBC7]">
                 Select and reorder published services only. Unpublished or archived services are automatically excluded.
               </p>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
-                <label className="block text-xs font-medium text-[#AABBC7] mb-1">Eyebrow</label>
+                <label className="block text-xs font-medium text-[#475569] dark:text-[#AABBC7] mb-1">Eyebrow</label>
                 <input
                   type="text"
                   maxLength={80}
@@ -1149,7 +1149,7 @@ export function AdminHomepageCmsModule({
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#AABBC7] mb-1">Heading</label>
+                <label className="block text-xs font-medium text-[#475569] dark:text-[#AABBC7] mb-1">Heading</label>
                 <input
                   type="text"
                   maxLength={160}
@@ -1159,7 +1159,7 @@ export function AdminHomepageCmsModule({
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#AABBC7] mb-1">Max Displayed</label>
+                <label className="block text-xs font-medium text-[#475569] dark:text-[#AABBC7] mb-1">Max Displayed</label>
                 <input
                   type="number"
                   min={3}
@@ -1175,7 +1175,7 @@ export function AdminHomepageCmsModule({
                 />
               </div>
               <div className="md:col-span-3">
-                <label className="block text-xs font-medium text-[#AABBC7] mb-1">Description</label>
+                <label className="block text-xs font-medium text-[#475569] dark:text-[#AABBC7] mb-1">Description</label>
                 <textarea
                   rows={2}
                   maxLength={400}
@@ -1186,22 +1186,22 @@ export function AdminHomepageCmsModule({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 pt-3 border-t border-[#16404A]">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 pt-3 border-t border-[#DCE5EE] dark:border-[#16404A]">
               <div className="space-y-2">
-                <p className="text-xs font-semibold text-[#F4F7FA]">
+                <p className="text-xs font-semibold text-[#091929] dark:text-[#F4F7FA]">
                   Pinned Featured Order ({draft.servicesPreview.featuredServiceIds.length})
                 </p>
                 {draft.servicesPreview.featuredServiceIds.length === 0 ? (
-                  <p className="text-xs text-[#AABBC7] p-3 rounded-xl bg-[#091929] border border-[#16404A]">
+                  <p className="text-xs text-[#475569] dark:text-[#AABBC7] p-3 rounded-xl bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A]">
                     No manual pins set. Homepage automatically picks standout published services across all 4 divisions.
                   </p>
                 ) : (
                   draft.servicesPreview.featuredServiceIds.map((id, idx) => {
                     const svc = publishedServices.find((s) => s.id === id);
                     return (
-                      <div key={id} className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-[#091929] border border-[#16404A]">
-                        <span className="text-xs text-[#F4F7FA] truncate">
-                          <span className="font-mono text-[#00BFA5] mr-2">{idx + 1}.</span>
+                      <div key={id} className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A]">
+                        <span className="text-xs text-[#091929] dark:text-[#F4F7FA] truncate">
+                          <span className="font-mono text-[#008975] dark:text-[#00BFA5] mr-2">{idx + 1}.</span>
                           {svc ? svc.title : `${id} (unpublished/missing)`}
                         </span>
                         <div className="flex items-center gap-1">
@@ -1217,7 +1217,7 @@ export function AdminHomepageCmsModule({
                                 },
                               }))
                             }
-                            className="p-1 text-[#AABBC7] hover:text-[#00F6C5] disabled:opacity-30 cursor-pointer"
+                            className="p-1 text-[#475569] dark:text-[#AABBC7] hover:text-[#007564] dark:hover:text-[#00F6C5] disabled:opacity-30 cursor-pointer"
                           >
                             <ArrowUp className="w-3.5 h-3.5" />
                           </button>
@@ -1233,7 +1233,7 @@ export function AdminHomepageCmsModule({
                                 },
                               }))
                             }
-                            className="p-1 text-[#AABBC7] hover:text-[#00F6C5] disabled:opacity-30 cursor-pointer"
+                            className="p-1 text-[#475569] dark:text-[#AABBC7] hover:text-[#007564] dark:hover:text-[#00F6C5] disabled:opacity-30 cursor-pointer"
                           >
                             <ArrowDown className="w-3.5 h-3.5" />
                           </button>
@@ -1248,7 +1248,7 @@ export function AdminHomepageCmsModule({
                                 },
                               }))
                             }
-                            className="p-1 text-[#AABBC7] hover:text-red-300 cursor-pointer"
+                            className="p-1 text-[#475569] dark:text-[#AABBC7] hover:text-red-300 cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -1260,12 +1260,12 @@ export function AdminHomepageCmsModule({
               </div>
 
               <div className="space-y-2">
-                <p className="text-xs font-semibold text-[#F4F7FA]">
+                <p className="text-xs font-semibold text-[#091929] dark:text-[#F4F7FA]">
                   Published Services ({publishedServices.length})
                 </p>
                 <div className="max-h-64 overflow-y-auto space-y-1.5 pr-1">
                   {publishedServices.length === 0 ? (
-                    <p className="text-xs text-[#AABBC7]">No published services found.</p>
+                    <p className="text-xs text-[#475569] dark:text-[#AABBC7]">No published services found.</p>
                   ) : (
                     publishedServices.map((svc) => {
                       const picked = draft.servicesPreview.featuredServiceIds.includes(svc.id);
@@ -1288,8 +1288,8 @@ export function AdminHomepageCmsModule({
                           }
                           className={`w-full text-left flex items-center justify-between gap-2 px-3 py-2 rounded-lg border text-xs cursor-pointer ${
                             picked
-                              ? 'border-[#00F6C5]/50 bg-[#00F6C5]/10 text-[#00F6C5]'
-                              : 'border-[#16404A] bg-[#091929]/60 text-[#F4F7FA] hover:border-[#00F6C5]/30'
+                              ? 'border-[#008975]/50 dark:border-[#00F6C5]/50 bg-[#008975]/10 dark:bg-[#00F6C5]/10 text-[#008975] dark:text-[#00F6C5]'
+                              : 'border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA]/60 dark:bg-[#091929]/60 text-[#091929] dark:text-[#F4F7FA] hover:border-[#008975]/30 dark:hover:border-[#00F6C5]/30'
                           }`}
                         >
                           <span className="truncate">{svc.title}</span>
@@ -1308,14 +1308,14 @@ export function AdminHomepageCmsModule({
         {activeTab === 'portfolio' && (
           <div className="space-y-5">
             <div>
-              <h3 className="text-base font-semibold text-[#F4F7FA]">Portfolio Preview (Existing Portfolio Collection)</h3>
-              <p className="text-xs text-[#AABBC7]">
+              <h3 className="text-base font-semibold text-[#091929] dark:text-[#F4F7FA]">Portfolio Preview (Existing Portfolio Collection)</h3>
+              <p className="text-xs text-[#475569] dark:text-[#AABBC7]">
                 Select and reorder active portfolio records only. No fake projects are ever added automatically.
               </p>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
-                <label className="block text-xs font-medium text-[#AABBC7] mb-1">Eyebrow</label>
+                <label className="block text-xs font-medium text-[#475569] dark:text-[#AABBC7] mb-1">Eyebrow</label>
                 <input
                   type="text"
                   maxLength={80}
@@ -1325,7 +1325,7 @@ export function AdminHomepageCmsModule({
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#AABBC7] mb-1">Heading</label>
+                <label className="block text-xs font-medium text-[#475569] dark:text-[#AABBC7] mb-1">Heading</label>
                 <input
                   type="text"
                   maxLength={160}
@@ -1335,7 +1335,7 @@ export function AdminHomepageCmsModule({
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#AABBC7] mb-1">Max Displayed</label>
+                <label className="block text-xs font-medium text-[#475569] dark:text-[#AABBC7] mb-1">Max Displayed</label>
                 <input
                   type="number"
                   min={2}
@@ -1351,7 +1351,7 @@ export function AdminHomepageCmsModule({
                 />
               </div>
               <div className="md:col-span-3">
-                <label className="block text-xs font-medium text-[#AABBC7] mb-1">Description</label>
+                <label className="block text-xs font-medium text-[#475569] dark:text-[#AABBC7] mb-1">Description</label>
                 <textarea
                   rows={2}
                   maxLength={400}
@@ -1362,22 +1362,22 @@ export function AdminHomepageCmsModule({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 pt-3 border-t border-[#16404A]">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 pt-3 border-t border-[#DCE5EE] dark:border-[#16404A]">
               <div className="space-y-2">
-                <p className="text-xs font-semibold text-[#F4F7FA]">
+                <p className="text-xs font-semibold text-[#091929] dark:text-[#F4F7FA]">
                   Pinned Portfolio Order ({draft.portfolioPreview.featuredPortfolioIds.length})
                 </p>
                 {draft.portfolioPreview.featuredPortfolioIds.length === 0 ? (
-                  <p className="text-xs text-[#AABBC7] p-3 rounded-xl bg-[#091929] border border-[#16404A]">
+                  <p className="text-xs text-[#475569] dark:text-[#AABBC7] p-3 rounded-xl bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A]">
                     No manual pins set. Homepage displays the first {draft.portfolioPreview.maxCount} active portfolio entries.
                   </p>
                 ) : (
                   draft.portfolioPreview.featuredPortfolioIds.map((id, idx) => {
                     const item = publishedPortfolio.find((p) => p.id === id);
                     return (
-                      <div key={id} className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-[#091929] border border-[#16404A]">
-                        <span className="text-xs text-[#F4F7FA] truncate">
-                          <span className="font-mono text-[#00BFA5] mr-2">{idx + 1}.</span>
+                      <div key={id} className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A]">
+                        <span className="text-xs text-[#091929] dark:text-[#F4F7FA] truncate">
+                          <span className="font-mono text-[#008975] dark:text-[#00BFA5] mr-2">{idx + 1}.</span>
                           {item ? item.title : `${id} (inactive/missing)`}
                         </span>
                         <div className="flex items-center gap-1">
@@ -1393,7 +1393,7 @@ export function AdminHomepageCmsModule({
                                 },
                               }))
                             }
-                            className="p-1 text-[#AABBC7] hover:text-[#00F6C5] disabled:opacity-30 cursor-pointer"
+                            className="p-1 text-[#475569] dark:text-[#AABBC7] hover:text-[#007564] dark:hover:text-[#00F6C5] disabled:opacity-30 cursor-pointer"
                           >
                             <ArrowUp className="w-3.5 h-3.5" />
                           </button>
@@ -1409,7 +1409,7 @@ export function AdminHomepageCmsModule({
                                 },
                               }))
                             }
-                            className="p-1 text-[#AABBC7] hover:text-[#00F6C5] disabled:opacity-30 cursor-pointer"
+                            className="p-1 text-[#475569] dark:text-[#AABBC7] hover:text-[#007564] dark:hover:text-[#00F6C5] disabled:opacity-30 cursor-pointer"
                           >
                             <ArrowDown className="w-3.5 h-3.5" />
                           </button>
@@ -1424,7 +1424,7 @@ export function AdminHomepageCmsModule({
                                 },
                               }))
                             }
-                            className="p-1 text-[#AABBC7] hover:text-red-300 cursor-pointer"
+                            className="p-1 text-[#475569] dark:text-[#AABBC7] hover:text-red-300 cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -1436,12 +1436,12 @@ export function AdminHomepageCmsModule({
               </div>
 
               <div className="space-y-2">
-                <p className="text-xs font-semibold text-[#F4F7FA]">
+                <p className="text-xs font-semibold text-[#091929] dark:text-[#F4F7FA]">
                   Published Portfolio Items ({publishedPortfolio.length})
                 </p>
                 <div className="max-h-64 overflow-y-auto space-y-1.5 pr-1">
                   {publishedPortfolio.length === 0 ? (
-                    <p className="text-xs text-[#AABBC7]">No active portfolio projects available.</p>
+                    <p className="text-xs text-[#475569] dark:text-[#AABBC7]">No active portfolio projects available.</p>
                   ) : (
                     publishedPortfolio.map((item) => {
                       const picked = draft.portfolioPreview.featuredPortfolioIds.includes(item.id);
@@ -1464,8 +1464,8 @@ export function AdminHomepageCmsModule({
                           }
                           className={`w-full text-left flex items-center justify-between gap-2 px-3 py-2 rounded-lg border text-xs cursor-pointer ${
                             picked
-                              ? 'border-[#00F6C5]/50 bg-[#00F6C5]/10 text-[#00F6C5]'
-                              : 'border-[#16404A] bg-[#091929]/60 text-[#F4F7FA] hover:border-[#00F6C5]/30'
+                              ? 'border-[#008975]/50 dark:border-[#00F6C5]/50 bg-[#008975]/10 dark:bg-[#00F6C5]/10 text-[#008975] dark:text-[#00F6C5]'
+                              : 'border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA]/60 dark:bg-[#091929]/60 text-[#091929] dark:text-[#F4F7FA] hover:border-[#008975]/30 dark:hover:border-[#00F6C5]/30'
                           }`}
                         >
                           <span className="truncate">{item.title}</span>
@@ -1485,8 +1485,8 @@ export function AdminHomepageCmsModule({
           <div className="space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 className="text-base font-semibold text-[#F4F7FA]">Why Choose Us</h3>
-                <p className="text-xs text-[#AABBC7]">Use truthful, verifiable service strengths only—avoid unsupported claims.</p>
+                <h3 className="text-base font-semibold text-[#091929] dark:text-[#F4F7FA]">Why Choose Us</h3>
+                <p className="text-xs text-[#475569] dark:text-[#AABBC7]">Use truthful, verifiable service strengths only—avoid unsupported claims.</p>
               </div>
               <button
                 type="button"
@@ -1503,7 +1503,7 @@ export function AdminHomepageCmsModule({
                     },
                   }))
                 }
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg border border-[#00F6C5]/40 bg-[#00F6C5]/10 text-[#00F6C5] cursor-pointer disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg border border-[#008975]/40 dark:border-[#00F6C5]/40 bg-[#008975]/10 dark:bg-[#00F6C5]/10 text-[#008975] dark:text-[#00F6C5] cursor-pointer disabled:opacity-40"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Add Card
@@ -1511,7 +1511,7 @@ export function AdminHomepageCmsModule({
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-medium text-[#AABBC7] mb-1">Eyebrow</label>
+                <label className="block text-xs font-medium text-[#475569] dark:text-[#AABBC7] mb-1">Eyebrow</label>
                 <input
                   type="text"
                   maxLength={80}
@@ -1521,7 +1521,7 @@ export function AdminHomepageCmsModule({
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#AABBC7] mb-1">Heading</label>
+                <label className="block text-xs font-medium text-[#475569] dark:text-[#AABBC7] mb-1">Heading</label>
                 <input
                   type="text"
                   maxLength={160}
@@ -1531,7 +1531,7 @@ export function AdminHomepageCmsModule({
                 />
               </div>
               <div className="md:col-span-2">
-                <label className="block text-xs font-medium text-[#AABBC7] mb-1">Description</label>
+                <label className="block text-xs font-medium text-[#475569] dark:text-[#AABBC7] mb-1">Description</label>
                 <input
                   type="text"
                   maxLength={400}
@@ -1543,9 +1543,9 @@ export function AdminHomepageCmsModule({
             </div>
             <div className="space-y-3">
               {draft.whyChooseUs.items.map((item, idx) => (
-                <div key={item.id} className="p-4 rounded-xl bg-[#091929] border border-[#16404A] space-y-3">
+                <div key={item.id} className="p-4 rounded-xl bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-[#00F6C5]">Card #{idx + 1}</span>
+                    <span className="text-xs font-semibold text-[#008975] dark:text-[#00F6C5]">Card #{idx + 1}</span>
                     <div className="flex items-center gap-1">
                       <button
                         type="button"
@@ -1559,7 +1559,7 @@ export function AdminHomepageCmsModule({
                             },
                           }))
                         }
-                        className="p-1 text-[#AABBC7] hover:text-[#00F6C5] disabled:opacity-30 cursor-pointer"
+                        className="p-1 text-[#475569] dark:text-[#AABBC7] hover:text-[#007564] dark:hover:text-[#00F6C5] disabled:opacity-30 cursor-pointer"
                       >
                         <ArrowUp className="w-3.5 h-3.5" />
                       </button>
@@ -1575,7 +1575,7 @@ export function AdminHomepageCmsModule({
                             },
                           }))
                         }
-                        className="p-1 text-[#AABBC7] hover:text-[#00F6C5] disabled:opacity-30 cursor-pointer"
+                        className="p-1 text-[#475569] dark:text-[#AABBC7] hover:text-[#007564] dark:hover:text-[#00F6C5] disabled:opacity-30 cursor-pointer"
                       >
                         <ArrowDown className="w-3.5 h-3.5" />
                       </button>
@@ -1590,7 +1590,7 @@ export function AdminHomepageCmsModule({
                             },
                           }))
                         }
-                        className="p-1 text-[#AABBC7] hover:text-red-300 cursor-pointer"
+                        className="p-1 text-[#475569] dark:text-[#AABBC7] hover:text-red-300 cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -1665,8 +1665,8 @@ export function AdminHomepageCmsModule({
           <div className="space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 className="text-base font-semibold text-[#F4F7FA]">Our Process Steps</h3>
-                <p className="text-xs text-[#AABBC7]">Create, edit, reorder, or remove workflow steps shown on the homepage.</p>
+                <h3 className="text-base font-semibold text-[#091929] dark:text-[#F4F7FA]">Our Process Steps</h3>
+                <p className="text-xs text-[#475569] dark:text-[#AABBC7]">Create, edit, reorder, or remove workflow steps shown on the homepage.</p>
               </div>
               <button
                 type="button"
@@ -1690,7 +1690,7 @@ export function AdminHomepageCmsModule({
                     },
                   }))
                 }
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg border border-[#00F6C5]/40 bg-[#00F6C5]/10 text-[#00F6C5] cursor-pointer disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg border border-[#008975]/40 dark:border-[#00F6C5]/40 bg-[#008975]/10 dark:bg-[#00F6C5]/10 text-[#008975] dark:text-[#00F6C5] cursor-pointer disabled:opacity-40"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Add Step
@@ -1698,7 +1698,7 @@ export function AdminHomepageCmsModule({
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-medium text-[#AABBC7] mb-1">Eyebrow</label>
+                <label className="block text-xs font-medium text-[#475569] dark:text-[#AABBC7] mb-1">Eyebrow</label>
                 <input
                   type="text"
                   maxLength={80}
@@ -1708,7 +1708,7 @@ export function AdminHomepageCmsModule({
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#AABBC7] mb-1">Heading</label>
+                <label className="block text-xs font-medium text-[#475569] dark:text-[#AABBC7] mb-1">Heading</label>
                 <input
                   type="text"
                   maxLength={160}
@@ -1720,9 +1720,9 @@ export function AdminHomepageCmsModule({
             </div>
             <div className="space-y-3">
               {draft.process.steps.map((step, idx) => (
-                <div key={step.id} className="p-4 rounded-xl bg-[#091929] border border-[#16404A] space-y-3">
+                <div key={step.id} className="p-4 rounded-xl bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-[#00F6C5]">Step #{idx + 1}</span>
+                    <span className="text-xs font-semibold text-[#008975] dark:text-[#00F6C5]">Step #{idx + 1}</span>
                     <div className="flex items-center gap-1">
                       <button
                         type="button"
@@ -1736,7 +1736,7 @@ export function AdminHomepageCmsModule({
                             },
                           }))
                         }
-                        className="p-1 text-[#AABBC7] hover:text-[#00F6C5] disabled:opacity-30 cursor-pointer"
+                        className="p-1 text-[#475569] dark:text-[#AABBC7] hover:text-[#007564] dark:hover:text-[#00F6C5] disabled:opacity-30 cursor-pointer"
                       >
                         <ArrowUp className="w-3.5 h-3.5" />
                       </button>
@@ -1752,7 +1752,7 @@ export function AdminHomepageCmsModule({
                             },
                           }))
                         }
-                        className="p-1 text-[#AABBC7] hover:text-[#00F6C5] disabled:opacity-30 cursor-pointer"
+                        className="p-1 text-[#475569] dark:text-[#AABBC7] hover:text-[#007564] dark:hover:text-[#00F6C5] disabled:opacity-30 cursor-pointer"
                       >
                         <ArrowDown className="w-3.5 h-3.5" />
                       </button>
@@ -1767,7 +1767,7 @@ export function AdminHomepageCmsModule({
                             },
                           }))
                         }
-                        className="p-1 text-[#AABBC7] hover:text-red-300 cursor-pointer"
+                        className="p-1 text-[#475569] dark:text-[#AABBC7] hover:text-red-300 cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -1858,8 +1858,8 @@ export function AdminHomepageCmsModule({
           <div className="space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 className="text-base font-semibold text-[#F4F7FA]">Verified Statistics</h3>
-                <p className="text-xs text-[#AABBC7]">
+                <h3 className="text-base font-semibold text-[#091929] dark:text-[#F4F7FA]">Verified Statistics</h3>
+                <p className="text-xs text-[#475569] dark:text-[#AABBC7]">
                   Only administrator-verified metrics checked below are displayed publicly. When empty, this section stays hidden automatically.
                 </p>
               </div>
@@ -1878,7 +1878,7 @@ export function AdminHomepageCmsModule({
                     },
                   }))
                 }
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg border border-[#00F6C5]/40 bg-[#00F6C5]/10 text-[#00F6C5] cursor-pointer disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg border border-[#008975]/40 dark:border-[#00F6C5]/40 bg-[#008975]/10 dark:bg-[#00F6C5]/10 text-[#008975] dark:text-[#00F6C5] cursor-pointer disabled:opacity-40"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Add Verified Metric
@@ -1903,15 +1903,15 @@ export function AdminHomepageCmsModule({
               />
             </div>
             {draft.statistics.items.length === 0 ? (
-              <div className="p-5 rounded-xl bg-[#091929] border border-[#16404A] text-xs text-[#AABBC7]">
+              <div className="p-5 rounded-xl bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-xs text-[#475569] dark:text-[#AABBC7]">
                 No statistics configured. Section remains hidden on the live homepage until you add verified figures and tick <strong>Verified by administrator</strong>.
               </div>
             ) : (
               <div className="space-y-3">
                 {draft.statistics.items.map((st, idx) => (
-                  <div key={st.id} className="p-4 rounded-xl bg-[#091929] border border-[#16404A] space-y-3">
+                  <div key={st.id} className="p-4 rounded-xl bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] space-y-3">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold text-[#00F6C5]">Metric #{idx + 1}</span>
+                      <span className="text-xs font-semibold text-[#008975] dark:text-[#00F6C5]">Metric #{idx + 1}</span>
                       <div className="flex items-center gap-1">
                         <button
                           type="button"
@@ -1925,7 +1925,7 @@ export function AdminHomepageCmsModule({
                               },
                             }))
                           }
-                          className="p-1 text-[#AABBC7] hover:text-[#00F6C5] disabled:opacity-30 cursor-pointer"
+                          className="p-1 text-[#475569] dark:text-[#AABBC7] hover:text-[#007564] dark:hover:text-[#00F6C5] disabled:opacity-30 cursor-pointer"
                         >
                           <ArrowUp className="w-3.5 h-3.5" />
                         </button>
@@ -1941,7 +1941,7 @@ export function AdminHomepageCmsModule({
                               },
                             }))
                           }
-                          className="p-1 text-[#AABBC7] hover:text-[#00F6C5] disabled:opacity-30 cursor-pointer"
+                          className="p-1 text-[#475569] dark:text-[#AABBC7] hover:text-[#007564] dark:hover:text-[#00F6C5] disabled:opacity-30 cursor-pointer"
                         >
                           <ArrowDown className="w-3.5 h-3.5" />
                         </button>
@@ -1956,7 +1956,7 @@ export function AdminHomepageCmsModule({
                               },
                             }))
                           }
-                          className="p-1 text-[#AABBC7] hover:text-red-300 cursor-pointer"
+                          className="p-1 text-[#475569] dark:text-[#AABBC7] hover:text-red-300 cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -2012,7 +2012,7 @@ export function AdminHomepageCmsModule({
                         className="gd-input px-3 py-2 text-sm"
                       />
                     </div>
-                    <label className="inline-flex items-center gap-2 text-xs text-[#F4F7FA] cursor-pointer">
+                    <label className="inline-flex items-center gap-2 text-xs text-[#091929] dark:text-[#F4F7FA] cursor-pointer">
                       <input
                         type="checkbox"
                         checked={st.verifiedByAdmin}
@@ -2042,8 +2042,8 @@ export function AdminHomepageCmsModule({
           <div className="space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 className="text-base font-semibold text-[#F4F7FA]">Genuine Client Testimonials</h3>
-                <p className="text-xs text-[#AABBC7]">
+                <h3 className="text-base font-semibold text-[#091929] dark:text-[#F4F7FA]">Genuine Client Testimonials</h3>
+                <p className="text-xs text-[#475569] dark:text-[#AABBC7]">
                   Publish real feedback ONLY with explicit customer permission. Zero sample testimonials exist, and this section stays hidden until approved quotes are published.
                 </p>
               </div>
@@ -2072,7 +2072,7 @@ export function AdminHomepageCmsModule({
                     },
                   }))
                 }
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg border border-[#00F6C5]/40 bg-[#00F6C5]/10 text-[#00F6C5] cursor-pointer disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg border border-[#008975]/40 dark:border-[#00F6C5]/40 bg-[#008975]/10 dark:bg-[#00F6C5]/10 text-[#008975] dark:text-[#00F6C5] cursor-pointer disabled:opacity-40"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Add Testimonial
@@ -2097,15 +2097,15 @@ export function AdminHomepageCmsModule({
               />
             </div>
             {draft.testimonials.items.length === 0 ? (
-              <div className="p-5 rounded-xl bg-[#091929] border border-[#16404A] text-xs text-[#AABBC7]">
+              <div className="p-5 rounded-xl bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-xs text-[#475569] dark:text-[#AABBC7]">
                 No testimonials added. Section remains automatically hidden on the public homepage.
               </div>
             ) : (
               <div className="space-y-3">
                 {draft.testimonials.items.map((t, idx) => (
-                  <div key={t.id} className="p-4 rounded-xl bg-[#091929] border border-[#16404A] space-y-3">
+                  <div key={t.id} className="p-4 rounded-xl bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] space-y-3">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold text-[#00F6C5]">Testimonial #{idx + 1}</span>
+                      <span className="text-xs font-semibold text-[#008975] dark:text-[#00F6C5]">Testimonial #{idx + 1}</span>
                       <div className="flex items-center gap-1">
                         <button
                           type="button"
@@ -2119,7 +2119,7 @@ export function AdminHomepageCmsModule({
                               },
                             }))
                           }
-                          className="p-1 text-[#AABBC7] hover:text-[#00F6C5] disabled:opacity-30 cursor-pointer"
+                          className="p-1 text-[#475569] dark:text-[#AABBC7] hover:text-[#007564] dark:hover:text-[#00F6C5] disabled:opacity-30 cursor-pointer"
                         >
                           <ArrowUp className="w-3.5 h-3.5" />
                         </button>
@@ -2135,7 +2135,7 @@ export function AdminHomepageCmsModule({
                               },
                             }))
                           }
-                          className="p-1 text-[#AABBC7] hover:text-[#00F6C5] disabled:opacity-30 cursor-pointer"
+                          className="p-1 text-[#475569] dark:text-[#AABBC7] hover:text-[#007564] dark:hover:text-[#00F6C5] disabled:opacity-30 cursor-pointer"
                         >
                           <ArrowDown className="w-3.5 h-3.5" />
                         </button>
@@ -2150,7 +2150,7 @@ export function AdminHomepageCmsModule({
                               },
                             }))
                           }
-                          className="p-1 text-[#AABBC7] hover:text-red-300 cursor-pointer"
+                          className="p-1 text-[#475569] dark:text-[#AABBC7] hover:text-red-300 cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -2247,7 +2247,7 @@ export function AdminHomepageCmsModule({
                       }
                     />
                     <div className="flex flex-wrap gap-4 pt-1">
-                      <label className="inline-flex items-center gap-2 text-xs text-[#F4F7FA] cursor-pointer">
+                      <label className="inline-flex items-center gap-2 text-xs text-[#091929] dark:text-[#F4F7FA] cursor-pointer">
                         <input
                           type="checkbox"
                           checked={t.permissionVerified}
@@ -2271,7 +2271,7 @@ export function AdminHomepageCmsModule({
                         />
                         Customer permission verified
                       </label>
-                      <label className={`inline-flex items-center gap-2 text-xs ${t.permissionVerified ? 'text-[#00F6C5] cursor-pointer' : 'text-[#AABBC7]/50 cursor-not-allowed'}`}>
+                      <label className={`inline-flex items-center gap-2 text-xs ${t.permissionVerified ? 'text-[#008975] dark:text-[#00F6C5] cursor-pointer' : 'text-[#475569] dark:text-[#AABBC7]/50 cursor-not-allowed'}`}>
                         <input
                           type="checkbox"
                           disabled={!t.permissionVerified}
@@ -2300,12 +2300,12 @@ export function AdminHomepageCmsModule({
         {activeTab === 'blog' && (
           <div className="space-y-5">
             <div>
-              <h3 className="text-base font-semibold text-[#F4F7FA]">Blog Preview (Existing Blog Collection)</h3>
-              <p className="text-xs text-[#AABBC7]">Displays published blog articles only. Draft articles are never shown publicly.</p>
+              <h3 className="text-base font-semibold text-[#091929] dark:text-[#F4F7FA]">Blog Preview (Existing Blog Collection)</h3>
+              <p className="text-xs text-[#475569] dark:text-[#AABBC7]">Displays published blog articles only. Draft articles are never shown publicly.</p>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
-                <label className="block text-xs font-medium text-[#AABBC7] mb-1">Eyebrow</label>
+                <label className="block text-xs font-medium text-[#475569] dark:text-[#AABBC7] mb-1">Eyebrow</label>
                 <input
                   type="text"
                   maxLength={80}
@@ -2315,7 +2315,7 @@ export function AdminHomepageCmsModule({
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#AABBC7] mb-1">Heading</label>
+                <label className="block text-xs font-medium text-[#475569] dark:text-[#AABBC7] mb-1">Heading</label>
                 <input
                   type="text"
                   maxLength={160}
@@ -2325,7 +2325,7 @@ export function AdminHomepageCmsModule({
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#AABBC7] mb-1">Max Displayed</label>
+                <label className="block text-xs font-medium text-[#475569] dark:text-[#AABBC7] mb-1">Max Displayed</label>
                 <input
                   type="number"
                   min={2}
@@ -2341,7 +2341,7 @@ export function AdminHomepageCmsModule({
                 />
               </div>
               <div className="md:col-span-3">
-                <label className="block text-xs font-medium text-[#AABBC7] mb-1">Description</label>
+                <label className="block text-xs font-medium text-[#475569] dark:text-[#AABBC7] mb-1">Description</label>
                 <textarea
                   rows={2}
                   maxLength={400}
@@ -2352,21 +2352,21 @@ export function AdminHomepageCmsModule({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 pt-3 border-t border-[#16404A]">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 pt-3 border-t border-[#DCE5EE] dark:border-[#16404A]">
               <div className="space-y-2">
-                <p className="text-xs font-semibold text-[#F4F7FA]">
+                <p className="text-xs font-semibold text-[#091929] dark:text-[#F4F7FA]">
                   Pinned Articles ({draft.blogPreview.featuredBlogIds.length})
                 </p>
                 {draft.blogPreview.featuredBlogIds.length === 0 ? (
-                  <p className="text-xs text-[#AABBC7] p-3 rounded-xl bg-[#091929] border border-[#16404A]">
+                  <p className="text-xs text-[#475569] dark:text-[#AABBC7] p-3 rounded-xl bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A]">
                     Automatically shows the latest published blog articles (if any).
                   </p>
                 ) : (
                   draft.blogPreview.featuredBlogIds.map((id, idx) => {
                     const post = publishedBlogs.find((b) => b.id === id);
                     return (
-                      <div key={id} className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-[#091929] border border-[#16404A]">
-                        <span className="text-xs text-[#F4F7FA] truncate">
+                      <div key={id} className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A]">
+                        <span className="text-xs text-[#091929] dark:text-[#F4F7FA] truncate">
                           {idx + 1}. {post ? post.title : `${id} (draft/missing)`}
                         </span>
                         <div className="flex items-center gap-1">
@@ -2382,7 +2382,7 @@ export function AdminHomepageCmsModule({
                                 },
                               }))
                             }
-                            className="p-1 text-[#AABBC7] hover:text-[#00F6C5] disabled:opacity-30 cursor-pointer"
+                            className="p-1 text-[#475569] dark:text-[#AABBC7] hover:text-[#007564] dark:hover:text-[#00F6C5] disabled:opacity-30 cursor-pointer"
                           >
                             <ArrowUp className="w-3.5 h-3.5" />
                           </button>
@@ -2398,7 +2398,7 @@ export function AdminHomepageCmsModule({
                                 },
                               }))
                             }
-                            className="p-1 text-[#AABBC7] hover:text-[#00F6C5] disabled:opacity-30 cursor-pointer"
+                            className="p-1 text-[#475569] dark:text-[#AABBC7] hover:text-[#007564] dark:hover:text-[#00F6C5] disabled:opacity-30 cursor-pointer"
                           >
                             <ArrowDown className="w-3.5 h-3.5" />
                           </button>
@@ -2413,7 +2413,7 @@ export function AdminHomepageCmsModule({
                                 },
                               }))
                             }
-                            className="p-1 text-[#AABBC7] hover:text-red-300 cursor-pointer"
+                            className="p-1 text-[#475569] dark:text-[#AABBC7] hover:text-red-300 cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -2425,12 +2425,12 @@ export function AdminHomepageCmsModule({
               </div>
 
               <div className="space-y-2">
-                <p className="text-xs font-semibold text-[#F4F7FA]">
+                <p className="text-xs font-semibold text-[#091929] dark:text-[#F4F7FA]">
                   Published Articles ({publishedBlogs.length})
                 </p>
                 <div className="max-h-56 overflow-y-auto space-y-1.5 pr-1">
                   {publishedBlogs.length === 0 ? (
-                    <p className="text-xs text-[#AABBC7] p-3 rounded-xl bg-[#091929] border border-[#16404A]">
+                    <p className="text-xs text-[#475569] dark:text-[#AABBC7] p-3 rounded-xl bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A]">
                       No published blog articles yet. Publish posts in the Blog module first.
                     </p>
                   ) : (
@@ -2451,8 +2451,8 @@ export function AdminHomepageCmsModule({
                           }
                           className={`w-full text-left flex items-center justify-between gap-2 px-3 py-2 rounded-lg border text-xs cursor-pointer ${
                             picked
-                              ? 'border-[#00F6C5]/50 bg-[#00F6C5]/10 text-[#00F6C5]'
-                              : 'border-[#16404A] bg-[#091929]/60 text-[#F4F7FA]'
+                              ? 'border-[#008975]/50 dark:border-[#00F6C5]/50 bg-[#008975]/10 dark:bg-[#00F6C5]/10 text-[#008975] dark:text-[#00F6C5]'
+                              : 'border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA]/60 dark:bg-[#091929]/60 text-[#091929] dark:text-[#F4F7FA]'
                           }`}
                         >
                           <span className="truncate">{post.title}</span>
@@ -2470,10 +2470,10 @@ export function AdminHomepageCmsModule({
         {/* 12. CALL TO ACTION */}
         {activeTab === 'cta' && (
           <div className="space-y-4">
-            <h3 className="text-base font-semibold text-[#F4F7FA]">Closing Call-to-Action Section</h3>
+            <h3 className="text-base font-semibold text-[#091929] dark:text-[#F4F7FA]">Closing Call-to-Action Section</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="md:col-span-2">
-                <label className="block text-xs font-medium text-[#AABBC7] mb-1">Heading</label>
+                <label className="block text-xs font-medium text-[#475569] dark:text-[#AABBC7] mb-1">Heading</label>
                 <input
                   type="text"
                   maxLength={180}
@@ -2483,7 +2483,7 @@ export function AdminHomepageCmsModule({
                 />
               </div>
               <div className="md:col-span-2">
-                <label className="block text-xs font-medium text-[#AABBC7] mb-1">Description</label>
+                <label className="block text-xs font-medium text-[#475569] dark:text-[#AABBC7] mb-1">Description</label>
                 <textarea
                   rows={2}
                   maxLength={400}
@@ -2493,7 +2493,7 @@ export function AdminHomepageCmsModule({
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#AABBC7] mb-1">Primary Button Text</label>
+                <label className="block text-xs font-medium text-[#475569] dark:text-[#AABBC7] mb-1">Primary Button Text</label>
                 <input
                   type="text"
                   maxLength={60}
@@ -2503,7 +2503,7 @@ export function AdminHomepageCmsModule({
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#AABBC7] mb-1">Primary Button Destination</label>
+                <label className="block text-xs font-medium text-[#475569] dark:text-[#AABBC7] mb-1">Primary Button Destination</label>
                 <select
                   value={draft.cta.primaryButtonRoute}
                   onChange={(e) => setDraft((p) => ({ ...p, cta: { ...p.cta, primaryButtonRoute: e.target.value } }))}
@@ -2515,7 +2515,7 @@ export function AdminHomepageCmsModule({
                 </select>
               </div>
               <div className="flex items-center gap-3">
-                <label className="inline-flex items-center gap-2 text-xs text-[#F4F7FA] cursor-pointer">
+                <label className="inline-flex items-center gap-2 text-xs text-[#091929] dark:text-[#F4F7FA] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={draft.cta.showWhatsAppButton}
@@ -2525,7 +2525,7 @@ export function AdminHomepageCmsModule({
                 </label>
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#AABBC7] mb-1">WhatsApp Button Label</label>
+                <label className="block text-xs font-medium text-[#475569] dark:text-[#AABBC7] mb-1">WhatsApp Button Label</label>
                 <input
                   type="text"
                   maxLength={60}
@@ -2554,17 +2554,17 @@ export function AdminHomepageCmsModule({
         {activeTab === 'seo' && (
           <div className="space-y-5">
             <div>
-              <h3 className="text-base font-semibold text-[#F4F7FA] flex items-center gap-2">
-                <Globe className="w-4 h-4 text-[#00F6C5]" />
+              <h3 className="text-base font-semibold text-[#091929] dark:text-[#F4F7FA] flex items-center gap-2">
+                <Globe className="w-4 h-4 text-[#008975] dark:text-[#00F6C5]" />
                 Homepage SEO &amp; Social Sharing
               </h3>
-              <p className="text-xs text-[#AABBC7]">
+              <p className="text-xs text-[#475569] dark:text-[#AABBC7]">
                 Updates existing HTML meta, canonical, Open Graph, and Twitter/X tags cleanly without duplicates. Social image URLs must use absolute <code>https://</code> links.
               </p>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-medium text-[#AABBC7] mb-1">SEO Title ({draft.seo.seoTitle.length}/120)</label>
+                <label className="block text-xs font-medium text-[#475569] dark:text-[#AABBC7] mb-1">SEO Title ({draft.seo.seoTitle.length}/120)</label>
                 <input
                   type="text"
                   maxLength={120}
@@ -2574,7 +2574,7 @@ export function AdminHomepageCmsModule({
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#AABBC7] mb-1">Canonical URL (HTTPS)</label>
+                <label className="block text-xs font-medium text-[#475569] dark:text-[#AABBC7] mb-1">Canonical URL (HTTPS)</label>
                 <input
                   type="url"
                   maxLength={300}
@@ -2585,7 +2585,7 @@ export function AdminHomepageCmsModule({
                 />
               </div>
               <div className="md:col-span-2">
-                <label className="block text-xs font-medium text-[#AABBC7] mb-1">
+                <label className="block text-xs font-medium text-[#475569] dark:text-[#AABBC7] mb-1">
                   Meta Description ({draft.seo.metaDescription.length}/300)
                 </label>
                 <textarea
@@ -2597,7 +2597,7 @@ export function AdminHomepageCmsModule({
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#AABBC7] mb-1">Open Graph Title</label>
+                <label className="block text-xs font-medium text-[#475569] dark:text-[#AABBC7] mb-1">Open Graph Title</label>
                 <input
                   type="text"
                   maxLength={120}
@@ -2607,7 +2607,7 @@ export function AdminHomepageCmsModule({
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#AABBC7] mb-1">Open Graph Image URL (HTTPS)</label>
+                <label className="block text-xs font-medium text-[#475569] dark:text-[#AABBC7] mb-1">Open Graph Image URL (HTTPS)</label>
                 <input
                   type="url"
                   maxLength={1000}
@@ -2618,7 +2618,7 @@ export function AdminHomepageCmsModule({
                 />
               </div>
               <div className="md:col-span-2">
-                <label className="block text-xs font-medium text-[#AABBC7] mb-1">Open Graph Description</label>
+                <label className="block text-xs font-medium text-[#475569] dark:text-[#AABBC7] mb-1">Open Graph Description</label>
                 <textarea
                   rows={2}
                   maxLength={300}
@@ -2628,7 +2628,7 @@ export function AdminHomepageCmsModule({
                 />
               </div>
               <div className="md:col-span-2">
-                <label className="block text-xs font-medium text-[#AABBC7] mb-1">Twitter / X Image URL (HTTPS)</label>
+                <label className="block text-xs font-medium text-[#475569] dark:text-[#AABBC7] mb-1">Twitter / X Image URL (HTTPS)</label>
                 <input
                   type="url"
                   maxLength={1000}
@@ -2640,11 +2640,11 @@ export function AdminHomepageCmsModule({
               </div>
             </div>
 
-            <div className="p-4 rounded-xl bg-[#091929] border border-[#16404A] space-y-1.5">
-              <p className="text-[11px] uppercase tracking-wider text-[#00BFA5] font-semibold">Search Snippet Preview</p>
-              <p className="text-xs text-[#AABBC7] truncate">{draft.seo.canonicalUrl || 'https://www.geniusdigital.co.ke/'}</p>
-              <p className="text-base font-semibold text-[#00F6C5]">{draft.seo.seoTitle || settings.metaTitle}</p>
-              <p className="text-xs text-[#AABBC7] line-clamp-2">{draft.seo.metaDescription || settings.metaDescription}</p>
+            <div className="p-4 rounded-xl bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] space-y-1.5">
+              <p className="text-[11px] uppercase tracking-wider text-[#008975] dark:text-[#00BFA5] font-semibold">Search Snippet Preview</p>
+              <p className="text-xs text-[#475569] dark:text-[#AABBC7] truncate">{draft.seo.canonicalUrl || 'https://www.geniusdigital.co.ke/'}</p>
+              <p className="text-base font-semibold text-[#008975] dark:text-[#00F6C5]">{draft.seo.seoTitle || settings.metaTitle}</p>
+              <p className="text-xs text-[#475569] dark:text-[#AABBC7] line-clamp-2">{draft.seo.metaDescription || settings.metaDescription}</p>
             </div>
           </div>
         )}
@@ -2653,17 +2653,17 @@ export function AdminHomepageCmsModule({
       {/* Live Draft Preview Modal (reuses the real public HomePage component) */}
       {previewOpen && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex flex-col">
-          <div className="flex items-center justify-between gap-3 px-5 py-3 bg-[#0F2532] border-b border-[#16404A]">
+          <div className="flex items-center justify-between gap-3 px-5 py-3 bg-white dark:bg-[#0F2532] border-b border-[#DCE5EE] dark:border-[#16404A]">
             <div className="flex items-center gap-3">
-              <span className="text-sm font-semibold text-[#F4F7FA]">Draft Homepage Preview</span>
+              <span className="text-sm font-semibold text-[#091929] dark:text-[#F4F7FA]">Draft Homepage Preview</span>
               <StatusBadge status="draft" />
-              <span className="hidden sm:inline text-xs text-[#AABBC7]">Private preview — not visible to visitors until published.</span>
+              <span className="hidden sm:inline text-xs text-[#475569] dark:text-[#AABBC7]">Private preview — not visible to visitors until published.</span>
             </div>
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => setPreviewViewport('desktop')}
-                className={`p-1.5 rounded-lg border cursor-pointer ${previewViewport === 'desktop' ? 'border-[#00F6C5] text-[#00F6C5]' : 'border-[#16404A] text-[#AABBC7]'}`}
+                className={`p-1.5 rounded-lg border cursor-pointer ${previewViewport === 'desktop' ? 'border-[#008975] dark:border-[#00F6C5] text-[#008975] dark:text-[#00F6C5]' : 'border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7]'}`}
                 title="Desktop preview"
               >
                 <Monitor className="w-4 h-4" />
@@ -2671,7 +2671,7 @@ export function AdminHomepageCmsModule({
               <button
                 type="button"
                 onClick={() => setPreviewViewport('mobile')}
-                className={`p-1.5 rounded-lg border cursor-pointer ${previewViewport === 'mobile' ? 'border-[#00F6C5] text-[#00F6C5]' : 'border-[#16404A] text-[#AABBC7]'}`}
+                className={`p-1.5 rounded-lg border cursor-pointer ${previewViewport === 'mobile' ? 'border-[#008975] dark:border-[#00F6C5] text-[#008975] dark:text-[#00F6C5]' : 'border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7]'}`}
                 title="Mobile preview"
               >
                 <Smartphone className="w-4 h-4" />
@@ -2679,14 +2679,14 @@ export function AdminHomepageCmsModule({
               <button
                 type="button"
                 onClick={() => setPreviewOpen(false)}
-                className="p-1.5 rounded-lg border border-[#16404A] text-[#F4F7FA] hover:text-[#00F6C5] cursor-pointer"
+                className="p-1.5 rounded-lg border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] hover:text-[#007564] dark:hover:text-[#00F6C5] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
           </div>
-          <div className="flex-1 overflow-y-auto bg-[#091929] flex justify-center">
-            <div className={previewViewport === 'mobile' ? 'w-[390px] border-x border-[#16404A] min-h-full bg-[#091929]' : 'w-full'}>
+          <div className="flex-1 overflow-y-auto bg-[#F4F7FA] dark:bg-[#091929] flex justify-center">
+            <div className={previewViewport === 'mobile' ? 'w-[390px] border-x border-[#DCE5EE] dark:border-[#16404A] min-h-full bg-[#F4F7FA] dark:bg-[#091929]' : 'w-full'}>
               <HomePage
                 settings={settings}
                 services={publishedServices}
@@ -2707,41 +2707,41 @@ export function AdminHomepageCmsModule({
       {/* Compare Draft vs Published Modal */}
       {compareOpen && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl max-w-3xl w-full max-h-[85vh] flex flex-col overflow-hidden">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-[#16404A]">
-              <h3 className="text-base font-semibold text-[#F4F7FA]">Compare Draft vs Published</h3>
-              <button type="button" onClick={() => setCompareOpen(false)} className="text-[#AABBC7] hover:text-[#F4F7FA] cursor-pointer">
+          <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl max-w-3xl w-full max-h-[85vh] flex flex-col overflow-hidden">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-[#DCE5EE] dark:border-[#16404A]">
+              <h3 className="text-base font-semibold text-[#091929] dark:text-[#F4F7FA]">Compare Draft vs Published</h3>
+              <button type="button" onClick={() => setCompareOpen(false)} className="text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
             </div>
             <div className="p-5 overflow-y-auto space-y-4">
               {changedSections.length === 0 ? (
-                <p className="text-sm text-[#00F6C5]">No differences detected between your draft and the currently live homepage.</p>
+                <p className="text-sm text-[#008975] dark:text-[#00F6C5]">No differences detected between your draft and the currently live homepage.</p>
               ) : (
                 <>
                   <div className="flex flex-wrap gap-2">
                     {changedSections.map((name) => (
-                      <span key={name} className="px-2.5 py-1 text-xs rounded-lg bg-amber-400/15 border border-amber-400/35 text-amber-200">
+                      <span key={name} className="px-2.5 py-1 text-xs rounded-lg bg-amber-400/15 border border-amber-400/35 text-amber-800 dark:text-amber-200">
                         {name}
                       </span>
                     ))}
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                    <div className="p-4 rounded-xl bg-[#091929] border border-[#16404A] space-y-2">
-                      <p className="font-semibold text-[#00F6C5]">Currently Published (v{compareBaseline.versionNumber})</p>
-                      <p className="text-[#AABBC7]"><strong>Headline:</strong> {compareBaseline.hero.headline}</p>
-                      <p className="text-[#AABBC7]"><strong>Visible Sections:</strong> {compareBaseline.sections.filter((s) => s.enabled && s.status === 'published').map((s) => s.label).join(', ') || 'None'}</p>
-                      <p className="text-[#AABBC7]"><strong>SEO Title:</strong> {compareBaseline.seo.seoTitle}</p>
-                      <p className="text-[#AABBC7]"><strong>Verified Stats:</strong> {compareBaseline.statistics.items.filter((x) => x.verifiedByAdmin).length}</p>
-                      <p className="text-[#AABBC7]"><strong>Approved Testimonials:</strong> {compareBaseline.testimonials.items.filter((x) => x.permissionVerified && x.published).length}</p>
+                    <div className="p-4 rounded-xl bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] space-y-2">
+                      <p className="font-semibold text-[#008975] dark:text-[#00F6C5]">Currently Published (v{compareBaseline.versionNumber})</p>
+                      <p className="text-[#475569] dark:text-[#AABBC7]"><strong>Headline:</strong> {compareBaseline.hero.headline}</p>
+                      <p className="text-[#475569] dark:text-[#AABBC7]"><strong>Visible Sections:</strong> {compareBaseline.sections.filter((s) => s.enabled && s.status === 'published').map((s) => s.label).join(', ') || 'None'}</p>
+                      <p className="text-[#475569] dark:text-[#AABBC7]"><strong>SEO Title:</strong> {compareBaseline.seo.seoTitle}</p>
+                      <p className="text-[#475569] dark:text-[#AABBC7]"><strong>Verified Stats:</strong> {compareBaseline.statistics.items.filter((x) => x.verifiedByAdmin).length}</p>
+                      <p className="text-[#475569] dark:text-[#AABBC7]"><strong>Approved Testimonials:</strong> {compareBaseline.testimonials.items.filter((x) => x.permissionVerified && x.published).length}</p>
                     </div>
-                    <div className="p-4 rounded-xl bg-[#091929] border border-amber-400/35 space-y-2">
-                      <p className="font-semibold text-amber-200">Current Draft (v{draft.versionNumber})</p>
-                      <p className="text-[#AABBC7]"><strong>Headline:</strong> {draft.hero.headline}</p>
-                      <p className="text-[#AABBC7]"><strong>Enabled Sections:</strong> {draft.sections.filter((s) => s.enabled && s.status !== 'archived').map((s) => s.label).join(', ') || 'None'}</p>
-                      <p className="text-[#AABBC7]"><strong>SEO Title:</strong> {draft.seo.seoTitle}</p>
-                      <p className="text-[#AABBC7]"><strong>Verified Stats:</strong> {draft.statistics.items.filter((x) => x.verifiedByAdmin).length}</p>
-                      <p className="text-[#AABBC7]"><strong>Approved Testimonials:</strong> {draft.testimonials.items.filter((x) => x.permissionVerified && x.published).length}</p>
+                    <div className="p-4 rounded-xl bg-[#F4F7FA] dark:bg-[#091929] border border-amber-400/35 space-y-2">
+                      <p className="font-semibold text-amber-800 dark:text-amber-200">Current Draft (v{draft.versionNumber})</p>
+                      <p className="text-[#475569] dark:text-[#AABBC7]"><strong>Headline:</strong> {draft.hero.headline}</p>
+                      <p className="text-[#475569] dark:text-[#AABBC7]"><strong>Enabled Sections:</strong> {draft.sections.filter((s) => s.enabled && s.status !== 'archived').map((s) => s.label).join(', ') || 'None'}</p>
+                      <p className="text-[#475569] dark:text-[#AABBC7]"><strong>SEO Title:</strong> {draft.seo.seoTitle}</p>
+                      <p className="text-[#475569] dark:text-[#AABBC7]"><strong>Verified Stats:</strong> {draft.statistics.items.filter((x) => x.verifiedByAdmin).length}</p>
+                      <p className="text-[#475569] dark:text-[#AABBC7]"><strong>Approved Testimonials:</strong> {draft.testimonials.items.filter((x) => x.permissionVerified && x.published).length}</p>
                     </div>
                   </div>
                 </>
@@ -2754,38 +2754,38 @@ export function AdminHomepageCmsModule({
       {/* Version History Drawer */}
       {historyOpen && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex justify-end">
-          <div className="bg-[#0F2532] border-l border-[#16404A] w-full max-w-md h-full flex flex-col">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-[#16404A]">
-              <h3 className="text-base font-semibold text-[#F4F7FA]">Homepage Version History</h3>
-              <button type="button" onClick={() => setHistoryOpen(false)} className="text-[#AABBC7] hover:text-[#F4F7FA] cursor-pointer">
+          <div className="bg-white dark:bg-[#0F2532] border-l border-[#DCE5EE] dark:border-[#16404A] w-full max-w-md h-full flex flex-col">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-[#DCE5EE] dark:border-[#16404A]">
+              <h3 className="text-base font-semibold text-[#091929] dark:text-[#F4F7FA]">Homepage Version History</h3>
+              <button type="button" onClick={() => setHistoryOpen(false)} className="text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
             </div>
             <div className="flex-1 overflow-y-auto p-4 space-y-3">
               {revisions.length === 0 ? (
-                <p className="text-xs text-[#AABBC7] p-3">
+                <p className="text-xs text-[#475569] dark:text-[#AABBC7] p-3">
                   No saved revisions yet. Save a draft or publish live to start recording version history.
                 </p>
               ) : (
                 revisions.map((rev) => (
-                  <div key={rev.id} className="p-3.5 rounded-xl bg-[#091929] border border-[#16404A] space-y-2">
+                  <div key={rev.id} className="p-3.5 rounded-xl bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-mono font-semibold text-[#F4F7FA]">v{rev.versionNumber}</span>
+                        <span className="text-xs font-mono font-semibold text-[#091929] dark:text-[#F4F7FA]">v{rev.versionNumber}</span>
                         <StatusBadge status={rev.status} />
                       </div>
-                      <span className="text-[11px] text-[#AABBC7]">{formatDateTime(rev.createdAt)}</span>
+                      <span className="text-[11px] text-[#475569] dark:text-[#AABBC7]">{formatDateTime(rev.createdAt)}</span>
                     </div>
-                    <p className="text-xs text-[#F4F7FA]">{rev.note}</p>
-                    <p className="text-[11px] text-[#AABBC7] truncate">By {rev.actorEmail || rev.actorUid}</p>
+                    <p className="text-xs text-[#091929] dark:text-[#F4F7FA]">{rev.note}</p>
+                    <p className="text-[11px] text-[#475569] dark:text-[#AABBC7] truncate">By {rev.actorEmail || rev.actorUid}</p>
                     {rev.changedSections.length > 0 && (
-                      <p className="text-[11px] text-[#00BFA5]">{rev.changedSections.join(', ')}</p>
+                      <p className="text-[11px] text-[#008975] dark:text-[#00BFA5]">{rev.changedSections.join(', ')}</p>
                     )}
                     <button
                       type="button"
                       disabled={restoringId === rev.id}
                       onClick={() => setRestoreConfirm(rev)}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs rounded-lg border border-[#16404A] text-[#00F6C5] hover:border-[#00F6C5]/50 cursor-pointer disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs rounded-lg border border-[#DCE5EE] dark:border-[#16404A] text-[#008975] dark:text-[#00F6C5] hover:border-[#008975]/50 dark:hover:border-[#00F6C5]/50 cursor-pointer disabled:opacity-50"
                     >
                       <RotateCcw className="w-3 h-3" />
                       Restore to Draft
@@ -2801,18 +2801,18 @@ export function AdminHomepageCmsModule({
       {/* Restore Confirmation Modal */}
       {restoreConfirm && (
         <div className="fixed inset-0 z-[60] bg-black/80 flex items-center justify-center p-4">
-          <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl max-w-md w-full p-6 space-y-4">
-            <h3 className="text-base font-semibold text-[#F4F7FA]">
+          <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl max-w-md w-full p-6 space-y-4">
+            <h3 className="text-base font-semibold text-[#091929] dark:text-[#F4F7FA]">
               Restore Version v{restoreConfirm.versionNumber}?
             </h3>
-            <p className="text-xs text-[#AABBC7] leading-relaxed">
+            <p className="text-xs text-[#475569] dark:text-[#AABBC7] leading-relaxed">
               This will load the snapshot from <strong>{formatDateTime(restoreConfirm.createdAt)}</strong> into your private draft without deleting existing version history. Your live homepage will remain unchanged until you click <strong>Publish Live</strong>.
             </p>
             <div className="flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setRestoreConfirm(null)}
-                className="px-3.5 py-2 text-xs rounded-lg border border-[#16404A] text-[#AABBC7] hover:text-[#F4F7FA] cursor-pointer"
+                className="px-3.5 py-2 text-xs rounded-lg border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] cursor-pointer"
               >
                 Cancel
               </button>

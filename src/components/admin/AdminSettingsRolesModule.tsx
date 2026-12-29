@@ -125,10 +125,10 @@ const ROUTE_OPTIONS = [
 type MediaTargetField = 'logoUrl' | 'footerLogoUrl' | 'faviconUrl' | 'ogImageUrl';
 
 const inputClass =
-  'w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg placeholder:text-[#AABBC7]/45 focus:outline-none focus:border-[#00F6C5] transition-colors';
+  'w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg placeholder:text-[#AABBC7]/45 focus:outline-none focus:border-[#00F6C5] transition-colors';
 
-const labelTextClass = 'text-xs font-medium text-[#F4F7FA]';
-const helpTextClass = 'text-[11px] text-[#AABBC7]/80 leading-relaxed';
+const labelTextClass = 'text-xs font-medium text-[#091929] dark:text-[#F4F7FA]';
+const helpTextClass = 'text-[11px] text-[#475569] dark:text-[#AABBC7]/80 leading-relaxed';
 
 function Field({
   label,
@@ -160,10 +160,10 @@ function SectionCard({
   children: React.ReactNode;
 }) {
   return (
-    <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-5 sm:p-6 space-y-5">
-      <div className="border-b border-[#16404A] pb-3.5">
-        <h3 className="text-base font-semibold text-[#F4F7FA]">{title}</h3>
-        {description && <p className="text-xs text-[#AABBC7] mt-1">{description}</p>}
+    <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl p-5 sm:p-6 space-y-5">
+      <div className="border-b border-[#DCE5EE] dark:border-[#16404A] pb-3.5">
+        <h3 className="text-base font-semibold text-[#091929] dark:text-[#F4F7FA]">{title}</h3>
+        {description && <p className="text-xs text-[#475569] dark:text-[#AABBC7] mt-1">{description}</p>}
       </div>
       {children}
     </div>
@@ -370,19 +370,19 @@ export function AdminSettingsRolesModule({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h2 className="text-xl font-semibold text-[#F4F7FA]">Settings &amp; Roles</h2>
-          <p className="text-xs text-[#AABBC7] mt-0.5">
-            Single source of truth for website configuration (<span className="font-mono text-[#00F6C5]">settings/site</span>), branding, SEO, administrator access, and audit logs.
+          <h2 className="text-xl font-semibold text-[#091929] dark:text-[#F4F7FA]">Settings &amp; Roles</h2>
+          <p className="text-xs text-[#475569] dark:text-[#AABBC7] mt-0.5">
+            Single source of truth for website configuration (<span className="font-mono text-[#008975] dark:text-[#00F6C5]">settings/site</span>), branding, SEO, administrator access, and audit logs.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {dirty && (
-            <span className="px-2.5 py-1 text-[11px] font-semibold rounded-md border border-amber-500/50 bg-amber-950/50 text-amber-200">
+            <span className="px-2.5 py-1 text-[11px] font-semibold rounded-md border border-amber-500/50 bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-200">
               Unsaved changes
             </span>
           )}
           {lastSavedAt && !dirty && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] rounded-md border border-[#00BFA5]/40 bg-[#091929] text-[#00F6C5]">
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] rounded-md border border-[#00BFA5]/40 bg-[#F4F7FA] dark:bg-[#091929] text-[#008975] dark:text-[#00F6C5]">
               <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
               Saved {formatDateTime(lastSavedAt)}
             </span>
@@ -394,12 +394,12 @@ export function AdminSettingsRolesModule({
       <div className="grid grid-cols-1 lg:grid-cols-[240px_1fr] gap-6 items-start">
         <nav
           aria-label="Settings sections"
-          className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-3 lg:sticky lg:top-20"
+          className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl p-3 lg:sticky lg:top-20"
         >
           <div className="flex lg:flex-col gap-4 overflow-x-auto lg:overflow-x-visible pb-1 lg:pb-0">
             {groupedNav.map(({ group, items }) => (
               <div key={group} className="shrink-0 lg:shrink space-y-1">
-                <p className="hidden lg:block px-2.5 pt-1 pb-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#AABBC7]/65">
+                <p className="hidden lg:block px-2.5 pt-1 pb-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#475569] dark:text-[#AABBC7]/65">
                   {group}
                 </p>
                 <div className="flex lg:flex-col gap-1">
@@ -414,7 +414,7 @@ export function AdminSettingsRolesModule({
                         className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap text-left transition-colors cursor-pointer ${
                           active
                             ? 'bg-[#00F6C5] text-[#091929] font-semibold'
-                            : 'text-[#AABBC7] hover:text-[#F4F7FA] hover:bg-[#091929]/70'
+                            : 'text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] hover:bg-[#EEF3F7]/70 dark:hover:bg-[#091929]/70'
                         }`}
                       >
                         <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -432,11 +432,11 @@ export function AdminSettingsRolesModule({
           {saveError && isFormSection && (
             <div
               role="alert"
-              className="rounded-xl border border-red-500/50 bg-red-950/60 px-4 py-3 text-xs text-red-100 space-y-1"
+              className="rounded-xl border border-red-500/50 bg-red-50 dark:bg-red-950/60 px-4 py-3 text-xs text-red-900 dark:text-red-100 space-y-1"
             >
               <p className="font-semibold">Settings could not be saved</p>
               <p>{saveError}</p>
-              <p className="text-red-200/80">Your unsaved edits are still preserved in the form below.</p>
+              <p className="text-red-800 dark:text-red-200/80">Your unsaved edits are still preserved in the form below.</p>
             </div>
           )}
 
@@ -544,15 +544,15 @@ export function AdminSettingsRolesModule({
                   title="Maintenance Mode"
                   description="Display a clear maintenance notice across the public website while keeping WhatsApp and email enquiries open."
                 >
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-xl bg-[#091929]/75 border border-[#16404A] p-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-xl bg-[#F4F7FA]/75 dark:bg-[#091929]/75 border border-[#DCE5EE] dark:border-[#16404A] p-4">
                     <div className="space-y-1">
-                      <p className="text-sm font-semibold text-[#F4F7FA]">
+                      <p className="text-sm font-semibold text-[#091929] dark:text-[#F4F7FA]">
                         Maintenance Mode:{' '}
-                        <span className={form.maintenanceMode ? 'text-amber-300' : 'text-[#00F6C5]'}>
+                        <span className={form.maintenanceMode ? 'text-amber-700 dark:text-amber-300' : 'text-[#008975] dark:text-[#00F6C5]'}>
                           {form.maintenanceMode ? 'Active' : 'Off (Site Live)'}
                         </span>
                       </p>
-                      <p className="text-xs text-[#AABBC7]">
+                      <p className="text-xs text-[#475569] dark:text-[#AABBC7]">
                         Enabling maintenance mode requires confirmation and displays the notice below on public pages once saved.
                       </p>
                     </div>
@@ -561,7 +561,7 @@ export function AdminSettingsRolesModule({
                       onClick={() => handleMaintenanceToggle(!form.maintenanceMode)}
                       className={`px-4 py-2 text-xs font-semibold rounded-lg shrink-0 cursor-pointer transition-colors ${
                         form.maintenanceMode
-                          ? 'bg-[#00F6C5] text-[#091929] hover:bg-[#00BFA5]'
+                          ? 'gd-admin-btn-primary'
                           : 'bg-amber-600/90 text-white hover:bg-amber-500'
                       }`}
                     >
@@ -618,7 +618,7 @@ export function AdminSettingsRolesModule({
                       />
                     </Field>
                   </div>
-                  <label className="flex items-center gap-2.5 text-xs text-[#F4F7FA] cursor-pointer">
+                  <label className="flex items-center gap-2.5 text-xs text-[#091929] dark:text-[#F4F7FA] cursor-pointer">
                     <input
                       type="checkbox"
                       checked={form.showPricingPublic !== false}
@@ -748,7 +748,7 @@ export function AdminSettingsRolesModule({
                       <button
                         type="button"
                         onClick={() => setMediaTarget('logoUrl')}
-                        className="px-3 py-2 rounded-lg border border-[#16404A] bg-[#091929] text-xs font-medium text-[#00F6C5] hover:border-[#00F6C5] shrink-0 cursor-pointer inline-flex items-center gap-1.5"
+                        className="px-3 py-2 rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-xs font-medium text-[#008975] dark:text-[#00F6C5] hover:border-[#008975] dark:hover:border-[#00F6C5] shrink-0 cursor-pointer inline-flex items-center gap-1.5"
                       >
                         <ImageIcon className="w-3.5 h-3.5" aria-hidden="true" />
                         Pick
@@ -768,7 +768,7 @@ export function AdminSettingsRolesModule({
                       <button
                         type="button"
                         onClick={() => setMediaTarget('faviconUrl')}
-                        className="px-3 py-2 rounded-lg border border-[#16404A] bg-[#091929] text-xs font-medium text-[#00F6C5] hover:border-[#00F6C5] shrink-0 cursor-pointer inline-flex items-center gap-1.5"
+                        className="px-3 py-2 rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-xs font-medium text-[#008975] dark:text-[#00F6C5] hover:border-[#008975] dark:hover:border-[#00F6C5] shrink-0 cursor-pointer inline-flex items-center gap-1.5"
                       >
                         <ImageIcon className="w-3.5 h-3.5" aria-hidden="true" />
                         Pick
@@ -814,7 +814,7 @@ export function AdminSettingsRolesModule({
                         maxLength={32}
                         value={form.whatsappDisplay}
                         onChange={(e) => updateField('whatsappDisplay', e.target.value)}
-                        placeholder="+254 790 774 787"
+                        placeholder="+254790774787"
                         className={inputClass}
                       />
                     </Field>
@@ -835,7 +835,7 @@ export function AdminSettingsRolesModule({
                         maxLength={32}
                         value={form.phoneDisplay || ''}
                         onChange={(e) => updateField('phoneDisplay', e.target.value)}
-                        placeholder="+254 790 774 787"
+                        placeholder="+254790774787"
                         className={inputClass}
                       />
                     </Field>
@@ -896,7 +896,7 @@ export function AdminSettingsRolesModule({
                     {form.email && (
                       <a
                         href={buildMailtoUrl(form.email, 'Test Enquiry', '')}
-                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA] hover:border-[#00F6C5] hover:text-[#00F6C5]"
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] hover:border-[#008975] dark:hover:border-[#00F6C5] hover:text-[#007564] dark:hover:text-[#00F6C5]"
                       >
                         <Mail className="w-3.5 h-3.5" aria-hidden="true" />
                         {form.email}
@@ -907,7 +907,7 @@ export function AdminSettingsRolesModule({
                         href={buildWhatsAppUrl(form.whatsappDigits, 'Hello Genius Digital')}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#091929] border border-[#16404A] text-[#00F6C5] hover:border-[#00F6C5]"
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#008975] dark:text-[#00F6C5] hover:border-[#008975] dark:hover:border-[#00F6C5]"
                       >
                         <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
                         WhatsApp: {form.whatsappDisplay}
@@ -916,7 +916,7 @@ export function AdminSettingsRolesModule({
                     {form.phoneDisplay && buildTelUrl(form.phoneDisplay) && (
                       <a
                         href={buildTelUrl(form.phoneDisplay)}
-                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA] hover:border-[#00F6C5]"
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] hover:border-[#008975] dark:hover:border-[#00F6C5]"
                       >
                         <Phone className="w-3.5 h-3.5" aria-hidden="true" />
                         {form.phoneDisplay}
@@ -927,7 +927,7 @@ export function AdminSettingsRolesModule({
                         href={form.googleMapsUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA] hover:border-[#00F6C5]"
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] hover:border-[#008975] dark:hover:border-[#00F6C5]"
                       >
                         <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
                         Google Maps
@@ -1007,24 +1007,24 @@ export function AdminSettingsRolesModule({
                   </Field>
                 </div>
 
-                <div className="pt-4 border-t border-[#16404A] space-y-3">
+                <div className="pt-4 border-t border-[#DCE5EE] dark:border-[#16404A] space-y-3">
                   <div className="flex items-center justify-between gap-3">
                     <div>
-                      <p className="text-xs font-semibold text-[#F4F7FA]">Additional Social Links</p>
+                      <p className="text-xs font-semibold text-[#091929] dark:text-[#F4F7FA]">Additional Social Links</p>
                       <p className={helpTextClass}>Optional extra platforms (e.g., Behance, Dribbble, GitHub, Threads). Max 6 links.</p>
                     </div>
                     <button
                       type="button"
                       disabled={otherSocialLinks.length >= 6}
                       onClick={handleAddOtherSocial}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-[#00BFA5]/50 text-[#00F6C5] hover:bg-[#00F6C5]/10 cursor-pointer disabled:opacity-40"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-[#00BFA5]/50 text-[#008975] dark:text-[#00F6C5] hover:bg-[#00F6C5]/10 cursor-pointer disabled:opacity-40"
                     >
                       <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                       Add Link
                     </button>
                   </div>
                   {otherSocialLinks.length === 0 ? (
-                    <p className="text-xs text-[#AABBC7]/75 rounded-lg bg-[#091929]/60 border border-[#16404A] px-3.5 py-3">
+                    <p className="text-xs text-[#475569] dark:text-[#AABBC7]/75 rounded-lg bg-[#F4F7FA]/60 dark:bg-[#091929]/60 border border-[#DCE5EE] dark:border-[#16404A] px-3.5 py-3">
                       No additional social links configured.
                     </p>
                   ) : (
@@ -1051,7 +1051,7 @@ export function AdminSettingsRolesModule({
                             type="button"
                             onClick={() => handleRemoveOtherSocial(idx)}
                             aria-label={`Remove ${entry.label || 'social link'}`}
-                            className="p-2 rounded-lg border border-[#16404A] text-[#AABBC7] hover:text-red-300 hover:border-red-500/40 cursor-pointer"
+                            className="p-2 rounded-lg border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] hover:text-red-300 hover:border-red-500/40 cursor-pointer"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -1083,21 +1083,21 @@ export function AdminSettingsRolesModule({
                           key: 'footerLogoUrl' as MediaTargetField,
                           label: 'Footer Logo (Dark BG)',
                           fallback: OFFICIAL_LOGO_WHITE_URL,
-                          bg: 'bg-[#091929]',
+                          bg: 'bg-[#F4F7FA] dark:bg-[#091929]',
                         },
                         {
                           key: 'faviconUrl' as MediaTargetField,
                           label: 'Website Favicon',
                           fallback: '/favicon.png',
-                          bg: 'bg-[#091929]',
+                          bg: 'bg-[#F4F7FA] dark:bg-[#091929]',
                         },
                       ]
                     ).map((slot) => {
                       const previewSrc = form[slot.key]?.trim() || slot.fallback;
                       return (
-                        <div key={slot.key} className="rounded-xl border border-[#16404A] bg-[#091929]/70 p-4 space-y-3">
-                          <p className="text-xs font-semibold text-[#F4F7FA]">{slot.label}</p>
-                          <div className={`${slot.bg} h-20 rounded-lg border border-[#16404A]/60 flex items-center justify-center p-3 overflow-hidden`}>
+                        <div key={slot.key} className="rounded-xl border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA]/70 dark:bg-[#091929]/70 p-4 space-y-3">
+                          <p className="text-xs font-semibold text-[#091929] dark:text-[#F4F7FA]">{slot.label}</p>
+                          <div className={`${slot.bg} h-20 rounded-lg border border-[#DCE5EE]/60 dark:border-[#16404A]/60 flex items-center justify-center p-3 overflow-hidden`}>
                             <img src={previewSrc} alt={slot.label} className="max-h-full max-w-full object-contain" />
                           </div>
                           <input
@@ -1106,13 +1106,13 @@ export function AdminSettingsRolesModule({
                             value={form[slot.key] || ''}
                             onChange={(e) => updateField(slot.key, e.target.value)}
                             placeholder={slot.fallback}
-                            className="w-full px-2.5 py-1.5 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                            className="w-full px-2.5 py-1.5 text-xs bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
                           />
                           <div className="flex items-center justify-between gap-2">
                             <button
                               type="button"
                               onClick={() => setMediaTarget(slot.key)}
-                              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-semibold rounded-lg border border-[#00BFA5]/50 text-[#00F6C5] hover:bg-[#00F6C5]/10 cursor-pointer"
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-semibold rounded-lg border border-[#00BFA5]/50 text-[#008975] dark:text-[#00F6C5] hover:bg-[#00F6C5]/10 cursor-pointer"
                             >
                               <ImageIcon className="w-3 h-3" aria-hidden="true" />
                               Media Library
@@ -1121,7 +1121,7 @@ export function AdminSettingsRolesModule({
                               <button
                                 type="button"
                                 onClick={() => updateField(slot.key, '')}
-                                className="text-[11px] text-[#AABBC7] hover:text-amber-200 cursor-pointer"
+                                className="text-[11px] text-[#475569] dark:text-[#AABBC7] hover:text-amber-200 cursor-pointer"
                               >
                                 Reset default
                               </button>
@@ -1132,7 +1132,7 @@ export function AdminSettingsRolesModule({
                     })}
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-[#16404A]">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-[#DCE5EE] dark:border-[#16404A]">
                     <Field label="Default Theme Preference" help="Stored for future theme-aware components; preserves light public layout and dark navy admin portal.">
                       <select
                         value={form.defaultTheme || 'light'}
@@ -1150,7 +1150,7 @@ export function AdminSettingsRolesModule({
                           aria-label="Pick brand accent colour"
                           value={/^#[0-9A-Fa-f]{6}$/.test(form.brandAccentColor || '') ? form.brandAccentColor : '#00F6C5'}
                           onChange={(e) => updateField('brandAccentColor', e.target.value.toUpperCase())}
-                          className="h-9 w-12 rounded-md border border-[#16404A] bg-[#091929] cursor-pointer"
+                          className="h-9 w-12 rounded-md border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] cursor-pointer"
                         />
                         <input
                           type="text"
@@ -1164,7 +1164,7 @@ export function AdminSettingsRolesModule({
                           <button
                             type="button"
                             onClick={() => updateField('brandAccentColor', '')}
-                            className="p-2 rounded-lg border border-[#16404A] text-[#AABBC7] hover:text-[#F4F7FA] cursor-pointer"
+                            className="p-2 rounded-lg border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] cursor-pointer"
                             title="Reset to official #00F6C5"
                           >
                             <RotateCcw className="w-3.5 h-3.5" />
@@ -1174,19 +1174,19 @@ export function AdminSettingsRolesModule({
                     </Field>
                   </div>
 
-                  <div className="pt-3 border-t border-[#16404A] space-y-2.5">
-                    <p className="text-xs font-semibold text-[#F4F7FA]">Official Genius Digital Palette Reference</p>
+                  <div className="pt-3 border-t border-[#DCE5EE] dark:border-[#16404A] space-y-2.5">
+                    <p className="text-xs font-semibold text-[#091929] dark:text-[#F4F7FA]">Official Genius Digital Palette Reference</p>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                       {OFFICIAL_BRAND_PALETTE.map((swatch) => (
-                        <div key={swatch.hex} className="rounded-lg border border-[#16404A] bg-[#091929]/70 p-2.5 flex items-center gap-2.5">
+                        <div key={swatch.hex} className="rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA]/70 dark:bg-[#091929]/70 p-2.5 flex items-center gap-2.5">
                           <span
                             className="w-7 h-7 rounded-md border border-white/15 shrink-0"
                             style={{ backgroundColor: swatch.hex }}
                             aria-hidden="true"
                           />
                           <div className="min-w-0">
-                            <p className="text-[11px] font-semibold text-[#F4F7FA] truncate">{swatch.name}</p>
-                            <p className="text-[10px] font-mono text-[#AABBC7]">{swatch.hex}</p>
+                            <p className="text-[11px] font-semibold text-[#091929] dark:text-[#F4F7FA] truncate">{swatch.name}</p>
+                            <p className="text-[10px] font-mono text-[#475569] dark:text-[#AABBC7]">{swatch.hex}</p>
                           </div>
                         </div>
                       ))}
@@ -1198,7 +1198,7 @@ export function AdminSettingsRolesModule({
                   title="Public Announcement / Promo Banner"
                   description="Optional announcement bar shown across inner public pages (and synced with Homepage CMS)."
                 >
-                  <label className="flex items-center gap-2.5 text-xs text-[#F4F7FA] cursor-pointer">
+                  <label className="flex items-center gap-2.5 text-xs text-[#091929] dark:text-[#F4F7FA] cursor-pointer">
                     <input
                       type="checkbox"
                       checked={Boolean(form.promoBannerActive)}
@@ -1308,7 +1308,7 @@ export function AdminSettingsRolesModule({
                       <button
                         type="button"
                         onClick={() => setMediaTarget('ogImageUrl')}
-                        className="px-3 py-2 rounded-lg border border-[#16404A] bg-[#091929] text-xs font-medium text-[#00F6C5] hover:border-[#00F6C5] shrink-0 cursor-pointer inline-flex items-center gap-1.5"
+                        className="px-3 py-2 rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-xs font-medium text-[#008975] dark:text-[#00F6C5] hover:border-[#008975] dark:hover:border-[#00F6C5] shrink-0 cursor-pointer inline-flex items-center gap-1.5"
                       >
                         <ImageIcon className="w-3.5 h-3.5" aria-hidden="true" />
                         Pick
@@ -1328,7 +1328,7 @@ export function AdminSettingsRolesModule({
                       <button
                         type="button"
                         onClick={() => setMediaTarget('faviconUrl')}
-                        className="px-3 py-2 rounded-lg border border-[#16404A] bg-[#091929] text-xs font-medium text-[#00F6C5] hover:border-[#00F6C5] shrink-0 cursor-pointer inline-flex items-center gap-1.5"
+                        className="px-3 py-2 rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-xs font-medium text-[#008975] dark:text-[#00F6C5] hover:border-[#008975] dark:hover:border-[#00F6C5] shrink-0 cursor-pointer inline-flex items-center gap-1.5"
                       >
                         <ImageIcon className="w-3.5 h-3.5" aria-hidden="true" />
                         Pick
@@ -1391,12 +1391,12 @@ export function AdminSettingsRolesModule({
                 title="7. Email &amp; Communication Settings"
                 description="Manage public business contact email, enquiry routing preferences, and sender display name. No SMTP passwords or API keys are ever stored in the browser or Firestore."
               >
-                <div className="rounded-xl border border-amber-500/40 bg-amber-950/35 px-4 py-3.5 text-xs text-amber-100 space-y-1">
+                <div className="rounded-xl border border-amber-500/40 bg-amber-50 dark:bg-amber-950/35 px-4 py-3.5 text-xs text-amber-900 dark:text-amber-100 space-y-1">
                   <p className="font-semibold flex items-center gap-2">
-                    <AlertTriangle className="w-4 h-4 text-amber-300 shrink-0" aria-hidden="true" />
+                    <AlertTriangle className="w-4 h-4 text-amber-700 dark:text-amber-300 shrink-0" aria-hidden="true" />
                     Automated Outbound Email Delivery: Not Configured
                   </p>
-                  <p className="text-amber-200/90 leading-relaxed">
+                  <p className="text-amber-800 dark:text-amber-200/90 leading-relaxed">
                     This backend currently has no SMTP, Resend, or SendGrid email transport configured. Visitor enquiries, quotation requests, and cyber service orders are securely saved directly to Firestore and appear inside the Admin Portal for review and WhatsApp/email reply.
                   </p>
                 </div>
@@ -1433,7 +1433,7 @@ export function AdminSettingsRolesModule({
                     />
                   </Field>
                   <div className="flex items-end pb-1">
-                    <label className="flex items-center gap-2.5 text-xs text-[#F4F7FA] cursor-pointer">
+                    <label className="flex items-center gap-2.5 text-xs text-[#091929] dark:text-[#F4F7FA] cursor-pointer">
                       <input
                         type="checkbox"
                         checked={Boolean(form.enquiryNotificationsEnabled)}
@@ -1448,8 +1448,8 @@ export function AdminSettingsRolesModule({
             )}
 
             {/* Shared Sticky Save Bar for Sections 1–7 */}
-            <div className="flex flex-wrap items-center justify-between gap-3 bg-[#0F2532] border border-[#16404A] rounded-2xl px-5 py-3.5">
-              <p className="text-xs text-[#AABBC7]">
+            <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl px-5 py-3.5">
+              <p className="text-xs text-[#475569] dark:text-[#AABBC7]">
                 {dirty
                   ? 'You have unsaved changes. Saving updates the single settings/site document.'
                   : 'All changes saved to settings/site.'}
@@ -1460,7 +1460,7 @@ export function AdminSettingsRolesModule({
                     type="button"
                     disabled={saving}
                     onClick={handleDiscard}
-                    className="px-3.5 py-2 text-xs font-medium rounded-lg border border-[#16404A] text-[#AABBC7] hover:text-[#F4F7FA] cursor-pointer disabled:opacity-50"
+                    className="px-3.5 py-2 text-xs font-medium rounded-lg border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] cursor-pointer disabled:opacity-50"
                   >
                     Discard Changes
                   </button>
@@ -1468,7 +1468,7 @@ export function AdminSettingsRolesModule({
                 <button
                   type="submit"
                   disabled={saving}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg bg-[#00F6C5] text-[#091929] hover:bg-[#00BFA5] cursor-pointer disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg gd-admin-btn-primary cursor-pointer disabled:opacity-60"
                 >
                   <Save className="w-3.5 h-3.5" aria-hidden="true" />
                   {saving ? 'Saving...' : 'Save Settings'}
@@ -1511,26 +1511,26 @@ export function AdminSettingsRolesModule({
                     return (
                       <div
                         key={roleOpt.value}
-                        className="rounded-xl border border-[#16404A] bg-[#091929]/75 p-4 space-y-2"
+                        className="rounded-xl border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA]/75 dark:bg-[#091929]/75 p-4 space-y-2"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
-                            <span className="text-sm font-semibold text-[#F4F7FA]">{roleOpt.label}</span>
-                            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#0F2532] border border-[#16404A] text-[#AABBC7]">
+                            <span className="text-sm font-semibold text-[#091929] dark:text-[#F4F7FA]">{roleOpt.label}</span>
+                            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7]">
                               {roleOpt.value}
                             </span>
                           </div>
-                          <span className="text-[11px] font-semibold text-[#00F6C5] tabular-nums">
+                          <span className="text-[11px] font-semibold text-[#008975] dark:text-[#00F6C5] tabular-nums">
                             {count} active
                           </span>
                         </div>
-                        <p className="text-xs text-[#AABBC7] leading-relaxed">{roleOpt.description}</p>
+                        <p className="text-xs text-[#475569] dark:text-[#AABBC7] leading-relaxed">{roleOpt.description}</p>
                         <div className="pt-1 flex items-center justify-between text-[11px]">
-                          <span className="text-[#F4F7FA]/85">
+                          <span className="text-[#091929] dark:text-[#F4F7FA]/85">
                             {isSuper ? SUPER_ADMIN_ACCESS_LABEL : `${defaultPerms.length} default modules`}
                           </span>
                           {isSuper && (
-                            <span className="text-[#00F6C5] font-medium">Read-only / Automatic</span>
+                            <span className="text-[#008975] dark:text-[#00F6C5] font-medium">Read-only / Automatic</span>
                           )}
                         </div>
                       </div>
@@ -1546,7 +1546,7 @@ export function AdminSettingsRolesModule({
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs text-left border-collapse">
                     <thead>
-                      <tr className="border-b border-[#16404A] text-[#AABBC7]">
+                      <tr className="border-b border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7]">
                         <th className="py-2.5 pr-4 font-semibold">Module</th>
                         {ADMIN_ROLE_OPTIONS.map((r) => (
                           <th key={r.value} className="py-2.5 px-2 text-center font-semibold whitespace-nowrap">
@@ -1555,11 +1555,11 @@ export function AdminSettingsRolesModule({
                         ))}
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#16404A]/70">
+                    <tbody className="divide-y divide-[#DCE5EE]/70 dark:divide-[#16404A]/70">
                       {ADMIN_PERMISSION_MODULES.map((mod, idx) => (
-                        <tr key={mod.key} className="hover:bg-[#091929]/50">
-                          <td className="py-2 pr-4 text-[#F4F7FA] whitespace-nowrap">
-                            <span className="text-[#AABBC7]/60 mr-2 tabular-nums">{idx + 1}.</span>
+                        <tr key={mod.key} className="hover:bg-[#EEF3F7]/50 dark:hover:bg-[#091929]/50">
+                          <td className="py-2 pr-4 text-[#091929] dark:text-[#F4F7FA] whitespace-nowrap">
+                            <span className="text-[#475569] dark:text-[#AABBC7]/60 mr-2 tabular-nums">{idx + 1}.</span>
                             {mod.label}
                           </td>
                           {ADMIN_ROLE_OPTIONS.map((r) => {
@@ -1570,9 +1570,9 @@ export function AdminSettingsRolesModule({
                             return (
                               <td key={r.value} className="py-2 px-2 text-center">
                                 {allowed ? (
-                                  <Check className="w-3.5 h-3.5 text-[#00F6C5] inline-block" aria-label="Allowed" />
+                                  <Check className="w-3.5 h-3.5 text-[#008975] dark:text-[#00F6C5] inline-block" aria-label="Allowed" />
                                 ) : (
-                                  <span className="text-[#AABBC7]/30" aria-label="Not assigned">—</span>
+                                  <span className="text-[#475569] dark:text-[#AABBC7]/30" aria-label="Not assigned">—</span>
                                 )}
                               </td>
                             );
@@ -1638,26 +1638,26 @@ export function AdminSettingsRolesModule({
                     body: 'Changes to settings, roles, and admin accounts append immutable audit entries in the auditLogs collection.',
                   },
                 ].map((item) => (
-                  <div key={item.title} className="rounded-xl border border-[#16404A] bg-[#091929]/75 p-4 space-y-1.5">
+                  <div key={item.title} className="rounded-xl border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA]/75 dark:bg-[#091929]/75 p-4 space-y-1.5">
                     <div className="flex items-center justify-between gap-2">
-                      <p className="font-semibold text-[#F4F7FA] flex items-center gap-1.5">
-                        <Lock className="w-3.5 h-3.5 text-[#00F6C5] shrink-0" aria-hidden="true" />
+                      <p className="font-semibold text-[#091929] dark:text-[#F4F7FA] flex items-center gap-1.5">
+                        <Lock className="w-3.5 h-3.5 text-[#008975] dark:text-[#00F6C5] shrink-0" aria-hidden="true" />
                         {item.title}
                       </p>
-                      <span className="px-2 py-0.5 text-[10px] font-semibold rounded border border-[#00BFA5]/40 bg-[#0F2532] text-[#00F6C5] whitespace-nowrap">
+                      <span className="px-2 py-0.5 text-[10px] font-semibold rounded border border-[#00BFA5]/40 bg-white dark:bg-[#0F2532] text-[#008975] dark:text-[#00F6C5] whitespace-nowrap">
                         {item.status}
                       </span>
                     </div>
-                    <p className="text-[#AABBC7] leading-relaxed">{item.body}</p>
+                    <p className="text-[#475569] dark:text-[#AABBC7] leading-relaxed">{item.body}</p>
                   </div>
                 ))}
               </div>
-              <div className="rounded-xl border border-[#16404A] bg-[#091929]/60 p-4 text-xs text-[#AABBC7] space-y-1">
-                <p className="font-semibold text-[#F4F7FA]">Current Session</p>
+              <div className="rounded-xl border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA]/60 dark:bg-[#091929]/60 p-4 text-xs text-[#475569] dark:text-[#AABBC7] space-y-1">
+                <p className="font-semibold text-[#091929] dark:text-[#F4F7FA]">Current Session</p>
                 <p>
-                  Signed in as <span className="text-[#F4F7FA]">{currentUserEmail || 'Unknown'}</span> · UID:{' '}
-                  <span className="font-mono text-[#00F6C5]">{currentUserUid || '—'}</span> · Role Tier:{' '}
-                  <span className="text-[#F4F7FA]">
+                  Signed in as <span className="text-[#091929] dark:text-[#F4F7FA]">{currentUserEmail || 'Unknown'}</span> · UID:{' '}
+                  <span className="font-mono text-[#008975] dark:text-[#00F6C5]">{currentUserUid || '—'}</span> · Role Tier:{' '}
+                  <span className="text-[#091929] dark:text-[#F4F7FA]">
                     {isPermanentOwner
                       ? PERMANENT_OWNER_ACCESS_LABEL
                       : isSuperAdmin
@@ -1690,21 +1690,21 @@ export function AdminSettingsRolesModule({
                   { label: 'Configured Public Social Links', value: String(activeSocialLinks.length) },
                   { label: 'Outbound Email Backend', value: 'Not Configured (Firestore Inbox Active)' },
                 ].map((row) => (
-                  <div key={row.label} className="rounded-xl border border-[#16404A] bg-[#091929]/75 p-4 space-y-1">
-                    <p className="text-[11px] text-[#AABBC7]">{row.label}</p>
-                    <p className={`text-sm font-semibold text-[#F4F7FA] break-all ${row.mono ? 'font-mono text-xs' : ''}`}>
+                  <div key={row.label} className="rounded-xl border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA]/75 dark:bg-[#091929]/75 p-4 space-y-1">
+                    <p className="text-[11px] text-[#475569] dark:text-[#AABBC7]">{row.label}</p>
+                    <p className={`text-sm font-semibold text-[#091929] dark:text-[#F4F7FA] break-all ${row.mono ? 'font-mono text-xs' : ''}`}>
                       {row.value}
                     </p>
                   </div>
                 ))}
               </div>
-              <div className="rounded-xl border border-[#16404A] bg-[#091929]/60 p-4 text-xs text-[#AABBC7] space-y-1">
-                <p className="font-semibold text-[#F4F7FA] flex items-center gap-1.5">
-                  <Shield className="w-3.5 h-3.5 text-[#00F6C5]" aria-hidden="true" />
+              <div className="rounded-xl border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA]/60 dark:bg-[#091929]/60 p-4 text-xs text-[#475569] dark:text-[#AABBC7] space-y-1">
+                <p className="font-semibold text-[#091929] dark:text-[#F4F7FA] flex items-center gap-1.5">
+                  <Shield className="w-3.5 h-3.5 text-[#008975] dark:text-[#00F6C5]" aria-hidden="true" />
                   Firestore Rules Synchronization Note
                 </p>
                 <p className="leading-relaxed">
-                  Local security rules live in <span className="font-mono text-[#F4F7FA]">firestore.rules</span> and schema documentation in <span className="font-mono text-[#F4F7FA]">firebase-blueprint.json</span>. After editing rules, ensure they are deployed to Firebase project <span className="font-mono text-[#00F6C5]">{firebaseConfig.projectId}</span> via <span className="font-mono text-[#F4F7FA]">firebase deploy --only firestore:rules</span>.
+                  Local security rules live in <span className="font-mono text-[#091929] dark:text-[#F4F7FA]">firestore.rules</span> and schema documentation in <span className="font-mono text-[#091929] dark:text-[#F4F7FA]">firebase-blueprint.json</span>. After editing rules, ensure they are deployed to Firebase project <span className="font-mono text-[#008975] dark:text-[#00F6C5]">{firebaseConfig.projectId}</span> via <span className="font-mono text-[#091929] dark:text-[#F4F7FA]">firebase deploy --only firestore:rules</span>.
                 </p>
               </div>
             </SectionCard>
@@ -1724,12 +1724,12 @@ export function AdminSettingsRolesModule({
       {/* Maintenance Mode Confirmation Modal */}
       {confirmMaintenanceOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" role="dialog" aria-modal="true">
-          <div className="w-full max-w-md rounded-2xl border border-amber-500/40 bg-[#0F2532] p-6 space-y-4">
+          <div className="w-full max-w-md rounded-2xl border border-amber-500/40 bg-white dark:bg-[#0F2532] p-6 space-y-4">
             <div className="flex items-start gap-3">
-              <AlertTriangle className="w-5 h-5 text-amber-300 shrink-0 mt-0.5" aria-hidden="true" />
+              <AlertTriangle className="w-5 h-5 text-amber-700 dark:text-amber-300 shrink-0 mt-0.5" aria-hidden="true" />
               <div>
-                <h3 className="text-base font-bold text-[#F4F7FA]">Activate Maintenance Mode?</h3>
-                <p className="text-xs text-[#AABBC7] mt-1 leading-relaxed">
+                <h3 className="text-base font-bold text-[#091929] dark:text-[#F4F7FA]">Activate Maintenance Mode?</h3>
+                <p className="text-xs text-[#475569] dark:text-[#AABBC7] mt-1 leading-relaxed">
                   Once you click Save Settings, the maintenance banner will be displayed across the public website informing visitors that maintenance is underway. Direct enquiries via WhatsApp and email remain available.
                 </p>
               </div>

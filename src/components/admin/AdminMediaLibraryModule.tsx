@@ -101,24 +101,24 @@ function renderFilePreviewIcon(asset: MediaAssetRecord, large = false) {
   const ext = fileExtLabel(asset.fileName, asset.mimeType);
   if (kind === 'video') {
     return (
-      <div className="flex flex-col items-center gap-1.5 text-[#00F6C5]">
+      <div className="flex flex-col items-center gap-1.5 text-[#008975] dark:text-[#00F6C5]">
         <Film className={iconCls} />
-        <span className="text-[10px] font-semibold tracking-wider text-[#AABBC7]">{ext}</span>
+        <span className="text-[10px] font-semibold tracking-wider text-[#475569] dark:text-[#AABBC7]">{ext}</span>
       </div>
     );
   }
   if (asset.mimeType.includes('spreadsheet') || asset.mimeType.includes('excel') || ext === 'CSV' || ext === 'XLS' || ext === 'XLSX') {
     return (
-      <div className="flex flex-col items-center gap-1.5 text-[#00BFA5]">
+      <div className="flex flex-col items-center gap-1.5 text-[#008975] dark:text-[#00BFA5]">
         <FileSpreadsheet className={iconCls} />
-        <span className="text-[10px] font-semibold tracking-wider text-[#AABBC7]">{ext}</span>
+        <span className="text-[10px] font-semibold tracking-wider text-[#475569] dark:text-[#AABBC7]">{ext}</span>
       </div>
     );
   }
   return (
-    <div className="flex flex-col items-center gap-1.5 text-[#00BFA5]">
+    <div className="flex flex-col items-center gap-1.5 text-[#008975] dark:text-[#00BFA5]">
       <FileText className={iconCls} />
-      <span className="text-[10px] font-semibold tracking-wider text-[#AABBC7]">{ext}</span>
+      <span className="text-[10px] font-semibold tracking-wider text-[#475569] dark:text-[#AABBC7]">{ext}</span>
     </div>
   );
 }
@@ -697,13 +697,13 @@ export function AdminMediaLibraryModule({
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div className="space-y-1">
-          <p className="text-xs font-semibold uppercase tracking-widest text-[#00F6C5]">
+          <p className="text-xs font-semibold uppercase tracking-widest text-[#008975] dark:text-[#00F6C5]">
             Module 05 · Media Library
           </p>
-          <h2 className="text-xl sm:text-2xl font-bold text-[#F4F7FA]">
+          <h2 className="text-xl sm:text-2xl font-bold text-[#091929] dark:text-[#F4F7FA]">
             Media &amp; Document Library
           </h2>
-          <p className="text-xs sm:text-sm text-[#AABBC7] max-w-2xl">
+          <p className="text-xs sm:text-sm text-[#475569] dark:text-[#AABBC7] max-w-2xl">
             Upload, organize, preview, edit, replace, and safely manage reusable website images, sanitized SVGs, documents, and external video links across Genius Digital.
           </p>
         </div>
@@ -715,9 +715,9 @@ export function AdminMediaLibraryModule({
               setFolderModalErr('');
               setFolderModal({ mode: 'create', name: '', description: '' });
             }}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg border border-[#16404A] bg-[#0F2532] text-[#F4F7FA] hover:border-[#00F6C5] cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] text-[#091929] dark:text-[#F4F7FA] hover:border-[#008975] dark:hover:border-[#00F6C5] cursor-pointer"
           >
-            <FolderPlus className="w-4 h-4 text-[#00F6C5]" />
+            <FolderPlus className="w-4 h-4 text-[#008975] dark:text-[#00F6C5]" />
             New Folder
           </button>
           <button
@@ -728,7 +728,7 @@ export function AdminMediaLibraryModule({
               setQueue([]);
               setUploadOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg bg-[#00F6C5] text-[#091929] hover:bg-[#00BFA5] cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg gd-admin-btn-primary cursor-pointer"
           >
             <Upload className="w-4 h-4" />
             Upload Media
@@ -737,12 +737,12 @@ export function AdminMediaLibraryModule({
       </div>
 
       {/* Honest Storage Configuration Banner */}
-      <div className="rounded-xl border border-[#16404A] bg-[#0F2532] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[#AABBC7]">
+      <div className="rounded-xl border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[#475569] dark:text-[#AABBC7]">
         <div>
-          <span className="font-semibold text-[#00F6C5]">Active Storage:</span>{' '}
+          <span className="font-semibold text-[#008975] dark:text-[#00F6C5]">Active Storage:</span>{' '}
           Persistent Firestore inline storage (images auto-compressed up to 15 MB, sanitized SVGs &amp; documents up to 500 KB; private files restricted to admins).
         </div>
-        <span className="shrink-0 font-medium text-[#F4F7FA]">
+        <span className="shrink-0 font-medium text-[#091929] dark:text-[#F4F7FA]">
           {mediaBlobConfigured
             ? 'External Blob Storage Configured'
             : 'Large Videos/Docs (>500 KB): HTTPS Link Mode (BLOB_READ_WRITE_TOKEN unset)'}
@@ -752,11 +752,11 @@ export function AdminMediaLibraryModule({
       {/* Summary KPI Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
         {[
-          { label: 'Total Media Files', value: String(summary.total), sub: summary.archivedCount > 0 ? `${summary.archivedCount} archived` : 'Stored records', accent: 'text-[#F4F7FA]', filter: 'all' as TypeFilter },
-          { label: 'Total Images', value: String(summary.images), sub: 'PNG, JPG, WEBP, GIF, SVG', accent: 'text-[#00F6C5]', filter: 'image' as TypeFilter },
-          { label: 'Total Videos', value: String(summary.videos), sub: 'HTTPS video assets', accent: 'text-[#00BFA5]', filter: 'video' as TypeFilter },
-          { label: 'Total Documents', value: String(summary.documents), sub: 'PDF, DOC, XLS, PPT, TXT', accent: 'text-[#F4F7FA]', filter: 'document' as TypeFilter },
-          { label: 'Storage Used', value: formatFileSize(summary.totalBytes), sub: `${summary.externalCount} external link${summary.externalCount === 1 ? '' : 's'}`, accent: 'text-[#00F6C5]', filter: null },
+          { label: 'Total Media Files', value: String(summary.total), sub: summary.archivedCount > 0 ? `${summary.archivedCount} archived` : 'Stored records', accent: 'text-[#091929] dark:text-[#F4F7FA]', filter: 'all' as TypeFilter },
+          { label: 'Total Images', value: String(summary.images), sub: 'PNG, JPG, WEBP, GIF, SVG', accent: 'text-[#008975] dark:text-[#00F6C5]', filter: 'image' as TypeFilter },
+          { label: 'Total Videos', value: String(summary.videos), sub: 'HTTPS video assets', accent: 'text-[#008975] dark:text-[#00BFA5]', filter: 'video' as TypeFilter },
+          { label: 'Total Documents', value: String(summary.documents), sub: 'PDF, DOC, XLS, PPT, TXT', accent: 'text-[#091929] dark:text-[#F4F7FA]', filter: 'document' as TypeFilter },
+          { label: 'Storage Used', value: formatFileSize(summary.totalBytes), sub: `${summary.externalCount} external link${summary.externalCount === 1 ? '' : 's'}`, accent: 'text-[#008975] dark:text-[#00F6C5]', filter: null },
         ].map((card) => (
           <button
             key={card.label}
@@ -767,24 +767,24 @@ export function AdminMediaLibraryModule({
                 setPage(1);
               }
             }}
-            className="text-left rounded-xl bg-[#0F2532] border border-[#16404A] hover:border-[#00F6C5]/50 p-3.5 transition-colors cursor-pointer"
+            className="text-left rounded-xl bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] hover:border-[#008975]/50 dark:hover:border-[#00F6C5]/50 p-3.5 transition-colors cursor-pointer"
           >
-            <p className="text-[11px] font-medium text-[#AABBC7]">{card.label}</p>
+            <p className="text-[11px] font-medium text-[#475569] dark:text-[#AABBC7]">{card.label}</p>
             <p className={`text-2xl font-bold tabular-nums mt-1 ${card.accent}`}>{card.value}</p>
-            <p className="text-[10px] text-[#AABBC7]/80 mt-0.5 truncate">{card.sub}</p>
+            <p className="text-[10px] text-[#475569] dark:text-[#AABBC7]/80 mt-0.5 truncate">{card.sub}</p>
           </button>
         ))}
       </div>
 
       {/* Feedback Banner */}
       {bannerMsg && (
-        <div className="rounded-xl border border-[#00F6C5]/40 bg-[#0F2532] px-4 py-2.5 text-xs text-[#00F6C5] flex items-center justify-between gap-2">
+        <div className="rounded-xl border border-[#008975]/40 dark:border-[#00F6C5]/40 bg-white dark:bg-[#0F2532] px-4 py-2.5 text-xs text-[#008975] dark:text-[#00F6C5] flex items-center justify-between gap-2">
           <span>{bannerMsg}</span>
           <button type="button" onClick={() => setBannerMsg('')} className="cursor-pointer"><X className="w-3.5 h-3.5" /></button>
         </div>
       )}
       {bannerErr && (
-        <div className="rounded-xl border border-red-400/40 bg-red-500/10 px-4 py-2.5 text-xs text-red-200 flex items-center justify-between gap-2">
+        <div className="rounded-xl border border-red-400/40 bg-red-500/10 px-4 py-2.5 text-xs text-red-800 dark:text-red-200 flex items-center justify-between gap-2">
           <span>{bannerErr}</span>
           <button type="button" onClick={() => setBannerErr('')} className="cursor-pointer"><X className="w-3.5 h-3.5" /></button>
         </div>
@@ -793,22 +793,22 @@ export function AdminMediaLibraryModule({
       {/* Main Split Layout: Folders Sidebar + Gallery */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Folders Sidebar */}
-        <aside className="lg:col-span-3 rounded-2xl bg-[#0F2532] border border-[#16404A] p-4 space-y-3">
+        <aside className="lg:col-span-3 rounded-2xl bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] p-4 space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-[#00F6C5]">Folders</h3>
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-[#008975] dark:text-[#00F6C5]">Folders</h3>
             {missingSuggestedCount > 0 && (
               <button
                 type="button"
                 disabled={initFoldersBusy}
                 onClick={() => void handleInitFolders()}
-                className="text-[11px] font-medium text-[#00F6C5] hover:underline disabled:opacity-50 cursor-pointer"
+                className="text-[11px] font-medium text-[#008975] dark:text-[#00F6C5] hover:underline disabled:opacity-50 cursor-pointer"
               >
                 {initFoldersBusy ? 'Adding...' : `Init 8 defaults`}
               </button>
             )}
           </div>
 
-          {folderError && <p className="text-[11px] text-red-300">{folderError}</p>}
+          {folderError && <p className="text-[11px] text-red-700 dark:text-red-300">{folderError}</p>}
 
           <nav className="space-y-1 max-h-[420px] overflow-y-auto pr-0.5">
             <button
@@ -820,7 +820,7 @@ export function AdminMediaLibraryModule({
               className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium cursor-pointer transition-colors ${
                 selectedFolder === 'All'
                   ? 'bg-[#00F6C5] text-[#091929]'
-                  : 'text-[#F4F7FA] hover:bg-[#091929]'
+                  : 'text-[#091929] dark:text-[#F4F7FA] hover:bg-[#EEF3F7] dark:hover:bg-[#091929]'
               }`}
             >
               <span className="inline-flex items-center gap-2 truncate">
@@ -831,7 +831,7 @@ export function AdminMediaLibraryModule({
             </button>
 
             {foldersLoading && folders.length === 0 ? (
-              <p className="text-[11px] text-[#AABBC7] px-3 py-2">Loading folders...</p>
+              <p className="text-[11px] text-[#475569] dark:text-[#AABBC7] px-3 py-2">Loading folders...</p>
             ) : folders.length > 0 ? (
               folders.map((folder) => {
                 const count = folderCounts.get(folder.name) || 0;
@@ -840,7 +840,7 @@ export function AdminMediaLibraryModule({
                   <div
                     key={folder.id}
                     className={`group flex items-center gap-1 rounded-lg px-2 py-1.5 transition-colors ${
-                      active ? 'bg-[#00F6C5]/15 border border-[#00F6C5]/40' : 'hover:bg-[#091929] border border-transparent'
+                      active ? 'bg-[#008975]/15 dark:bg-[#00F6C5]/15 border border-[#008975]/40 dark:border-[#00F6C5]/40' : 'hover:bg-[#EEF3F7] dark:hover:bg-[#091929] border border-transparent'
                     }`}
                   >
                     <button
@@ -849,17 +849,17 @@ export function AdminMediaLibraryModule({
                         setSelectedFolder(folder.name);
                         setPage(1);
                       }}
-                      className="flex-1 flex items-center justify-between gap-2 text-left text-xs text-[#F4F7FA] min-w-0 cursor-pointer"
+                      className="flex-1 flex items-center justify-between gap-2 text-left text-xs text-[#091929] dark:text-[#F4F7FA] min-w-0 cursor-pointer"
                     >
                       <span className="inline-flex items-center gap-2 truncate">
                         {folder.name.toLowerCase() === 'client documents' ? (
-                          <Lock className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                          <Lock className="w-3.5 h-3.5 text-amber-700 dark:text-amber-300 shrink-0" />
                         ) : (
-                          <FolderOpen className="w-3.5 h-3.5 text-[#00F6C5] shrink-0" />
+                          <FolderOpen className="w-3.5 h-3.5 text-[#008975] dark:text-[#00F6C5] shrink-0" />
                         )}
                         <span className="truncate">{folder.name}</span>
                       </span>
-                      <span className="font-mono text-[11px] text-[#AABBC7] tabular-nums shrink-0">{count}</span>
+                      <span className="font-mono text-[11px] text-[#475569] dark:text-[#AABBC7] tabular-nums shrink-0">{count}</span>
                     </button>
                     <button
                       type="button"
@@ -873,7 +873,7 @@ export function AdminMediaLibraryModule({
                           description: folder.description || '',
                         });
                       }}
-                      className="p-1 text-[#AABBC7] hover:text-[#00F6C5] opacity-70 group-hover:opacity-100 cursor-pointer shrink-0"
+                      className="p-1 text-[#475569] dark:text-[#AABBC7] hover:text-[#007564] dark:hover:text-[#00F6C5] opacity-70 group-hover:opacity-100 cursor-pointer shrink-0"
                     >
                       <Pencil className="w-3 h-3" />
                     </button>
@@ -881,7 +881,7 @@ export function AdminMediaLibraryModule({
                       type="button"
                       title={count > 0 ? 'Move files before deleting' : 'Delete empty folder'}
                       onClick={() => setDeleteFolderTarget(folder)}
-                      className="p-1 text-[#AABBC7] hover:text-red-300 opacity-70 group-hover:opacity-100 cursor-pointer shrink-0"
+                      className="p-1 text-[#475569] dark:text-[#AABBC7] hover:text-red-300 opacity-70 group-hover:opacity-100 cursor-pointer shrink-0"
                     >
                       <Trash2 className="w-3 h-3" />
                     </button>
@@ -901,7 +901,7 @@ export function AdminMediaLibraryModule({
                       setPage(1);
                     }}
                     className={`w-full flex items-center justify-between px-3 py-1.5 rounded-lg text-xs cursor-pointer ${
-                      active ? 'bg-[#00F6C5]/15 text-[#00F6C5]' : 'text-[#AABBC7] hover:bg-[#091929] hover:text-[#F4F7FA]'
+                      active ? 'bg-[#008975]/15 dark:bg-[#00F6C5]/15 text-[#008975] dark:text-[#00F6C5]' : 'text-[#475569] dark:text-[#AABBC7] hover:bg-[#EEF3F7] dark:hover:bg-[#091929] hover:text-[#091929] dark:hover:text-[#F4F7FA]'
                     }`}
                   >
                     <span className="truncate">{name}</span>
@@ -925,8 +925,8 @@ export function AdminMediaLibraryModule({
                     }}
                     className={`w-full flex items-center justify-between px-3 py-1.5 rounded-lg text-xs cursor-pointer ${
                       selectedFolder === legacyName
-                        ? 'bg-[#00F6C5]/15 text-[#00F6C5]'
-                        : 'text-[#AABBC7] hover:bg-[#091929]'
+                        ? 'bg-[#008975]/15 dark:bg-[#00F6C5]/15 text-[#008975] dark:text-[#00F6C5]'
+                        : 'text-[#475569] dark:text-[#AABBC7] hover:bg-[#EEF3F7] dark:hover:bg-[#091929]'
                     }`}
                   >
                     <span className="truncate">{legacyName}</span>
@@ -939,9 +939,9 @@ export function AdminMediaLibraryModule({
         {/* Gallery Area */}
         <div className="lg:col-span-9 space-y-4 min-w-0">
           {/* Toolbar */}
-          <div className="rounded-2xl bg-[#0F2532] border border-[#16404A] p-3.5 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+          <div className="rounded-2xl bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] p-3.5 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
             <div className="relative flex-1 min-w-0">
-              <Search className="w-4 h-4 text-[#AABBC7] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-4 h-4 text-[#475569] dark:text-[#AABBC7] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="search"
                 value={search}
@@ -950,7 +950,7 @@ export function AdminMediaLibraryModule({
                   setPage(1);
                 }}
                 placeholder="Search across library by name, filename, alt text, caption, or tag..."
-                className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA] placeholder:text-[#AABBC7]/60 focus:outline-none focus:border-[#00F6C5]"
+                className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] placeholder:text-[#AABBC7]/60 focus:outline-none focus:border-[#00F6C5]"
               />
             </div>
 
@@ -962,7 +962,7 @@ export function AdminMediaLibraryModule({
                   setTypeFilter(e.target.value as TypeFilter);
                   setPage(1);
                 }}
-                className="px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                className="px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
               >
                 <option value="all">All Types</option>
                 <option value="image">Images</option>
@@ -977,7 +977,7 @@ export function AdminMediaLibraryModule({
                   setStatusFilter(e.target.value as StatusFilter);
                   setPage(1);
                 }}
-                className="px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                className="px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
               >
                 <option value="active">Active</option>
                 <option value="archived">Archived</option>
@@ -988,7 +988,7 @@ export function AdminMediaLibraryModule({
                 aria-label="Sort media"
                 value={sortKey}
                 onChange={(e) => setSortKey(e.target.value as SortKey)}
-                className="px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                className="px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
               >
                 <option value="newest">Newest First</option>
                 <option value="oldest">Oldest First</option>
@@ -996,13 +996,13 @@ export function AdminMediaLibraryModule({
                 <option value="sizeDesc">Largest Size</option>
               </select>
 
-              <div className="inline-flex rounded-lg border border-[#16404A] bg-[#091929] p-0.5">
+              <div className="inline-flex rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] p-0.5">
                 <button
                   type="button"
                   aria-label="Grid view"
                   onClick={() => setViewMode('grid')}
                   className={`p-1.5 rounded-md cursor-pointer ${
-                    viewMode === 'grid' ? 'bg-[#00F6C5] text-[#091929]' : 'text-[#AABBC7] hover:text-[#F4F7FA]'
+                    viewMode === 'grid' ? 'bg-[#00F6C5] text-[#091929]' : 'text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA]'
                   }`}
                 >
                   <Grid3X3 className="w-4 h-4" />
@@ -1012,7 +1012,7 @@ export function AdminMediaLibraryModule({
                   aria-label="List view"
                   onClick={() => setViewMode('list')}
                   className={`p-1.5 rounded-md cursor-pointer ${
-                    viewMode === 'list' ? 'bg-[#00F6C5] text-[#091929]' : 'text-[#AABBC7] hover:text-[#F4F7FA]'
+                    viewMode === 'list' ? 'bg-[#00F6C5] text-[#091929]' : 'text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA]'
                   }`}
                 >
                   <List className="w-4 h-4" />
@@ -1023,12 +1023,12 @@ export function AdminMediaLibraryModule({
 
           {/* Empty State */}
           {paginatedAssets.length === 0 ? (
-            <div className="rounded-2xl bg-[#0F2532] border border-[#16404A] p-12 text-center space-y-3">
-              <FolderOpen className="w-10 h-10 text-[#00F6C5] mx-auto opacity-80" />
-              <p className="text-sm font-semibold text-[#F4F7FA]">
+            <div className="rounded-2xl bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] p-12 text-center space-y-3">
+              <FolderOpen className="w-10 h-10 text-[#008975] dark:text-[#00F6C5] mx-auto opacity-80" />
+              <p className="text-sm font-semibold text-[#091929] dark:text-[#F4F7FA]">
                 {assets.length === 0 ? 'Your Media Library is empty' : 'No matching media files'}
               </p>
-              <p className="text-xs text-[#AABBC7] max-w-md mx-auto">
+              <p className="text-xs text-[#475569] dark:text-[#AABBC7] max-w-md mx-auto">
                 {assets.length === 0
                   ? 'Upload images, sanitized SVGs, or documents from your desktop or mobile device, or register HTTPS links for videos and large files.'
                   : 'Try clearing your search query or switching folder, type, or status filters.'}
@@ -1039,7 +1039,7 @@ export function AdminMediaLibraryModule({
                   setQueue([]);
                   setUploadOpen(true);
                 }}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg bg-[#00F6C5] text-[#091929] hover:bg-[#00BFA5] cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg gd-admin-btn-primary cursor-pointer"
               >
                 <Upload className="w-3.5 h-3.5" />
                 Upload Media
@@ -1053,35 +1053,35 @@ export function AdminMediaLibraryModule({
                 return (
                   <div
                     key={asset.id}
-                    className="rounded-2xl border border-[#16404A] bg-[#0F2532] overflow-hidden flex flex-col hover:border-[#00F6C5]/50 transition-colors"
+                    className="rounded-2xl border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] overflow-hidden flex flex-col hover:border-[#008975]/50 dark:hover:border-[#00F6C5]/50 transition-colors"
                   >
                     <button
                       type="button"
                       onClick={() => openDetail(asset)}
-                      className="aspect-[16/10] bg-[#091929] flex items-center justify-center overflow-hidden relative cursor-pointer group"
+                      className="aspect-[16/10] bg-[#F4F7FA] dark:bg-[#091929] flex items-center justify-center overflow-hidden relative cursor-pointer group"
                     >
                       {kind === 'image' ? (
                         <CmsImage
                           src={asset.url}
                           alt={asset.altText || asset.title}
                           className="w-full h-full object-cover"
-                          fallback={<ImageIcon className="w-8 h-8 text-[#AABBC7]/40" />}
+                          fallback={<ImageIcon className="w-8 h-8 text-[#475569] dark:text-[#AABBC7]/40" />}
                         />
                       ) : (
                         renderFilePreviewIcon(asset)
                       )}
 
                       <div className="absolute top-2 left-2 flex items-center gap-1">
-                        <span className="px-1.5 py-0.5 rounded bg-black/70 text-[10px] font-mono text-[#F4F7FA]">
+                        <span className="px-1.5 py-0.5 rounded bg-black/70 text-[10px] font-mono text-[#091929] dark:text-[#F4F7FA]">
                           {ext}
                         </span>
                         {asset.visibility === 'private' && (
-                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-[10px] text-amber-200">
+                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-[10px] text-amber-800 dark:text-amber-200">
                             <Lock className="w-2.5 h-2.5" /> Private
                           </span>
                         )}
                         {asset.status === 'archived' && (
-                          <span className="px-1.5 py-0.5 rounded bg-red-500/20 border border-red-400/40 text-[10px] text-red-200">
+                          <span className="px-1.5 py-0.5 rounded bg-red-500/20 border border-red-400/40 text-[10px] text-red-800 dark:text-red-200">
                             Archived
                           </span>
                         )}
@@ -1090,19 +1090,19 @@ export function AdminMediaLibraryModule({
 
                     <div className="p-3.5 space-y-2 flex-1 flex flex-col justify-between">
                       <div>
-                        <p className="text-sm font-semibold text-[#F4F7FA] truncate">{asset.title}</p>
-                        <div className="text-[11px] text-[#AABBC7] flex items-center justify-between gap-2 mt-0.5">
+                        <p className="text-sm font-semibold text-[#091929] dark:text-[#F4F7FA] truncate">{asset.title}</p>
+                        <div className="text-[11px] text-[#475569] dark:text-[#AABBC7] flex items-center justify-between gap-2 mt-0.5">
                           <span className="truncate">{asset.folder}</span>
                           <span className="shrink-0 tabular-nums">{formatFileSize(asset.sizeBytes)}</span>
                         </div>
-                        <p className="text-[10px] text-[#AABBC7]/75 mt-0.5">{formatDate(asset.updatedAt || asset.createdAt)}</p>
+                        <p className="text-[10px] text-[#475569] dark:text-[#AABBC7]/75 mt-0.5">{formatDate(asset.updatedAt || asset.createdAt)}</p>
                       </div>
 
-                      <div className="flex items-center gap-1.5 pt-2 border-t border-[#16404A]">
+                      <div className="flex items-center gap-1.5 pt-2 border-t border-[#DCE5EE] dark:border-[#16404A]">
                         <button
                           type="button"
                           onClick={() => openDetail(asset)}
-                          className="flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg text-[11px] font-medium border border-[#16404A] bg-[#091929] text-[#F4F7FA] hover:border-[#00F6C5] hover:text-[#00F6C5] cursor-pointer"
+                          className="flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg text-[11px] font-medium border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA] hover:border-[#008975] dark:hover:border-[#00F6C5] hover:text-[#007564] dark:hover:text-[#00F6C5] cursor-pointer"
                         >
                           <Pencil className="w-3 h-3" /> Details
                         </button>
@@ -1110,15 +1110,15 @@ export function AdminMediaLibraryModule({
                           type="button"
                           title="Copy URL"
                           onClick={() => handleCopyUrl(asset)}
-                          className="p-1.5 rounded-lg border border-[#16404A] bg-[#091929] text-[#AABBC7] hover:text-[#00F6C5] cursor-pointer"
+                          className="p-1.5 rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#475569] dark:text-[#AABBC7] hover:text-[#007564] dark:hover:text-[#00F6C5] cursor-pointer"
                         >
-                          {copiedId === asset.id ? <Check className="w-3.5 h-3.5 text-[#00F6C5]" /> : <Copy className="w-3.5 h-3.5" />}
+                          {copiedId === asset.id ? <Check className="w-3.5 h-3.5 text-[#008975] dark:text-[#00F6C5]" /> : <Copy className="w-3.5 h-3.5" />}
                         </button>
                         <button
                           type="button"
                           title="Delete safely"
                           onClick={() => void openSafeDelete(asset)}
-                          className="p-1.5 rounded-lg border border-[#16404A] bg-[#091929] text-[#AABBC7] hover:text-red-300 cursor-pointer"
+                          className="p-1.5 rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#475569] dark:text-[#AABBC7] hover:text-red-300 cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -1129,11 +1129,11 @@ export function AdminMediaLibraryModule({
               })}
             </div>
           ) : (
-            <div className="rounded-2xl bg-[#0F2532] border border-[#16404A] overflow-hidden">
+            <div className="rounded-2xl bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse min-w-[740px]">
                   <thead>
-                    <tr className="border-b border-[#16404A] bg-[#091929]/60 text-[11px] uppercase tracking-wider text-[#AABBC7]">
+                    <tr className="border-b border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA]/60 dark:bg-[#091929]/60 text-[11px] uppercase tracking-wider text-[#475569] dark:text-[#AABBC7]">
                       <th className="py-3 px-4">File</th>
                       <th className="py-3 px-3">Type</th>
                       <th className="py-3 px-3">Size</th>
@@ -1143,54 +1143,54 @@ export function AdminMediaLibraryModule({
                       <th className="py-3 px-4 text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#16404A]/70 text-xs">
+                  <tbody className="divide-y divide-[#DCE5EE]/70 dark:divide-[#16404A]/70 text-xs">
                     {paginatedAssets.map((asset) => {
                       const kind = asset.mediaKind || classifyMediaKind(asset.mimeType, asset.fileName, asset.url);
                       return (
-                        <tr key={asset.id} className="hover:bg-[#091929]/40">
+                        <tr key={asset.id} className="hover:bg-[#EEF3F7]/40 dark:hover:bg-[#091929]/40">
                           <td className="py-2.5 px-4">
                             <button
                               type="button"
                               onClick={() => openDetail(asset)}
                               className="flex items-center gap-3 text-left cursor-pointer"
                             >
-                              <div className="w-11 h-8 rounded border border-[#16404A] bg-[#091929] overflow-hidden flex items-center justify-center shrink-0">
+                              <div className="w-11 h-8 rounded border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] overflow-hidden flex items-center justify-center shrink-0">
                                 {kind === 'image' ? (
                                   <CmsImage
                                     src={asset.url}
                                     alt={asset.altText || asset.title}
                                     className="w-full h-full object-cover"
-                                    fallback={<ImageIcon className="w-3.5 h-3.5 text-[#AABBC7]/40" />}
+                                    fallback={<ImageIcon className="w-3.5 h-3.5 text-[#475569] dark:text-[#AABBC7]/40" />}
                                   />
                                 ) : kind === 'video' ? (
-                                  <Film className="w-4 h-4 text-[#00F6C5]" />
+                                  <Film className="w-4 h-4 text-[#008975] dark:text-[#00F6C5]" />
                                 ) : (
-                                  <FileText className="w-4 h-4 text-[#00BFA5]" />
+                                  <FileText className="w-4 h-4 text-[#008975] dark:text-[#00BFA5]" />
                                 )}
                               </div>
                               <div className="min-w-0">
-                                <p className="font-semibold text-[#F4F7FA] truncate max-w-[220px]">{asset.title}</p>
-                                <p className="text-[11px] font-mono text-[#AABBC7] truncate max-w-[220px]">{asset.fileName}</p>
+                                <p className="font-semibold text-[#091929] dark:text-[#F4F7FA] truncate max-w-[220px]">{asset.title}</p>
+                                <p className="text-[11px] font-mono text-[#475569] dark:text-[#AABBC7] truncate max-w-[220px]">{asset.fileName}</p>
                               </div>
                             </button>
                           </td>
-                          <td className="py-2.5 px-3 whitespace-nowrap text-[#AABBC7] uppercase font-mono text-[11px]">
+                          <td className="py-2.5 px-3 whitespace-nowrap text-[#475569] dark:text-[#AABBC7] uppercase font-mono text-[11px]">
                             {fileExtLabel(asset.fileName, asset.mimeType)}
                           </td>
-                          <td className="py-2.5 px-3 whitespace-nowrap tabular-nums text-[#F4F7FA]">
+                          <td className="py-2.5 px-3 whitespace-nowrap tabular-nums text-[#091929] dark:text-[#F4F7FA]">
                             {formatFileSize(asset.sizeBytes)}
                           </td>
-                          <td className="py-2.5 px-3 text-[#AABBC7] truncate max-w-[150px]">{asset.folder}</td>
+                          <td className="py-2.5 px-3 text-[#475569] dark:text-[#AABBC7] truncate max-w-[150px]">{asset.folder}</td>
                           <td className="py-2.5 px-3 whitespace-nowrap">
                             {asset.visibility === 'private' ? (
-                              <span className="inline-flex items-center gap-1 text-[11px] text-amber-200">
+                              <span className="inline-flex items-center gap-1 text-[11px] text-amber-800 dark:text-amber-200">
                                 <Lock className="w-3 h-3" /> Private
                               </span>
                             ) : (
-                              <span className="text-[11px] text-[#00BFA5]">Public</span>
+                              <span className="text-[11px] text-[#008975] dark:text-[#00BFA5]">Public</span>
                             )}
                           </td>
-                          <td className="py-2.5 px-3 whitespace-nowrap text-[#AABBC7] tabular-nums">
+                          <td className="py-2.5 px-3 whitespace-nowrap text-[#475569] dark:text-[#AABBC7] tabular-nums">
                             {formatDate(asset.updatedAt || asset.createdAt)}
                           </td>
                           <td className="py-2.5 px-4 text-right whitespace-nowrap">
@@ -1198,7 +1198,7 @@ export function AdminMediaLibraryModule({
                               <button
                                 type="button"
                                 onClick={() => openDetail(asset)}
-                                className="p-1.5 rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA] hover:border-[#00F6C5] cursor-pointer"
+                                className="p-1.5 rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA] hover:border-[#008975] dark:hover:border-[#00F6C5] cursor-pointer"
                                 title="Edit details"
                               >
                                 <Pencil className="w-3.5 h-3.5" />
@@ -1206,15 +1206,15 @@ export function AdminMediaLibraryModule({
                               <button
                                 type="button"
                                 onClick={() => handleCopyUrl(asset)}
-                                className="p-1.5 rounded-lg border border-[#16404A] bg-[#091929] text-[#AABBC7] hover:text-[#00F6C5] cursor-pointer"
+                                className="p-1.5 rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#475569] dark:text-[#AABBC7] hover:text-[#007564] dark:hover:text-[#00F6C5] cursor-pointer"
                                 title="Copy URL"
                               >
-                                {copiedId === asset.id ? <Check className="w-3.5 h-3.5 text-[#00F6C5]" /> : <Copy className="w-3.5 h-3.5" />}
+                                {copiedId === asset.id ? <Check className="w-3.5 h-3.5 text-[#008975] dark:text-[#00F6C5]" /> : <Copy className="w-3.5 h-3.5" />}
                               </button>
                               <button
                                 type="button"
                                 onClick={() => void openSafeDelete(asset)}
-                                className="p-1.5 rounded-lg border border-[#16404A] bg-[#091929] text-[#AABBC7] hover:text-red-300 cursor-pointer"
+                                className="p-1.5 rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#475569] dark:text-[#AABBC7] hover:text-red-300 cursor-pointer"
                                 title="Delete safely"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
@@ -1232,11 +1232,11 @@ export function AdminMediaLibraryModule({
 
           {/* Pagination Footer */}
           {filteredAssets.length > 0 && (
-            <div className="rounded-xl bg-[#0F2532] border border-[#16404A] px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-[#AABBC7]">
+            <div className="rounded-xl bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-[#475569] dark:text-[#AABBC7]">
               <div className="flex items-center gap-3">
                 <span className="tabular-nums">
-                  Showing <strong className="text-[#F4F7FA]">{(safePage - 1) * pageSize + 1}–{Math.min(safePage * pageSize, filteredAssets.length)}</strong> of{' '}
-                  <strong className="text-[#F4F7FA]">{filteredAssets.length}</strong>
+                  Showing <strong className="text-[#091929] dark:text-[#F4F7FA]">{(safePage - 1) * pageSize + 1}–{Math.min(safePage * pageSize, filteredAssets.length)}</strong> of{' '}
+                  <strong className="text-[#091929] dark:text-[#F4F7FA]">{filteredAssets.length}</strong>
                 </span>
                 <select
                   aria-label="Items per page"
@@ -1245,7 +1245,7 @@ export function AdminMediaLibraryModule({
                     setPageSize(Number(e.target.value));
                     setPage(1);
                   }}
-                  className="px-2 py-1 rounded bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                  className="px-2 py-1 rounded bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
                 >
                   <option value={12}>12 / page</option>
                   <option value={24}>24 / page</option>
@@ -1257,18 +1257,18 @@ export function AdminMediaLibraryModule({
                   type="button"
                   disabled={safePage <= 1}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA] disabled:opacity-40 cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA] disabled:opacity-40 cursor-pointer"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" /> Prev
                 </button>
                 <span className="tabular-nums">
-                  Page <strong className="text-[#F4F7FA]">{safePage}</strong> / {totalPages}
+                  Page <strong className="text-[#091929] dark:text-[#F4F7FA]">{safePage}</strong> / {totalPages}
                 </span>
                 <button
                   type="button"
                   disabled={safePage >= totalPages}
                   onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA] disabled:opacity-40 cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA] disabled:opacity-40 cursor-pointer"
                 >
                   Next <ChevronRight className="w-3.5 h-3.5" />
                 </button>
@@ -1281,33 +1281,33 @@ export function AdminMediaLibraryModule({
       {/* === UPLOAD MODAL (Multi-file Drag & Drop + External HTTPS Link) === */}
       {uploadOpen && (
         <div
-          className="fixed inset-0 z-50 bg-[#091929]/85 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
+          className="fixed inset-0 z-50 bg-[#F4F7FA]/85 dark:bg-[#091929]/85 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-2xl rounded-2xl bg-[#0F2532] border border-[#16404A] overflow-hidden shadow-2xl shadow-black/60 my-auto">
-            <div className="px-6 py-4 border-b border-[#16404A] flex items-center justify-between gap-3">
+          <div className="w-full max-w-2xl rounded-2xl bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] overflow-hidden shadow-2xl shadow-black/60 my-auto">
+            <div className="px-6 py-4 border-b border-[#DCE5EE] dark:border-[#16404A] flex items-center justify-between gap-3">
               <div>
-                <h3 className="text-base font-bold text-[#F4F7FA]">Upload Media Files</h3>
-                <p className="text-xs text-[#AABBC7]">Desktop &amp; mobile friendly • Server-side validation &amp; SVG sanitization</p>
+                <h3 className="text-base font-bold text-[#091929] dark:text-[#F4F7FA]">Upload Media Files</h3>
+                <p className="text-xs text-[#475569] dark:text-[#AABBC7]">Desktop &amp; mobile friendly • Server-side validation &amp; SVG sanitization</p>
               </div>
               <button
                 type="button"
                 disabled={uploadingFiles}
                 onClick={() => setUploadOpen(false)}
-                className="text-[#AABBC7] hover:text-[#F4F7FA] cursor-pointer"
+                className="text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="px-6 py-3 border-b border-[#16404A] bg-[#091929]/40 flex flex-wrap items-center justify-between gap-3">
+            <div className="px-6 py-3 border-b border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA]/40 dark:bg-[#091929]/40 flex flex-wrap items-center justify-between gap-3">
               <div className="flex gap-2">
                 <button
                   type="button"
                   onClick={() => setUploadTab('files')}
                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg cursor-pointer ${
-                    uploadTab === 'files' ? 'bg-[#00F6C5] text-[#091929]' : 'bg-[#091929] border border-[#16404A] text-[#AABBC7]'
+                    uploadTab === 'files' ? 'bg-[#00F6C5] text-[#091929]' : 'bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7]'
                   }`}
                 >
                   <Upload className="w-3.5 h-3.5" /> Upload Files
@@ -1316,7 +1316,7 @@ export function AdminMediaLibraryModule({
                   type="button"
                   onClick={() => setUploadTab('link')}
                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg cursor-pointer ${
-                    uploadTab === 'link' ? 'bg-[#00F6C5] text-[#091929]' : 'bg-[#091929] border border-[#16404A] text-[#AABBC7]'
+                    uploadTab === 'link' ? 'bg-[#00F6C5] text-[#091929]' : 'bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7]'
                   }`}
                 >
                   <Link2 className="w-3.5 h-3.5" /> Register HTTPS Link
@@ -1332,7 +1332,7 @@ export function AdminMediaLibraryModule({
                     setUploadFolder(nextFolder);
                     if (nextFolder.toLowerCase() === 'client documents') setUploadVisibility('private');
                   }}
-                  className="px-2.5 py-1.5 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                  className="px-2.5 py-1.5 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
                 >
                   {folderOptions.map((f) => (
                     <option key={f} value={f}>{f}</option>
@@ -1342,7 +1342,7 @@ export function AdminMediaLibraryModule({
                   aria-label="File visibility"
                   value={uploadVisibility}
                   onChange={(e) => setUploadVisibility(e.target.value as MediaVisibility)}
-                  className="px-2.5 py-1.5 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                  className="px-2.5 py-1.5 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
                 >
                   <option value="public">Public Asset</option>
                   <option value="private">Private (Admin Only)</option>
@@ -1378,21 +1378,21 @@ export function AdminMediaLibraryModule({
                       void processFiles(files);
                     }}
                     className={`rounded-2xl border-2 border-dashed p-8 text-center transition-colors ${
-                      dragging ? 'border-[#00F6C5] bg-[#00F6C5]/10' : 'border-[#16404A] bg-[#091929]/60'
+                      dragging ? 'border-[#008975] dark:border-[#00F6C5] bg-[#008975]/10 dark:bg-[#00F6C5]/10' : 'border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA]/60 dark:bg-[#091929]/60'
                     }`}
                   >
-                    <Upload className="w-8 h-8 text-[#00F6C5] mx-auto mb-2" />
-                    <p className="text-sm font-semibold text-[#F4F7FA]">
+                    <Upload className="w-8 h-8 text-[#008975] dark:text-[#00F6C5] mx-auto mb-2" />
+                    <p className="text-sm font-semibold text-[#091929] dark:text-[#F4F7FA]">
                       Drop one or multiple files here
                     </p>
-                    <p className="text-xs text-[#AABBC7] mt-1 max-w-md mx-auto">
+                    <p className="text-xs text-[#475569] dark:text-[#AABBC7] mt-1 max-w-md mx-auto">
                       Images (PNG, JPG, WEBP auto-compressed up to 15 MB), GIF &amp; sanitized SVG (≤ 500 KB), and PDF, DOC/DOCX, XLS/XLSX, PPT/PPTX, TXT, CSV (≤ 500 KB inline).
                     </p>
                     <button
                       type="button"
                       disabled={uploadingFiles}
                       onClick={() => fileInputRef.current?.click()}
-                      className="mt-4 px-5 py-2 text-xs font-semibold rounded-lg bg-[#00F6C5] text-[#091929] hover:bg-[#00BFA5] disabled:opacity-50 cursor-pointer"
+                      className="mt-4 px-5 py-2 text-xs font-semibold rounded-lg gd-admin-btn-primary disabled:opacity-50 cursor-pointer"
                     >
                       {uploadingFiles ? 'Uploading...' : 'Select Files from Device'}
                     </button>
@@ -1403,29 +1403,29 @@ export function AdminMediaLibraryModule({
                       {queue.map((item) => (
                         <div
                           key={item.id}
-                          className="rounded-lg border border-[#16404A] bg-[#091929] p-3 space-y-1.5 text-xs"
+                          className="rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] p-3 space-y-1.5 text-xs"
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span className="font-medium text-[#F4F7FA] truncate">{item.fileName}</span>
+                            <span className="font-medium text-[#091929] dark:text-[#F4F7FA] truncate">{item.fileName}</span>
                             <span
                               className={`shrink-0 font-semibold ${
                                 item.status === 'done'
-                                  ? 'text-[#00F6C5]'
+                                  ? 'text-[#008975] dark:text-[#00F6C5]'
                                   : item.status === 'error'
-                                    ? 'text-red-300'
-                                    : 'text-[#AABBC7]'
+                                    ? 'text-red-700 dark:text-red-300'
+                                    : 'text-[#475569] dark:text-[#AABBC7]'
                               }`}
                             >
                               {item.status === 'uploading' ? `${item.progress}%` : item.stage}
                             </span>
                           </div>
-                          <div className="w-full h-1.5 rounded-full bg-[#0F2532] overflow-hidden">
+                          <div className="w-full h-1.5 rounded-full bg-white dark:bg-[#0F2532] overflow-hidden">
                             <div
                               className={`h-full transition-all ${item.status === 'error' ? 'bg-red-400' : 'bg-[#00F6C5]'}`}
                               style={{ width: `${item.status === 'error' ? 100 : item.progress}%` }}
                             />
                           </div>
-                          {item.error && <p className="text-[11px] text-red-300">{item.error}</p>}
+                          {item.error && <p className="text-[11px] text-red-700 dark:text-red-300">{item.error}</p>}
                         </div>
                       ))}
                     </div>
@@ -1433,11 +1433,11 @@ export function AdminMediaLibraryModule({
                 </>
               ) : (
                 <form onSubmit={handleSaveExternalLink} className="space-y-3.5">
-                  <p className="text-xs text-[#AABBC7]">
+                  <p className="text-xs text-[#475569] dark:text-[#AABBC7]">
                     Use HTTPS links for hosted videos (MP4/WEBM/MOV), large PDFs or office documents (&gt;500 KB), and CDN images.
                   </p>
                   <label className="block space-y-1">
-                    <span className="text-xs font-medium text-[#F4F7FA]">HTTPS URL *</span>
+                    <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">HTTPS URL *</span>
                     <input
                       type="url"
                       required
@@ -1445,12 +1445,12 @@ export function AdminMediaLibraryModule({
                       value={extUrl}
                       onChange={(e) => setExtUrl(e.target.value)}
                       placeholder="https://cdn.example.com/company-profile.pdf"
-                      className="w-full px-3 py-2 text-sm rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                      className="w-full px-3 py-2 text-sm rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
                     />
                   </label>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <label className="block space-y-1">
-                      <span className="text-xs font-medium text-[#F4F7FA]">Display Name *</span>
+                      <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Display Name *</span>
                       <input
                         type="text"
                         required
@@ -1458,15 +1458,15 @@ export function AdminMediaLibraryModule({
                         value={extTitle}
                         onChange={(e) => setExtTitle(e.target.value)}
                         placeholder="e.g. Product Demo Video"
-                        className="w-full px-3 py-2 text-sm rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                        className="w-full px-3 py-2 text-sm rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
                       />
                     </label>
                     <label className="block space-y-1">
-                      <span className="text-xs font-medium text-[#F4F7FA]">Media Type</span>
+                      <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Media Type</span>
                       <select
                         value={extKind}
                         onChange={(e) => setExtKind(e.target.value as MediaFileCategory)}
-                        className="w-full px-3 py-2 text-sm rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                        className="w-full px-3 py-2 text-sm rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
                       >
                         <option value="image">Image</option>
                         <option value="video">Video</option>
@@ -1475,27 +1475,27 @@ export function AdminMediaLibraryModule({
                     </label>
                   </div>
                   <label className="block space-y-1">
-                    <span className="text-xs font-medium text-[#F4F7FA]">Tags (comma-separated)</span>
+                    <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Tags (comma-separated)</span>
                     <input
                       type="text"
                       value={extTags}
                       onChange={(e) => setExtTags(e.target.value)}
                       placeholder="hero, promo, 2026"
-                      className="w-full px-3 py-2 text-sm rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                      className="w-full px-3 py-2 text-sm rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
                     />
                   </label>
                   <div className="flex justify-end gap-2 pt-2">
                     <button
                       type="button"
                       onClick={() => setUploadOpen(false)}
-                      className="px-4 py-2 text-xs rounded-lg border border-[#16404A] text-[#AABBC7] cursor-pointer"
+                      className="px-4 py-2 text-xs rounded-lg border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] cursor-pointer"
                     >
                       Close
                     </button>
                     <button
                       type="submit"
                       disabled={extBusy}
-                      className="inline-flex items-center gap-1.5 px-5 py-2 text-xs font-semibold rounded-lg bg-[#00F6C5] text-[#091929] hover:bg-[#00BFA5] disabled:opacity-50 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-5 py-2 text-xs font-semibold rounded-lg gd-admin-btn-primary disabled:opacity-50 cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       {extBusy ? 'Saving...' : 'Save External Link'}
@@ -1511,25 +1511,25 @@ export function AdminMediaLibraryModule({
       {/* === DETAILS & EDITING PANEL === */}
       {detailAsset && detailDraft && (
         <div
-          className="fixed inset-0 z-50 bg-[#091929]/85 backdrop-blur-sm flex items-start sm:items-center justify-center p-3 sm:p-6 overflow-y-auto"
+          className="fixed inset-0 z-50 bg-[#F4F7FA]/85 dark:bg-[#091929]/85 backdrop-blur-sm flex items-start sm:items-center justify-center p-3 sm:p-6 overflow-y-auto"
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-4xl rounded-2xl bg-[#0F2532] border border-[#16404A] overflow-hidden shadow-2xl shadow-black/60 my-4">
-            <div className="px-6 py-4 border-b border-[#16404A] flex items-center justify-between gap-3">
+          <div className="w-full max-w-4xl rounded-2xl bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] overflow-hidden shadow-2xl shadow-black/60 my-4">
+            <div className="px-6 py-4 border-b border-[#DCE5EE] dark:border-[#16404A] flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-[11px] font-semibold uppercase tracking-widest text-[#00F6C5]">Media Details &amp; Edit</p>
-                <h3 className="text-base font-bold text-[#F4F7FA] truncate">{detailAsset.title}</h3>
+                <p className="text-[11px] font-semibold uppercase tracking-widest text-[#008975] dark:text-[#00F6C5]">Media Details &amp; Edit</p>
+                <h3 className="text-base font-bold text-[#091929] dark:text-[#F4F7FA] truncate">{detailAsset.title}</h3>
               </div>
-              <button type="button" onClick={closeDetail} className="text-[#AABBC7] hover:text-[#F4F7FA] cursor-pointer">
+              <button type="button" onClick={closeDetail} className="text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] cursor-pointer">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 max-h-[78vh] overflow-y-auto">
               {/* Preview Pane */}
-              <div className="lg:col-span-6 p-5 bg-[#091929] border-b lg:border-b-0 lg:border-r border-[#16404A] space-y-4">
-                <div className="aspect-[16/11] rounded-xl border border-[#16404A] bg-[#0F2532] flex items-center justify-center overflow-hidden">
+              <div className="lg:col-span-6 p-5 bg-[#F4F7FA] dark:bg-[#091929] border-b lg:border-b-0 lg:border-r border-[#DCE5EE] dark:border-[#16404A] space-y-4">
+                <div className="aspect-[16/11] rounded-xl border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] flex items-center justify-center overflow-hidden">
                   {(() => {
                     const kind = detailAsset.mediaKind || classifyMediaKind(detailAsset.mimeType, detailAsset.fileName, detailAsset.url);
                     if (kind === 'image') {
@@ -1538,12 +1538,12 @@ export function AdminMediaLibraryModule({
                           src={detailAsset.url}
                           alt={detailDraft.altText || detailAsset.title}
                           className="w-full h-full object-contain"
-                          fallback={<ImageIcon className="w-10 h-10 text-[#AABBC7]/40" />}
+                          fallback={<ImageIcon className="w-10 h-10 text-[#475569] dark:text-[#AABBC7]/40" />}
                         />
                       );
                     }
                     if (kind === 'video') {
-                      if (detailPreviewLoading) return <p className="text-xs text-[#AABBC7]">Loading video preview...</p>;
+                      if (detailPreviewLoading) return <p className="text-xs text-[#475569] dark:text-[#AABBC7]">Loading video preview...</p>;
                       if (detailPreviewBlobUrl) {
                         return (
                           <video src={detailPreviewBlobUrl} controls className="w-full h-full object-contain bg-black">
@@ -1554,7 +1554,7 @@ export function AdminMediaLibraryModule({
                       return renderFilePreviewIcon(detailAsset, true);
                     }
                     if (detailAsset.mimeType === 'application/pdf') {
-                      if (detailPreviewLoading) return <p className="text-xs text-[#AABBC7]">Loading PDF preview...</p>;
+                      if (detailPreviewLoading) return <p className="text-xs text-[#475569] dark:text-[#AABBC7]">Loading PDF preview...</p>;
                       if (detailPreviewBlobUrl) {
                         return (
                           <iframe
@@ -1568,7 +1568,7 @@ export function AdminMediaLibraryModule({
                     return (
                       <div className="text-center p-6 space-y-2">
                         {renderFilePreviewIcon(detailAsset, true)}
-                        <p className="text-xs text-[#AABBC7]">
+                        <p className="text-xs text-[#475569] dark:text-[#AABBC7]">
                           Inline preview is not available for this format. Use Download / Open below.
                         </p>
                       </div>
@@ -1577,34 +1577,34 @@ export function AdminMediaLibraryModule({
                 </div>
 
                 {/* Read-only file metadata */}
-                <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-[11px] border border-[#16404A] rounded-xl p-3 bg-[#0F2532]/60">
+                <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-[11px] border border-[#DCE5EE] dark:border-[#16404A] rounded-xl p-3 bg-white/60 dark:bg-[#0F2532]/60">
                   <div>
-                    <dt className="text-[#AABBC7]">Original Filename</dt>
-                    <dd className="text-[#F4F7FA] font-mono truncate">{detailAsset.originalFileName || detailAsset.fileName}</dd>
+                    <dt className="text-[#475569] dark:text-[#AABBC7]">Original Filename</dt>
+                    <dd className="text-[#091929] dark:text-[#F4F7FA] font-mono truncate">{detailAsset.originalFileName || detailAsset.fileName}</dd>
                   </div>
                   <div>
-                    <dt className="text-[#AABBC7]">File Type</dt>
-                    <dd className="text-[#F4F7FA] font-mono truncate">{detailAsset.mimeType}</dd>
+                    <dt className="text-[#475569] dark:text-[#AABBC7]">File Type</dt>
+                    <dd className="text-[#091929] dark:text-[#F4F7FA] font-mono truncate">{detailAsset.mimeType}</dd>
                   </div>
                   <div>
-                    <dt className="text-[#AABBC7]">File Size</dt>
-                    <dd className="text-[#F4F7FA] tabular-nums">{formatFileSize(detailAsset.sizeBytes)}</dd>
+                    <dt className="text-[#475569] dark:text-[#AABBC7]">File Size</dt>
+                    <dd className="text-[#091929] dark:text-[#F4F7FA] tabular-nums">{formatFileSize(detailAsset.sizeBytes)}</dd>
                   </div>
                   <div>
-                    <dt className="text-[#AABBC7]">Storage</dt>
-                    <dd className="text-[#F4F7FA] capitalize">{detailAsset.storageType}</dd>
+                    <dt className="text-[#475569] dark:text-[#AABBC7]">Storage</dt>
+                    <dd className="text-[#091929] dark:text-[#F4F7FA] capitalize">{detailAsset.storageType}</dd>
                   </div>
                   <div>
-                    <dt className="text-[#AABBC7]">Uploaded</dt>
-                    <dd className="text-[#F4F7FA]">{formatDate(detailAsset.createdAt)}</dd>
+                    <dt className="text-[#475569] dark:text-[#AABBC7]">Uploaded</dt>
+                    <dd className="text-[#091929] dark:text-[#F4F7FA]">{formatDate(detailAsset.createdAt)}</dd>
                   </div>
                   <div>
-                    <dt className="text-[#AABBC7]">Uploaded By</dt>
-                    <dd className="text-[#F4F7FA] truncate">{detailAsset.uploadedBy || 'Admin'}</dd>
+                    <dt className="text-[#475569] dark:text-[#AABBC7]">Uploaded By</dt>
+                    <dd className="text-[#091929] dark:text-[#F4F7FA] truncate">{detailAsset.uploadedBy || 'Admin'}</dd>
                   </div>
                   <div className="col-span-2">
-                    <dt className="text-[#AABBC7]">Reference Key / URL</dt>
-                    <dd className="text-[#00F6C5] font-mono break-all">{detailAsset.url}</dd>
+                    <dt className="text-[#475569] dark:text-[#AABBC7]">Reference Key / URL</dt>
+                    <dd className="text-[#008975] dark:text-[#00F6C5] font-mono break-all">{detailAsset.url}</dd>
                   </div>
                 </dl>
 
@@ -1613,15 +1613,15 @@ export function AdminMediaLibraryModule({
                   <button
                     type="button"
                     onClick={() => handleCopyUrl(detailAsset)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg border border-[#16404A] bg-[#0F2532] text-[#F4F7FA] hover:border-[#00F6C5] cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] text-[#091929] dark:text-[#F4F7FA] hover:border-[#008975] dark:hover:border-[#00F6C5] cursor-pointer"
                   >
-                    {copiedId === detailAsset.id ? <Check className="w-3.5 h-3.5 text-[#00F6C5]" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copiedId === detailAsset.id ? <Check className="w-3.5 h-3.5 text-[#008975] dark:text-[#00F6C5]" /> : <Copy className="w-3.5 h-3.5" />}
                     {copiedId === detailAsset.id ? 'Copied' : 'Copy URL'}
                   </button>
                   <button
                     type="button"
                     onClick={() => void handleDownloadAsset(detailAsset)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg border border-[#16404A] bg-[#0F2532] text-[#F4F7FA] hover:border-[#00F6C5] cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] text-[#091929] dark:text-[#F4F7FA] hover:border-[#008975] dark:hover:border-[#00F6C5] cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5" /> Download
                   </button>
@@ -1630,7 +1630,7 @@ export function AdminMediaLibraryModule({
                       href={detailAsset.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg border border-[#16404A] bg-[#0F2532] text-[#00F6C5]"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] text-[#008975] dark:text-[#00F6C5]"
                     >
                       <ExternalLink className="w-3.5 h-3.5" /> Open Link
                     </a>
@@ -1646,7 +1646,7 @@ export function AdminMediaLibraryModule({
                     type="button"
                     disabled={replacing}
                     onClick={() => replaceInputRef.current?.click()}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg border border-[#00F6C5]/40 bg-[#00F6C5]/10 text-[#00F6C5] hover:bg-[#00F6C5]/20 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg border border-[#008975]/40 dark:border-[#00F6C5]/40 bg-[#008975]/10 dark:bg-[#00F6C5]/10 text-[#008975] dark:text-[#00F6C5] hover:bg-[#00F6C5]/20 cursor-pointer"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${replacing ? 'animate-spin' : ''}`} />
                     {replacing ? 'Replacing...' : 'Replace File'}
@@ -1657,64 +1657,64 @@ export function AdminMediaLibraryModule({
               {/* Metadata Edit Form */}
               <form onSubmit={handleSaveDetails} className="lg:col-span-6 p-6 space-y-3.5">
                 {detailError && (
-                  <div className="rounded-lg border border-red-400/50 bg-red-500/10 p-2.5 text-xs text-red-200">
+                  <div className="rounded-lg border border-red-400/50 bg-red-500/10 p-2.5 text-xs text-red-800 dark:text-red-200">
                     {detailError}
                   </div>
                 )}
 
                 <label className="block space-y-1">
-                  <span className="text-xs font-medium text-[#F4F7FA]">Display Name *</span>
+                  <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Display Name *</span>
                   <input
                     type="text"
                     required
                     maxLength={140}
                     value={detailDraft.title}
                     onChange={(e) => setDetailDraft({ ...detailDraft, title: e.target.value })}
-                    className="w-full px-3 py-2 text-sm rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                    className="w-full px-3 py-2 text-sm rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
                   />
                 </label>
 
                 <label className="block space-y-1">
-                  <span className="text-xs font-medium text-[#F4F7FA]">Alternative Text (Alt Text)</span>
+                  <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Alternative Text (Alt Text)</span>
                   <input
                     type="text"
                     maxLength={240}
                     value={detailDraft.altText}
                     onChange={(e) => setDetailDraft({ ...detailDraft, altText: e.target.value })}
                     placeholder="Concise description for accessibility and SEO"
-                    className="w-full px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                    className="w-full px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
                   />
                 </label>
 
                 <label className="block space-y-1">
-                  <span className="text-xs font-medium text-[#F4F7FA]">Caption</span>
+                  <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Caption</span>
                   <input
                     type="text"
                     maxLength={320}
                     value={detailDraft.caption}
                     onChange={(e) => setDetailDraft({ ...detailDraft, caption: e.target.value })}
-                    className="w-full px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                    className="w-full px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
                   />
                 </label>
 
                 <label className="block space-y-1">
-                  <span className="text-xs font-medium text-[#F4F7FA]">Description</span>
+                  <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Description</span>
                   <textarea
                     rows={2}
                     maxLength={1000}
                     value={detailDraft.description}
                     onChange={(e) => setDetailDraft({ ...detailDraft, description: e.target.value })}
-                    className="w-full px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                    className="w-full px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
                   />
                 </label>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <label className="block space-y-1">
-                    <span className="text-xs font-medium text-[#F4F7FA]">Folder</span>
+                    <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Folder</span>
                     <select
                       value={detailDraft.folder}
                       onChange={(e) => setDetailDraft({ ...detailDraft, folder: e.target.value })}
-                      className="w-full px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                      className="w-full px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
                     >
                       {folderOptions.map((f) => (
                         <option key={f} value={f}>{f}</option>
@@ -1723,11 +1723,11 @@ export function AdminMediaLibraryModule({
                   </label>
 
                   <label className="block space-y-1">
-                    <span className="text-xs font-medium text-[#F4F7FA]">Visibility</span>
+                    <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Visibility</span>
                     <select
                       value={detailDraft.visibility}
                       onChange={(e) => setDetailDraft({ ...detailDraft, visibility: e.target.value as MediaVisibility })}
-                      className="w-full px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                      className="w-full px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
                     >
                       <option value="public">Public Website Asset</option>
                       <option value="private">Private (Admin Only)</option>
@@ -1737,22 +1737,22 @@ export function AdminMediaLibraryModule({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <label className="block space-y-1">
-                    <span className="text-xs font-medium text-[#F4F7FA]">Tags (comma-separated)</span>
+                    <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Tags (comma-separated)</span>
                     <input
                       type="text"
                       value={detailDraft.tagsText}
                       onChange={(e) => setDetailDraft({ ...detailDraft, tagsText: e.target.value })}
                       placeholder="brand, logo, banner"
-                      className="w-full px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                      className="w-full px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
                     />
                   </label>
 
                   <label className="block space-y-1">
-                    <span className="text-xs font-medium text-[#F4F7FA]">Status</span>
+                    <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Status</span>
                     <select
                       value={detailDraft.status}
                       onChange={(e) => setDetailDraft({ ...detailDraft, status: e.target.value as MediaAssetStatus })}
-                      className="w-full px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                      className="w-full px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
                     >
                       <option value="active">Active</option>
                       <option value="archived">Archived</option>
@@ -1760,11 +1760,11 @@ export function AdminMediaLibraryModule({
                   </label>
                 </div>
 
-                <div className="pt-3 border-t border-[#16404A] flex flex-wrap items-center justify-between gap-2">
+                <div className="pt-3 border-t border-[#DCE5EE] dark:border-[#16404A] flex flex-wrap items-center justify-between gap-2">
                   <button
                     type="button"
                     onClick={() => void openSafeDelete(detailAsset)}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 text-xs rounded-lg border border-red-400/35 bg-red-500/10 text-red-200 hover:bg-red-500/20 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 text-xs rounded-lg border border-red-400/35 bg-red-500/10 text-red-800 dark:text-red-200 hover:bg-red-500/20 cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" /> Delete
                   </button>
@@ -1773,14 +1773,14 @@ export function AdminMediaLibraryModule({
                     <button
                       type="button"
                       onClick={closeDetail}
-                      className="px-3.5 py-2 text-xs rounded-lg border border-[#16404A] text-[#AABBC7] cursor-pointer"
+                      className="px-3.5 py-2 text-xs rounded-lg border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] cursor-pointer"
                     >
                       Close
                     </button>
                     <button
                       type="submit"
                       disabled={detailSaving}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg bg-[#00F6C5] text-[#091929] hover:bg-[#00BFA5] disabled:opacity-50 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg gd-admin-btn-primary disabled:opacity-50 cursor-pointer"
                     >
                       <Check className="w-3.5 h-3.5" />
                       {detailSaving ? 'Saving...' : 'Save Details'}
@@ -1800,11 +1800,11 @@ export function AdminMediaLibraryModule({
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-md rounded-2xl bg-[#0F2532] border border-[#16404A] p-6 space-y-4">
+          <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] p-6 space-y-4">
             <div className="flex items-start gap-3">
-              <AlertTriangle className={`w-5 h-5 shrink-0 mt-0.5 ${refHits.length > 0 ? 'text-amber-300' : 'text-red-300'}`} />
+              <AlertTriangle className={`w-5 h-5 shrink-0 mt-0.5 ${refHits.length > 0 ? 'text-amber-700 dark:text-amber-300' : 'text-red-700 dark:text-red-300'}`} />
               <div className="space-y-1.5 min-w-0">
-                <h3 className="text-base font-bold text-[#F4F7FA]">
+                <h3 className="text-base font-bold text-[#091929] dark:text-[#F4F7FA]">
                   {refScanning
                     ? 'Checking References...'
                     : refHits.length > 0
@@ -1812,27 +1812,27 @@ export function AdminMediaLibraryModule({
                       : `Delete "${deleteTarget.title}"?`}
                 </h3>
                 {refScanning ? (
-                  <p className="text-xs text-[#AABBC7]">
+                  <p className="text-xs text-[#475569] dark:text-[#AABBC7]">
                     Scanning Homepage CMS, Services, Portfolio, Blog, and Website Info for active references...
                   </p>
                 ) : refHits.length > 0 ? (
-                  <div className="text-xs text-[#AABBC7] space-y-2">
+                  <div className="text-xs text-[#475569] dark:text-[#AABBC7] space-y-2">
                     <p>
                       Permanent deletion is blocked because this file is referenced in{' '}
-                      <strong className="text-[#F4F7FA]">{refHits.length} place(s)</strong>:
+                      <strong className="text-[#091929] dark:text-[#F4F7FA]">{refHits.length} place(s)</strong>:
                     </p>
-                    <ul className="max-h-36 overflow-y-auto space-y-1 bg-[#091929] border border-[#16404A] rounded-lg p-2.5">
+                    <ul className="max-h-36 overflow-y-auto space-y-1 bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] rounded-lg p-2.5">
                       {refHits.map((hit, idx) => (
                         <li key={`${hit.module}-${hit.label}-${idx}`} className="text-[11px]">
-                          <strong className="text-[#00F6C5]">{hit.module}:</strong>{' '}
-                          <span className="text-[#F4F7FA]">{hit.label}</span> ({hit.field})
+                          <strong className="text-[#008975] dark:text-[#00F6C5]">{hit.module}:</strong>{' '}
+                          <span className="text-[#091929] dark:text-[#F4F7FA]">{hit.label}</span> ({hit.field})
                         </li>
                       ))}
                     </ul>
                     <p>Archive this file instead, or replace/unlink those references first.</p>
                   </div>
                 ) : (
-                  <p className="text-xs text-[#AABBC7]">
+                  <p className="text-xs text-[#475569] dark:text-[#AABBC7]">
                     No active references found across Homepage CMS, Services, Portfolio, Blog, or Website Info. You can safely delete it permanently or archive it.
                   </p>
                 )}
@@ -1844,7 +1844,7 @@ export function AdminMediaLibraryModule({
                 type="button"
                 disabled={deletingAsset}
                 onClick={() => setDeleteTarget(null)}
-                className="px-4 py-2 text-xs rounded-lg border border-[#16404A] text-[#AABBC7] cursor-pointer"
+                className="px-4 py-2 text-xs rounded-lg border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] cursor-pointer"
               >
                 Cancel
               </button>
@@ -1854,7 +1854,7 @@ export function AdminMediaLibraryModule({
                     type="button"
                     disabled={deletingAsset}
                     onClick={() => void handleArchiveInstead()}
-                    className="inline-flex items-center gap-1 px-3.5 py-2 text-xs font-semibold rounded-lg border border-amber-400/40 bg-amber-500/15 text-amber-200 cursor-pointer"
+                    className="inline-flex items-center gap-1 px-3.5 py-2 text-xs font-semibold rounded-lg border border-amber-400/40 bg-amber-500/15 text-amber-800 dark:text-amber-200 cursor-pointer"
                   >
                     {deleteTarget.status === 'archived' ? <RotateCcw className="w-3.5 h-3.5" /> : <Archive className="w-3.5 h-3.5" />}
                     Archive Safely
@@ -1881,18 +1881,18 @@ export function AdminMediaLibraryModule({
         <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4" role="dialog" aria-modal="true">
           <form
             onSubmit={handleSaveFolderModal}
-            className="w-full max-w-md rounded-2xl bg-[#0F2532] border border-[#16404A] p-6 space-y-4"
+            className="w-full max-w-md rounded-2xl bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] p-6 space-y-4"
           >
-            <h3 className="text-base font-bold text-[#F4F7FA]">
+            <h3 className="text-base font-bold text-[#091929] dark:text-[#F4F7FA]">
               {folderModal.mode === 'create' ? 'Create Media Folder' : `Rename "${folderModal.target?.name}"`}
             </h3>
             {folderModalErr && (
-              <div className="rounded-lg border border-red-400/40 bg-red-500/10 p-2.5 text-xs text-red-200">
+              <div className="rounded-lg border border-red-400/40 bg-red-500/10 p-2.5 text-xs text-red-800 dark:text-red-200">
                 {folderModalErr}
               </div>
             )}
             <label className="block space-y-1">
-              <span className="text-xs font-medium text-[#F4F7FA]">Folder Name *</span>
+              <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Folder Name *</span>
               <input
                 type="text"
                 required
@@ -1900,31 +1900,31 @@ export function AdminMediaLibraryModule({
                 value={folderModal.name}
                 onChange={(e) => setFolderModal({ ...folderModal, name: e.target.value })}
                 placeholder="e.g. Brand Assets"
-                className="w-full px-3 py-2 text-sm rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                className="w-full px-3 py-2 text-sm rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
               />
             </label>
             <label className="block space-y-1">
-              <span className="text-xs font-medium text-[#F4F7FA]">Description (optional)</span>
+              <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Description (optional)</span>
               <textarea
                 rows={2}
                 maxLength={240}
                 value={folderModal.description}
                 onChange={(e) => setFolderModal({ ...folderModal, description: e.target.value })}
-                className="w-full px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                className="w-full px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
               />
             </label>
             <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => setFolderModal(null)}
-                className="px-4 py-2 text-xs rounded-lg border border-[#16404A] text-[#AABBC7] cursor-pointer"
+                className="px-4 py-2 text-xs rounded-lg border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={folderModalBusy}
-                className="px-4 py-2 text-xs font-semibold rounded-lg bg-[#00F6C5] text-[#091929] hover:bg-[#00BFA5] cursor-pointer"
+                className="px-4 py-2 text-xs font-semibold rounded-lg gd-admin-btn-primary cursor-pointer"
               >
                 {folderModalBusy ? 'Saving...' : folderModal.mode === 'create' ? 'Create Folder' : 'Save Rename'}
               </button>
@@ -1936,13 +1936,13 @@ export function AdminMediaLibraryModule({
       {/* === DELETE EMPTY FOLDER MODAL === */}
       {deleteFolderTarget && (
         <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4" role="dialog" aria-modal="true">
-          <div className="w-full max-w-md rounded-2xl bg-[#0F2532] border border-[#16404A] p-6 space-y-4">
-            <h3 className="text-base font-bold text-[#F4F7FA]">
+          <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] p-6 space-y-4">
+            <h3 className="text-base font-bold text-[#091929] dark:text-[#F4F7FA]">
               {(folderCounts.get(deleteFolderTarget.name) || 0) > 0
                 ? `Cannot Delete "${deleteFolderTarget.name}"`
                 : `Delete Empty Folder "${deleteFolderTarget.name}"?`}
             </h3>
-            <p className="text-xs text-[#AABBC7]">
+            <p className="text-xs text-[#475569] dark:text-[#AABBC7]">
               {(folderCounts.get(deleteFolderTarget.name) || 0) > 0
                 ? `This folder contains ${folderCounts.get(deleteFolderTarget.name)} file(s). Move those files into another folder first so nothing is lost.`
                 : 'This folder is empty and can be safely removed.'}
@@ -1951,7 +1951,7 @@ export function AdminMediaLibraryModule({
               <button
                 type="button"
                 onClick={() => setDeleteFolderTarget(null)}
-                className="px-4 py-2 text-xs rounded-lg border border-[#16404A] text-[#AABBC7] cursor-pointer"
+                className="px-4 py-2 text-xs rounded-lg border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] cursor-pointer"
               >
                 Close
               </button>

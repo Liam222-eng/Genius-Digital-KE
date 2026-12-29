@@ -491,7 +491,7 @@ export interface EnquiryHistoryEntry {
   createdAt?: string;
 }
 
-export const ANALYTICS_SOURCES = ['Direct', 'Search', 'Social', 'WhatsApp', 'Referral'] as const;
+export const ANALYTICS_SOURCES = ['Direct', 'Search', 'Social', 'WhatsApp', 'Referral', 'Campaign'] as const;
 export type AnalyticsSource = (typeof ANALYTICS_SOURCES)[number];
 
 export const ANALYTICS_DEVICES = ['Mobile', 'Tablet', 'Desktop'] as const;
@@ -501,13 +501,39 @@ export interface AnalyticsEventRecord {
   id: string;
   type: 'page_view' | 'service_view';
   path: string;
+  landingPath?: string;
   serviceId?: string;
   serviceTitle?: string;
   visitorId: string;
+  sessionId?: string;
   source: AnalyticsSource;
   device: AnalyticsDevice;
+  referrerHost?: string;
+  utmSource?: string;
+  utmMedium?: string;
+  utmCampaign?: string;
   dateKey: string;
   createdAt?: string;
+}
+
+export interface LiveVisitorSession {
+  sessionId: string;
+  path: string;
+  landingPath: string;
+  source: AnalyticsSource;
+  device: AnalyticsDevice;
+  referrerHost?: string;
+  startedAt: string;
+  lastSeenAt: string;
+}
+
+export interface LiveVisitorSnapshot {
+  count: number;
+  activeSessions: number;
+  timeoutSeconds: number;
+  sessions: LiveVisitorSession[];
+  asOf: string;
+  storageMode?: 'server_file' | 'memory_ephemeral';
 }
 
 export interface CyberServiceRequestRecord {

@@ -83,24 +83,24 @@ import { AdminCyberRequestsPanel } from './AdminBusinessPanels';
 type SubTab = 'dashboard' | 'catalog' | 'requests' | 'reports' | 'assistance';
 
 const STATUS_BADGE_STYLES: Record<CyberEngagementStatus, string> = {
-  New: 'bg-sky-500/15 text-sky-300 border-sky-500/35',
+  New: 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/35',
   'Under Review': 'bg-indigo-500/15 text-indigo-300 border-indigo-500/35',
-  'Awaiting Client Information': 'bg-amber-500/15 text-amber-300 border-amber-500/35',
+  'Awaiting Client Information': 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/35',
   'Awaiting Authorization': 'bg-orange-500/15 text-orange-300 border-orange-500/35',
   'Quotation Required': 'bg-purple-500/15 text-purple-300 border-purple-500/35',
   'Quotation Sent': 'bg-cyan-500/15 text-cyan-300 border-cyan-500/35',
-  Approved: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35',
-  'In Progress': 'bg-[#00F6C5]/15 text-[#00F6C5] border-[#00F6C5]/40',
-  Completed: 'bg-emerald-600/20 text-emerald-200 border-emerald-500/50',
-  Declined: 'bg-rose-500/15 text-rose-300 border-rose-500/35',
+  Approved: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/35',
+  'In Progress': 'bg-[#008975]/15 dark:bg-[#00F6C5]/15 text-[#008975] dark:text-[#00F6C5] border-[#008975]/40 dark:border-[#00F6C5]/40',
+  Completed: 'bg-emerald-600/20 text-emerald-800 dark:text-emerald-200 border-emerald-500/50',
+  Declined: 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/35',
   Cancelled: 'bg-slate-500/15 text-slate-300 border-slate-500/35',
 };
 
 const PUB_BADGE_STYLES: Record<CyberServicePublicationStatus, string> = {
-  draft: 'bg-amber-500/15 text-amber-300 border-amber-500/35',
-  published: 'bg-[#00F6C5]/15 text-[#00F6C5] border-[#00F6C5]/40',
+  draft: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/35',
+  published: 'bg-[#008975]/15 dark:bg-[#00F6C5]/15 text-[#008975] dark:text-[#00F6C5] border-[#008975]/40 dark:border-[#00F6C5]/40',
   unpublished: 'bg-slate-500/15 text-slate-300 border-slate-500/35',
-  archived: 'bg-rose-500/15 text-rose-300 border-rose-500/35',
+  archived: 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/35',
 };
 
 interface CatalogDraft {
@@ -782,12 +782,12 @@ export function AdminCyberServicesModule({
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-[#00F6C5]/10 border border-[#00F6C5]/35 flex items-center justify-center text-[#00F6C5]">
+            <div className="w-9 h-9 rounded-xl bg-[#008975]/10 dark:bg-[#00F6C5]/10 border border-[#008975]/35 dark:border-[#00F6C5]/35 flex items-center justify-center text-[#008975] dark:text-[#00F6C5]">
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-xl font-semibold text-[#F4F7FA]">Cyber Services</h2>
-              <p className="text-xs text-[#AABBC7]">
+              <h2 className="text-xl font-semibold text-[#091929] dark:text-[#F4F7FA]">Cyber Services</h2>
+              <p className="text-xs text-[#475569] dark:text-[#AABBC7]">
                 Defensive cybersecurity offerings, authorized client engagements, confidential docs, quotations &amp; project conversion.
               </p>
             </div>
@@ -798,7 +798,7 @@ export function AdminCyberServicesModule({
             href="/cyber-services"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-[#16404A] bg-[#0F2532] text-[#F4F7FA] hover:border-[#00F6C5]/50 hover:text-[#00F6C5] transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] text-[#091929] dark:text-[#F4F7FA] hover:border-[#008975]/50 dark:hover:border-[#00F6C5]/50 hover:text-[#007564] dark:hover:text-[#00F6C5] transition-colors"
           >
             <ExternalLink className="w-3.5 h-3.5" />
             Public Page
@@ -807,7 +807,7 @@ export function AdminCyberServicesModule({
             type="button"
             onClick={() => void loadModuleData()}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-[#16404A] bg-[#0F2532] text-[#F4F7FA] hover:border-[#00F6C5]/50 disabled:opacity-50 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] text-[#091929] dark:text-[#F4F7FA] hover:border-[#008975]/50 dark:hover:border-[#00F6C5]/50 disabled:opacity-50 cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             Refresh
@@ -818,7 +818,7 @@ export function AdminCyberServicesModule({
               setSubTab('catalog');
               openCreateService();
             }}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-[#00F6C5] text-[#091929] hover:bg-[#00BFA5] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg gd-admin-btn-primary transition-colors cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             New Cyber Service
@@ -827,7 +827,7 @@ export function AdminCyberServicesModule({
       </div>
 
       {/* Sub-navigation */}
-      <div className="flex flex-wrap gap-2 border-b border-[#16404A] pb-3">
+      <div className="flex flex-wrap gap-2 border-b border-[#DCE5EE] dark:border-[#16404A] pb-3">
         {tabs.map((t) => {
           const Icon = t.icon;
           const active = subTab === t.id;
@@ -838,14 +838,14 @@ export function AdminCyberServicesModule({
               onClick={() => setSubTab(t.id)}
               className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer border ${
                 active
-                  ? 'bg-[#00F6C5]/15 border-[#00F6C5]/50 text-[#00F6C5]'
-                  : 'bg-[#0F2532] border-[#16404A] text-[#AABBC7] hover:text-[#F4F7FA] hover:border-[#16404A]'
+                  ? 'bg-[#008975]/15 dark:bg-[#00F6C5]/15 border-[#008975]/50 dark:border-[#00F6C5]/50 text-[#008975] dark:text-[#00F6C5]'
+                  : 'bg-white dark:bg-[#0F2532] border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] hover:border-[#16404A]'
               }`}
             >
               <Icon className="w-3.5 h-3.5" />
               <span>{t.label}</span>
               {typeof t.badge === 'number' && (
-                <span className={`px-1.5 py-0.5 rounded text-[10px] tabular-nums ${active ? 'bg-[#00F6C5]/20 text-[#00F6C5]' : 'bg-[#091929] text-[#AABBC7]'}`}>
+                <span className={`px-1.5 py-0.5 rounded text-[10px] tabular-nums ${active ? 'bg-[#008975]/20 dark:bg-[#00F6C5]/20 text-[#008975] dark:text-[#00F6C5]' : 'bg-[#F4F7FA] dark:bg-[#091929] text-[#475569] dark:text-[#AABBC7]'}`}>
                   {t.badge}
                 </span>
               )}
@@ -855,7 +855,7 @@ export function AdminCyberServicesModule({
       </div>
 
       {loadError && (
-        <div role="alert" className="rounded-xl border border-rose-500/40 bg-rose-950/40 p-4 text-xs text-rose-200 flex items-center justify-between gap-3">
+        <div role="alert" className="rounded-xl border border-rose-500/40 bg-rose-50 dark:bg-rose-950/40 p-4 text-xs text-rose-800 dark:text-rose-200 flex items-center justify-between gap-3">
           <span>{loadError}</span>
           <button type="button" onClick={() => void loadModuleData()} className="underline cursor-pointer shrink-0">
             Retry
@@ -868,17 +868,17 @@ export function AdminCyberServicesModule({
         <div className="space-y-6">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
             {[
-              { label: 'Total Offerings', value: kpis.totalServices, accent: 'text-[#F4F7FA]' },
-              { label: 'Active Offerings', value: kpis.activeServices, accent: 'text-[#00F6C5]' },
-              { label: 'Draft Offerings', value: kpis.draftServices, accent: 'text-amber-300' },
-              { label: 'Published Offerings', value: kpis.publishedServices, accent: 'text-emerald-300' },
-              { label: 'Total Client Requests', value: kpis.totalRequests, accent: 'text-[#F4F7FA]' },
-              { label: 'Pending Requests', value: kpis.pendingRequests, accent: 'text-amber-300' },
-              { label: 'In-Progress Engagements', value: kpis.inProgressRequests, accent: 'text-[#00F6C5]' },
-              { label: 'Completed Engagements', value: kpis.completedRequests, accent: 'text-emerald-300' },
+              { label: 'Total Offerings', value: kpis.totalServices, accent: 'text-[#091929] dark:text-[#F4F7FA]' },
+              { label: 'Active Offerings', value: kpis.activeServices, accent: 'text-[#008975] dark:text-[#00F6C5]' },
+              { label: 'Draft Offerings', value: kpis.draftServices, accent: 'text-amber-700 dark:text-amber-300' },
+              { label: 'Published Offerings', value: kpis.publishedServices, accent: 'text-emerald-700 dark:text-emerald-300' },
+              { label: 'Total Client Requests', value: kpis.totalRequests, accent: 'text-[#091929] dark:text-[#F4F7FA]' },
+              { label: 'Pending Requests', value: kpis.pendingRequests, accent: 'text-amber-700 dark:text-amber-300' },
+              { label: 'In-Progress Engagements', value: kpis.inProgressRequests, accent: 'text-[#008975] dark:text-[#00F6C5]' },
+              { label: 'Completed Engagements', value: kpis.completedRequests, accent: 'text-emerald-700 dark:text-emerald-300' },
             ].map((card) => (
-              <div key={card.label} className="bg-[#0F2532] border border-[#16404A] rounded-xl p-4 space-y-1">
-                <p className="text-[11px] text-[#AABBC7]">{card.label}</p>
+              <div key={card.label} className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-xl p-4 space-y-1">
+                <p className="text-[11px] text-[#475569] dark:text-[#AABBC7]">{card.label}</p>
                 <p className={`text-2xl font-semibold tabular-nums ${card.accent}`}>
                   {loading ? '—' : card.value}
                 </p>
@@ -887,23 +887,23 @@ export function AdminCyberServicesModule({
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-5 space-y-3">
+            <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl p-5 space-y-3">
               <div className="flex items-center justify-between">
-                <h3 className="text-sm font-semibold text-[#F4F7FA]">Recent Client Requests</h3>
+                <h3 className="text-sm font-semibold text-[#091929] dark:text-[#F4F7FA]">Recent Client Requests</h3>
                 <button
                   type="button"
                   onClick={() => setSubTab('requests')}
-                  className="text-xs text-[#00F6C5] hover:underline cursor-pointer"
+                  className="text-xs text-[#008975] dark:text-[#00F6C5] hover:underline cursor-pointer"
                 >
                   View all
                 </button>
               </div>
               {requests.length === 0 ? (
-                <p className="text-xs text-[#AABBC7] py-6 text-center">
+                <p className="text-xs text-[#475569] dark:text-[#AABBC7] py-6 text-center">
                   No cybersecurity consultation requests yet.
                 </p>
               ) : (
-                <div className="divide-y divide-[#16404A]">
+                <div className="divide-y divide-[#DCE5EE] dark:divide-[#16404A]">
                   {requests.slice(0, 6).map((r) => (
                     <button
                       key={r.id}
@@ -912,13 +912,13 @@ export function AdminCyberServicesModule({
                         setSubTab('requests');
                         openRequestDetail(r);
                       }}
-                      className="w-full py-3 flex items-start justify-between gap-3 text-left hover:bg-[#091929]/50 px-2 rounded-lg transition-colors cursor-pointer"
+                      className="w-full py-3 flex items-start justify-between gap-3 text-left hover:bg-[#EEF3F7]/50 dark:hover:bg-[#091929]/50 px-2 rounded-lg transition-colors cursor-pointer"
                     >
                       <div className="min-w-0">
-                        <p className="text-xs font-semibold text-[#F4F7FA] truncate">
-                          {r.serviceTitle} <span className="text-[#AABBC7] font-normal">· {r.referenceId}</span>
+                        <p className="text-xs font-semibold text-[#091929] dark:text-[#F4F7FA] truncate">
+                          {r.serviceTitle} <span className="text-[#475569] dark:text-[#AABBC7] font-normal">· {r.referenceId}</span>
                         </p>
-                        <p className="text-[11px] text-[#AABBC7] truncate">
+                        <p className="text-[11px] text-[#475569] dark:text-[#AABBC7] truncate">
                           {r.clientName}{r.organisation ? ` (${r.organisation})` : ''} · {r.createdAt ? formatDate(r.createdAt) : '—'}
                         </p>
                       </div>
@@ -931,18 +931,18 @@ export function AdminCyberServicesModule({
               )}
             </div>
 
-            <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-5 space-y-3">
-              <h3 className="text-sm font-semibold text-[#F4F7FA]">Recent Cyber Activity</h3>
+            <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl p-5 space-y-3">
+              <h3 className="text-sm font-semibold text-[#091929] dark:text-[#F4F7FA]">Recent Cyber Activity</h3>
               {cyberAuditActivity.length === 0 ? (
-                <p className="text-xs text-[#AABBC7] py-6 text-center">
+                <p className="text-xs text-[#475569] dark:text-[#AABBC7] py-6 text-center">
                   No cyber module activity recorded yet.
                 </p>
               ) : (
-                <div className="divide-y divide-[#16404A]">
+                <div className="divide-y divide-[#DCE5EE] dark:divide-[#16404A]">
                   {cyberAuditActivity.map((log) => (
                     <div key={log.id} className="py-2.5 space-y-0.5">
-                      <p className="text-xs text-[#F4F7FA]">{log.summary || log.action}</p>
-                      <p className="text-[11px] text-[#AABBC7]">
+                      <p className="text-xs text-[#091929] dark:text-[#F4F7FA]">{log.summary || log.action}</p>
+                      <p className="text-[11px] text-[#475569] dark:text-[#AABBC7]">
                         {log.actorEmail || 'admin'} · {log.createdAt ? formatDateTime(log.createdAt) : '—'}
                       </p>
                     </div>
@@ -959,19 +959,19 @@ export function AdminCyberServicesModule({
         <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-3">
             <div className="relative flex-1 min-w-[220px]">
-              <Search className="w-4 h-4 text-[#AABBC7] absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-[#475569] dark:text-[#AABBC7] absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={catSearch}
                 onChange={(e) => setCatSearch(e.target.value)}
                 placeholder="Search title, slug, or category…"
-                className="w-full pl-9 pr-3 py-2 text-xs rounded-lg bg-[#0F2532] border border-[#16404A] text-[#F4F7FA] placeholder:text-[#AABBC7]/60"
+                className="w-full pl-9 pr-3 py-2 text-xs rounded-lg bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] placeholder:text-[#AABBC7]/60"
               />
             </div>
             <select
               value={catCategoryFilter}
               onChange={(e) => setCatCategoryFilter(e.target.value)}
-              className="px-3 py-2 text-xs rounded-lg bg-[#0F2532] border border-[#16404A] text-[#F4F7FA]"
+              className="px-3 py-2 text-xs rounded-lg bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
             >
               <option value="All">All categories</option>
               {CYBER_SERVICE_CATEGORIES.map((c) => (
@@ -981,7 +981,7 @@ export function AdminCyberServicesModule({
             <select
               value={catStatusFilter}
               onChange={(e) => setCatStatusFilter(e.target.value)}
-              className="px-3 py-2 text-xs rounded-lg bg-[#0F2532] border border-[#16404A] text-[#F4F7FA]"
+              className="px-3 py-2 text-xs rounded-lg bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
             >
               <option value="All">All statuses</option>
               {CYBER_SERVICE_PUBLICATION_STATUSES.map((s) => (
@@ -991,16 +991,16 @@ export function AdminCyberServicesModule({
           </div>
 
           {visibleServices.length === 0 ? (
-            <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-10 text-center space-y-3">
-              <ShieldCheck className="w-8 h-8 text-[#00F6C5]/60 mx-auto" />
-              <p className="text-sm font-medium text-[#F4F7FA]">No cyber services found</p>
-              <p className="text-xs text-[#AABBC7]">
+            <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl p-10 text-center space-y-3">
+              <ShieldCheck className="w-8 h-8 text-[#008975] dark:text-[#00F6C5]/60 mx-auto" />
+              <p className="text-sm font-medium text-[#091929] dark:text-[#F4F7FA]">No cyber services found</p>
+              <p className="text-xs text-[#475569] dark:text-[#AABBC7]">
                 Create your first defensive cybersecurity service listing to publish it on /cyber-services.
               </p>
               <button
                 type="button"
                 onClick={openCreateService}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg bg-[#00F6C5] text-[#091929] hover:bg-[#00BFA5] cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg gd-admin-btn-primary cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Add Cyber Service
@@ -1011,49 +1011,49 @@ export function AdminCyberServicesModule({
               {visibleServices.map((item) => {
                 const priceLabel = formatCyberPricingLabel(item);
                 return (
-                  <div key={item.id} className="bg-[#0F2532] border border-[#16404A] rounded-2xl overflow-hidden flex flex-col">
+                  <div key={item.id} className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl overflow-hidden flex flex-col">
                     {item.imageUrl ? (
-                      <div className="h-36 bg-[#091929] overflow-hidden border-b border-[#16404A]">
+                      <div className="h-36 bg-[#F4F7FA] dark:bg-[#091929] overflow-hidden border-b border-[#DCE5EE] dark:border-[#16404A]">
                         <img src={item.imageUrl} alt={item.title} className="w-full h-full object-cover" />
                       </div>
                     ) : (
-                      <div className="h-24 bg-[#091929] border-b border-[#16404A] flex items-center justify-center text-[#16404A]">
-                        <ShieldCheck className="w-8 h-8 text-[#00F6C5]/40" />
+                      <div className="h-24 bg-[#F4F7FA] dark:bg-[#091929] border-b border-[#DCE5EE] dark:border-[#16404A] flex items-center justify-center text-[#16404A]">
+                        <ShieldCheck className="w-8 h-8 text-[#008975] dark:text-[#00F6C5]/40" />
                       </div>
                     )}
                     <div className="p-4 flex-1 flex flex-col gap-3">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <p className="text-[10px] font-medium text-[#00F6C5] truncate">{item.category}</p>
-                          <h3 className="text-sm font-semibold text-[#F4F7FA] mt-0.5 line-clamp-2">{item.title}</h3>
+                          <p className="text-[10px] font-medium text-[#008975] dark:text-[#00F6C5] truncate">{item.category}</p>
+                          <h3 className="text-sm font-semibold text-[#091929] dark:text-[#F4F7FA] mt-0.5 line-clamp-2">{item.title}</h3>
                         </div>
                         <span className={`shrink-0 px-2 py-0.5 text-[10px] font-medium rounded-full border capitalize ${PUB_BADGE_STYLES[item.publicationStatus]}`}>
                           {item.publicationStatus}
                         </span>
                       </div>
-                      <p className="text-xs text-[#AABBC7] line-clamp-2">{item.shortDescription}</p>
-                      <div className="flex flex-wrap gap-2 text-[10px] text-[#AABBC7]">
+                      <p className="text-xs text-[#475569] dark:text-[#AABBC7] line-clamp-2">{item.shortDescription}</p>
+                      <div className="flex flex-wrap gap-2 text-[10px] text-[#475569] dark:text-[#AABBC7]">
                         {priceLabel && (
-                          <span className="px-2 py-0.5 rounded bg-[#091929] border border-[#16404A] text-[#F4F7FA]">
+                          <span className="px-2 py-0.5 rounded bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]">
                             {priceLabel}
                           </span>
                         )}
                         {item.requiresAuthorization && (
-                          <span className="px-2 py-0.5 rounded bg-amber-500/10 border border-amber-500/30 text-amber-300">
+                          <span className="px-2 py-0.5 rounded bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-300">
                             Auth Required
                           </span>
                         )}
                         {item.featured && (
-                          <span className="px-2 py-0.5 rounded bg-[#00F6C5]/10 border border-[#00F6C5]/30 text-[#00F6C5]">
+                          <span className="px-2 py-0.5 rounded bg-[#008975]/10 dark:bg-[#00F6C5]/10 border border-[#008975]/30 dark:border-[#00F6C5]/30 text-[#008975] dark:text-[#00F6C5]">
                             Featured
                           </span>
                         )}
                       </div>
-                      <div className="pt-3 mt-auto border-t border-[#16404A] flex flex-wrap items-center gap-1.5">
+                      <div className="pt-3 mt-auto border-t border-[#DCE5EE] dark:border-[#16404A] flex flex-wrap items-center gap-1.5">
                         <button
                           type="button"
                           onClick={() => openEditService(item)}
-                          className="px-2.5 py-1.5 text-[11px] font-medium rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA] hover:border-[#00F6C5]/50 cursor-pointer"
+                          className="px-2.5 py-1.5 text-[11px] font-medium rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA] hover:border-[#008975]/50 dark:hover:border-[#00F6C5]/50 cursor-pointer"
                         >
                           Edit
                         </button>
@@ -1061,7 +1061,7 @@ export function AdminCyberServicesModule({
                           <button
                             type="button"
                             onClick={() => void handleChangeServiceStatus(item, 'published')}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-medium rounded-lg bg-[#00F6C5]/15 border border-[#00F6C5]/40 text-[#00F6C5] hover:bg-[#00F6C5]/25 cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-medium rounded-lg bg-[#008975]/15 dark:bg-[#00F6C5]/15 border border-[#008975]/40 dark:border-[#00F6C5]/40 text-[#008975] dark:text-[#00F6C5] hover:bg-[#00F6C5]/25 cursor-pointer"
                           >
                             <Eye className="w-3 h-3" />
                             Publish
@@ -1070,7 +1070,7 @@ export function AdminCyberServicesModule({
                           <button
                             type="button"
                             onClick={() => void handleChangeServiceStatus(item, 'unpublished')}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-medium rounded-lg border border-[#16404A] bg-[#091929] text-[#AABBC7] hover:text-[#F4F7FA] cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-medium rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] cursor-pointer"
                           >
                             <EyeOff className="w-3 h-3" />
                             Unpublish
@@ -1080,7 +1080,7 @@ export function AdminCyberServicesModule({
                           <button
                             type="button"
                             onClick={() => void handleChangeServiceStatus(item, 'archived')}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-medium rounded-lg border border-[#16404A] bg-[#091929] text-[#AABBC7] hover:text-amber-300 cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-medium rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#475569] dark:text-[#AABBC7] hover:text-amber-300 cursor-pointer"
                           >
                             <Archive className="w-3 h-3" />
                             Archive
@@ -1089,7 +1089,7 @@ export function AdminCyberServicesModule({
                         <button
                           type="button"
                           onClick={() => setDeletingService(item)}
-                          className="ml-auto inline-flex items-center justify-center p-1.5 rounded-lg border border-rose-500/30 text-rose-300 hover:bg-rose-500/15 cursor-pointer"
+                          className="ml-auto inline-flex items-center justify-center p-1.5 rounded-lg border border-rose-500/30 text-rose-700 dark:text-rose-300 hover:bg-rose-500/15 cursor-pointer"
                           aria-label={`Delete ${item.title}`}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -1109,19 +1109,19 @@ export function AdminCyberServicesModule({
         <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-3">
             <div className="relative flex-1 min-w-[220px]">
-              <Search className="w-4 h-4 text-[#AABBC7] absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-[#475569] dark:text-[#AABBC7] absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={reqSearch}
                 onChange={(e) => setReqSearch(e.target.value)}
                 placeholder="Search reference ID, client, org, or service…"
-                className="w-full pl-9 pr-3 py-2 text-xs rounded-lg bg-[#0F2532] border border-[#16404A] text-[#F4F7FA] placeholder:text-[#AABBC7]/60"
+                className="w-full pl-9 pr-3 py-2 text-xs rounded-lg bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] placeholder:text-[#AABBC7]/60"
               />
             </div>
             <select
               value={reqStatusFilter}
               onChange={(e) => setReqStatusFilter(e.target.value)}
-              className="px-3 py-2 text-xs rounded-lg bg-[#0F2532] border border-[#16404A] text-[#F4F7FA]"
+              className="px-3 py-2 text-xs rounded-lg bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
             >
               <option value="All">All statuses</option>
               {CYBER_ENGAGEMENT_STATUSES.map((s) => (
@@ -1131,7 +1131,7 @@ export function AdminCyberServicesModule({
             <select
               value={reqCategoryFilter}
               onChange={(e) => setReqCategoryFilter(e.target.value)}
-              className="px-3 py-2 text-xs rounded-lg bg-[#0F2532] border border-[#16404A] text-[#F4F7FA]"
+              className="px-3 py-2 text-xs rounded-lg bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
             >
               <option value="All">All categories</option>
               {CYBER_SERVICE_CATEGORIES.map((c) => (
@@ -1141,14 +1141,14 @@ export function AdminCyberServicesModule({
           </div>
 
           {visibleRequests.length === 0 ? (
-            <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-10 text-center text-xs text-[#AABBC7]">
+            <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl p-10 text-center text-xs text-[#475569] dark:text-[#AABBC7]">
               No client cybersecurity requests match the current filter.
             </div>
           ) : (
-            <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl overflow-x-auto">
+            <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl overflow-x-auto">
               <table className="w-full text-left border-collapse min-w-[780px]">
                 <thead>
-                  <tr className="border-b border-[#16404A] text-[11px] font-medium text-[#AABBC7]">
+                  <tr className="border-b border-[#DCE5EE] dark:border-[#16404A] text-[11px] font-medium text-[#475569] dark:text-[#AABBC7]">
                     <th className="px-4 py-3">Reference</th>
                     <th className="px-4 py-3">Client</th>
                     <th className="px-4 py-3">Service</th>
@@ -1158,28 +1158,28 @@ export function AdminCyberServicesModule({
                     <th className="px-4 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#16404A] text-xs">
+                <tbody className="divide-y divide-[#DCE5EE] dark:divide-[#16404A] text-xs">
                   {visibleRequests.map((r) => (
-                    <tr key={r.id} className="hover:bg-[#091929]/50 transition-colors">
-                      <td className="px-4 py-3 font-mono text-[#00F6C5] whitespace-nowrap">{r.referenceId}</td>
+                    <tr key={r.id} className="hover:bg-[#EEF3F7]/50 dark:hover:bg-[#091929]/50 transition-colors">
+                      <td className="px-4 py-3 font-mono text-[#008975] dark:text-[#00F6C5] whitespace-nowrap">{r.referenceId}</td>
                       <td className="px-4 py-3">
-                        <p className="font-medium text-[#F4F7FA]">{r.clientName}</p>
-                        <p className="text-[11px] text-[#AABBC7]">{r.organisation || r.clientEmail}</p>
+                        <p className="font-medium text-[#091929] dark:text-[#F4F7FA]">{r.clientName}</p>
+                        <p className="text-[11px] text-[#475569] dark:text-[#AABBC7]">{r.organisation || r.clientEmail}</p>
                       </td>
                       <td className="px-4 py-3">
-                        <p className="text-[#F4F7FA]">{r.serviceTitle}</p>
-                        <p className="text-[11px] text-[#AABBC7]">{r.serviceCategory || 'Consultation'}</p>
+                        <p className="text-[#091929] dark:text-[#F4F7FA]">{r.serviceTitle}</p>
+                        <p className="text-[11px] text-[#475569] dark:text-[#AABBC7]">{r.serviceCategory || 'Consultation'}</p>
                       </td>
                       <td className="px-4 py-3">
                         {!r.requiresAuthorization ? (
-                          <span className="text-[11px] text-[#AABBC7]">Not required</span>
+                          <span className="text-[11px] text-[#475569] dark:text-[#AABBC7]">Not required</span>
                         ) : r.authorizationApproved ? (
-                          <span className="inline-flex items-center gap-1 text-[11px] text-emerald-300">
+                          <span className="inline-flex items-center gap-1 text-[11px] text-emerald-700 dark:text-emerald-300">
                             <CheckCircle2 className="w-3.5 h-3.5" />
                             Approved
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 text-[11px] text-amber-300">
+                          <span className="inline-flex items-center gap-1 text-[11px] text-amber-700 dark:text-amber-300">
                             <Lock className="w-3.5 h-3.5" />
                             Pending approval
                           </span>
@@ -1190,14 +1190,14 @@ export function AdminCyberServicesModule({
                           {r.status}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-[#AABBC7] whitespace-nowrap">
+                      <td className="px-4 py-3 text-[#475569] dark:text-[#AABBC7] whitespace-nowrap">
                         {r.createdAt ? formatDate(r.createdAt) : '—'}
                       </td>
                       <td className="px-4 py-3 text-right whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() => openRequestDetail(r)}
-                          className="px-3 py-1.5 text-[11px] font-medium rounded-lg border border-[#00F6C5]/40 bg-[#00F6C5]/10 text-[#00F6C5] hover:bg-[#00F6C5]/20 cursor-pointer"
+                          className="px-3 py-1.5 text-[11px] font-medium rounded-lg border border-[#008975]/40 dark:border-[#00F6C5]/40 bg-[#008975]/10 dark:bg-[#00F6C5]/10 text-[#008975] dark:text-[#00F6C5] hover:bg-[#00F6C5]/20 cursor-pointer"
                         >
                           Manage
                         </button>
@@ -1214,24 +1214,24 @@ export function AdminCyberServicesModule({
       {/* ==================== 4. REPORTS ==================== */}
       {subTab === 'reports' && (
         <div className="space-y-5">
-          <div className="flex flex-wrap items-end justify-between gap-4 bg-[#0F2532] border border-[#16404A] rounded-2xl p-4">
+          <div className="flex flex-wrap items-end justify-between gap-4 bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl p-4">
             <div className="flex flex-wrap items-end gap-3">
               <label className="block space-y-1">
-                <span className="text-[11px] text-[#AABBC7]">From date</span>
+                <span className="text-[11px] text-[#475569] dark:text-[#AABBC7]">From date</span>
                 <input
                   type="date"
                   value={reportFrom}
                   onChange={(e) => setReportFrom(e.target.value)}
-                  className="px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                  className="px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
                 />
               </label>
               <label className="block space-y-1">
-                <span className="text-[11px] text-[#AABBC7]">To date</span>
+                <span className="text-[11px] text-[#475569] dark:text-[#AABBC7]">To date</span>
                 <input
                   type="date"
                   value={reportTo}
                   onChange={(e) => setReportTo(e.target.value)}
-                  className="px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                  className="px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
                 />
               </label>
               {(reportFrom || reportTo) && (
@@ -1241,7 +1241,7 @@ export function AdminCyberServicesModule({
                     setReportFrom('');
                     setReportTo('');
                   }}
-                  className="px-3 py-2 text-xs text-[#AABBC7] hover:text-[#F4F7FA] cursor-pointer"
+                  className="px-3 py-2 text-xs text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] cursor-pointer"
                 >
                   Clear dates
                 </button>
@@ -1250,7 +1250,7 @@ export function AdminCyberServicesModule({
             <button
               type="button"
               onClick={handleExportCsv}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-[#00F6C5] text-[#091929] hover:bg-[#00BFA5] cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg gd-admin-btn-primary cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
               Export CSV
@@ -1258,21 +1258,21 @@ export function AdminCyberServicesModule({
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="bg-[#0F2532] border border-[#16404A] rounded-xl p-4 space-y-1">
-              <p className="text-[11px] text-[#AABBC7]">Requests in Period</p>
-              <p className="text-2xl font-semibold text-[#F4F7FA] tabular-nums">{reportMetrics.totalRequests}</p>
+            <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-xl p-4 space-y-1">
+              <p className="text-[11px] text-[#475569] dark:text-[#AABBC7]">Requests in Period</p>
+              <p className="text-2xl font-semibold text-[#091929] dark:text-[#F4F7FA] tabular-nums">{reportMetrics.totalRequests}</p>
             </div>
-            <div className="bg-[#0F2532] border border-[#16404A] rounded-xl p-4 space-y-1">
-              <p className="text-[11px] text-[#AABBC7]">Completed Engagements</p>
-              <p className="text-2xl font-semibold text-emerald-300 tabular-nums">{reportMetrics.completedCount}</p>
+            <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-xl p-4 space-y-1">
+              <p className="text-[11px] text-[#475569] dark:text-[#AABBC7]">Completed Engagements</p>
+              <p className="text-2xl font-semibold text-emerald-700 dark:text-emerald-300 tabular-nums">{reportMetrics.completedCount}</p>
             </div>
-            <div className="bg-[#0F2532] border border-[#16404A] rounded-xl p-4 space-y-1">
-              <p className="text-[11px] text-[#AABBC7]">Average Processing Time</p>
-              <p className="text-base font-semibold text-[#00F6C5]">
+            <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-xl p-4 space-y-1">
+              <p className="text-[11px] text-[#475569] dark:text-[#AABBC7]">Average Processing Time</p>
+              <p className="text-base font-semibold text-[#008975] dark:text-[#00F6C5]">
                 {formatProcessingDuration(reportMetrics.avgProcessingHours)}
               </p>
               {reportMetrics.processingSampleCount > 0 && (
-                <p className="text-[10px] text-[#AABBC7]">
+                <p className="text-[10px] text-[#475569] dark:text-[#AABBC7]">
                   Based on {reportMetrics.processingSampleCount} completed request(s)
                 </p>
               )}
@@ -1287,19 +1287,19 @@ export function AdminCyberServicesModule({
             ].map((panel) => {
               const max = Math.max(1, ...panel.rows.map((r) => r.count));
               return (
-                <div key={panel.title} className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-5 space-y-3">
-                  <h3 className="text-sm font-semibold text-[#F4F7FA]">{panel.title}</h3>
+                <div key={panel.title} className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl p-5 space-y-3">
+                  <h3 className="text-sm font-semibold text-[#091929] dark:text-[#F4F7FA]">{panel.title}</h3>
                   {panel.rows.length === 0 ? (
-                    <p className="text-xs text-[#AABBC7] py-4">No records in selected range.</p>
+                    <p className="text-xs text-[#475569] dark:text-[#AABBC7] py-4">No records in selected range.</p>
                   ) : (
                     <div className="space-y-2.5">
                       {panel.rows.map((row) => (
                         <div key={row.label} className="space-y-1">
                           <div className="flex items-center justify-between gap-2 text-xs">
-                            <span className="text-[#F4F7FA] truncate">{row.label}</span>
-                            <span className="text-[#00F6C5] font-semibold tabular-nums shrink-0">{row.count}</span>
+                            <span className="text-[#091929] dark:text-[#F4F7FA] truncate">{row.label}</span>
+                            <span className="text-[#008975] dark:text-[#00F6C5] font-semibold tabular-nums shrink-0">{row.count}</span>
                           </div>
-                          <div className="h-1.5 rounded-full bg-[#091929] overflow-hidden">
+                          <div className="h-1.5 rounded-full bg-[#F4F7FA] dark:bg-[#091929] overflow-hidden">
                             <div
                               className="h-full rounded-full bg-[#00F6C5]"
                               style={{ width: `${Math.max(4, Math.round((row.count / max) * 100))}%` }}
@@ -1319,7 +1319,7 @@ export function AdminCyberServicesModule({
       {/* ==================== 5. LEGACY ONLINE ASSISTANCE QUEUE ==================== */}
       {subTab === 'assistance' && (
         <div className="space-y-3">
-          <div className="bg-[#0F2532] border border-[#16404A] rounded-xl p-3.5 text-xs text-[#AABBC7]">
+          <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-xl p-3.5 text-xs text-[#475569] dark:text-[#AABBC7]">
             Legacy online cyber &amp; government portal assistance requests (KRA, eCitizen, NTSA, etc.) submitted from the main Services page are preserved here without modifying existing records.
           </div>
           <AdminCyberRequestsPanel
@@ -1334,24 +1334,24 @@ export function AdminCyberServicesModule({
 
       {/* ==================== CREATE / EDIT SERVICE MODAL ==================== */}
       {catalogModalOpen && (
-        <div className="fixed inset-0 z-50 bg-[#091929]/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-50 bg-[#F4F7FA]/80 dark:bg-[#091929]/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
           <form
             onSubmit={handleSaveService}
-            className="w-full max-w-3xl bg-[#0F2532] border border-[#16404A] rounded-2xl p-6 space-y-5 my-8 max-h-[92vh] overflow-y-auto"
+            className="w-full max-w-3xl bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl p-6 space-y-5 my-8 max-h-[92vh] overflow-y-auto"
           >
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h3 className="text-lg font-semibold text-[#F4F7FA]">
+                <h3 className="text-lg font-semibold text-[#091929] dark:text-[#F4F7FA]">
                   {catalogDraft.id ? 'Edit Cyber Service' : 'Create Cyber Service'}
                 </h3>
-                <p className="text-xs text-[#AABBC7]">
+                <p className="text-xs text-[#475569] dark:text-[#AABBC7]">
                   Defensive cybersecurity service listing only. Do not list unauthorized or offensive services.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setCatalogModalOpen(false)}
-                className="p-1.5 rounded-lg text-[#AABBC7] hover:text-[#F4F7FA] cursor-pointer"
+                className="p-1.5 rounded-lg text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] cursor-pointer"
                 aria-label="Close modal"
               >
                 <X className="w-5 h-5" />
@@ -1359,14 +1359,14 @@ export function AdminCyberServicesModule({
             </div>
 
             {catalogFormError && (
-              <div role="alert" className="rounded-lg border border-rose-500/40 bg-rose-950/50 p-3 text-xs text-rose-200">
+              <div role="alert" className="rounded-lg border border-rose-500/40 bg-rose-50 dark:bg-rose-950/50 p-3 text-xs text-rose-800 dark:text-rose-200">
                 {catalogFormError}
               </div>
             )}
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <label className="block space-y-1">
-                <span className="text-xs text-[#AABBC7]">Service Title *</span>
+                <span className="text-xs text-[#475569] dark:text-[#AABBC7]">Service Title *</span>
                 <input
                   type="text"
                   required
@@ -1380,11 +1380,11 @@ export function AdminCyberServicesModule({
                     }));
                   }}
                   placeholder="e.g. Website Security Review"
-                  className="w-full px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                  className="w-full px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
                 />
               </label>
               <label className="block space-y-1">
-                <span className="text-xs text-[#AABBC7]">Unique Slug *</span>
+                <span className="text-xs text-[#475569] dark:text-[#AABBC7]">Unique Slug *</span>
                 <input
                   type="text"
                   required
@@ -1394,17 +1394,17 @@ export function AdminCyberServicesModule({
                     setCatalogDraft((prev) => ({ ...prev, slug: slugifyCyberTitle(e.target.value) }));
                   }}
                   placeholder="website-security-review"
-                  className="w-full px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA] font-mono"
+                  className="w-full px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] font-mono"
                 />
               </label>
               <label className="block space-y-1">
-                <span className="text-xs text-[#AABBC7]">Category *</span>
+                <span className="text-xs text-[#475569] dark:text-[#AABBC7]">Category *</span>
                 <select
                   value={catalogDraft.category}
                   onChange={(e) =>
                     setCatalogDraft((prev) => ({ ...prev, category: e.target.value as CyberServiceCategory }))
                   }
-                  className="w-full px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                  className="w-full px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
                 >
                   {CYBER_SERVICE_CATEGORIES.map((c) => (
                     <option key={c} value={c}>{c}</option>
@@ -1412,7 +1412,7 @@ export function AdminCyberServicesModule({
                 </select>
               </label>
               <label className="block space-y-1">
-                <span className="text-xs text-[#AABBC7]">Publication Status</span>
+                <span className="text-xs text-[#475569] dark:text-[#AABBC7]">Publication Status</span>
                 <select
                   value={catalogDraft.publicationStatus}
                   onChange={(e) =>
@@ -1421,7 +1421,7 @@ export function AdminCyberServicesModule({
                       publicationStatus: e.target.value as CyberServicePublicationStatus,
                     }))
                   }
-                  className="w-full px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                  className="w-full px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
                 >
                   {CYBER_SERVICE_PUBLICATION_STATUSES.map((s) => (
                     <option key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</option>
@@ -1431,7 +1431,7 @@ export function AdminCyberServicesModule({
             </div>
 
             <label className="block space-y-1">
-              <span className="text-xs text-[#AABBC7]">Short Description *</span>
+              <span className="text-xs text-[#475569] dark:text-[#AABBC7]">Short Description *</span>
               <input
                 type="text"
                 required
@@ -1439,36 +1439,36 @@ export function AdminCyberServicesModule({
                 value={catalogDraft.shortDescription}
                 onChange={(e) => setCatalogDraft((prev) => ({ ...prev, shortDescription: e.target.value }))}
                 placeholder="Clear one-line summary shown on cards"
-                className="w-full px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                className="w-full px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
               />
             </label>
 
             <label className="block space-y-1">
-              <span className="text-xs text-[#AABBC7]">Full Description *</span>
+              <span className="text-xs text-[#475569] dark:text-[#AABBC7]">Full Description *</span>
               <textarea
                 required
                 rows={4}
                 value={catalogDraft.fullDescription}
                 onChange={(e) => setCatalogDraft((prev) => ({ ...prev, fullDescription: e.target.value }))}
                 placeholder="Detailed defensive scope, methodology overview, and outcomes without guarantees."
-                className="w-full px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                className="w-full px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
               />
             </label>
 
             <div className="space-y-1.5">
-              <span className="text-xs text-[#AABBC7]">Cover Image URL (optional)</span>
+              <span className="text-xs text-[#475569] dark:text-[#AABBC7]">Cover Image URL (optional)</span>
               <div className="flex flex-wrap gap-2">
                 <input
                   type="text"
                   value={catalogDraft.imageUrl}
                   onChange={(e) => setCatalogDraft((prev) => ({ ...prev, imageUrl: e.target.value }))}
                   placeholder="https://... or choose from Media Library"
-                  className="flex-1 min-w-[200px] px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                  className="flex-1 min-w-[200px] px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
                 />
                 <button
                   type="button"
                   onClick={() => setMediaPickerOpen(true)}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-[#00F6C5]/40 bg-[#091929] text-[#00F6C5] hover:bg-[#00F6C5]/15 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-[#008975]/40 dark:border-[#00F6C5]/40 bg-[#F4F7FA] dark:bg-[#091929] text-[#008975] dark:text-[#00F6C5] hover:bg-[#00F6C5]/15 cursor-pointer"
                 >
                   <ImageIcon className="w-3.5 h-3.5" />
                   Media Library
@@ -1478,40 +1478,40 @@ export function AdminCyberServicesModule({
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <label className="block space-y-1">
-                <span className="text-xs text-[#AABBC7]">Features &amp; Deliverables (one per line)</span>
+                <span className="text-xs text-[#475569] dark:text-[#AABBC7]">Features &amp; Deliverables (one per line)</span>
                 <textarea
                   rows={4}
                   value={catalogDraft.featuresText}
                   onChange={(e) => setCatalogDraft((prev) => ({ ...prev, featuresText: e.target.value }))}
                   placeholder="Written findings summary&#10;Prioritized remediation checklist"
-                  className="w-full px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                  className="w-full px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
                 />
               </label>
               <label className="block space-y-1">
-                <span className="text-xs text-[#AABBC7]">Client Requirements (one per line)</span>
+                <span className="text-xs text-[#475569] dark:text-[#AABBC7]">Client Requirements (one per line)</span>
                 <textarea
                   rows={4}
                   value={catalogDraft.clientRequirementsText}
                   onChange={(e) => setCatalogDraft((prev) => ({ ...prev, clientRequirementsText: e.target.value }))}
                   placeholder="Signed authorization letter&#10;Primary technical contact"
-                  className="w-full px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                  className="w-full px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
                 />
               </label>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <label className="block space-y-1">
-                <span className="text-xs text-[#AABBC7]">Estimated Delivery</span>
+                <span className="text-xs text-[#475569] dark:text-[#AABBC7]">Estimated Delivery</span>
                 <input
                   type="text"
                   value={catalogDraft.estimatedDelivery}
                   onChange={(e) => setCatalogDraft((prev) => ({ ...prev, estimatedDelivery: e.target.value }))}
                   placeholder="e.g. 5–7 business days"
-                  className="w-full px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                  className="w-full px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
                 />
               </label>
               <label className="block space-y-1">
-                <span className="text-xs text-[#AABBC7]">Pricing Visibility</span>
+                <span className="text-xs text-[#475569] dark:text-[#AABBC7]">Pricing Visibility</span>
                 <select
                   value={catalogDraft.pricingVisibility}
                   onChange={(e) =>
@@ -1520,7 +1520,7 @@ export function AdminCyberServicesModule({
                       pricingVisibility: e.target.value as CyberServicePricingVisibility,
                     }))
                   }
-                  className="w-full px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                  className="w-full px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
                 >
                   {CYBER_SERVICE_PRICING_VISIBILITIES.map((pv) => (
                     <option key={pv} value={pv}>
@@ -1537,7 +1537,7 @@ export function AdminCyberServicesModule({
               </label>
               {(catalogDraft.pricingVisibility === 'starting' || catalogDraft.pricingVisibility === 'fixed') && (
                 <label className="block space-y-1">
-                  <span className="text-xs text-[#AABBC7]">Price (KES) *</span>
+                  <span className="text-xs text-[#475569] dark:text-[#AABBC7]">Price (KES) *</span>
                   <input
                     type="number"
                     min={1}
@@ -1545,14 +1545,14 @@ export function AdminCyberServicesModule({
                     value={catalogDraft.priceKes}
                     onChange={(e) => setCatalogDraft((prev) => ({ ...prev, priceKes: e.target.value }))}
                     placeholder="e.g. 25000"
-                    className="w-full px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA] tabular-nums"
+                    className="w-full px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] tabular-nums"
                   />
                 </label>
               )}
             </div>
 
             <div className="flex flex-wrap gap-6 pt-1">
-              <label className="inline-flex items-center gap-2 text-xs text-[#F4F7FA] cursor-pointer">
+              <label className="inline-flex items-center gap-2 text-xs text-[#091929] dark:text-[#F4F7FA] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={catalogDraft.requiresAuthorization}
@@ -1561,7 +1561,7 @@ export function AdminCyberServicesModule({
                 />
                 Requires written client authorization &amp; approved scope
               </label>
-              <label className="inline-flex items-center gap-2 text-xs text-[#F4F7FA] cursor-pointer">
+              <label className="inline-flex items-center gap-2 text-xs text-[#091929] dark:text-[#F4F7FA] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={catalogDraft.featured}
@@ -1572,41 +1572,41 @@ export function AdminCyberServicesModule({
               </label>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-[#16404A]">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-[#DCE5EE] dark:border-[#16404A]">
               <label className="block space-y-1">
-                <span className="text-xs text-[#AABBC7]">SEO Title (optional)</span>
+                <span className="text-xs text-[#475569] dark:text-[#AABBC7]">SEO Title (optional)</span>
                 <input
                   type="text"
                   maxLength={120}
                   value={catalogDraft.seoTitle}
                   onChange={(e) => setCatalogDraft((prev) => ({ ...prev, seoTitle: e.target.value }))}
-                  className="w-full px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                  className="w-full px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
                 />
               </label>
               <label className="block space-y-1">
-                <span className="text-xs text-[#AABBC7]">SEO Description (optional)</span>
+                <span className="text-xs text-[#475569] dark:text-[#AABBC7]">SEO Description (optional)</span>
                 <input
                   type="text"
                   maxLength={300}
                   value={catalogDraft.seoDescription}
                   onChange={(e) => setCatalogDraft((prev) => ({ ...prev, seoDescription: e.target.value }))}
-                  className="w-full px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                  className="w-full px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
                 />
               </label>
             </div>
 
-            <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[#16404A]">
+            <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[#DCE5EE] dark:border-[#16404A]">
               <button
                 type="button"
                 onClick={() => setCatalogModalOpen(false)}
-                className="px-4 py-2 text-xs font-medium rounded-lg border border-[#16404A] text-[#AABBC7] hover:text-[#F4F7FA] cursor-pointer"
+                className="px-4 py-2 text-xs font-medium rounded-lg border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={savingCatalog}
-                className="px-4 py-2 text-xs font-semibold rounded-lg bg-[#00F6C5] text-[#091929] hover:bg-[#00BFA5] disabled:opacity-60 cursor-pointer"
+                className="px-4 py-2 text-xs font-semibold rounded-lg gd-admin-btn-primary disabled:opacity-60 cursor-pointer"
               >
                 {savingCatalog ? 'Saving…' : catalogDraft.id ? 'Save Changes' : 'Create Service'}
               </button>
@@ -1632,18 +1632,18 @@ export function AdminCyberServicesModule({
 
       {/* ==================== REQUEST DETAIL MODAL ==================== */}
       {selectedReq && reqDraft && (
-        <div className="fixed inset-0 z-50 bg-[#091929]/85 backdrop-blur-sm flex items-start justify-center p-4 overflow-y-auto">
-          <div className="w-full max-w-4xl bg-[#0F2532] border border-[#16404A] rounded-2xl p-6 space-y-6 my-6">
-            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#16404A] pb-4">
+        <div className="fixed inset-0 z-50 bg-[#F4F7FA]/85 dark:bg-[#091929]/85 backdrop-blur-sm flex items-start justify-center p-4 overflow-y-auto">
+          <div className="w-full max-w-4xl bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl p-6 space-y-6 my-6">
+            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#DCE5EE] dark:border-[#16404A] pb-4">
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-xs text-[#00F6C5]">{selectedReq.referenceId}</span>
+                  <span className="font-mono text-xs text-[#008975] dark:text-[#00F6C5]">{selectedReq.referenceId}</span>
                   <span className={`px-2 py-0.5 text-[10px] font-medium rounded-full border ${STATUS_BADGE_STYLES[selectedReq.status]}`}>
                     {selectedReq.status}
                   </span>
                 </div>
-                <h3 className="text-lg font-semibold text-[#F4F7FA]">{selectedReq.serviceTitle}</h3>
-                <p className="text-xs text-[#AABBC7]">
+                <h3 className="text-lg font-semibold text-[#091929] dark:text-[#F4F7FA]">{selectedReq.serviceTitle}</h3>
+                <p className="text-xs text-[#475569] dark:text-[#AABBC7]">
                   {selectedReq.clientName}{selectedReq.organisation ? ` · ${selectedReq.organisation}` : ''} · {selectedReq.clientEmail} · {selectedReq.clientPhone}
                 </p>
               </div>
@@ -1654,7 +1654,7 @@ export function AdminCyberServicesModule({
                   setReqDraft(null);
                   setCreatedPortalUrl(null);
                 }}
-                className="p-1.5 rounded-lg text-[#AABBC7] hover:text-[#F4F7FA] cursor-pointer"
+                className="p-1.5 rounded-lg text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] cursor-pointer"
                 aria-label="Close request modal"
               >
                 <X className="w-5 h-5" />
@@ -1662,26 +1662,26 @@ export function AdminCyberServicesModule({
             </div>
 
             {reqError && (
-              <div role="alert" className="rounded-lg border border-rose-500/40 bg-rose-950/50 p-3 text-xs text-rose-200">
+              <div role="alert" className="rounded-lg border border-rose-500/40 bg-rose-50 dark:bg-rose-950/50 p-3 text-xs text-rose-800 dark:text-rose-200">
                 {reqError}
               </div>
             )}
 
             {/* Quick Integration Badges & Actions */}
-            <div className="flex flex-wrap items-center justify-between gap-3 bg-[#091929] border border-[#16404A] rounded-xl p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-3 bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] rounded-xl p-3.5">
               <div className="flex flex-wrap gap-2 text-[11px]">
                 {selectedReq.linkedEnquiryId && (
-                  <span className="px-2.5 py-1 rounded-lg bg-[#0F2532] border border-[#16404A] text-[#AABBC7]">
-                    Enquiry: <span className="text-[#F4F7FA] font-mono">{selectedReq.linkedEnquiryId}</span>
+                  <span className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7]">
+                    Enquiry: <span className="text-[#091929] dark:text-[#F4F7FA] font-mono">{selectedReq.linkedEnquiryId}</span>
                   </span>
                 )}
                 {selectedReq.linkedQuoteId && (
-                  <span className="px-2.5 py-1 rounded-lg bg-[#0F2532] border border-[#16404A] text-[#AABBC7]">
-                    Quote: <span className="text-[#00F6C5] font-mono">{selectedReq.linkedQuoteId}</span>
+                  <span className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7]">
+                    Quote: <span className="text-[#008975] dark:text-[#00F6C5] font-mono">{selectedReq.linkedQuoteId}</span>
                   </span>
                 )}
                 {selectedReq.linkedProjectId && (
-                  <span className="px-2.5 py-1 rounded-lg bg-[#0F2532] border border-[#00F6C5]/40 text-[#00F6C5]">
+                  <span className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#0F2532] border border-[#008975]/40 dark:border-[#00F6C5]/40 text-[#008975] dark:text-[#00F6C5]">
                     Project: <span className="font-mono">{linkedProject?.projectRef || selectedReq.linkedProjectId}</span>
                   </span>
                 )}
@@ -1690,7 +1690,7 @@ export function AdminCyberServicesModule({
                 <button
                   type="button"
                   onClick={() => openQuoteModal(selectedReq)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-[#00F6C5]/40 bg-[#0F2532] text-[#00F6C5] hover:bg-[#00F6C5]/15 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-[#008975]/40 dark:border-[#00F6C5]/40 bg-white dark:bg-[#0F2532] text-[#008975] dark:text-[#00F6C5] hover:bg-[#00F6C5]/15 cursor-pointer"
                 >
                   <FileText className="w-3.5 h-3.5" />
                   Create Quotation
@@ -1699,7 +1699,7 @@ export function AdminCyberServicesModule({
                   <button
                     type="button"
                     onClick={() => setProjectModalOpen(true)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#00F6C5] text-[#091929] hover:bg-[#00BFA5] cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg gd-admin-btn-primary cursor-pointer"
                   >
                     <FolderPlus className="w-3.5 h-3.5" />
                     Convert to Project
@@ -1709,42 +1709,42 @@ export function AdminCyberServicesModule({
             </div>
 
             {createdPortalUrl && (
-              <div className="rounded-xl border border-emerald-500/40 bg-emerald-950/30 p-3.5 text-xs text-emerald-200 space-y-1">
+              <div className="rounded-xl border border-emerald-500/40 bg-emerald-50 dark:bg-emerald-950/30 p-3.5 text-xs text-emerald-800 dark:text-emerald-200 space-y-1">
                 <p className="font-semibold">Project created and client linked successfully.</p>
                 <p className="break-all font-mono text-[11px]">{createdPortalUrl}</p>
               </div>
             )}
 
             {/* Client Request Details */}
-            <div className="bg-[#091929] border border-[#16404A] rounded-xl p-4 space-y-2 text-xs">
-              <p className="text-[11px] font-semibold text-[#00F6C5]">Client Needs Description</p>
-              <p className="text-[#F4F7FA] whitespace-pre-wrap">{selectedReq.needsDescription}</p>
-              <div className="flex flex-wrap gap-x-6 gap-y-1 pt-2 text-[11px] text-[#AABBC7]">
+            <div className="bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] rounded-xl p-4 space-y-2 text-xs">
+              <p className="text-[11px] font-semibold text-[#008975] dark:text-[#00F6C5]">Client Needs Description</p>
+              <p className="text-[#091929] dark:text-[#F4F7FA] whitespace-pre-wrap">{selectedReq.needsDescription}</p>
+              <div className="flex flex-wrap gap-x-6 gap-y-1 pt-2 text-[11px] text-[#475569] dark:text-[#AABBC7]">
                 {selectedReq.targetUrl && (
                   <span>
-                    Target URL: <span className="text-[#F4F7FA] break-all">{selectedReq.targetUrl}</span>
+                    Target URL: <span className="text-[#091929] dark:text-[#F4F7FA] break-all">{selectedReq.targetUrl}</span>
                   </span>
                 )}
                 {selectedReq.preferredTimeframe && (
                   <span>
-                    Preferred Timeframe: <span className="text-[#F4F7FA]">{selectedReq.preferredTimeframe}</span>
+                    Preferred Timeframe: <span className="text-[#091929] dark:text-[#F4F7FA]">{selectedReq.preferredTimeframe}</span>
                   </span>
                 )}
                 <span>
-                  Submitted: <span className="text-[#F4F7FA]">{selectedReq.createdAt ? formatDateTime(selectedReq.createdAt) : '—'}</span>
+                  Submitted: <span className="text-[#091929] dark:text-[#F4F7FA]">{selectedReq.createdAt ? formatDateTime(selectedReq.createdAt) : '—'}</span>
                 </span>
               </div>
             </div>
 
             {/* Authorization, Scope & Workflow Form */}
             <form onSubmit={handleSaveRequest} className="space-y-5">
-              <div className="bg-[#091929] border border-[#16404A] rounded-xl p-4 space-y-4">
+              <div className="bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] rounded-xl p-4 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <Lock className="w-4 h-4 text-[#00F6C5]" />
-                    <h4 className="text-sm font-semibold text-[#F4F7FA]">Client Authorization &amp; Scope</h4>
+                    <Lock className="w-4 h-4 text-[#008975] dark:text-[#00F6C5]" />
+                    <h4 className="text-sm font-semibold text-[#091929] dark:text-[#F4F7FA]">Client Authorization &amp; Scope</h4>
                   </div>
-                  <label className="inline-flex items-center gap-2 text-xs text-[#F4F7FA] cursor-pointer">
+                  <label className="inline-flex items-center gap-2 text-xs text-[#091929] dark:text-[#F4F7FA] cursor-pointer">
                     <input
                       type="checkbox"
                       checked={reqDraft.requiresAuthorization}
@@ -1757,74 +1757,74 @@ export function AdminCyberServicesModule({
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                   <label className="block space-y-1">
-                    <span className="text-[11px] text-[#AABBC7]">Authorized Organization / Individual</span>
+                    <span className="text-[11px] text-[#475569] dark:text-[#AABBC7]">Authorized Organization / Individual</span>
                     <input
                       type="text"
                       value={reqDraft.authorizedEntity || ''}
                       onChange={(e) => setReqDraft({ ...reqDraft, authorizedEntity: e.target.value })}
-                      className="w-full px-3 py-2 text-xs rounded-lg bg-[#0F2532] border border-[#16404A] text-[#F4F7FA]"
+                      className="w-full px-3 py-2 text-xs rounded-lg bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
                     />
                   </label>
                   <label className="block space-y-1">
-                    <span className="text-[11px] text-[#AABBC7]">Approved Domain / System</span>
+                    <span className="text-[11px] text-[#475569] dark:text-[#AABBC7]">Approved Domain / System</span>
                     <input
                       type="text"
                       value={reqDraft.approvedDomainOrSystem || ''}
                       onChange={(e) => setReqDraft({ ...reqDraft, approvedDomainOrSystem: e.target.value })}
-                      className="w-full px-3 py-2 text-xs rounded-lg bg-[#0F2532] border border-[#16404A] text-[#F4F7FA]"
+                      className="w-full px-3 py-2 text-xs rounded-lg bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
                     />
                   </label>
                   <label className="block space-y-1">
-                    <span className="text-[11px] text-[#AABBC7]">Validity From</span>
+                    <span className="text-[11px] text-[#475569] dark:text-[#AABBC7]">Validity From</span>
                     <input
                       type="date"
                       value={reqDraft.authorizationValidFrom || ''}
                       onChange={(e) => setReqDraft({ ...reqDraft, authorizationValidFrom: e.target.value })}
-                      className="w-full px-3 py-2 text-xs rounded-lg bg-[#0F2532] border border-[#16404A] text-[#F4F7FA]"
+                      className="w-full px-3 py-2 text-xs rounded-lg bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
                     />
                   </label>
                   <label className="block space-y-1">
-                    <span className="text-[11px] text-[#AABBC7]">Validity Until</span>
+                    <span className="text-[11px] text-[#475569] dark:text-[#AABBC7]">Validity Until</span>
                     <input
                       type="date"
                       value={reqDraft.authorizationValidUntil || ''}
                       onChange={(e) => setReqDraft({ ...reqDraft, authorizationValidUntil: e.target.value })}
-                      className="w-full px-3 py-2 text-xs rounded-lg bg-[#0F2532] border border-[#16404A] text-[#F4F7FA]"
+                      className="w-full px-3 py-2 text-xs rounded-lg bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
                     />
                   </label>
                 </div>
 
                 <label className="block space-y-1">
-                  <span className="text-[11px] text-[#AABBC7]">Assessment Scope (required min 10 chars before In Progress / Completed)</span>
+                  <span className="text-[11px] text-[#475569] dark:text-[#AABBC7]">Assessment Scope (required min 10 chars before In Progress / Completed)</span>
                   <textarea
                     rows={3}
                     value={reqDraft.assessmentScope || ''}
                     onChange={(e) => setReqDraft({ ...reqDraft, assessmentScope: e.target.value })}
                     placeholder="List the exact approved domains, pages, or systems and review boundaries."
-                    className="w-full px-3 py-2 text-xs rounded-lg bg-[#0F2532] border border-[#16404A] text-[#F4F7FA]"
+                    className="w-full px-3 py-2 text-xs rounded-lg bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
                   />
                 </label>
 
                 <label className="block space-y-1">
-                  <span className="text-[11px] text-[#AABBC7]">Excluded Systems</span>
+                  <span className="text-[11px] text-[#475569] dark:text-[#AABBC7]">Excluded Systems</span>
                   <textarea
                     rows={2}
                     value={reqDraft.excludedSystems || ''}
                     onChange={(e) => setReqDraft({ ...reqDraft, excludedSystems: e.target.value })}
                     placeholder="Third-party SaaS platforms, payment processors, out-of-scope subdomains, etc."
-                    className="w-full px-3 py-2 text-xs rounded-lg bg-[#0F2532] border border-[#16404A] text-[#F4F7FA]"
+                    className="w-full px-3 py-2 text-xs rounded-lg bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
                   />
                 </label>
 
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                   <div className="space-y-1.5">
-                    <p className="text-[11px] text-[#AABBC7]">
-                      Client self-confirmation: <span className={reqDraft.authorizationConfirmed ? 'text-emerald-300 font-medium' : 'text-amber-300 font-medium'}>{reqDraft.authorizationConfirmed ? 'Confirmed' : 'Not confirmed'}</span>
+                    <p className="text-[11px] text-[#475569] dark:text-[#AABBC7]">
+                      Client self-confirmation: <span className={reqDraft.authorizationConfirmed ? 'text-emerald-700 dark:text-emerald-300 font-medium' : 'text-amber-700 dark:text-amber-300 font-medium'}>{reqDraft.authorizationConfirmed ? 'Confirmed' : 'Not confirmed'}</span>
                       {reqDraft.authorizationDocumentName && (
-                        <> · Doc: <span className="text-[#F4F7FA]">{reqDraft.authorizationDocumentName}</span></>
+                        <> · Doc: <span className="text-[#091929] dark:text-[#F4F7FA]">{reqDraft.authorizationDocumentName}</span></>
                       )}
                     </p>
-                    <label className="inline-flex items-center gap-2 text-xs font-medium text-[#00F6C5] cursor-pointer">
+                    <label className="inline-flex items-center gap-2 text-xs font-medium text-[#008975] dark:text-[#00F6C5] cursor-pointer">
                       <input
                         type="checkbox"
                         checked={reqDraft.authorizationApproved}
@@ -1834,7 +1834,7 @@ export function AdminCyberServicesModule({
                       Admin approves authorization &amp; scope
                     </label>
                     {selectedReq.authorizationApproved && selectedReq.authorizationReviewedByEmail && (
-                      <p className="text-[10px] text-[#AABBC7]">
+                      <p className="text-[10px] text-[#475569] dark:text-[#AABBC7]">
                         Approved by {selectedReq.authorizationReviewedByEmail} {selectedReq.authorizationApprovedAt ? `on ${formatDateTime(selectedReq.authorizationApprovedAt)}` : ''}
                       </p>
                     )}
@@ -1844,11 +1844,11 @@ export function AdminCyberServicesModule({
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <label className="block space-y-1">
-                  <span className="text-xs text-[#AABBC7]">Request Status</span>
+                  <span className="text-xs text-[#475569] dark:text-[#AABBC7]">Request Status</span>
                   <select
                     value={reqDraft.status}
                     onChange={(e) => setReqDraft({ ...reqDraft, status: e.target.value as CyberEngagementStatus })}
-                    className="w-full px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                    className="w-full px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
                   >
                     {CYBER_ENGAGEMENT_STATUSES.map((s) => (
                       <option key={s} value={s}>{s}</option>
@@ -1856,7 +1856,7 @@ export function AdminCyberServicesModule({
                   </select>
                 </label>
                 <label className="block space-y-1">
-                  <span className="text-xs text-[#AABBC7]">Assigned Administrator</span>
+                  <span className="text-xs text-[#475569] dark:text-[#AABBC7]">Assigned Administrator</span>
                   <select
                     value={reqDraft.assignedAdminUid || ''}
                     onChange={(e) => {
@@ -1868,7 +1868,7 @@ export function AdminCyberServicesModule({
                         assignedAdminName: admin?.displayName || admin?.email || '',
                       });
                     }}
-                    className="w-full px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                    className="w-full px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
                   >
                     <option value="">Unassigned</option>
                     {activeAdminOptions.map((a) => (
@@ -1881,20 +1881,20 @@ export function AdminCyberServicesModule({
               </div>
 
               <label className="block space-y-1">
-                <span className="text-xs text-[#AABBC7]">Internal Notes (admin-only)</span>
+                <span className="text-xs text-[#475569] dark:text-[#AABBC7]">Internal Notes (admin-only)</span>
                 <textarea
                   rows={3}
                   value={reqDraft.internalNotes || ''}
                   onChange={(e) => setReqDraft({ ...reqDraft, internalNotes: e.target.value })}
-                  className="w-full px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                  className="w-full px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
                 />
               </label>
 
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#16404A]">
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#DCE5EE] dark:border-[#16404A]">
                 <button
                   type="button"
                   onClick={() => setDeletingReq(selectedReq)}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-rose-500/35 text-rose-300 hover:bg-rose-500/15 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-rose-500/35 text-rose-700 dark:text-rose-300 hover:bg-rose-500/15 cursor-pointer"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   Delete Request
@@ -1902,7 +1902,7 @@ export function AdminCyberServicesModule({
                 <button
                   type="submit"
                   disabled={savingReq}
-                  className="px-4 py-2 text-xs font-semibold rounded-lg bg-[#00F6C5] text-[#091929] hover:bg-[#00BFA5] disabled:opacity-60 cursor-pointer"
+                  className="px-4 py-2 text-xs font-semibold rounded-lg gd-admin-btn-primary disabled:opacity-60 cursor-pointer"
                 >
                   {savingReq ? 'Saving…' : 'Save Request Updates'}
                 </button>
@@ -1910,29 +1910,29 @@ export function AdminCyberServicesModule({
             </form>
 
             {/* Private Documents Subcollection */}
-            <div className="bg-[#091929] border border-[#16404A] rounded-xl p-4 space-y-4">
+            <div className="bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] rounded-xl p-4 space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <h4 className="text-sm font-semibold text-[#F4F7FA]">Private Engagement Documents</h4>
-                  <p className="text-[11px] text-[#AABBC7]">
+                  <h4 className="text-sm font-semibold text-[#091929] dark:text-[#F4F7FA]">Private Engagement Documents</h4>
+                  <p className="text-[11px] text-[#475569] dark:text-[#AABBC7]">
                     Stored strictly inside admin-only Firestore subcollection (no public URLs). Max 600 KB per file.
                   </p>
                 </div>
               </div>
 
-              <form onSubmit={handleUploadDoc} className="grid grid-cols-1 md:grid-cols-2 gap-3 bg-[#0F2532] border border-[#16404A] rounded-xl p-3.5">
+              <form onSubmit={handleUploadDoc} className="grid grid-cols-1 md:grid-cols-2 gap-3 bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-xl p-3.5">
                 <input
                   type="text"
                   required
                   value={docTitle}
                   onChange={(e) => setDocTitle(e.target.value)}
                   placeholder="Document title (e.g. Signed Authorization)"
-                  className="px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                  className="px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
                 />
                 <select
                   value={docType}
                   onChange={(e) => setDocType(e.target.value as CyberDocumentType)}
-                  className="px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                  className="px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
                 >
                   {CYBER_DOCUMENT_TYPES.map((dt) => (
                     <option key={dt} value={dt}>{dt}</option>
@@ -1943,17 +1943,17 @@ export function AdminCyberServicesModule({
                   value={docDescription}
                   onChange={(e) => setDocDescription(e.target.value)}
                   placeholder="Optional note / description"
-                  className="px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                  className="px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
                 />
                 <input
                   type="file"
                   required
                   onChange={(e) => setDocFile(e.target.files?.[0] || null)}
-                  className="text-[11px] text-[#AABBC7] file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-[#00F6C5]/15 file:text-[#00F6C5] file:font-medium cursor-pointer"
+                  className="text-[11px] text-[#475569] dark:text-[#AABBC7] file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-[#00F6C5]/15 file:text-[#00F6C5] file:font-medium cursor-pointer"
                 />
                 <div className="md:col-span-2 flex flex-wrap items-center justify-between gap-2">
                   {docType === 'Authorization Document' ? (
-                    <label className="inline-flex items-center gap-2 text-[11px] text-[#AABBC7] cursor-pointer">
+                    <label className="inline-flex items-center gap-2 text-[11px] text-[#475569] dark:text-[#AABBC7] cursor-pointer">
                       <input
                         type="checkbox"
                         checked={linkAsAuthDoc}
@@ -1968,7 +1968,7 @@ export function AdminCyberServicesModule({
                   <button
                     type="submit"
                     disabled={uploadingDoc || !docFile}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#00F6C5] text-[#091929] hover:bg-[#00BFA5] disabled:opacity-50 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg gd-admin-btn-primary disabled:opacity-50 cursor-pointer"
                   >
                     <Upload className="w-3.5 h-3.5" />
                     {uploadingDoc ? 'Uploading…' : 'Upload Secure Doc'}
@@ -1977,21 +1977,21 @@ export function AdminCyberServicesModule({
               </form>
 
               {loadingDocs ? (
-                <p className="text-xs text-[#AABBC7]">Loading documents…</p>
+                <p className="text-xs text-[#475569] dark:text-[#AABBC7]">Loading documents…</p>
               ) : reqDocs.length === 0 ? (
-                <p className="text-xs text-[#AABBC7]">No confidential documents attached yet.</p>
+                <p className="text-xs text-[#475569] dark:text-[#AABBC7]">No confidential documents attached yet.</p>
               ) : (
-                <div className="divide-y divide-[#16404A]">
+                <div className="divide-y divide-[#DCE5EE] dark:divide-[#16404A]">
                   {reqDocs.map((d) => (
                     <div key={d.id} className="py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
                       <div className="min-w-0">
-                        <p className="font-medium text-[#F4F7FA] truncate">
+                        <p className="font-medium text-[#091929] dark:text-[#F4F7FA] truncate">
                           {d.title}{' '}
-                          <span className="text-[10px] font-normal px-1.5 py-0.5 rounded bg-[#0F2532] border border-[#16404A] text-[#00F6C5]">
+                          <span className="text-[10px] font-normal px-1.5 py-0.5 rounded bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] text-[#008975] dark:text-[#00F6C5]">
                             {d.docType}
                           </span>
                         </p>
-                        <p className="text-[11px] text-[#AABBC7] truncate">
+                        <p className="text-[11px] text-[#475569] dark:text-[#AABBC7] truncate">
                           {d.fileName} · {bytesToReadableSize(d.sizeBytes)} · {d.uploadedByEmail}
                         </p>
                       </div>
@@ -1999,7 +1999,7 @@ export function AdminCyberServicesModule({
                         <button
                           type="button"
                           onClick={() => void handleDownloadDoc(d)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] rounded-lg border border-[#16404A] bg-[#0F2532] text-[#F4F7FA] hover:border-[#00F6C5]/50 cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] text-[#091929] dark:text-[#F4F7FA] hover:border-[#008975]/50 dark:hover:border-[#00F6C5]/50 cursor-pointer"
                         >
                           <Download className="w-3 h-3" />
                           Download
@@ -2009,7 +2009,7 @@ export function AdminCyberServicesModule({
                             type="button"
                             disabled={copyingDocId === d.id}
                             onClick={() => void handleCopyDocToProject(d, false)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] rounded-lg border border-[#00F6C5]/40 bg-[#0F2532] text-[#00F6C5] hover:bg-[#00F6C5]/15 disabled:opacity-50 cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] rounded-lg border border-[#008975]/40 dark:border-[#00F6C5]/40 bg-white dark:bg-[#0F2532] text-[#008975] dark:text-[#00F6C5] hover:bg-[#00F6C5]/15 disabled:opacity-50 cursor-pointer"
                           >
                             <Briefcase className="w-3 h-3" />
                             {copyingDocId === d.id ? 'Copying…' : 'Copy to Project'}
@@ -2018,7 +2018,7 @@ export function AdminCyberServicesModule({
                         <button
                           type="button"
                           onClick={() => void handleDeleteDoc(d)}
-                          className="p-1.5 rounded-lg border border-rose-500/30 text-rose-300 hover:bg-rose-500/15 cursor-pointer"
+                          className="p-1.5 rounded-lg border border-rose-500/30 text-rose-700 dark:text-rose-300 hover:bg-rose-500/15 cursor-pointer"
                           aria-label={`Delete ${d.title}`}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -2035,21 +2035,21 @@ export function AdminCyberServicesModule({
 
       {/* ==================== CREATE QUOTATION MODAL ==================== */}
       {quoteModalOpen && selectedReq && (
-        <div className="fixed inset-0 z-[60] bg-[#091929]/85 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-[60] bg-[#F4F7FA]/85 dark:bg-[#091929]/85 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
           <form
             onSubmit={handleCreateQuote}
-            className="w-full max-w-2xl bg-[#0F2532] border border-[#16404A] rounded-2xl p-6 space-y-4 my-6"
+            className="w-full max-w-2xl bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl p-6 space-y-4 my-6"
           >
             <div className="flex items-start justify-between gap-2">
               <div>
-                <h3 className="text-base font-semibold text-[#F4F7FA]">
+                <h3 className="text-base font-semibold text-[#091929] dark:text-[#F4F7FA]">
                   Create Quotation for {selectedReq.referenceId}
                 </h3>
-                <p className="text-xs text-[#AABBC7]">
+                <p className="text-xs text-[#475569] dark:text-[#AABBC7]">
                   Uses the existing Quotations system (`quotes` collection). No duplicate quote engine is created.
                 </p>
               </div>
-              <button type="button" onClick={() => setQuoteModalOpen(false)} className="text-[#AABBC7] hover:text-[#F4F7FA] cursor-pointer">
+              <button type="button" onClick={() => setQuoteModalOpen(false)} className="text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] cursor-pointer">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -2067,7 +2067,7 @@ export function AdminCyberServicesModule({
                       )
                     }
                     placeholder="Line item description"
-                    className="col-span-6 px-2.5 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                    className="col-span-6 px-2.5 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
                   />
                   <input
                     type="number"
@@ -2083,7 +2083,7 @@ export function AdminCyberServicesModule({
                         ),
                       );
                     }}
-                    className="col-span-2 px-2.5 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA] tabular-nums"
+                    className="col-span-2 px-2.5 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] tabular-nums"
                   />
                   <input
                     type="number"
@@ -2100,13 +2100,13 @@ export function AdminCyberServicesModule({
                       );
                     }}
                     placeholder="KES"
-                    className="col-span-3 px-2.5 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA] tabular-nums"
+                    className="col-span-3 px-2.5 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] tabular-nums"
                   />
                   <button
                     type="button"
                     disabled={quoteLines.length === 1}
                     onClick={() => setQuoteLines((prev) => prev.filter((_, i) => i !== idx))}
-                    className="col-span-1 p-1.5 text-rose-300 disabled:opacity-30 cursor-pointer"
+                    className="col-span-1 p-1.5 text-rose-700 dark:text-rose-300 disabled:opacity-30 cursor-pointer"
                     aria-label="Remove line"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -2128,7 +2128,7 @@ export function AdminCyberServicesModule({
                     },
                   ])
                 }
-                className="text-xs text-[#00F6C5] hover:underline cursor-pointer"
+                className="text-xs text-[#008975] dark:text-[#00F6C5] hover:underline cursor-pointer"
               >
                 + Add line item
               </button>
@@ -2136,33 +2136,33 @@ export function AdminCyberServicesModule({
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <label className="block space-y-1">
-                <span className="text-[11px] text-[#AABBC7]">Tax Rate (%)</span>
+                <span className="text-[11px] text-[#475569] dark:text-[#AABBC7]">Tax Rate (%)</span>
                 <input
                   type="number"
                   min={0}
                   max={35}
                   value={quoteTaxPct}
                   onChange={(e) => setQuoteTaxPct(Number(e.target.value) || 0)}
-                  className="w-full px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA] tabular-nums"
+                  className="w-full px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] tabular-nums"
                 />
               </label>
               <label className="block space-y-1">
-                <span className="text-[11px] text-[#AABBC7]">Validity (Days)</span>
+                <span className="text-[11px] text-[#475569] dark:text-[#AABBC7]">Validity (Days)</span>
                 <input
                   type="number"
                   min={1}
                   max={180}
                   value={quoteValidityDays}
                   onChange={(e) => setQuoteValidityDays(Number(e.target.value) || 30)}
-                  className="w-full px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA] tabular-nums"
+                  className="w-full px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] tabular-nums"
                 />
               </label>
               <label className="block space-y-1">
-                <span className="text-[11px] text-[#AABBC7]">Initial Quote Status</span>
+                <span className="text-[11px] text-[#475569] dark:text-[#AABBC7]">Initial Quote Status</span>
                 <select
                   value={quoteStatus}
                   onChange={(e) => setQuoteStatus(e.target.value as QuoteStatus)}
-                  className="w-full px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                  className="w-full px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
                 >
                   <option value="Quote Prepared">Quote Prepared</option>
                   <option value="Sent to Customer">Sent to Customer</option>
@@ -2171,43 +2171,43 @@ export function AdminCyberServicesModule({
             </div>
 
             <label className="block space-y-1">
-              <span className="text-[11px] text-[#AABBC7]">Scope &amp; Exclusions</span>
+              <span className="text-[11px] text-[#475569] dark:text-[#AABBC7]">Scope &amp; Exclusions</span>
               <textarea
                 rows={3}
                 value={quoteScope}
                 onChange={(e) => setQuoteScope(e.target.value)}
-                className="w-full px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                className="w-full px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
               />
             </label>
 
             <label className="block space-y-1">
-              <span className="text-[11px] text-[#AABBC7]">Estimated Delivery Timeframe</span>
+              <span className="text-[11px] text-[#475569] dark:text-[#AABBC7]">Estimated Delivery Timeframe</span>
               <input
                 type="text"
                 value={quoteDelivery}
                 onChange={(e) => setQuoteDelivery(e.target.value)}
                 placeholder="e.g. 7 business days"
-                className="w-full px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                className="w-full px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
               />
             </label>
 
-            <div className="bg-[#091929] border border-[#16404A] rounded-xl p-3 flex flex-wrap justify-between gap-2 text-xs">
-              <span className="text-[#AABBC7]">Subtotal: {formatKes(quoteSubtotal)} · Tax: {formatKes(quoteTaxAmt)}</span>
-              <span className="font-semibold text-[#00F6C5]">Total: {formatKes(quoteTotal)}</span>
+            <div className="bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] rounded-xl p-3 flex flex-wrap justify-between gap-2 text-xs">
+              <span className="text-[#475569] dark:text-[#AABBC7]">Subtotal: {formatKes(quoteSubtotal)} · Tax: {formatKes(quoteTaxAmt)}</span>
+              <span className="font-semibold text-[#008975] dark:text-[#00F6C5]">Total: {formatKes(quoteTotal)}</span>
             </div>
 
             <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => setQuoteModalOpen(false)}
-                className="px-4 py-2 text-xs rounded-lg border border-[#16404A] text-[#AABBC7] cursor-pointer"
+                className="px-4 py-2 text-xs rounded-lg border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={creatingQuote}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg bg-[#00F6C5] text-[#091929] hover:bg-[#00BFA5] disabled:opacity-60 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg gd-admin-btn-primary disabled:opacity-60 cursor-pointer"
               >
                 <Send className="w-3.5 h-3.5" />
                 {creatingQuote ? 'Creating…' : 'Create Quotation'}
@@ -2219,52 +2219,52 @@ export function AdminCyberServicesModule({
 
       {/* ==================== CONVERT TO PROJECT MODAL ==================== */}
       {projectModalOpen && selectedReq && (
-        <div className="fixed inset-0 z-[60] bg-[#091929]/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[60] bg-[#F4F7FA]/85 dark:bg-[#091929]/85 backdrop-blur-sm flex items-center justify-center p-4">
           <form
             onSubmit={handleConvertProject}
-            className="w-full max-w-md bg-[#0F2532] border border-[#16404A] rounded-2xl p-6 space-y-4"
+            className="w-full max-w-md bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl p-6 space-y-4"
           >
-            <h3 className="text-base font-semibold text-[#F4F7FA]">Convert to Active Project</h3>
-            <p className="text-xs text-[#AABBC7]">
+            <h3 className="text-base font-semibold text-[#091929] dark:text-[#F4F7FA]">Convert to Active Project</h3>
+            <p className="text-xs text-[#475569] dark:text-[#AABBC7]">
               {matchingClient
                 ? `Existing customer found (${matchingClient.fullName} · ${matchingClient.email}). No duplicate customer record will be created.`
                 : `No existing customer found for ${selectedReq.clientEmail}. A customer record will be created automatically in Clients.`}
             </p>
             {selectedReq.requiresAuthorization && (!selectedReq.authorizationApproved || !(selectedReq.assessmentScope || '').trim()) && (
-              <div className="rounded-lg border border-amber-500/40 bg-amber-950/40 p-3 text-xs text-amber-200">
+              <div className="rounded-lg border border-amber-500/40 bg-amber-50 dark:bg-amber-950/40 p-3 text-xs text-amber-800 dark:text-amber-200">
                 Warning: This request requires approved client authorization and a defined assessment scope before conversion.
               </div>
             )}
             <label className="block space-y-1">
-              <span className="text-xs text-[#AABBC7]">Start Date</span>
+              <span className="text-xs text-[#475569] dark:text-[#AABBC7]">Start Date</span>
               <input
                 type="date"
                 value={projStartDate}
                 onChange={(e) => setProjStartDate(e.target.value)}
-                className="w-full px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                className="w-full px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
               />
             </label>
             <label className="block space-y-1">
-              <span className="text-xs text-[#AABBC7]">Expected Completion Date</span>
+              <span className="text-xs text-[#475569] dark:text-[#AABBC7]">Expected Completion Date</span>
               <input
                 type="date"
                 value={projExpectedDate}
                 onChange={(e) => setProjExpectedDate(e.target.value)}
-                className="w-full px-3 py-2 text-xs rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]"
+                className="w-full px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]"
               />
             </label>
             <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => setProjectModalOpen(false)}
-                className="px-4 py-2 text-xs rounded-lg border border-[#16404A] text-[#AABBC7] cursor-pointer"
+                className="px-4 py-2 text-xs rounded-lg border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={convertingProject}
-                className="px-4 py-2 text-xs font-semibold rounded-lg bg-[#00F6C5] text-[#091929] hover:bg-[#00BFA5] disabled:opacity-60 cursor-pointer"
+                className="px-4 py-2 text-xs font-semibold rounded-lg gd-admin-btn-primary disabled:opacity-60 cursor-pointer"
               >
                 {convertingProject ? 'Converting…' : 'Create Project'}
               </button>
@@ -2275,17 +2275,17 @@ export function AdminCyberServicesModule({
 
       {/* ==================== CONFIRM DELETE MODALS ==================== */}
       {deletingService && (
-        <div className="fixed inset-0 z-[70] bg-[#091929]/85 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-sm bg-[#0F2532] border border-[#16404A] rounded-2xl p-6 space-y-4">
-            <h3 className="text-base font-semibold text-[#F4F7FA]">Delete cyber service?</h3>
-            <p className="text-xs text-[#AABBC7]">
-              Permanently remove <strong className="text-[#F4F7FA]">{deletingService.title}</strong> from the catalogue? Existing client requests will remain intact.
+        <div className="fixed inset-0 z-[70] bg-[#F4F7FA]/85 dark:bg-[#091929]/85 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-sm bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl p-6 space-y-4">
+            <h3 className="text-base font-semibold text-[#091929] dark:text-[#F4F7FA]">Delete cyber service?</h3>
+            <p className="text-xs text-[#475569] dark:text-[#AABBC7]">
+              Permanently remove <strong className="text-[#091929] dark:text-[#F4F7FA]">{deletingService.title}</strong> from the catalogue? Existing client requests will remain intact.
             </p>
             <div className="flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setDeletingService(null)}
-                className="px-3.5 py-2 text-xs rounded-lg border border-[#16404A] text-[#AABBC7] cursor-pointer"
+                className="px-3.5 py-2 text-xs rounded-lg border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] cursor-pointer"
               >
                 Cancel
               </button>
@@ -2302,17 +2302,17 @@ export function AdminCyberServicesModule({
       )}
 
       {deletingReq && (
-        <div className="fixed inset-0 z-[70] bg-[#091929]/85 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-sm bg-[#0F2532] border border-[#16404A] rounded-2xl p-6 space-y-4">
-            <h3 className="text-base font-semibold text-[#F4F7FA]">Delete request {deletingReq.referenceId}?</h3>
-            <p className="text-xs text-[#AABBC7]">
+        <div className="fixed inset-0 z-[70] bg-[#F4F7FA]/85 dark:bg-[#091929]/85 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-sm bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl p-6 space-y-4">
+            <h3 className="text-base font-semibold text-[#091929] dark:text-[#F4F7FA]">Delete request {deletingReq.referenceId}?</h3>
+            <p className="text-xs text-[#475569] dark:text-[#AABBC7]">
               This removes the request record from Firestore. Linked enquiries, quotes, or projects are not deleted.
             </p>
             <div className="flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setDeletingReq(null)}
-                className="px-3.5 py-2 text-xs rounded-lg border border-[#16404A] text-[#AABBC7] cursor-pointer"
+                className="px-3.5 py-2 text-xs rounded-lg border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] cursor-pointer"
               >
                 Cancel
               </button>

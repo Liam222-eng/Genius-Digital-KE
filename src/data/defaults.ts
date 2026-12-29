@@ -55,7 +55,8 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   businessName: 'Genius Digital',
   location: 'Nairobi, Kenya',
   email: 'info@geniusdigital.co.ke',
-  whatsappDisplay: '+254 790 774 787',
+  phoneDisplay: '+254790774787',
+  whatsappDisplay: '+254790774787',
   whatsappDigits: '254790774787',
   tagline: 'Clear design, dependable websites, and practical digital systems for growing brands.',
   aboutOverview:
@@ -1157,7 +1158,7 @@ export const DEFAULT_FAQS: FaqItem[] = [
     id: 'faq-contact',
     question: 'How can I contact Genius Digital directly?',
     answer:
-      'Genius Digital is based in Nairobi, Kenya. You can reach us on WhatsApp at +254 790 774 787 or by email at info@geniusdigital.co.ke, or submit a message through the Contact page.',
+      'Genius Digital is based in Nairobi, Kenya. You can reach us on WhatsApp at +254790774787 or by email at info@geniusdigital.co.ke, or submit a message through the Contact page.',
     category: 'Contact',
     keywords: ['contact', 'whatsapp', 'email', 'location', 'nairobi', 'phone', 'reach'],
     sortOrder: 6,
@@ -1626,7 +1627,7 @@ export function buildHomepageConfigFromSettings(
       primaryButtonText: 'Get a Quote',
       primaryButtonRoute: 'quote',
       showWhatsAppButton: true,
-      whatsAppLabel: `WhatsApp ${settings.whatsappDisplay || '+254 790 774 787'}`,
+      whatsAppLabel: `WhatsApp ${settings.whatsappDisplay || '+254790774787'}`,
       bgImageUrl: '',
     },
     seo: {

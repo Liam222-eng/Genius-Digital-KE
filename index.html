@@ -44,6 +44,20 @@
       href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Poppins:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
+    <script>
+      (function () {
+        try {
+          if (location.pathname.indexOf('/admin') === 0) {
+            var t = localStorage.getItem('gd_admin_theme_last');
+            var theme = t === 'dark' ? 'dark' : 'light';
+            var r = document.documentElement;
+            r.setAttribute('data-admin-theme', theme);
+            r.style.colorScheme = theme;
+            r.style.backgroundColor = theme === 'dark' ? '#091929' : '#F4F7FA';
+          }
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body class="bg-white text-[#091929] antialiased selection:bg-[#00F6C5]/35 selection:text-[#091929]">
     <div id="root"></div>

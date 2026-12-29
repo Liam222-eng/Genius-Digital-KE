@@ -4,33 +4,178 @@ import crypto from 'crypto';
 import { GoogleGenAI } from '@google/genai';
 import { z } from 'zod';
 import { fetchPublicMediaOgImage, renderServiceOgHtml, renderSitemapXml } from './service-og.mjs';
+import { createAnalyticsStore } from './analytics-store.mjs';
+import {
+  checkAdminAnalyticsAccess,
+  extractBearerToken,
+  isVerifiedAdminBearer,
+  resolveAdminAccessFromToken,
+  verifyFirebaseIdToken,
+} from './firebase-auth.mjs';
+import {
+  createMemoryRedisClient,
+  createSecurityStateStore,
+  createUpstashRedisClient,
+} from './redis-store.mjs';
+import {
+  createResendMailer,
+  isResendConfigured,
+  maskEmailAddress,
+} from './email.mjs';
+import { createOtpStore } from './otp-store.mjs';
 
 dotenv.config();
 
-// Basic in-memory sliding-window rate limiter per IP (best-effort in serverless)
-const rateBuckets = new Map();
-function isRateLimited(key, maxRequests, windowMs) {
-  const now = Date.now();
-  const prev = rateBuckets.get(key) || [];
-  const fresh = prev.filter((ts) => now - ts < windowMs);
-  if (fresh.length >= maxRequests) {
-    rateBuckets.set(key, fresh);
+// Basic in-memory sliding-window rate limiter per IP (best-effort in serverless).
+// Each bucket retains its own maximum configured windowMs so cleanup never truncates longer windows (e.g. 5 min).
+export function createRateLimiter() {
+  const buckets = new Map();
+
+  function isLimited(key, maxRequests, windowMs, now = Date.now()) {
+    const safeWindow = Math.max(1_000, windowMs);
+    const prev = buckets.get(key);
+    const prevTimestamps = prev ? prev.timestamps : [];
+    const fresh = prevTimestamps.filter((ts) => now - ts < safeWindow);
+    const maxWindowMs = prev ? Math.max(prev.maxWindowMs, safeWindow) : safeWindow;
+    if (fresh.length >= maxRequests) {
+      buckets.set(key, { timestamps: fresh, maxWindowMs });
+      return true;
+    }
+    fresh.push(now);
+    buckets.set(key, { timestamps: fresh, maxWindowMs });
+    return false;
+  }
+
+  function cleanup(now = Date.now()) {
+    for (const [k, bucket] of buckets.entries()) {
+      const retentionMs = Math.max(5 * 60_000, bucket.maxWindowMs || 0);
+      const fresh = bucket.timestamps.filter((ts) => now - ts < retentionMs);
+      if (fresh.length === 0) buckets.delete(k);
+      else buckets.set(k, { timestamps: fresh, maxWindowMs: bucket.maxWindowMs });
+    }
+  }
+
+  return { isLimited, cleanup, _buckets: buckets };
+}
+
+const defaultRateLimiter = createRateLimiter();
+const isRateLimited = (key, maxRequests, windowMs) =>
+  defaultRateLimiter.isLimited(key, maxRequests, windowMs);
+
+const cleanupTimer = setInterval(() => {
+  defaultRateLimiter.cleanup();
+}, 60_000);
+if (typeof cleanupTimer.unref === 'function') cleanupTimer.unref();
+
+/**
+ * Validates that SESSION_SECRET provides at least 32 bytes of independent key material
+ * and is never derived from or equal to ADMIN_PASSWORD / ADMIN_USERNAME.
+ */
+export function validateSessionSecret(rawSecret, envCreds = null) {
+  const trimmed = typeof rawSecret === 'string' ? rawSecret.trim() : '';
+  if (!trimmed) {
+    return { valid: false, code: 'session-secret-missing', message: 'SESSION_SECRET is not configured.' };
+  }
+  if (envCreds) {
+    if (envCreds.password && trimmed === envCreds.password) {
+      return { valid: false, code: 'session-secret-invalid', message: 'SESSION_SECRET must be independent from ADMIN_PASSWORD.' };
+    }
+    if (envCreds.username && trimmed === envCreds.username) {
+      return { valid: false, code: 'session-secret-invalid', message: 'SESSION_SECRET must be independent from ADMIN_USERNAME.' };
+    }
+  }
+
+  let effectiveBytes = 0;
+  if (/^[0-9a-f]+$/i.test(trimmed)) {
+    effectiveBytes = Math.floor(trimmed.length / 2);
+  } else if (/^[A-Za-z0-9+/_-]+=*$/.test(trimmed) && trimmed.length >= 43) {
+    const normalized = trimmed.replace(/-/g, '+').replace(/_/g, '/');
+    effectiveBytes = Buffer.from(normalized, 'base64').length;
+  } else {
+    effectiveBytes = Buffer.byteLength(trimmed, 'utf8');
+  }
+
+  if (effectiveBytes < 32) {
+    return {
+      valid: false,
+      code: 'session-secret-invalid',
+      message: 'SESSION_SECRET must contain at least 32 random bytes.',
+    };
+  }
+
+  const distinctChars = new Set(trimmed).size;
+  if (distinctChars < 8) {
+    return {
+      valid: false,
+      code: 'session-secret-invalid',
+      message: 'SESSION_SECRET has insufficient entropy.',
+    };
+  }
+
+  return { valid: true, secret: trimmed };
+}
+
+/**
+ * Strict CSRF check for cookie-authenticated state-changing endpoints.
+ * - Bearer-authenticated requests bypass cookie CSRF checks.
+ * - Cross-site Sec-Fetch-Site is always rejected.
+ * - When Origin is present, it must match the expected request host (never overridden by X-Requested-With).
+ * - When Origin is absent, falls back to same-origin Referer check or Sec-Fetch-Site: same-origin.
+ * - Never trusts X-Requested-With alone.
+ */
+export function evaluateCookieCsrfGuard(req) {
+  const headers = req?.headers || {};
+  const secFetchSite = String(headers['sec-fetch-site'] || '').trim().toLowerCase();
+  if (secFetchSite === 'cross-site') {
+    return false;
+  }
+
+  const expectedHost = String(headers['x-forwarded-host'] || headers.host || '')
+    .split(',')[0]
+    .trim()
+    .toLowerCase();
+  if (!expectedHost) {
+    return false;
+  }
+
+  const originHeader = typeof headers.origin === 'string' ? headers.origin.trim() : '';
+  if (originHeader) {
+    if (originHeader.toLowerCase() === 'null') return false;
+    try {
+      const originUrl = new URL(originHeader);
+      if (originUrl.protocol !== 'https:' && originUrl.protocol !== 'http:') return false;
+      return originUrl.host.toLowerCase() === expectedHost;
+    } catch {
+      return false;
+    }
+  }
+
+  const refererHeader = typeof headers.referer === 'string' ? headers.referer.trim() : '';
+  if (refererHeader) {
+    try {
+      const refererUrl = new URL(refererHeader);
+      if (refererUrl.protocol !== 'https:' && refererUrl.protocol !== 'http:') return false;
+      return refererUrl.host.toLowerCase() === expectedHost;
+    } catch {
+      return false;
+    }
+  }
+
+  if (secFetchSite === 'same-origin') {
     return true;
   }
-  fresh.push(now);
-  rateBuckets.set(key, fresh);
+
   return false;
 }
 
-const cleanupTimer = setInterval(() => {
-  const now = Date.now();
-  for (const [k, list] of rateBuckets.entries()) {
-    const fresh = list.filter((ts) => now - ts < 120_000);
-    if (fresh.length === 0) rateBuckets.delete(k);
-    else rateBuckets.set(k, fresh);
+export function evaluateCsrfGuard(req) {
+  const headers = req?.headers || {};
+  const authHeader = String(headers.authorization || '').trim();
+  if (authHeader.toLowerCase().startsWith('bearer ') && authHeader.length > 10) {
+    return true;
   }
-}, 60_000);
-if (typeof cleanupTimer.unref === 'function') cleanupTimer.unref();
+  return evaluateCookieCsrfGuard(req);
+}
 
 const calculateSchema = z.object({
   items: z
@@ -193,7 +338,7 @@ function buildFaqFallback(message, faqs, services, whatsapp, email) {
   };
 }
 
-export function createApiApp() {
+export function createApiApp(options = {}) {
   const app = express();
   app.set('trust proxy', 1);
   app.disable('x-powered-by');
@@ -205,7 +350,16 @@ export function createApiApp() {
     next();
   });
 
+  const nowFn = typeof options.nowFn === 'function' ? options.nowFn : () => Date.now();
   const isVercel = Boolean(process.env.VERCEL);
+  const isProduction =
+    typeof options.isProductionOverride === 'boolean'
+      ? options.isProductionOverride
+      : Boolean(process.env.VERCEL || process.env.NODE_ENV === 'production');
+  const verifyIdTokenFn =
+    typeof options.verifyIdToken === 'function' ? options.verifyIdToken : verifyFirebaseIdToken;
+  const fetchImpl = typeof options.fetchFn === 'function' ? options.fetchFn : fetch;
+
   const aiClient = process.env.GEMINI_API_KEY
     ? new GoogleGenAI({
         apiKey: process.env.GEMINI_API_KEY,
@@ -219,9 +373,34 @@ export function createApiApp() {
   const IDLE_TIMEOUT_MS = IDLE_TIMEOUT_SEC * 1000;
   const MAX_SESSION_SEC = 7 * 24 * 60 * 60; // 7-day absolute session lifetime while active
   const MAX_SESSION_MS = MAX_SESSION_SEC * 1000;
-  const fallbackBootSecret = crypto.randomBytes(32).toString('hex');
-  const revokedSessionIds = new Set();
+  const devFallbackBootSecret = isProduction ? null : crypto.randomBytes(32).toString('hex');
   let claimedAdminCredential = null;
+
+  // --- Persistent Redis Security State & Transactional Email OTP ---
+  const envUpstashClient = createUpstashRedisClient();
+  const redisConfigured = Boolean(options.redis) || envUpstashClient.isConfigured();
+  const redisClient = options.redis
+    ? options.redis
+    : envUpstashClient.isConfigured()
+      ? envUpstashClient
+      : isProduction
+        ? envUpstashClient // Fails closed on every operation when unconfigured in production
+        : createMemoryRedisClient({ nowFn });
+
+  const rateLimitSalt = process.env.SESSION_SECRET
+    ? crypto.createHash('sha256').update(`gd-rl:${process.env.SESSION_SECRET}`).digest('hex').slice(0, 32)
+    : 'gd-rl-dev-v1';
+  const securityStore = createSecurityStateStore({
+    redis: redisClient,
+    hashSalt: rateLimitSalt,
+    failClosed: true,
+  });
+
+  const mailer = options.mailer || createResendMailer({ fetchFn: fetchImpl });
+  const emailConfigured =
+    typeof mailer.isConfigured === 'function' ? Boolean(mailer.isConfigured()) : isResendConfigured();
+  const otpConfigured = Boolean(redisConfigured && emailConfigured);
+  const otpRequired = isProduction ? true : otpConfigured;
 
   function getEnvAdminCreds() {
     const u = (process.env.ADMIN_USERNAME || '').trim();
@@ -232,18 +411,75 @@ export function createApiApp() {
     return null;
   }
 
-  function getSigningSecret() {
-    if (process.env.SESSION_SECRET && process.env.SESSION_SECRET.length >= 16) {
-      return process.env.SESSION_SECRET;
-    }
+  function resolveSessionSigningSecret() {
     const envCreds = getEnvAdminCreds();
-    if (envCreds) {
-      return crypto
-        .createHmac('sha256', envCreds.password)
-        .update(`gd-admin-session-v1:${envCreds.username}`)
-        .digest('hex');
+    const check = validateSessionSecret(process.env.SESSION_SECRET, envCreds);
+    if (check.valid) {
+      return { ok: true, secret: check.secret };
     }
-    return fallbackBootSecret;
+    if (isProduction) {
+      return { ok: false, code: check.code, error: check.message };
+    }
+    // Non-production local/preview fallback uses an independent random boot secret (never ADMIN_PASSWORD).
+    return { ok: true, secret: devFallbackBootSecret };
+  }
+
+  function getSigningSecret() {
+    const resolved = resolveSessionSigningSecret();
+    return resolved.ok ? resolved.secret : null;
+  }
+
+  function getConfigMissing() {
+    const missing = [];
+    const envCreds = getEnvAdminCreds();
+    if (isProduction) {
+      if (!(process.env.ADMIN_USERNAME || '').trim()) missing.push('ADMIN_USERNAME');
+      if (!process.env.ADMIN_PASSWORD) missing.push('ADMIN_PASSWORD');
+    }
+    const secretCheck = validateSessionSecret(process.env.SESSION_SECRET, envCreds);
+    if (isProduction && !secretCheck.valid) {
+      missing.push('SESSION_SECRET');
+    }
+    if (isProduction) {
+      if (!emailConfigured) {
+        if (!(process.env.RESEND_API_KEY || '').trim()) missing.push('RESEND_API_KEY');
+        if (!(process.env.OTP_FROM_EMAIL || '').trim()) missing.push('OTP_FROM_EMAIL');
+      }
+      if (!redisConfigured) {
+        if (!(process.env.UPSTASH_REDIS_REST_URL || '').trim()) missing.push('UPSTASH_REDIS_REST_URL');
+        if (!(process.env.UPSTASH_REDIS_REST_TOKEN || '').trim()) missing.push('UPSTASH_REDIS_REST_TOKEN');
+      }
+    }
+    return missing;
+  }
+
+  const otpStore = createOtpStore({
+    redis: redisClient,
+    getSigningSecret,
+    nowFn,
+  });
+
+  async function enforceRateLimit(res, scope, identifier, maxRequests, windowMs, message) {
+    const result = await securityStore.checkRateLimit(scope, identifier, maxRequests, windowMs);
+    if (result.unavailable) {
+      res.status(503).json({
+        ok: false,
+        code: 'storage-unavailable',
+        error: 'Security verification service is temporarily unavailable. Please try again shortly.',
+      });
+      return false;
+    }
+    if (!result.allowed) {
+      res.setHeader('Retry-After', String(result.retryAfterSec));
+      res.status(429).json({
+        ok: false,
+        code: 'rate-limited',
+        retryAfterSec: result.retryAfterSec,
+        error: message,
+      });
+      return false;
+    }
+    return true;
   }
 
   function isHttpsRequest(req) {
@@ -276,7 +512,7 @@ export function createApiApp() {
       'Path=/',
       'HttpOnly',
       `Max-Age=${safeMaxAge}`,
-      `Expires=${new Date(Date.now() + safeMaxAge * 1000).toUTCString()}`,
+      `Expires=${new Date(nowFn() + safeMaxAge * 1000).toUTCString()}`,
     ];
     if (isHttpsRequest(req)) {
       parts.push('Secure', 'SameSite=None', 'Partitioned');
@@ -303,41 +539,47 @@ export function createApiApp() {
   }
 
   function hasValidCsrfGuard(req) {
-    const authHeader = req.headers.authorization || '';
-    if (authHeader.startsWith('Bearer ')) return true;
-    if (req.headers['x-requested-with']) return true;
-    const origin = req.headers.origin;
-    if (!origin) return false;
-    try {
-      const originHost = new URL(String(origin)).host.toLowerCase();
-      const expectedHost = String(req.headers['x-forwarded-host'] || req.headers.host || '')
-        .split(',')[0]
-        .trim()
-        .toLowerCase();
-      return Boolean(expectedHost && originHost === expectedHost);
-    } catch {
-      return false;
-    }
+    return evaluateCsrfGuard(req);
   }
 
-  function createAdminSession(username, existingSid = null, existingAbsExp = null) {
-    const now = Date.now();
+  function hasValidCookieCsrfGuard(req) {
+    return evaluateCookieCsrfGuard(req);
+  }
+
+  function createAdminSession(
+    username,
+    existingSid = null,
+    existingAbsExp = null,
+    extra = { otp: false, uid: null },
+  ) {
+    const signing = resolveSessionSigningSecret();
+    if (!signing.ok || !signing.secret) {
+      return null;
+    }
+    const now = nowFn();
     const sid = existingSid || crypto.randomBytes(16).toString('hex');
     const absExp = existingAbsExp && existingAbsExp > now ? existingAbsExp : now + MAX_SESSION_MS;
     const idleExp = Math.min(absExp, now + IDLE_TIMEOUT_MS);
+    const otpVerified = extra?.otp === true;
+    const otpUid = otpVerified && typeof extra?.uid === 'string' ? extra.uid : null;
     const payload = Buffer.from(
       JSON.stringify({
         u: username,
         sid,
         la: now,
         exp: absExp,
+        otp: otpVerified,
+        uid: otpUid,
       }),
       'utf8',
     ).toString('base64url');
-    const sig = crypto.createHmac('sha256', getSigningSecret()).update(payload).digest('base64url');
+    const sig = crypto.createHmac('sha256', signing.secret).update(payload).digest('base64url');
     const maxAgeSec = Math.max(1, Math.floor((idleExp - now) / 1000));
     return {
       token: `${payload}.${sig}`,
+      sid,
+      otp: otpVerified,
+      uid: otpUid,
       expiresAt: idleExp,
       absExpiresAt: absExp,
       maxAgeSec,
@@ -345,19 +587,29 @@ export function createApiApp() {
     };
   }
 
-  function extractSessionToken(req) {
-    const header = req.headers.authorization || '';
-    if (header.startsWith('Bearer ')) {
-      const bearer = header.slice(7).trim();
-      if (bearer.length > 20) return bearer;
-    }
+  function extractCookieSessionToken(req) {
     const cookies = parseCookies(req);
     const cookieToken = cookies[SESSION_COOKIE_NAME];
     return typeof cookieToken === 'string' && cookieToken.length > 20 ? cookieToken : null;
   }
 
-  function inspectAdminSession(req) {
-    const token = extractSessionToken(req);
+  function extractSessionToken(req, { cookieOnly = false } = {}) {
+    if (!cookieOnly) {
+      const header = req.headers.authorization || '';
+      if (header.startsWith('Bearer ')) {
+        const bearer = header.slice(7).trim();
+        if (bearer.length > 20) return bearer;
+      }
+    }
+    return extractCookieSessionToken(req);
+  }
+
+  async function inspectAdminSessionAsync(req, { cookieOnly = false } = {}) {
+    const secret = getSigningSecret();
+    const token = extractSessionToken(req, { cookieOnly });
+    if (!secret) {
+      return { session: null, reason: 'config-error', hasCookie: Boolean(token) };
+    }
     if (!token) return { session: null, reason: 'missing', hasCookie: false };
 
     const parts = token.split('.');
@@ -366,53 +618,63 @@ export function createApiApp() {
     if (!payloadB64 || !sigB64) return { session: null, reason: 'invalid', hasCookie: true };
 
     const expectedSig = crypto
-      .createHmac('sha256', getSigningSecret())
+      .createHmac('sha256', secret)
       .update(payloadB64)
       .digest('base64url');
     if (!safeCompareStrings(sigB64, expectedSig)) {
       return { session: null, reason: 'invalid', hasCookie: true };
     }
 
+    let parsed;
     try {
-      const parsed = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf8'));
-      if (
-        !parsed ||
-        typeof parsed.u !== 'string' ||
-        typeof parsed.exp !== 'number' ||
-        typeof parsed.la !== 'number' ||
-        typeof parsed.sid !== 'string'
-      ) {
-        return { session: null, reason: 'invalid', hasCookie: true };
-      }
-
-      if (revokedSessionIds.has(parsed.sid)) {
-        return { session: null, reason: 'revoked', hasCookie: true };
-      }
-
-      const now = Date.now();
-      if (now >= parsed.exp) {
-        return { session: null, reason: 'expired', hasCookie: true };
-      }
-      if (now - parsed.la >= IDLE_TIMEOUT_MS) {
-        return { session: null, reason: 'idle-timeout', hasCookie: true };
-      }
-
-      const idleExp = Math.min(parsed.exp, parsed.la + IDLE_TIMEOUT_MS);
-      return {
-        session: {
-          username: parsed.u,
-          sid: parsed.sid,
-          lastActive: parsed.la,
-          absExp: parsed.exp,
-          expiresAt: new Date(idleExp).toISOString(),
-          absExpiresAt: new Date(parsed.exp).toISOString(),
-        },
-        reason: null,
-        hasCookie: true,
-      };
+      parsed = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf8'));
     } catch {
       return { session: null, reason: 'invalid', hasCookie: true };
     }
+
+    if (
+      !parsed ||
+      typeof parsed.u !== 'string' ||
+      typeof parsed.exp !== 'number' ||
+      typeof parsed.la !== 'number' ||
+      typeof parsed.sid !== 'string'
+    ) {
+      return { session: null, reason: 'invalid', hasCookie: true };
+    }
+
+    const now = nowFn();
+    if (now >= parsed.exp) {
+      return { session: null, reason: 'expired', hasCookie: true };
+    }
+    if (now - parsed.la >= IDLE_TIMEOUT_MS) {
+      return { session: null, reason: 'idle-timeout', hasCookie: true };
+    }
+
+    const revocationCheck = await securityStore.isSessionRevoked(parsed.sid);
+    if (revocationCheck.unavailable) {
+      return { session: null, reason: 'storage-unavailable', hasCookie: true };
+    }
+    if (revocationCheck.revoked) {
+      return { session: null, reason: 'revoked', hasCookie: true };
+    }
+
+    const idleExp = Math.min(parsed.exp, parsed.la + IDLE_TIMEOUT_MS);
+    const otpVerified = parsed.otp === true;
+    const otpUid = otpVerified && typeof parsed.uid === 'string' ? parsed.uid : null;
+    return {
+      session: {
+        username: parsed.u,
+        sid: parsed.sid,
+        otp: otpVerified,
+        uid: otpUid,
+        lastActive: parsed.la,
+        absExp: parsed.exp,
+        expiresAt: new Date(idleExp).toISOString(),
+        absExpiresAt: new Date(parsed.exp).toISOString(),
+      },
+      reason: null,
+      hasCookie: true,
+    };
   }
 
   // Prevent browser/CDN caching of admin session endpoints
@@ -481,8 +743,31 @@ export function createApiApp() {
     }
   });
 
-  app.get('/api/admin/status', (req, res) => {
+  app.get('/api/admin/status', async (req, res) => {
     const envCreds = getEnvAdminCreds();
+    const signing = resolveSessionSigningSecret();
+    const configMissing = getConfigMissing();
+    if (!signing.ok || (isProduction && configMissing.length > 0)) {
+      res.json({
+        mode: 'env-missing',
+        authenticated: false,
+        otpRequired,
+        otpConfigured,
+        otpVerified: false,
+        otpUid: null,
+        redisConfigured,
+        emailConfigured,
+        storageMode: securityStore.storageMode,
+        configMissing,
+        reason: !signing.ok ? signing.code || 'session-secret-missing' : 'env-missing',
+        username: null,
+        expiresAt: null,
+        idleTimeoutSeconds: IDLE_TIMEOUT_SEC,
+        mediaBlobConfigured: Boolean(process.env.BLOB_READ_WRITE_TOKEN),
+        passwordResetMode: envCreds ? 'env-var' : 'google-account',
+      });
+      return;
+    }
     const mode = envCreds
       ? 'env'
       : claimedAdminCredential
@@ -490,13 +775,21 @@ export function createApiApp() {
         : isVercel
           ? 'env-missing'
           : 'setup-required';
-    const { session, reason, hasCookie } = inspectAdminSession(req);
-    if (!session && hasCookie) {
+    const { session, reason, hasCookie } = await inspectAdminSessionAsync(req);
+    if (!session && hasCookie && reason !== 'storage-unavailable') {
       clearSessionCookie(req, res);
     }
     res.json({
       mode,
       authenticated: Boolean(session),
+      otpRequired,
+      otpConfigured,
+      otpVerified: Boolean(session?.otp),
+      otpUid: session?.otp ? session.uid : null,
+      redisConfigured,
+      emailConfigured,
+      storageMode: securityStore.storageMode,
+      configMissing,
       reason: session ? null : reason === 'missing' ? null : reason,
       username: session ? session.username : null,
       expiresAt: session ? session.expiresAt : null,
@@ -506,17 +799,31 @@ export function createApiApp() {
     });
   });
 
-  app.post('/api/admin/touch', (req, res) => {
+  app.post('/api/admin/touch', async (req, res) => {
     if (!hasValidCsrfGuard(req)) {
       res.status(403).json({ error: 'Invalid request origin.' });
       return;
     }
     const clientIp = req.ip || 'unknown';
-    if (isRateLimited(`admin-touch:${clientIp}`, 30, 60_000)) {
-      res.status(429).json({ error: 'Too many session renewal requests.' });
+    const allowed = await enforceRateLimit(
+      res,
+      'admin-touch',
+      clientIp,
+      30,
+      60_000,
+      'Too many session renewal requests.',
+    );
+    if (!allowed) return;
+
+    const { session, reason } = await inspectAdminSessionAsync(req);
+    if (reason === 'storage-unavailable') {
+      res.status(503).json({
+        authenticated: false,
+        reason: 'storage-unavailable',
+        error: 'Session verification storage is temporarily unavailable. Please try again shortly.',
+      });
       return;
     }
-    const { session, reason } = inspectAdminSession(req);
     if (!session) {
       clearSessionCookie(req, res);
       res.status(401).json({
@@ -530,24 +837,50 @@ export function createApiApp() {
       return;
     }
 
-    const renewed = createAdminSession(session.username, session.sid, session.absExp);
+    const renewed = createAdminSession(session.username, session.sid, session.absExp, {
+      otp: session.otp,
+      uid: session.uid,
+    });
+    if (!renewed) {
+      res.status(503).json({
+        error:
+          'Server session configuration error: SESSION_SECRET must be set to at least 32 random bytes.',
+      });
+      return;
+    }
     setSessionCookie(req, res, renewed.token, renewed.maxAgeSec);
     res.json({
       authenticated: true,
+      otpVerified: renewed.otp,
+      otpUid: renewed.uid,
       username: session.username,
       expiresAt: new Date(renewed.expiresAt).toISOString(),
       idleTimeoutSeconds: IDLE_TIMEOUT_SEC,
     });
   });
 
-  app.post('/api/admin/setup', (req, res) => {
+  app.post('/api/admin/setup', async (req, res) => {
     if (!hasValidCsrfGuard(req)) {
       res.status(403).json({ error: 'Invalid request origin.' });
       return;
     }
     const clientIp = req.ip || 'unknown';
-    if (isRateLimited(`admin-setup:${clientIp}`, 10, 5 * 60_000)) {
-      res.status(429).json({ error: 'Too many attempts. Please wait a few minutes and try again.' });
+    const allowed = await enforceRateLimit(
+      res,
+      'admin-setup',
+      clientIp,
+      10,
+      5 * 60_000,
+      'Too many attempts. Please wait a few minutes and try again.',
+    );
+    if (!allowed) return;
+
+    const signing = resolveSessionSigningSecret();
+    if (!signing.ok) {
+      res.status(503).json({
+        error:
+          'Server session configuration error: set an independent SESSION_SECRET of at least 32 random bytes in environment variables.',
+      });
       return;
     }
 
@@ -556,10 +889,10 @@ export function createApiApp() {
       return;
     }
 
-    if (isVercel) {
+    if (isVercel || isProduction) {
       res.status(503).json({
         error:
-          'On Vercel, set ADMIN_USERNAME and ADMIN_PASSWORD in Project Settings → Environment Variables, then redeploy.',
+          'In production, configure ADMIN_USERNAME, ADMIN_PASSWORD, SESSION_SECRET, RESEND_API_KEY, OTP_FROM_EMAIL, UPSTASH_REDIS_REST_URL, and UPSTASH_REDIS_REST_TOKEN in environment variables.',
       });
       return;
     }
@@ -578,10 +911,24 @@ export function createApiApp() {
       hashHex,
     };
 
-    const created = createAdminSession(claimedAdminCredential.username);
+    const created = createAdminSession(claimedAdminCredential.username, null, null, {
+      otp: false,
+      uid: null,
+    });
+    if (!created) {
+      res.status(503).json({
+        error:
+          'Server session configuration error: set an independent SESSION_SECRET of at least 32 random bytes in environment variables.',
+      });
+      return;
+    }
     setSessionCookie(req, res, created.token, created.maxAgeSec);
     res.json({
       authenticated: true,
+      otpRequired,
+      otpConfigured,
+      otpVerified: false,
+      otpUid: null,
       username: claimedAdminCredential.username,
       mode: 'claimed',
       expiresAt: new Date(created.expiresAt).toISOString(),
@@ -589,14 +936,36 @@ export function createApiApp() {
     });
   });
 
-  app.post('/api/admin/login', (req, res) => {
+  app.post('/api/admin/login', async (req, res) => {
     if (!hasValidCsrfGuard(req)) {
       res.status(403).json({ error: 'Invalid request origin.' });
       return;
     }
     const clientIp = req.ip || 'unknown';
-    if (isRateLimited(`admin-login:${clientIp}`, 10, 5 * 60_000)) {
-      res.status(429).json({ error: 'Too many login attempts. Please wait 5 minutes and try again.' });
+    const allowed = await enforceRateLimit(
+      res,
+      'admin-login',
+      clientIp,
+      10,
+      5 * 60_000,
+      'Too many login attempts. Please wait 5 minutes and try again.',
+    );
+    if (!allowed) return;
+
+    const signing = resolveSessionSigningSecret();
+    const configMissing = getConfigMissing();
+    if (!signing.ok) {
+      res.status(503).json({
+        error:
+          'Server session configuration error: set an independent SESSION_SECRET of at least 32 random bytes in environment variables.',
+      });
+      return;
+    }
+    if (isProduction && configMissing.length > 0) {
+      res.status(503).json({
+        error: `Required server environment variables are missing: ${configMissing.join(', ')}.`,
+        configMissing,
+      });
       return;
     }
 
@@ -615,10 +984,24 @@ export function createApiApp() {
         res.status(401).json({ error: 'Invalid username or password.' });
         return;
       }
-      const created = createAdminSession(envCreds.username);
+      const created = createAdminSession(envCreds.username, null, null, {
+        otp: false,
+        uid: null,
+      });
+      if (!created) {
+        res.status(503).json({
+          error:
+            'Server session configuration error: set an independent SESSION_SECRET of at least 32 random bytes in environment variables.',
+        });
+        return;
+      }
       setSessionCookie(req, res, created.token, created.maxAgeSec);
       res.json({
         authenticated: true,
+        otpRequired,
+        otpConfigured,
+        otpVerified: false,
+        otpUid: null,
         username: envCreds.username,
         mode: 'env',
         expiresAt: new Date(created.expiresAt).toISOString(),
@@ -627,10 +1010,10 @@ export function createApiApp() {
       return;
     }
 
-    if (isVercel) {
+    if (isVercel || isProduction) {
       res.status(503).json({
         error:
-          'ADMIN_USERNAME and ADMIN_PASSWORD are not set in Vercel Environment Variables yet. Add them and redeploy.',
+          'ADMIN_USERNAME, ADMIN_PASSWORD, and SESSION_SECRET are not set in environment variables yet. Add them and redeploy.',
       });
       return;
     }
@@ -648,10 +1031,24 @@ export function createApiApp() {
       return;
     }
 
-    const created = createAdminSession(claimedAdminCredential.username);
+    const created = createAdminSession(claimedAdminCredential.username, null, null, {
+      otp: false,
+      uid: null,
+    });
+    if (!created) {
+      res.status(503).json({
+        error:
+          'Server session configuration error: set an independent SESSION_SECRET of at least 32 random bytes in environment variables.',
+      });
+      return;
+    }
     setSessionCookie(req, res, created.token, created.maxAgeSec);
     res.json({
       authenticated: true,
+      otpRequired,
+      otpConfigured,
+      otpVerified: false,
+      otpUid: null,
       username: claimedAdminCredential.username,
       mode: 'claimed',
       expiresAt: new Date(created.expiresAt).toISOString(),
@@ -659,17 +1056,252 @@ export function createApiApp() {
     });
   });
 
-  app.post('/api/admin/logout', (req, res) => {
+  async function requireVerifiedStep2ForOtp(req, res) {
+    if (!hasValidCookieCsrfGuard(req)) {
+      res.status(403).json({ ok: false, error: 'Invalid request origin.' });
+      return null;
+    }
+    if (!redisConfigured || !emailConfigured) {
+      res.status(503).json({
+        ok: false,
+        code: 'otp-not-configured',
+        error:
+          'Email verification is not configured on this server yet. Contact the administrator to configure Resend and Upstash Redis.',
+      });
+      return null;
+    }
+
+    const { session, reason } = await inspectAdminSessionAsync(req, { cookieOnly: true });
+    if (reason === 'storage-unavailable') {
+      res.status(503).json({
+        ok: false,
+        code: 'storage-unavailable',
+        error: 'Verification storage is temporarily unavailable. Please try again shortly.',
+      });
+      return null;
+    }
+    if (!session) {
+      clearSessionCookie(req, res);
+      res.status(401).json({
+        ok: false,
+        code: reason || 'expired',
+        error: 'Your admin sign-in session has expired. Please start again from Step 1.',
+      });
+      return null;
+    }
+
+    const idToken = extractBearerToken(req);
+    if (!idToken) {
+      res.status(401).json({
+        ok: false,
+        code: 'missing-token',
+        error: 'Verified Google sign-in token is required.',
+      });
+      return null;
+    }
+
+    let decoded;
+    try {
+      decoded = await verifyIdTokenFn(idToken);
+    } catch {
+      decoded = null;
+    }
+    if (!decoded || !decoded.uid || decoded.emailVerified !== true || !decoded.email) {
+      res.status(401).json({
+        ok: false,
+        code: 'unverified-email',
+        error: 'A verified Google account is required to receive a one-time verification code.',
+      });
+      return null;
+    }
+
+    const access = await resolveAdminAccessFromToken(idToken, decoded, { fetchFn: fetchImpl });
+    if (!access.allowed) {
+      res.status(403).json({
+        ok: false,
+        code: 'forbidden',
+        error: access.reason || 'This Google account is not authorised for administrator access.',
+      });
+      return null;
+    }
+
+    return { session, decoded, access };
+  }
+
+  app.post('/api/admin/otp/request', async (req, res) => {
+    const authCtx = await requireVerifiedStep2ForOtp(req, res);
+    if (!authCtx) return;
+
+    const { session, decoded } = authCtx;
+    const clientIp = req.ip || 'unknown';
+    const ipOk = await enforceRateLimit(
+      res,
+      'otp-req-ip',
+      clientIp,
+      15,
+      15 * 60_000,
+      'Too many verification code requests from this network. Please try again later.',
+    );
+    if (!ipOk) return;
+
+    const uidOk = await enforceRateLimit(
+      res,
+      'otp-req-uid',
+      decoded.uid,
+      5,
+      15 * 60_000,
+      'Too many verification code requests for this account. Please wait before trying again.',
+    );
+    if (!uidOk) return;
+
+    const challenge = await otpStore.createChallenge({
+      uid: decoded.uid,
+      sid: session.sid,
+      email: decoded.email,
+    });
+    if (!challenge.ok) {
+      if (challenge.retryAfterSec) {
+        res.setHeader('Retry-After', String(challenge.retryAfterSec));
+      }
+      res.status(challenge.status || 429).json({
+        ok: false,
+        code: challenge.code,
+        retryAfterSec: challenge.retryAfterSec,
+        error: challenge.error,
+      });
+      return;
+    }
+
+    const delivery = await mailer.sendOtpEmail({
+      to: decoded.email,
+      code: challenge.code,
+      expiresMinutes: 5,
+    });
+    if (!delivery.ok) {
+      await challenge.rollback();
+      res.status(delivery.code === 'email-not-configured' ? 503 : 502).json({
+        ok: false,
+        code: delivery.code || 'email-delivery-failed',
+        error:
+          delivery.error ||
+          'Could not deliver the verification email right now. Please try again shortly.',
+      });
+      return;
+    }
+
+    res.json({
+      ok: true,
+      maskedEmail: maskEmailAddress(decoded.email),
+      expiresInSeconds: challenge.expiresInSeconds,
+      resendAfterSeconds: challenge.resendAfterSeconds,
+    });
+  });
+
+  app.post('/api/admin/otp/verify', async (req, res) => {
+    const authCtx = await requireVerifiedStep2ForOtp(req, res);
+    if (!authCtx) return;
+
+    const { session, decoded } = authCtx;
+    const clientIp = req.ip || 'unknown';
+    const ipOk = await enforceRateLimit(
+      res,
+      'otp-ver-ip',
+      clientIp,
+      25,
+      15 * 60_000,
+      'Too many verification attempts from this network. Please try again later.',
+    );
+    if (!ipOk) return;
+
+    const uidOk = await enforceRateLimit(
+      res,
+      'otp-ver-uid',
+      decoded.uid,
+      10,
+      15 * 60_000,
+      'Too many verification attempts for this account. Please wait before trying again.',
+    );
+    if (!uidOk) return;
+
+    const result = await otpStore.verifyChallenge({
+      uid: decoded.uid,
+      sid: session.sid,
+      email: decoded.email,
+      code: req.body?.code,
+    });
+    if (!result.ok) {
+      res.status(result.status || 401).json({
+        ok: false,
+        code: result.code,
+        remainingAttempts:
+          typeof result.remainingAttempts === 'number' ? result.remainingAttempts : undefined,
+        error: result.error,
+      });
+      return;
+    }
+
+    // Revoke the pre-OTP session ID and issue a brand-new sid bound to this verified Firebase uid
+    const remainingAbsTtlSec = Math.max(60, Math.ceil((session.absExp - nowFn()) / 1000));
+    const revokeOld = await securityStore.revokeSessionId(session.sid, remainingAbsTtlSec);
+    if (!revokeOld.ok) {
+      res.status(503).json({
+        ok: false,
+        code: 'storage-unavailable',
+        error: 'Could not finalize secure session upgrade. Please sign in again shortly.',
+      });
+      return;
+    }
+
+    const upgraded = createAdminSession(session.username, null, session.absExp, {
+      otp: true,
+      uid: decoded.uid,
+    });
+    if (!upgraded) {
+      res.status(503).json({
+        ok: false,
+        code: 'config-error',
+        error: 'Server session configuration error.',
+      });
+      return;
+    }
+
+    setSessionCookie(req, res, upgraded.token, upgraded.maxAgeSec);
+    res.json({
+      ok: true,
+      authenticated: true,
+      otpVerified: true,
+      otpUid: decoded.uid,
+      username: session.username,
+      expiresAt: new Date(upgraded.expiresAt).toISOString(),
+      idleTimeoutSeconds: IDLE_TIMEOUT_SEC,
+    });
+  });
+
+  app.post('/api/admin/logout', async (req, res) => {
     if (!hasValidCsrfGuard(req)) {
       res.status(403).json({ error: 'Invalid request origin.' });
       return;
     }
-    const { session } = inspectAdminSession(req);
-    if (session?.sid) {
-      revokedSessionIds.add(session.sid);
-      if (revokedSessionIds.size > 5000) revokedSessionIds.clear();
+    const { session, reason } = await inspectAdminSessionAsync(req);
+    let revokeFailed = false;
+    if (reason === 'storage-unavailable') {
+      revokeFailed = true;
+    } else if (session?.sid) {
+      const remainingAbsTtlSec = Math.max(60, Math.ceil((session.absExp - nowFn()) / 1000));
+      const revoked = await securityStore.revokeSessionId(session.sid, remainingAbsTtlSec);
+      if (!revoked.ok) {
+        revokeFailed = true;
+      }
     }
     clearSessionCookie(req, res);
+    if (revokeFailed && isProduction) {
+      res.status(503).json({
+        ok: false,
+        authenticated: false,
+        error: 'Session cookie cleared, but persistent session revocation storage is temporarily unavailable.',
+      });
+      return;
+    }
     res.json({ ok: true, authenticated: false });
   });
 
@@ -1057,22 +1689,34 @@ ${faqsText || 'No FAQs supplied.'}`;
     return { ok: true, sanitizedSvg: svg, sizeBytes };
   }
 
-  function requireMediaAdmin(req, res) {
+  async function requireMediaAdmin(req, res) {
     res.setHeader('Cache-Control', 'no-store, private');
     if (!hasValidCsrfGuard(req)) {
       res.status(403).json({ ok: false, error: 'Forbidden: invalid request origin or header.' });
       return null;
     }
-    const { session } = inspectAdminSession(req);
+    const { session, reason } = await inspectAdminSessionAsync(req);
+    if (reason === 'storage-unavailable') {
+      res.status(503).json({ ok: false, error: 'Session verification storage is temporarily unavailable.' });
+      return null;
+    }
     if (!session) {
       res.status(401).json({ ok: false, error: 'Administrator sign-in is required to manage media.' });
+      return null;
+    }
+    if (otpRequired && !session.otp) {
+      res.status(403).json({
+        ok: false,
+        code: 'otp-required',
+        error: 'Complete two-factor email verification before managing media.',
+      });
       return null;
     }
     return session;
   }
 
-  app.post('/api/media/validate', (req, res) => {
-    const session = requireMediaAdmin(req, res);
+  app.post('/api/media/validate', async (req, res) => {
+    const session = await requireMediaAdmin(req, res);
     if (!session) return;
 
     const rawName = String(req.body?.fileName || '');
@@ -1143,15 +1787,28 @@ ${faqsText || 'No FAQs supplied.'}`;
     });
   });
 
-  app.post('/api/media/sanitize-svg', express.json({ limit: '700kb' }), (req, res) => {
-    const session = requireMediaAdmin(req, res);
+  async function requireMediaAdminMiddleware(req, res, next) {
+    const session = await requireMediaAdmin(req, res);
     if (!session) return;
+    req.adminSession = session;
+    next();
+  }
 
-    const clientIp = req.ip || 'unknown';
-    if (isRateLimited(`svg:${clientIp}`, 30, 60_000)) {
-      res.status(429).json({ ok: false, error: 'Too many SVG sanitization requests. Wait a moment.' });
-      return;
-    }
+  app.post(
+    '/api/media/sanitize-svg',
+    requireMediaAdminMiddleware,
+    express.json({ limit: '700kb' }),
+    async (req, res) => {
+      const clientIp = req.ip || 'unknown';
+      const allowed = await enforceRateLimit(
+        res,
+        'svg',
+        clientIp,
+        30,
+        60_000,
+        'Too many SVG sanitization requests. Wait a moment.',
+      );
+      if (!allowed) return;
 
     const rawSvg = req.body?.svg;
     if (typeof rawSvg !== 'string') {
@@ -1173,6 +1830,183 @@ ${faqsText || 'No FAQs supplied.'}`;
       ok: true,
       sanitizedSvg: result.sanitizedSvg,
       sizeBytes: result.sizeBytes,
+    });
+  });
+
+  // --- First-Party Website Analytics Ingestion & Protected Admin Endpoints ---
+  const analyticsStore = createAnalyticsStore({ persistentFile: !isVercel });
+
+  const analyticsCollectSchema = z
+    .object({
+      type: z.enum(['page_view', 'service_view', 'heartbeat', 'leave']),
+      path: z.string().trim().min(1).max(120),
+      landingPath: z.string().trim().min(1).max(120).optional(),
+      serviceId: z.string().trim().max(80).optional(),
+      serviceTitle: z.string().trim().max(120).optional(),
+      visitorId: z
+        .string()
+        .trim()
+        .regex(/^[a-zA-Z0-9_-]{8,64}$/, 'Invalid anonymous visitor identifier'),
+      sessionId: z
+        .string()
+        .trim()
+        .regex(/^[a-zA-Z0-9_-]{8,64}$/, 'Invalid anonymous session identifier'),
+      referrer: z.string().trim().max(500).optional(),
+      utmSource: z.string().trim().max(80).optional(),
+      utmMedium: z.string().trim().max(80).optional(),
+      utmCampaign: z.string().trim().max(80).optional(),
+      device: z.enum(['Mobile', 'Tablet', 'Desktop']).optional(),
+      clientTimestamp: z.union([z.number().finite(), z.string().max(40)]).optional(),
+      isAdmin: z.boolean().optional(),
+    })
+    .strict();
+
+  function isAllowedAnalyticsOrigin(req) {
+    const originHeader = String(req.headers.origin || '').trim();
+    if (!originHeader) return true; // sendBeacon / non-CORS same-origin navigations may omit Origin
+    try {
+      const originUrl = new URL(originHeader);
+      const originHost = originUrl.hostname.toLowerCase();
+      const reqHost = String(req.headers['x-forwarded-host'] || req.headers.host || '')
+        .split(',')[0]
+        .split(':')[0]
+        .trim()
+        .toLowerCase();
+      if (reqHost && originHost === reqHost) return true;
+      if (originHost === 'localhost' || originHost === '127.0.0.1') return true;
+      if (originHost === 'geniusdigital.co.ke' || originHost.endsWith('.geniusdigital.co.ke')) {
+        return true;
+      }
+      if (originHost.endsWith('.run.app')) return true;
+      return false;
+    } catch {
+      return false;
+    }
+  }
+
+  app.post(
+    '/api/analytics/collect',
+    express.text({ type: 'text/plain', limit: '8kb' }),
+    async (req, res) => {
+      res.setHeader('Cache-Control', 'no-store, private');
+      if (!isAllowedAnalyticsOrigin(req)) {
+        res.status(403).json({ ok: false, error: 'Forbidden origin.' });
+        return;
+      }
+
+      // Respect explicit Do Not Track / Global Privacy Control headers
+      const dnt = String(req.headers.dnt || '').trim();
+      const gpc = String(req.headers['sec-gpc'] || '').trim();
+      if (dnt === '1' || gpc === '1') {
+        res.status(202).json({ ok: true, ignored: true, reason: 'privacy_opt_out' });
+        return;
+      }
+
+      let rawBody = req.body;
+      if (typeof rawBody === 'string') {
+        if (Buffer.byteLength(rawBody, 'utf8') > 8 * 1024) {
+          res.status(413).json({ ok: false, error: 'Payload too large.' });
+          return;
+        }
+        try {
+          rawBody = JSON.parse(rawBody);
+        } catch {
+          res.status(400).json({ ok: false, error: 'Invalid JSON payload.' });
+          return;
+        }
+      }
+
+      const parsed = analyticsCollectSchema.safeParse(rawBody);
+      if (!parsed.success) {
+        res.status(400).json({ ok: false, error: 'Invalid analytics event payload.' });
+        return;
+      }
+
+      const payload = parsed.data;
+      const cookieSessionCheck = await inspectAdminSessionAsync(req);
+      const hasAdminCookie = Boolean(cookieSessionCheck.session);
+      const hasOwnerBearer = hasAdminCookie ? true : await isVerifiedAdminBearer(req);
+      const isAdminExcluded = Boolean(payload.isAdmin || hasAdminCookie || hasOwnerBearer);
+
+      const requestHost = String(req.headers['x-forwarded-host'] || req.headers.host || '')
+        .split(',')[0]
+        .trim();
+
+      const result = analyticsStore.ingestEvent({
+        type: payload.type,
+        rawPath: payload.path,
+        rawLandingPath: payload.landingPath,
+        serviceId: payload.serviceId,
+        serviceTitle: payload.serviceTitle,
+        visitorId: payload.visitorId,
+        sessionId: payload.sessionId,
+        rawReferrer: payload.referrer,
+        utmSource: payload.utmSource,
+        utmMedium: payload.utmMedium,
+        utmCampaign: payload.utmCampaign,
+        deviceHint: payload.device,
+        clientTimestamp: payload.clientTimestamp,
+        userAgent: req.headers['user-agent'] || '',
+        requestHost,
+        rawIp: req.ip || 'unknown',
+        isAdminExcluded,
+      });
+
+      if (!result.ok) {
+        res.status(result.status || 400).json({ ok: false, error: result.error });
+        return;
+      }
+
+      res.status(202).json(result);
+    },
+  );
+
+  async function requireAnalyticsAdmin(req, res) {
+    res.setHeader('Cache-Control', 'no-store, private');
+    const idToken = extractBearerToken(req);
+    if (!idToken) {
+      res.status(401).json({ ok: false, error: 'Administrator Google authentication token required.' });
+      return null;
+    }
+    try {
+      const decoded = await verifyFirebaseIdToken(idToken);
+      if (!decoded) {
+        res.status(401).json({ ok: false, error: 'Invalid or expired authentication token.' });
+        return null;
+      }
+      const access = await checkAdminAnalyticsAccess(idToken, decoded);
+      if (!access.allowed) {
+        res.status(403).json({ ok: false, error: access.reason || 'Forbidden.' });
+        return null;
+      }
+      return access;
+    } catch {
+      res.status(401).json({ ok: false, error: 'Unable to authenticate request.' });
+      return null;
+    }
+  }
+
+  app.get('/api/analytics/live', async (req, res) => {
+    const access = await requireAnalyticsAdmin(req, res);
+    if (!access) return;
+    res.json({
+      ok: true,
+      live: analyticsStore.getLiveSnapshot(),
+      storageMode: analyticsStore.getStorageMode(),
+    });
+  });
+
+  app.get('/api/analytics/summary', async (req, res) => {
+    const access = await requireAnalyticsAdmin(req, res);
+    if (!access) return;
+    const rawDays = Number(req.query.days);
+    const days = Number.isFinite(rawDays) ? Math.max(1, Math.min(365, Math.round(rawDays))) : 365;
+    res.json({
+      ok: true,
+      days,
+      events: analyticsStore.getEvents(days),
+      live: analyticsStore.getLiveSnapshot(),
+      storageMode: analyticsStore.getStorageMode(),
     });
   });
 

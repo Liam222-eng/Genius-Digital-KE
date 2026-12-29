@@ -96,19 +96,19 @@ function ConfirmDeleteModal({
 }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4" role="dialog" aria-modal="true">
-      <div className="w-full max-w-md rounded-2xl border border-[#16404A] bg-[#0F2532] p-6 space-y-4">
+      <div className="w-full max-w-md rounded-2xl border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] p-6 space-y-4">
         <div className="flex items-start justify-between gap-3">
-          <h3 className="text-base font-bold text-[#F4F7FA]">{title}</h3>
+          <h3 className="text-base font-bold text-[#091929] dark:text-[#F4F7FA]">{title}</h3>
           <button
             type="button"
             onClick={onCancel}
-            className="text-[#AABBC7] hover:text-[#F4F7FA] cursor-pointer"
+            className="text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] cursor-pointer"
             aria-label="Close confirmation"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
-        <p className="text-sm text-[#AABBC7] leading-relaxed">{message}</p>
+        <p className="text-sm text-[#475569] dark:text-[#AABBC7] leading-relaxed">{message}</p>
         <div className="flex justify-end gap-3 pt-2">
           <button type="button" onClick={onCancel} className="px-4 py-2 text-sm gd-btn-secondary cursor-pointer">
             Cancel
@@ -117,7 +117,7 @@ function ConfirmDeleteModal({
             type="button"
             disabled={busy}
             onClick={onConfirm}
-            className="px-4 py-2 rounded-lg text-sm font-semibold bg-[#00F6C5] text-[#091929] hover:bg-[#00BFA5] disabled:opacity-50 cursor-pointer"
+            className="px-4 py-2 rounded-lg text-sm font-semibold gd-admin-btn-primary disabled:opacity-50 cursor-pointer"
           >
             {busy ? 'Deleting…' : 'Confirm Delete'}
           </button>
@@ -253,27 +253,27 @@ export function MediaPickerModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-4" role="dialog" aria-modal="true">
-      <div className="w-full max-w-5xl max-h-[90vh] flex flex-col rounded-2xl border border-[#16404A] bg-[#0F2532] overflow-hidden">
-        <div className="px-5 py-4 border-b border-[#16404A] flex items-center justify-between gap-3">
+      <div className="w-full max-w-5xl max-h-[90vh] flex flex-col rounded-2xl border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] overflow-hidden">
+        <div className="px-5 py-4 border-b border-[#DCE5EE] dark:border-[#16404A] flex items-center justify-between gap-3">
           <div>
-            <h3 className="text-base font-bold text-[#F4F7FA]">
+            <h3 className="text-base font-bold text-[#091929] dark:text-[#F4F7FA]">
               {title || (acceptKinds.includes('document') ? 'Select or Upload Media File' : 'Select, Upload, or Link Media')}
             </h3>
-            <p className="text-xs text-[#AABBC7]">
+            <p className="text-xs text-[#475569] dark:text-[#AABBC7]">
               Reuse existing assets or upload new files (images auto-compressed, SVGs sanitized on server, inline limit 500 KB).
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="text-[#AABBC7] hover:text-[#F4F7FA] cursor-pointer"
+            className="text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] cursor-pointer"
             aria-label="Close media picker"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="px-5 py-3 border-b border-[#16404A] flex flex-wrap items-center justify-between gap-3 bg-[#091929]/50">
+        <div className="px-5 py-3 border-b border-[#DCE5EE] dark:border-[#16404A] flex flex-wrap items-center justify-between gap-3 bg-[#F4F7FA]/50 dark:bg-[#091929]/50">
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -284,7 +284,7 @@ export function MediaPickerModal({
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
                 mode === 'library'
                   ? 'bg-[#00F6C5] text-[#091929]'
-                  : 'bg-[#091929] border border-[#16404A] text-[#AABBC7] hover:text-[#F4F7FA]'
+                  : 'bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA]'
               }`}
             >
               Media Library ({visiblePool.length})
@@ -298,7 +298,7 @@ export function MediaPickerModal({
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
                 mode === 'link'
                   ? 'bg-[#00F6C5] text-[#091929]'
-                  : 'bg-[#091929] border border-[#16404A] text-[#AABBC7] hover:text-[#F4F7FA]'
+                  : 'bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA]'
               }`}
             >
               <Link2 className="w-3.5 h-3.5" /> Paste HTTPS Link
@@ -325,7 +325,7 @@ export function MediaPickerModal({
         </div>
 
         {error && (
-          <div className="mx-5 mt-3 rounded-lg border border-red-500/40 bg-red-950/40 px-3 py-2 text-xs text-red-200">
+          <div className="mx-5 mt-3 rounded-lg border border-red-500/40 bg-red-50 dark:bg-red-950/40 px-3 py-2 text-xs text-red-800 dark:text-red-200">
             {error}
           </div>
         )}
@@ -335,7 +335,7 @@ export function MediaPickerModal({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-3">
                 <label className="block space-y-1">
-                  <span className="text-xs font-medium text-[#F4F7FA]">HTTPS Media URL *</span>
+                  <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">HTTPS Media URL *</span>
                   <input
                     type="url"
                     required
@@ -346,27 +346,27 @@ export function MediaPickerModal({
                       setLinkError(false);
                     }}
                     placeholder="https://example.com/asset.webp"
-                    className="w-full px-3 py-2 text-sm rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA]"
+                    className="w-full px-3 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA]"
                   />
                 </label>
                 <div className="grid grid-cols-2 gap-2.5">
                   <label className="block space-y-1">
-                    <span className="text-xs font-medium text-[#F4F7FA]">Display Name</span>
+                    <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Display Name</span>
                     <input
                       type="text"
                       maxLength={140}
                       value={linkTitle}
                       onChange={(e) => setLinkTitle(e.target.value)}
                       placeholder="e.g. Hero Banner"
-                      className="w-full px-3 py-2 text-sm rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA]"
+                      className="w-full px-3 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA]"
                     />
                   </label>
                   <label className="block space-y-1">
-                    <span className="text-xs font-medium text-[#F4F7FA]">Type</span>
+                    <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Type</span>
                     <select
                       value={linkKind}
                       onChange={(e) => setLinkKind(e.target.value as MediaFileCategory)}
-                      className="w-full px-3 py-2 text-sm rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA]"
+                      className="w-full px-3 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA]"
                     >
                       {acceptKinds.map((k) => (
                         <option key={k} value={k}>
@@ -376,8 +376,8 @@ export function MediaPickerModal({
                     </select>
                   </label>
                 </div>
-                <p className="text-[11px] text-[#AABBC7]">
-                  Saves to folder <strong className="text-[#F4F7FA]">{folder !== 'All' ? folder : defaultFolder}</strong> and selects immediately.
+                <p className="text-[11px] text-[#475569] dark:text-[#AABBC7]">
+                  Saves to folder <strong className="text-[#091929] dark:text-[#F4F7FA]">{folder !== 'All' ? folder : defaultFolder}</strong> and selects immediately.
                 </p>
                 <button
                   type="submit"
@@ -387,10 +387,10 @@ export function MediaPickerModal({
                   {savingLink ? 'Saving Link...' : 'Save & Use Link'}
                 </button>
               </div>
-              <div className="rounded-xl border border-[#16404A] bg-[#091929] aspect-video flex items-center justify-center overflow-hidden p-2">
+              <div className="rounded-xl border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] aspect-video flex items-center justify-center overflow-hidden p-2">
                 {linkKind === 'image' && linkUrl.trim() && /^https:\/\/.+/i.test(linkUrl.trim()) ? (
                   linkError ? (
-                    <p className="text-xs text-red-300 text-center px-4">
+                    <p className="text-xs text-red-700 dark:text-red-300 text-center px-4">
                       Could not preview this URL. Ensure it points directly to a public image file.
                     </p>
                   ) : (
@@ -402,7 +402,7 @@ export function MediaPickerModal({
                     />
                   )
                 ) : (
-                  <p className="text-xs text-[#AABBC7] text-center px-4">
+                  <p className="text-xs text-[#475569] dark:text-[#AABBC7] text-center px-4">
                     {linkKind === 'image'
                       ? 'Paste an HTTPS image URL to preview it here.'
                       : 'Click “Save & Use Link” to register and select this external HTTPS file.'}
@@ -413,15 +413,15 @@ export function MediaPickerModal({
           </form>
         ) : (
           <>
-            <div className="px-5 py-2.5 border-b border-[#16404A] flex flex-wrap items-center gap-2.5 bg-[#091929]/30">
+            <div className="px-5 py-2.5 border-b border-[#DCE5EE] dark:border-[#16404A] flex flex-wrap items-center gap-2.5 bg-[#F4F7FA]/30 dark:bg-[#091929]/30">
               <div className="relative flex-1 min-w-[180px]">
-                <Search className="w-4 h-4 text-[#AABBC7] absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-[#475569] dark:text-[#AABBC7] absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search by name, filename, alt text, or tag..."
-                  className="w-full pl-9 pr-3 py-1.5 text-sm rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA]"
+                  className="w-full pl-9 pr-3 py-1.5 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA]"
                 />
               </div>
               {acceptKinds.length > 1 && (
@@ -429,7 +429,7 @@ export function MediaPickerModal({
                   aria-label="Filter file type"
                   value={kindFilter}
                   onChange={(e) => setKindFilter(e.target.value as 'all' | MediaFileCategory)}
-                  className="px-3 py-1.5 text-sm rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA]"
+                  className="px-3 py-1.5 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA]"
                 >
                   <option value="all">All types</option>
                   {acceptKinds.map((k) => (
@@ -443,7 +443,7 @@ export function MediaPickerModal({
                 aria-label="Filter folder"
                 value={folder}
                 onChange={(e) => setFolder(e.target.value)}
-                className="px-3 py-1.5 text-sm rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA]"
+                className="px-3 py-1.5 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA]"
               >
                 <option value="All">All folders</option>
                 {availableFolders.map((f) => (
@@ -454,7 +454,7 @@ export function MediaPickerModal({
 
             <div className="flex-1 overflow-y-auto p-5">
               {filtered.length === 0 ? (
-                <div className="text-center py-12 text-sm text-[#AABBC7]">
+                <div className="text-center py-12 text-sm text-[#475569] dark:text-[#AABBC7]">
                   No matching files yet. Upload from your device or paste an HTTPS link.
                 </div>
               ) : (
@@ -471,29 +471,29 @@ export function MediaPickerModal({
                           onSelect(asset.url, asset);
                           onClose();
                         }}
-                        className={`group text-left rounded-xl border overflow-hidden transition-colors cursor-pointer bg-[#091929] ${
+                        className={`group text-left rounded-xl border overflow-hidden transition-colors cursor-pointer bg-[#F4F7FA] dark:bg-[#091929] ${
                           isPicked
-                            ? 'border-[#00F6C5] ring-1 ring-[#00F6C5]'
-                            : 'border-[#16404A] hover:border-[#00F6C5]/70'
+                            ? 'border-[#008975] dark:border-[#00F6C5] ring-1 ring-[#00F6C5]'
+                            : 'border-[#DCE5EE] dark:border-[#16404A] hover:border-[#008975]/70 dark:hover:border-[#00F6C5]/70'
                         }`}
                       >
-                        <div className="aspect-video bg-[#0F2532] flex items-center justify-center overflow-hidden relative">
+                        <div className="aspect-video bg-white dark:bg-[#0F2532] flex items-center justify-center overflow-hidden relative">
                           {kind === 'image' ? (
                             <CmsImage
                               src={asset.url}
                               alt={asset.altText || asset.title}
                               className="w-full h-full object-cover"
-                              fallback={<ImageIcon className="w-6 h-6 text-[#AABBC7]/40" />}
+                              fallback={<ImageIcon className="w-6 h-6 text-[#475569] dark:text-[#AABBC7]/40" />}
                             />
                           ) : kind === 'video' ? (
-                            <div className="flex flex-col items-center gap-1 text-[#00F6C5]">
+                            <div className="flex flex-col items-center gap-1 text-[#008975] dark:text-[#00F6C5]">
                               <Film className="w-7 h-7" />
-                              <span className="text-[10px] uppercase tracking-wider text-[#AABBC7]">Video</span>
+                              <span className="text-[10px] uppercase tracking-wider text-[#475569] dark:text-[#AABBC7]">Video</span>
                             </div>
                           ) : (
-                            <div className="flex flex-col items-center gap-1 text-[#00BFA5]">
+                            <div className="flex flex-col items-center gap-1 text-[#008975] dark:text-[#00BFA5]">
                               <FileText className="w-7 h-7" />
-                              <span className="text-[10px] uppercase tracking-wider text-[#AABBC7]">
+                              <span className="text-[10px] uppercase tracking-wider text-[#475569] dark:text-[#AABBC7]">
                                 {asset.fileName.split('.').pop()?.toUpperCase() || 'DOC'}
                               </span>
                             </div>
@@ -505,8 +505,8 @@ export function MediaPickerModal({
                           )}
                         </div>
                         <div className="p-2.5">
-                          <p className="text-xs font-semibold text-[#F4F7FA] truncate">{asset.title}</p>
-                          <p className="text-[11px] text-[#AABBC7] flex items-center justify-between gap-2">
+                          <p className="text-xs font-semibold text-[#091929] dark:text-[#F4F7FA] truncate">{asset.title}</p>
+                          <p className="text-[11px] text-[#475569] dark:text-[#AABBC7] flex items-center justify-between gap-2">
                             <span className="truncate">{asset.folder}</span>
                             <span className="shrink-0">{formatFileSize(asset.sizeBytes)}</span>
                           </p>
@@ -519,12 +519,12 @@ export function MediaPickerModal({
             </div>
 
             {/* Confirmation Footer */}
-            <div className="px-5 py-3 border-t border-[#16404A] bg-[#091929]/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="text-xs text-[#AABBC7] min-w-0 truncate">
+            <div className="px-5 py-3 border-t border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA]/70 dark:bg-[#091929]/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="text-xs text-[#475569] dark:text-[#AABBC7] min-w-0 truncate">
                 {selectedAsset ? (
                   <>
-                    Selected: <strong className="text-[#F4F7FA]">{selectedAsset.title}</strong>{' '}
-                    <span className="font-mono text-[11px] text-[#00F6C5]">({selectedAsset.id})</span>
+                    Selected: <strong className="text-[#091929] dark:text-[#F4F7FA]">{selectedAsset.title}</strong>{' '}
+                    <span className="font-mono text-[11px] text-[#008975] dark:text-[#00F6C5]">({selectedAsset.id})</span>
                   </>
                 ) : (
                   'Click an item to preview and confirm, or double-click to select immediately.'
@@ -534,7 +534,7 @@ export function MediaPickerModal({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-3.5 py-1.5 text-xs rounded-lg border border-[#16404A] text-[#AABBC7] hover:text-[#F4F7FA] cursor-pointer"
+                  className="px-3.5 py-1.5 text-xs rounded-lg border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -546,7 +546,7 @@ export function MediaPickerModal({
                     onSelect(selectedAsset.url, selectedAsset);
                     onClose();
                   }}
-                  className="px-4 py-1.5 text-xs font-semibold rounded-lg bg-[#00F6C5] text-[#091929] hover:bg-[#00BFA5] disabled:opacity-40 cursor-pointer"
+                  className="px-4 py-1.5 text-xs font-semibold rounded-lg gd-admin-btn-primary disabled:opacity-40 cursor-pointer"
                 >
                   Confirm Selection
                 </button>
@@ -710,21 +710,21 @@ export function AdminMediaLibraryPanel({
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold text-[#F4F7FA]">Image &amp; Media Library</h2>
-          <p className="text-sm text-[#AABBC7]">
+          <h2 className="text-xl font-bold text-[#091929] dark:text-[#F4F7FA]">Image &amp; Media Library</h2>
+          <p className="text-sm text-[#475569] dark:text-[#AABBC7]">
             Upload persistent images (PNG, JPEG, WEBP, GIF up to 500 KB stored in Firestore) or register HTTPS media URLs.
           </p>
         </div>
-        <span className="text-xs font-medium text-[#00F6C5] bg-[#091929] border border-[#16404A] rounded-lg px-3 py-1.5 shrink-0">
+        <span className="text-xs font-medium text-[#008975] dark:text-[#00F6C5] bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] rounded-lg px-3 py-1.5 shrink-0">
           {mediaBlobConfigured ? 'Persistent Cloud + Blob Ready' : 'Persistent Firestore Storage'}
         </span>
       </div>
 
       {/* Upload & External URL Panel */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 rounded-2xl border border-[#16404A] bg-[#0F2532] p-5">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 rounded-2xl border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] p-5">
         <div className="space-y-3">
-          <h3 className="text-sm font-semibold text-[#F4F7FA] flex items-center gap-2">
-            <Upload className="w-4 h-4 text-[#00F6C5]" /> Upload Image File
+          <h3 className="text-sm font-semibold text-[#091929] dark:text-[#F4F7FA] flex items-center gap-2">
+            <Upload className="w-4 h-4 text-[#008975] dark:text-[#00F6C5]" /> Upload Image File
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <input
@@ -732,12 +732,12 @@ export function AdminMediaLibraryPanel({
               value={uploadTitle}
               onChange={(e) => setUploadTitle(e.target.value)}
               placeholder="Image title (optional)"
-              className="px-3 py-2 text-sm rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA]"
+              className="px-3 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA]"
             />
             <select
               value={uploadFolder}
               onChange={(e) => setUploadFolder(e.target.value as MediaFolder)}
-              className="px-3 py-2 text-sm rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA]"
+              className="px-3 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA]"
             >
               {MEDIA_FOLDERS.map((f) => (
                 <option key={f} value={f}>{f}</option>
@@ -760,14 +760,14 @@ export function AdminMediaLibraryPanel({
             <Upload className="w-4 h-4" />
             {busy ? 'Optimizing & Uploading…' : 'Choose Image & Upload'}
           </button>
-          <p className="text-[11px] text-[#AABBC7]">
+          <p className="text-[11px] text-[#475569] dark:text-[#AABBC7]">
             Works from phone gallery or desktop. Large photos are automatically compressed for persistent storage (SVG blocked).
           </p>
         </div>
 
-        <form onSubmit={handleAddExternal} className="space-y-3 border-t lg:border-t-0 lg:border-l border-[#16404A] pt-4 lg:pt-0 lg:pl-5">
-          <h3 className="text-sm font-semibold text-[#F4F7FA] flex items-center gap-2">
-            <Link2 className="w-4 h-4 text-[#00F6C5]" /> Register External HTTPS Image
+        <form onSubmit={handleAddExternal} className="space-y-3 border-t lg:border-t-0 lg:border-l border-[#DCE5EE] dark:border-[#16404A] pt-4 lg:pt-0 lg:pl-5">
+          <h3 className="text-sm font-semibold text-[#091929] dark:text-[#F4F7FA] flex items-center gap-2">
+            <Link2 className="w-4 h-4 text-[#008975] dark:text-[#00F6C5]" /> Register External HTTPS Image
           </h3>
           <input
             type="url"
@@ -776,7 +776,7 @@ export function AdminMediaLibraryPanel({
             value={externalUrl}
             onChange={(e) => setExternalUrl(e.target.value)}
             placeholder="https://cdn.example.com/banner.webp"
-            className="w-full px-3 py-2 text-sm rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA]"
+            className="w-full px-3 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA]"
           />
           <button
             type="submit"
@@ -790,22 +790,22 @@ export function AdminMediaLibraryPanel({
       </div>
 
       {message && (
-        <div className="rounded-lg border border-[#00BFA5]/50 bg-[#0F2532] px-4 py-2.5 text-sm text-[#00F6C5]">{message}</div>
+        <div className="rounded-lg border border-[#00BFA5]/50 bg-white dark:bg-[#0F2532] px-4 py-2.5 text-sm text-[#008975] dark:text-[#00F6C5]">{message}</div>
       )}
       {error && (
-        <div className="rounded-lg border border-[#00F6C5]/60 bg-[#091929] px-4 py-2.5 text-sm text-[#F4F7FA]">{error}</div>
+        <div className="rounded-lg border border-[#008975]/60 dark:border-[#00F6C5]/60 bg-[#F4F7FA] dark:bg-[#091929] px-4 py-2.5 text-sm text-[#091929] dark:text-[#F4F7FA]">{error}</div>
       )}
 
       {/* Filter & Search Bar */}
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative flex-1 min-w-[200px]">
-          <Search className="w-4 h-4 text-[#AABBC7] absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[#475569] dark:text-[#AABBC7] absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search media by title, filename, or folder…"
-            className="w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-[#16404A] bg-[#0F2532] text-[#F4F7FA]"
+            className="w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] text-[#091929] dark:text-[#F4F7FA]"
           />
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
@@ -817,7 +817,7 @@ export function AdminMediaLibraryPanel({
               className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
                 folderFilter === f
                   ? 'bg-[#00F6C5] text-[#091929]'
-                  : 'bg-[#0F2532] text-[#AABBC7] border border-[#16404A] hover:text-[#F4F7FA]'
+                  : 'bg-white dark:bg-[#0F2532] text-[#475569] dark:text-[#AABBC7] border border-[#DCE5EE] dark:border-[#16404A] hover:text-[#091929] dark:hover:text-[#F4F7FA]'
               }`}
             >
               {f}
@@ -835,30 +835,30 @@ export function AdminMediaLibraryPanel({
       />
 
       {filtered.length === 0 ? (
-        <div className="rounded-2xl border border-[#16404A] bg-[#0F2532] p-12 text-center space-y-2">
-          <FolderOpen className="w-8 h-8 text-[#00F6C5] mx-auto" />
-          <p className="text-sm font-semibold text-[#F4F7FA]">No images in this view yet</p>
-          <p className="text-xs text-[#AABBC7]">Upload an image above to build your reusable media library.</p>
+        <div className="rounded-2xl border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] p-12 text-center space-y-2">
+          <FolderOpen className="w-8 h-8 text-[#008975] dark:text-[#00F6C5] mx-auto" />
+          <p className="text-sm font-semibold text-[#091929] dark:text-[#F4F7FA]">No images in this view yet</p>
+          <p className="text-xs text-[#475569] dark:text-[#AABBC7]">Upload an image above to build your reusable media library.</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
           {filtered.map((asset) => (
             <div
               key={asset.id}
-              className="rounded-2xl border border-[#16404A] bg-[#0F2532] overflow-hidden flex flex-col"
+              className="rounded-2xl border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] overflow-hidden flex flex-col"
             >
               <button
                 type="button"
                 onClick={() => setPreviewAsset(asset)}
-                className="aspect-video bg-[#091929] flex items-center justify-center overflow-hidden cursor-pointer relative group"
+                className="aspect-video bg-[#F4F7FA] dark:bg-[#091929] flex items-center justify-center overflow-hidden cursor-pointer relative group"
               >
                 <CmsImage
                   src={asset.url}
                   alt={asset.title}
                   className="w-full h-full object-cover"
-                  fallback={<ImageIcon className="w-7 h-7 text-[#AABBC7]/40" />}
+                  fallback={<ImageIcon className="w-7 h-7 text-[#475569] dark:text-[#AABBC7]/40" />}
                 />
-                <span className="absolute inset-0 bg-[#091929]/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-xs font-semibold text-[#00F6C5]">
+                <span className="absolute inset-0 bg-[#F4F7FA]/60 dark:bg-[#091929]/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-xs font-semibold text-[#008975] dark:text-[#00F6C5]">
                   <Eye className="w-4 h-4 mr-1" /> Preview
                 </span>
               </button>
@@ -871,12 +871,12 @@ export function AdminMediaLibraryPanel({
                       maxLength={140}
                       value={editingMeta.title}
                       onChange={(e) => setEditingMeta({ ...editingMeta, title: e.target.value })}
-                      className="w-full px-2 py-1 text-xs rounded border border-[#16404A] bg-[#091929] text-[#F4F7FA]"
+                      className="w-full px-2 py-1 text-xs rounded border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA]"
                     />
                     <select
                       value={editingMeta.folder}
                       onChange={(e) => setEditingMeta({ ...editingMeta, folder: e.target.value })}
-                      className="w-full px-2 py-1 text-xs rounded border border-[#16404A] bg-[#091929] text-[#F4F7FA]"
+                      className="w-full px-2 py-1 text-xs rounded border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA]"
                     >
                       {MEDIA_FOLDERS.map((f) => (
                         <option key={f} value={f}>{f}</option>
@@ -893,7 +893,7 @@ export function AdminMediaLibraryPanel({
                       <button
                         type="button"
                         onClick={() => setEditingMeta(null)}
-                        className="px-2 py-1 rounded text-[11px] border border-[#16404A] text-[#AABBC7] cursor-pointer"
+                        className="px-2 py-1 rounded text-[11px] border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] cursor-pointer"
                       >
                         Cancel
                       </button>
@@ -901,8 +901,8 @@ export function AdminMediaLibraryPanel({
                   </form>
                 ) : (
                   <div>
-                    <p className="text-sm font-semibold text-[#F4F7FA] truncate">{asset.title}</p>
-                    <p className="text-[11px] text-[#AABBC7] flex items-center justify-between gap-2 mt-0.5">
+                    <p className="text-sm font-semibold text-[#091929] dark:text-[#F4F7FA] truncate">{asset.title}</p>
+                    <p className="text-[11px] text-[#475569] dark:text-[#AABBC7] flex items-center justify-between gap-2 mt-0.5">
                       <span>{asset.folder}</span>
                       <span>
                         {asset.storageType === 'inline'
@@ -912,20 +912,20 @@ export function AdminMediaLibraryPanel({
                     </p>
                   </div>
                 )}
-                <div className="flex items-center gap-1.5 pt-2 border-t border-[#16404A]">
+                <div className="flex items-center gap-1.5 pt-2 border-t border-[#DCE5EE] dark:border-[#16404A]">
                   <button
                     type="button"
                     onClick={() => handleCopy(asset)}
-                    className="flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg text-[11px] font-medium border border-[#16404A] bg-[#091929] text-[#AABBC7] hover:text-[#00F6C5] cursor-pointer"
+                    className="flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg text-[11px] font-medium border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#475569] dark:text-[#AABBC7] hover:text-[#007564] dark:hover:text-[#00F6C5] cursor-pointer"
                   >
-                    {copiedId === asset.id ? <Check className="w-3.5 h-3.5 text-[#00F6C5]" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copiedId === asset.id ? <Check className="w-3.5 h-3.5 text-[#008975] dark:text-[#00F6C5]" /> : <Copy className="w-3.5 h-3.5" />}
                     {copiedId === asset.id ? 'Copied' : 'Copy'}
                   </button>
                   <button
                     type="button"
                     title="Rename or move folder"
                     onClick={() => setEditingMeta({ id: asset.id, title: asset.title, folder: String(asset.folder) })}
-                    className="p-1.5 rounded-lg border border-[#16404A] bg-[#091929] text-[#AABBC7] hover:text-[#00F6C5] cursor-pointer"
+                    className="p-1.5 rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#475569] dark:text-[#AABBC7] hover:text-[#007564] dark:hover:text-[#00F6C5] cursor-pointer"
                   >
                     <Pencil className="w-3.5 h-3.5" />
                   </button>
@@ -936,7 +936,7 @@ export function AdminMediaLibraryPanel({
                       setReplaceTarget(asset);
                       replaceFileRef.current?.click();
                     }}
-                    className="p-1.5 rounded-lg border border-[#16404A] bg-[#091929] text-[#AABBC7] hover:text-[#00F6C5] cursor-pointer"
+                    className="p-1.5 rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#475569] dark:text-[#AABBC7] hover:text-[#007564] dark:hover:text-[#00F6C5] cursor-pointer"
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
                   </button>
@@ -944,7 +944,7 @@ export function AdminMediaLibraryPanel({
                     type="button"
                     title="Delete image"
                     onClick={() => setDeleteTarget(asset)}
-                    className="p-1.5 rounded-lg border border-[#16404A] bg-[#091929] text-[#AABBC7] hover:text-[#00F6C5] cursor-pointer"
+                    className="p-1.5 rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#475569] dark:text-[#AABBC7] hover:text-[#007564] dark:hover:text-[#00F6C5] cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -957,17 +957,17 @@ export function AdminMediaLibraryPanel({
 
       {previewAsset && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" role="dialog" aria-modal="true">
-          <div className="w-full max-w-2xl rounded-2xl border border-[#16404A] bg-[#0F2532] overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-[#16404A] flex items-center justify-between">
+          <div className="w-full max-w-2xl rounded-2xl border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-[#DCE5EE] dark:border-[#16404A] flex items-center justify-between">
               <div>
-                <h3 className="text-sm font-bold text-[#F4F7FA]">{previewAsset.title}</h3>
-                <p className="text-xs text-[#AABBC7]">{previewAsset.folder} • {previewAsset.url}</p>
+                <h3 className="text-sm font-bold text-[#091929] dark:text-[#F4F7FA]">{previewAsset.title}</h3>
+                <p className="text-xs text-[#475569] dark:text-[#AABBC7]">{previewAsset.folder} • {previewAsset.url}</p>
               </div>
-              <button type="button" onClick={() => setPreviewAsset(null)} className="text-[#AABBC7] hover:text-[#F4F7FA] cursor-pointer">
+              <button type="button" onClick={() => setPreviewAsset(null)} className="text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] cursor-pointer">
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <div className="p-5 bg-[#091929] flex items-center justify-center max-h-[65vh] overflow-auto">
+            <div className="p-5 bg-[#F4F7FA] dark:bg-[#091929] flex items-center justify-center max-h-[65vh] overflow-auto">
               <CmsImage
                 src={previewAsset.url}
                 alt={previewAsset.title}
@@ -1046,8 +1046,8 @@ export function AdminHomepagePanel({
     <form onSubmit={handleSave} className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold text-[#F4F7FA]">Homepage Management</h2>
-          <p className="text-sm text-[#AABBC7]">Edit hero copy, CTA buttons, device visuals, promotional banners, and homepage section visibility.</p>
+          <h2 className="text-xl font-bold text-[#091929] dark:text-[#F4F7FA]">Homepage Management</h2>
+          <p className="text-sm text-[#475569] dark:text-[#AABBC7]">Edit hero copy, CTA buttons, device visuals, promotional banners, and homepage section visibility.</p>
         </div>
         <div className="flex items-center gap-2.5">
           <button
@@ -1067,83 +1067,83 @@ export function AdminHomepagePanel({
         </div>
       </div>
 
-      {savedMsg && <div className="rounded-lg border border-[#00BFA5]/50 bg-[#0F2532] px-4 py-2.5 text-sm text-[#00F6C5]">{savedMsg}</div>}
-      {error && <div className="rounded-lg border border-[#00F6C5]/60 bg-[#091929] px-4 py-2.5 text-sm text-[#F4F7FA]">{error}</div>}
+      {savedMsg && <div className="rounded-lg border border-[#00BFA5]/50 bg-white dark:bg-[#0F2532] px-4 py-2.5 text-sm text-[#008975] dark:text-[#00F6C5]">{savedMsg}</div>}
+      {error && <div className="rounded-lg border border-[#008975]/60 dark:border-[#00F6C5]/60 bg-[#F4F7FA] dark:bg-[#091929] px-4 py-2.5 text-sm text-[#091929] dark:text-[#F4F7FA]">{error}</div>}
 
       {/* Hero Content */}
-      <div className="rounded-2xl border border-[#16404A] bg-[#0F2532] p-5 space-y-4">
-        <h3 className="text-sm font-bold text-[#00F6C5] uppercase tracking-wider">Hero Section</h3>
+      <div className="rounded-2xl border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] p-5 space-y-4">
+        <h3 className="text-sm font-bold text-[#008975] dark:text-[#00F6C5] uppercase tracking-wider">Hero Section</h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <label className="space-y-1.5 block md:col-span-2">
-            <span className="text-xs font-medium text-[#AABBC7]">Eyebrow Line</span>
+            <span className="text-xs font-medium text-[#475569] dark:text-[#AABBC7]">Eyebrow Line</span>
             <input
               type="text"
               maxLength={120}
               value={draft.heroEyebrow || ''}
               onChange={(e) => setDraft({ ...draft, heroEyebrow: e.target.value })}
               placeholder="CREATIVE · STRATEGIC · IMPACTFUL"
-              className="w-full px-3.5 py-2 text-sm rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA]"
+              className="w-full px-3.5 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA]"
             />
           </label>
           <label className="space-y-1.5 block md:col-span-2">
-            <span className="text-xs font-medium text-[#AABBC7]">Main Headline</span>
+            <span className="text-xs font-medium text-[#475569] dark:text-[#AABBC7]">Main Headline</span>
             <input
               type="text"
               maxLength={180}
               value={draft.heroHeadline || ''}
               onChange={(e) => setDraft({ ...draft, heroHeadline: e.target.value })}
               placeholder="Digital Solutions. Creative Thinking. Business Growth."
-              className="w-full px-3.5 py-2 text-sm rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA]"
+              className="w-full px-3.5 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA]"
             />
           </label>
           <label className="space-y-1.5 block md:col-span-2">
-            <span className="text-xs font-medium text-[#AABBC7]">Hero Supporting Description</span>
+            <span className="text-xs font-medium text-[#475569] dark:text-[#AABBC7]">Hero Supporting Description</span>
             <textarea
               rows={3}
               maxLength={600}
               value={draft.heroDescription || ''}
               onChange={(e) => setDraft({ ...draft, heroDescription: e.target.value })}
-              className="w-full px-3.5 py-2 text-sm rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA]"
+              className="w-full px-3.5 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA]"
             />
           </label>
           <label className="space-y-1.5 block">
-            <span className="text-xs font-medium text-[#AABBC7]">Primary Button Text</span>
+            <span className="text-xs font-medium text-[#475569] dark:text-[#AABBC7]">Primary Button Text</span>
             <input
               type="text"
               maxLength={60}
               value={draft.heroPrimaryCta || ''}
               onChange={(e) => setDraft({ ...draft, heroPrimaryCta: e.target.value })}
               placeholder="Explore Our Work"
-              className="w-full px-3.5 py-2 text-sm rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA]"
+              className="w-full px-3.5 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA]"
             />
           </label>
           <label className="space-y-1.5 block">
-            <span className="text-xs font-medium text-[#AABBC7]">Primary Button Destination</span>
+            <span className="text-xs font-medium text-[#475569] dark:text-[#AABBC7]">Primary Button Destination</span>
             <select
               value={draft.heroPrimaryCtaRoute || 'portfolio'}
               onChange={(e) => setDraft({ ...draft, heroPrimaryCtaRoute: e.target.value })}
-              className="w-full px-3.5 py-2 text-sm rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA]"
+              className="w-full px-3.5 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA]"
             >
               {PUBLIC_ROUTE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
             </select>
           </label>
           <label className="space-y-1.5 block">
-            <span className="text-xs font-medium text-[#AABBC7]">Secondary Button Text</span>
+            <span className="text-xs font-medium text-[#475569] dark:text-[#AABBC7]">Secondary Button Text</span>
             <input
               type="text"
               maxLength={60}
               value={draft.heroSecondaryCta || ''}
               onChange={(e) => setDraft({ ...draft, heroSecondaryCta: e.target.value })}
               placeholder="Get a Quote"
-              className="w-full px-3.5 py-2 text-sm rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA]"
+              className="w-full px-3.5 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA]"
             />
           </label>
           <label className="space-y-1.5 block">
-            <span className="text-xs font-medium text-[#AABBC7]">Secondary Button Destination</span>
+            <span className="text-xs font-medium text-[#475569] dark:text-[#AABBC7]">Secondary Button Destination</span>
             <select
               value={draft.heroSecondaryCtaRoute || 'quote'}
               onChange={(e) => setDraft({ ...draft, heroSecondaryCtaRoute: e.target.value })}
-              className="w-full px-3.5 py-2 text-sm rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA]"
+              className="w-full px-3.5 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA]"
             >
               {PUBLIC_ROUTE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
             </select>
@@ -1151,24 +1151,24 @@ export function AdminHomepagePanel({
         </div>
 
         {/* Hero Visual Assets */}
-        <div className="pt-3 border-t border-[#16404A] grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="pt-3 border-t border-[#DCE5EE] dark:border-[#16404A] grid grid-cols-1 md:grid-cols-3 gap-4">
           {([
             { key: 'heroBgImageUrl', label: 'Background Overlay Image' },
             { key: 'heroLaptopImageUrl', label: '3D Laptop Screen Visual' },
             { key: 'heroPhoneImageUrl', label: 'Smartphone Screen Visual' },
           ] as const).map(({ key, label }) => (
-            <div key={key} className="space-y-2 rounded-xl border border-[#16404A] bg-[#091929] p-3">
-              <p className="text-xs font-semibold text-[#F4F7FA]">{label}</p>
-              <div className="aspect-video rounded-lg border border-[#16404A] bg-[#0F2532] overflow-hidden flex items-center justify-center">
+            <div key={key} className="space-y-2 rounded-xl border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] p-3">
+              <p className="text-xs font-semibold text-[#091929] dark:text-[#F4F7FA]">{label}</p>
+              <div className="aspect-video rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] overflow-hidden flex items-center justify-center">
                 {draft[key] ? (
                   <CmsImage
                     src={draft[key]}
                     alt={label}
                     className="w-full h-full object-cover"
-                    fallback={<span className="text-[11px] text-[#AABBC7]">Default built-in visual</span>}
+                    fallback={<span className="text-[11px] text-[#475569] dark:text-[#AABBC7]">Default built-in visual</span>}
                   />
                 ) : (
-                  <span className="text-[11px] text-[#AABBC7]">Default built-in visual</span>
+                  <span className="text-[11px] text-[#475569] dark:text-[#AABBC7]">Default built-in visual</span>
                 )}
               </div>
               <div className="flex gap-2">
@@ -1183,7 +1183,7 @@ export function AdminHomepagePanel({
                   <button
                     type="button"
                     onClick={() => setDraft({ ...draft, [key]: '' })}
-                    className="px-2.5 py-1.5 rounded-lg text-xs border border-[#16404A] text-[#AABBC7] hover:text-[#00F6C5] cursor-pointer"
+                    className="px-2.5 py-1.5 rounded-lg text-xs border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] hover:text-[#007564] dark:hover:text-[#00F6C5] cursor-pointer"
                   >
                     Reset
                   </button>
@@ -1195,10 +1195,10 @@ export function AdminHomepagePanel({
       </div>
 
       {/* Promo Banner */}
-      <div className="rounded-2xl border border-[#16404A] bg-[#0F2532] p-5 space-y-4">
+      <div className="rounded-2xl border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] p-5 space-y-4">
         <div className="flex items-center justify-between gap-3">
-          <h3 className="text-sm font-bold text-[#00F6C5] uppercase tracking-wider">Promotional Banner</h3>
-          <label className="inline-flex items-center gap-2 text-xs text-[#F4F7FA] cursor-pointer">
+          <h3 className="text-sm font-bold text-[#008975] dark:text-[#00F6C5] uppercase tracking-wider">Promotional Banner</h3>
+          <label className="inline-flex items-center gap-2 text-xs text-[#091929] dark:text-[#F4F7FA] cursor-pointer">
             <input
               type="checkbox"
               checked={Boolean(draft.promoBannerActive)}
@@ -1215,7 +1215,7 @@ export function AdminHomepagePanel({
             value={draft.promoBannerText || ''}
             onChange={(e) => setDraft({ ...draft, promoBannerText: e.target.value })}
             placeholder="e.g. Booking new business website & brand identity projects this month."
-            className="md:col-span-2 px-3.5 py-2 text-sm rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA]"
+            className="md:col-span-2 px-3.5 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA]"
           />
           <input
             type="text"
@@ -1223,15 +1223,15 @@ export function AdminHomepagePanel({
             value={draft.promoBannerCtaLabel || ''}
             onChange={(e) => setDraft({ ...draft, promoBannerCtaLabel: e.target.value })}
             placeholder="CTA Label (e.g. Get a Quote)"
-            className="px-3.5 py-2 text-sm rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA]"
+            className="px-3.5 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA]"
           />
         </div>
         <div className="max-w-xs">
-          <span className="text-xs font-medium text-[#AABBC7] block mb-1">Banner CTA Destination</span>
+          <span className="text-xs font-medium text-[#475569] dark:text-[#AABBC7] block mb-1">Banner CTA Destination</span>
           <select
             value={draft.promoBannerCtaRoute || 'quote'}
             onChange={(e) => setDraft({ ...draft, promoBannerCtaRoute: e.target.value })}
-            className="w-full px-3 py-2 text-sm rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA]"
+            className="w-full px-3 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA]"
           >
             {PUBLIC_ROUTE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
           </select>
@@ -1240,71 +1240,71 @@ export function AdminHomepagePanel({
 
       {/* Section Headings & Visibility */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="rounded-2xl border border-[#16404A] bg-[#0F2532] p-5 space-y-3">
-          <h3 className="text-sm font-bold text-[#00F6C5] uppercase tracking-wider">Section Headings &amp; Copy</h3>
+        <div className="rounded-2xl border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] p-5 space-y-3">
+          <h3 className="text-sm font-bold text-[#008975] dark:text-[#00F6C5] uppercase tracking-wider">Section Headings &amp; Copy</h3>
           <label className="block space-y-1">
-            <span className="text-xs text-[#AABBC7]">Services Section Heading</span>
+            <span className="text-xs text-[#475569] dark:text-[#AABBC7]">Services Section Heading</span>
             <input
               type="text"
               value={draft.servicesSectionHeading || ''}
               onChange={(e) => setDraft({ ...draft, servicesSectionHeading: e.target.value })}
               placeholder="Services built to work together."
-              className="w-full px-3 py-2 text-sm rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA]"
+              className="w-full px-3 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA]"
             />
           </label>
           <label className="block space-y-1">
-            <span className="text-xs text-[#AABBC7]">Services Section Description</span>
+            <span className="text-xs text-[#475569] dark:text-[#AABBC7]">Services Section Description</span>
             <input
               type="text"
               value={draft.servicesSectionDesc || ''}
               onChange={(e) => setDraft({ ...draft, servicesSectionDesc: e.target.value })}
-              className="w-full px-3 py-2 text-sm rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA]"
+              className="w-full px-3 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA]"
             />
           </label>
           <label className="block space-y-1">
-            <span className="text-xs text-[#AABBC7]">Portfolio Section Heading</span>
+            <span className="text-xs text-[#475569] dark:text-[#AABBC7]">Portfolio Section Heading</span>
             <input
               type="text"
               value={draft.portfolioSectionHeading || ''}
               onChange={(e) => setDraft({ ...draft, portfolioSectionHeading: e.target.value })}
               placeholder="Selected concepts & capability showcase."
-              className="w-full px-3 py-2 text-sm rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA]"
+              className="w-full px-3 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA]"
             />
           </label>
           <label className="block space-y-1">
-            <span className="text-xs text-[#AABBC7]">Process Section Heading</span>
+            <span className="text-xs text-[#475569] dark:text-[#AABBC7]">Process Section Heading</span>
             <input
               type="text"
               value={draft.processSectionHeading || ''}
               onChange={(e) => setDraft({ ...draft, processSectionHeading: e.target.value })}
               placeholder="Simple, transparent delivery from brief to launch."
-              className="w-full px-3 py-2 text-sm rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA]"
+              className="w-full px-3 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA]"
             />
           </label>
           <label className="block space-y-1">
-            <span className="text-xs text-[#AABBC7]">Bottom CTA Heading</span>
+            <span className="text-xs text-[#475569] dark:text-[#AABBC7]">Bottom CTA Heading</span>
             <input
               type="text"
               value={draft.ctaHeading || ''}
               onChange={(e) => setDraft({ ...draft, ctaHeading: e.target.value })}
               placeholder="Ready to build something clear, modern, and built to grow?"
-              className="w-full px-3 py-2 text-sm rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA]"
+              className="w-full px-3 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA]"
             />
           </label>
           <label className="block space-y-1">
-            <span className="text-xs text-[#AABBC7]">Bottom CTA Description</span>
+            <span className="text-xs text-[#475569] dark:text-[#AABBC7]">Bottom CTA Description</span>
             <input
               type="text"
               value={draft.ctaDescription || ''}
               onChange={(e) => setDraft({ ...draft, ctaDescription: e.target.value })}
-              className="w-full px-3 py-2 text-sm rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA]"
+              className="w-full px-3 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA]"
             />
           </label>
         </div>
 
-        <div className="rounded-2xl border border-[#16404A] bg-[#0F2532] p-5 space-y-3">
-          <h3 className="text-sm font-bold text-[#00F6C5] uppercase tracking-wider">Homepage Section Visibility</h3>
-          <p className="text-xs text-[#AABBC7]">Toggle which sections appear on the live public homepage.</p>
+        <div className="rounded-2xl border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] p-5 space-y-3">
+          <h3 className="text-sm font-bold text-[#008975] dark:text-[#00F6C5] uppercase tracking-wider">Homepage Section Visibility</h3>
+          <p className="text-xs text-[#475569] dark:text-[#AABBC7]">Toggle which sections appear on the live public homepage.</p>
           <div className="space-y-2.5 pt-1">
             {([
               ['showHeroCards', 'Floating 4 Service Highlights in Hero'],
@@ -1316,9 +1316,9 @@ export function AdminHomepagePanel({
             ] as const).map(([key, label]) => (
               <label
                 key={key}
-                className="flex items-center justify-between gap-3 rounded-xl border border-[#16404A] bg-[#091929] px-4 py-3 cursor-pointer"
+                className="flex items-center justify-between gap-3 rounded-xl border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] px-4 py-3 cursor-pointer"
               >
-                <span className="text-sm text-[#F4F7FA]">{label}</span>
+                <span className="text-sm text-[#091929] dark:text-[#F4F7FA]">{label}</span>
                 <input
                   type="checkbox"
                   checked={Boolean(sections[key])}
@@ -1334,49 +1334,49 @@ export function AdminHomepagePanel({
       {/* Preview Modal */}
       {previewOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" role="dialog" aria-modal="true">
-          <div className="w-full max-w-3xl max-h-[85vh] overflow-y-auto rounded-2xl border border-[#16404A] bg-[#091929]">
-            <div className="px-5 py-3.5 border-b border-[#16404A] bg-[#0F2532] flex items-center justify-between">
-              <span className="text-sm font-bold text-[#F4F7FA]">Homepage Hero Preview</span>
-              <button type="button" onClick={() => setPreviewOpen(false)} className="text-[#AABBC7] hover:text-[#F4F7FA] cursor-pointer">
+          <div className="w-full max-w-3xl max-h-[85vh] overflow-y-auto rounded-2xl border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929]">
+            <div className="px-5 py-3.5 border-b border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] flex items-center justify-between">
+              <span className="text-sm font-bold text-[#091929] dark:text-[#F4F7FA]">Homepage Hero Preview</span>
+              <button type="button" onClick={() => setPreviewOpen(false)} className="text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] cursor-pointer">
                 <X className="w-5 h-5" />
               </button>
             </div>
             <div className="p-8 space-y-6">
               {draft.promoBannerActive && draft.promoBannerText && (
-                <div className="rounded-xl border border-[#00F6C5]/40 bg-[#0F2532] px-4 py-2.5 text-center text-xs text-[#F4F7FA]">
+                <div className="rounded-xl border border-[#008975]/40 dark:border-[#00F6C5]/40 bg-white dark:bg-[#0F2532] px-4 py-2.5 text-center text-xs text-[#091929] dark:text-[#F4F7FA]">
                   {draft.promoBannerText}{' '}
-                  <span className="text-[#00F6C5] font-semibold underline">{draft.promoBannerCtaLabel || 'Learn more'}</span>
+                  <span className="text-[#008975] dark:text-[#00F6C5] font-semibold underline">{draft.promoBannerCtaLabel || 'Learn more'}</span>
                 </div>
               )}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
                 <div className="space-y-3">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#00F6C5]">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#008975] dark:text-[#00F6C5]">
                     {draft.heroEyebrow || 'CREATIVE · STRATEGIC · IMPACTFUL'}
                   </p>
-                  <h4 className="text-3xl font-extrabold text-[#F4F7FA] leading-tight">
+                  <h4 className="text-3xl font-extrabold text-[#091929] dark:text-[#F4F7FA] leading-tight">
                     {draft.heroHeadline || 'Digital Solutions. Creative Thinking. Business Growth.'}
                   </h4>
-                  <p className="text-sm text-[#AABBC7]">
+                  <p className="text-sm text-[#475569] dark:text-[#AABBC7]">
                     {draft.heroDescription || 'Supporting description appears here.'}
                   </p>
                   <div className="flex flex-wrap gap-2 pt-2">
                     <span className="px-4 py-2 rounded-lg text-xs font-bold bg-[#00F6C5] text-[#091929]">
                       {draft.heroPrimaryCta || 'Explore Our Work'}
                     </span>
-                    <span className="px-4 py-2 rounded-lg text-xs font-semibold border border-[#16404A] text-[#F4F7FA]">
+                    <span className="px-4 py-2 rounded-lg text-xs font-semibold border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]">
                       {draft.heroSecondaryCta || 'Get a Quote'}
                     </span>
                   </div>
                 </div>
                 <div className="space-y-3">
-                  <div className="aspect-video rounded-xl border border-[#16404A] bg-[#0F2532] overflow-hidden flex items-center justify-center">
+                  <div className="aspect-video rounded-xl border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] overflow-hidden flex items-center justify-center">
                     {draft.heroLaptopImageUrl ? (
                       <CmsImage src={draft.heroLaptopImageUrl} alt="Laptop preview" className="w-full h-full object-cover" />
                     ) : (
-                      <span className="text-xs text-[#AABBC7]">Built-in 3D Laptop UI</span>
+                      <span className="text-xs text-[#475569] dark:text-[#AABBC7]">Built-in 3D Laptop UI</span>
                     )}
                   </div>
-                  <p className="text-[11px] text-[#AABBC7] text-center">
+                  <p className="text-[11px] text-[#475569] dark:text-[#AABBC7] text-center">
                     Active sections: {Object.entries(sections).filter(([, v]) => v).map(([k]) => k.replace(/^show/, '')).join(', ')}
                   </p>
                 </div>
@@ -1514,8 +1514,8 @@ export function AdminPricingPanel({
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold text-[#F4F7FA]">Pricing Management</h2>
-          <p className="text-sm text-[#AABBC7]">Manage dynamic pricing packages, toggle public price visibility, and set services to quote-only.</p>
+          <h2 className="text-xl font-bold text-[#091929] dark:text-[#F4F7FA]">Pricing Management</h2>
+          <p className="text-sm text-[#475569] dark:text-[#AABBC7]">Manage dynamic pricing packages, toggle public price visibility, and set services to quote-only.</p>
         </div>
         <button type="button" onClick={openNew} className="inline-flex items-center gap-1.5 px-4 py-2 text-sm gd-btn-primary cursor-pointer shrink-0">
           <Plus className="w-4 h-4" /> Add Package
@@ -1523,10 +1523,10 @@ export function AdminPricingPanel({
       </div>
 
       {/* Global Visibility Toggle */}
-      <label className="flex items-center justify-between gap-4 rounded-2xl border border-[#16404A] bg-[#0F2532] p-4 cursor-pointer">
+      <label className="flex items-center justify-between gap-4 rounded-2xl border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] p-4 cursor-pointer">
         <div>
-          <p className="text-sm font-semibold text-[#F4F7FA]">Display Prices Publicly on Website</p>
-          <p className="text-xs text-[#AABBC7]">When disabled, the Pricing and Services pages show “Request a Quote” instead of KES amounts.</p>
+          <p className="text-sm font-semibold text-[#091929] dark:text-[#F4F7FA]">Display Prices Publicly on Website</p>
+          <p className="text-xs text-[#475569] dark:text-[#AABBC7]">When disabled, the Pricing and Services pages show “Request a Quote” instead of KES amounts.</p>
         </div>
         <input
           type="checkbox"
@@ -1536,12 +1536,12 @@ export function AdminPricingPanel({
         />
       </label>
 
-      {msg && <div className="rounded-lg border border-[#00BFA5]/50 bg-[#0F2532] px-4 py-2.5 text-sm text-[#00F6C5]">{msg}</div>}
-      {err && <div className="rounded-lg border border-[#00F6C5]/60 bg-[#091929] px-4 py-2.5 text-sm text-[#F4F7FA]">{err}</div>}
+      {msg && <div className="rounded-lg border border-[#00BFA5]/50 bg-white dark:bg-[#0F2532] px-4 py-2.5 text-sm text-[#008975] dark:text-[#00F6C5]">{msg}</div>}
+      {err && <div className="rounded-lg border border-[#008975]/60 dark:border-[#00F6C5]/60 bg-[#F4F7FA] dark:bg-[#091929] px-4 py-2.5 text-sm text-[#091929] dark:text-[#F4F7FA]">{err}</div>}
 
       {/* Package Cards */}
       {packages.length === 0 ? (
-        <div className="rounded-2xl border border-[#16404A] bg-[#0F2532] p-10 text-center text-sm text-[#AABBC7]">
+        <div className="rounded-2xl border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] p-10 text-center text-sm text-[#475569] dark:text-[#AABBC7]">
           No custom pricing packages added yet. Click “Add Package” to publish your first package card.
         </div>
       ) : (
@@ -1549,39 +1549,39 @@ export function AdminPricingPanel({
           {packages.map((pkg) => (
             <div
               key={pkg.id}
-              className={`rounded-2xl border bg-[#0F2532] p-5 flex flex-col justify-between gap-4 ${
-                pkg.featured ? 'border-[#00F6C5]' : 'border-[#16404A]'
+              className={`rounded-2xl border bg-white dark:bg-[#0F2532] p-5 flex flex-col justify-between gap-4 ${
+                pkg.featured ? 'border-[#008975] dark:border-[#00F6C5]' : 'border-[#DCE5EE] dark:border-[#16404A]'
               }`}
             >
               <div className="space-y-2">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <p className="text-[11px] text-[#00F6C5] font-semibold uppercase tracking-wide">{pkg.category}</p>
-                    <h3 className="text-base font-bold text-[#F4F7FA]">{pkg.name}</h3>
+                    <p className="text-[11px] text-[#008975] dark:text-[#00F6C5] font-semibold uppercase tracking-wide">{pkg.category}</p>
+                    <h3 className="text-base font-bold text-[#091929] dark:text-[#F4F7FA]">{pkg.name}</h3>
                   </div>
-                  {pkg.featured && <Star className="w-4 h-4 text-[#00F6C5] shrink-0 fill-[#00F6C5]" />}
+                  {pkg.featured && <Star className="w-4 h-4 text-[#008975] dark:text-[#00F6C5] shrink-0 fill-[#00F6C5]" />}
                 </div>
-                <p className="text-2xl font-extrabold text-[#F4F7FA]">
+                <p className="text-2xl font-extrabold text-[#091929] dark:text-[#F4F7FA]">
                   {pkg.quoteOnly ? 'Quote Only' : formatKes(pkg.priceKes)}
                 </p>
-                <p className="text-xs text-[#AABBC7]">{pkg.billingLabel} • {pkg.active ? 'Visible' : 'Hidden'}</p>
-                <p className="text-xs text-[#AABBC7] leading-relaxed">{pkg.description}</p>
+                <p className="text-xs text-[#475569] dark:text-[#AABBC7]">{pkg.billingLabel} • {pkg.active ? 'Visible' : 'Hidden'}</p>
+                <p className="text-xs text-[#475569] dark:text-[#AABBC7] leading-relaxed">{pkg.description}</p>
                 {pkg.features.length > 0 && (
-                  <ul className="space-y-1 pt-2 border-t border-[#16404A] text-xs text-[#AABBC7]">
+                  <ul className="space-y-1 pt-2 border-t border-[#DCE5EE] dark:border-[#16404A] text-xs text-[#475569] dark:text-[#AABBC7]">
                     {pkg.features.slice(0, 5).map((f) => (
                       <li key={f} className="flex items-center gap-1.5">
-                        <Check className="w-3.5 h-3.5 text-[#00F6C5] shrink-0" />
+                        <Check className="w-3.5 h-3.5 text-[#008975] dark:text-[#00F6C5] shrink-0" />
                         <span className="truncate">{f}</span>
                       </li>
                     ))}
                   </ul>
                 )}
               </div>
-              <div className="flex gap-2 pt-3 border-t border-[#16404A]">
+              <div className="flex gap-2 pt-3 border-t border-[#DCE5EE] dark:border-[#16404A]">
                 <button type="button" onClick={() => openEdit(pkg)} className="flex-1 py-1.5 text-xs gd-btn-secondary inline-flex items-center justify-center gap-1 cursor-pointer">
                   <Pencil className="w-3.5 h-3.5" /> Edit
                 </button>
-                <button type="button" onClick={() => setDeleteTarget(pkg)} className="px-3 py-1.5 rounded-lg border border-[#16404A] text-[#AABBC7] hover:text-[#00F6C5] cursor-pointer">
+                <button type="button" onClick={() => setDeleteTarget(pkg)} className="px-3 py-1.5 rounded-lg border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] hover:text-[#007564] dark:hover:text-[#00F6C5] cursor-pointer">
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -1591,13 +1591,13 @@ export function AdminPricingPanel({
       )}
 
       {/* Service Quote-Only Quick Table */}
-      <div className="rounded-2xl border border-[#16404A] bg-[#0F2532] overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-[#16404A]">
-          <h3 className="text-sm font-bold text-[#F4F7FA]">Service Price Mode (Quick Toggle)</h3>
+      <div className="rounded-2xl border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-[#DCE5EE] dark:border-[#16404A]">
+          <h3 className="text-sm font-bold text-[#091929] dark:text-[#F4F7FA]">Service Price Mode (Quick Toggle)</h3>
         </div>
         <div className="overflow-x-auto max-h-96 overflow-y-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-[#091929] text-[#AABBC7] sticky top-0">
+            <thead className="bg-[#F4F7FA] dark:bg-[#091929] text-[#475569] dark:text-[#AABBC7] sticky top-0">
               <tr>
                 <th className="px-4 py-2.5">Service</th>
                 <th className="px-4 py-2.5">Category</th>
@@ -1605,12 +1605,12 @@ export function AdminPricingPanel({
                 <th className="px-4 py-2.5 text-right">Quote Only</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#16404A]">
+            <tbody className="divide-y divide-[#DCE5EE] dark:divide-[#16404A]">
               {services.map((svc) => (
-                <tr key={svc.id} className="hover:bg-[#091929]/50">
-                  <td className="px-4 py-2.5 font-medium text-[#F4F7FA]">{svc.title}</td>
-                  <td className="px-4 py-2.5 text-[#AABBC7]">{svc.category}</td>
-                  <td className="px-4 py-2.5 text-[#F4F7FA]">{svc.quoteOnly ? 'Quote Only' : formatKes(svc.startingPriceKes)}</td>
+                <tr key={svc.id} className="hover:bg-[#EEF3F7]/50 dark:hover:bg-[#091929]/50">
+                  <td className="px-4 py-2.5 font-medium text-[#091929] dark:text-[#F4F7FA]">{svc.title}</td>
+                  <td className="px-4 py-2.5 text-[#475569] dark:text-[#AABBC7]">{svc.category}</td>
+                  <td className="px-4 py-2.5 text-[#091929] dark:text-[#F4F7FA]">{svc.quoteOnly ? 'Quote Only' : formatKes(svc.startingPriceKes)}</td>
                   <td className="px-4 py-2.5 text-right">
                     <input
                       type="checkbox"
@@ -1629,46 +1629,46 @@ export function AdminPricingPanel({
       {/* Edit/Create Modal */}
       {editing && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" role="dialog" aria-modal="true">
-          <form onSubmit={handleSave} className="w-full max-w-xl max-h-[88vh] overflow-y-auto rounded-2xl border border-[#16404A] bg-[#0F2532] p-6 space-y-4">
+          <form onSubmit={handleSave} className="w-full max-w-xl max-h-[88vh] overflow-y-auto rounded-2xl border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] p-6 space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-[#F4F7FA]">{isNew ? 'Add Pricing Package' : 'Edit Pricing Package'}</h3>
-              <button type="button" onClick={() => setEditing(null)} className="text-[#AABBC7] hover:text-[#F4F7FA] cursor-pointer">
+              <h3 className="text-base font-bold text-[#091929] dark:text-[#F4F7FA]">{isNew ? 'Add Pricing Package' : 'Edit Pricing Package'}</h3>
+              <button type="button" onClick={() => setEditing(null)} className="text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] cursor-pointer">
                 <X className="w-5 h-5" />
               </button>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <label className="block space-y-1 sm:col-span-2">
-                <span className="text-xs text-[#AABBC7]">Package Name</span>
-                <input required type="text" value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} className="w-full px-3 py-2 text-sm rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA]" />
+                <span className="text-xs text-[#475569] dark:text-[#AABBC7]">Package Name</span>
+                <input required type="text" value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} className="w-full px-3 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA]" />
               </label>
               <label className="block space-y-1">
-                <span className="text-xs text-[#AABBC7]">Category</span>
-                <select value={editing.category} onChange={(e) => setEditing({ ...editing, category: e.target.value })} className="w-full px-3 py-2 text-sm rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA]">
+                <span className="text-xs text-[#475569] dark:text-[#AABBC7]">Category</span>
+                <select value={editing.category} onChange={(e) => setEditing({ ...editing, category: e.target.value })} className="w-full px-3 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA]">
                   {SERVICE_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
                 </select>
               </label>
               <label className="block space-y-1">
-                <span className="text-xs text-[#AABBC7]">Billing Label</span>
-                <input type="text" value={editing.billingLabel} onChange={(e) => setEditing({ ...editing, billingLabel: e.target.value })} placeholder="Per project / Monthly" className="w-full px-3 py-2 text-sm rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA]" />
+                <span className="text-xs text-[#475569] dark:text-[#AABBC7]">Billing Label</span>
+                <input type="text" value={editing.billingLabel} onChange={(e) => setEditing({ ...editing, billingLabel: e.target.value })} placeholder="Per project / Monthly" className="w-full px-3 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA]" />
               </label>
               <label className="block space-y-1">
-                <span className="text-xs text-[#AABBC7]">Price (KES)</span>
-                <input type="number" min={0} disabled={editing.quoteOnly} value={editing.priceKes} onChange={(e) => setEditing({ ...editing, priceKes: Number(e.target.value) })} className="w-full px-3 py-2 text-sm rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA] disabled:opacity-50" />
+                <span className="text-xs text-[#475569] dark:text-[#AABBC7]">Price (KES)</span>
+                <input type="number" min={0} disabled={editing.quoteOnly} value={editing.priceKes} onChange={(e) => setEditing({ ...editing, priceKes: Number(e.target.value) })} className="w-full px-3 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA] disabled:opacity-50" />
               </label>
               <label className="block space-y-1">
-                <span className="text-xs text-[#AABBC7]">Display Order</span>
-                <input type="number" min={0} value={editing.sortOrder} onChange={(e) => setEditing({ ...editing, sortOrder: Number(e.target.value) })} className="w-full px-3 py-2 text-sm rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA]" />
+                <span className="text-xs text-[#475569] dark:text-[#AABBC7]">Display Order</span>
+                <input type="number" min={0} value={editing.sortOrder} onChange={(e) => setEditing({ ...editing, sortOrder: Number(e.target.value) })} className="w-full px-3 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA]" />
               </label>
               <label className="block space-y-1 sm:col-span-2">
-                <span className="text-xs text-[#AABBC7]">Description</span>
-                <textarea rows={2} value={editing.description} onChange={(e) => setEditing({ ...editing, description: e.target.value })} className="w-full px-3 py-2 text-sm rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA]" />
+                <span className="text-xs text-[#475569] dark:text-[#AABBC7]">Description</span>
+                <textarea rows={2} value={editing.description} onChange={(e) => setEditing({ ...editing, description: e.target.value })} className="w-full px-3 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA]" />
               </label>
               <label className="block space-y-1 sm:col-span-2">
-                <span className="text-xs text-[#AABBC7]">Included Features (one per line, max 12)</span>
-                <textarea rows={4} value={featuresText} onChange={(e) => setFeaturesText(e.target.value)} className="w-full px-3 py-2 text-sm rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA]" />
+                <span className="text-xs text-[#475569] dark:text-[#AABBC7]">Included Features (one per line, max 12)</span>
+                <textarea rows={4} value={featuresText} onChange={(e) => setFeaturesText(e.target.value)} className="w-full px-3 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA]" />
               </label>
             </div>
-            <div className="flex flex-wrap gap-5 text-xs text-[#F4F7FA]">
+            <div className="flex flex-wrap gap-5 text-xs text-[#091929] dark:text-[#F4F7FA]">
               <label className="inline-flex items-center gap-2 cursor-pointer">
                 <input type="checkbox" checked={editing.quoteOnly} onChange={(e) => setEditing({ ...editing, quoteOnly: e.target.checked })} className="accent-[#00F6C5]" /> Quote Only
               </label>
@@ -1789,56 +1789,56 @@ export function AdminBlogPanel({
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold text-[#F4F7FA]">Blog Management</h2>
-          <p className="text-sm text-[#AABBC7]">Create, edit, preview, publish, and manage SEO metadata for website articles.</p>
+          <h2 className="text-xl font-bold text-[#091929] dark:text-[#F4F7FA]">Blog Management</h2>
+          <p className="text-sm text-[#475569] dark:text-[#AABBC7]">Create, edit, preview, publish, and manage SEO metadata for website articles.</p>
         </div>
         <button type="button" onClick={openNew} className="inline-flex items-center gap-1.5 px-4 py-2 text-sm gd-btn-primary cursor-pointer shrink-0">
           <Plus className="w-4 h-4" /> New Article
         </button>
       </div>
 
-      {msg && <div className="rounded-lg border border-[#00BFA5]/50 bg-[#0F2532] px-4 py-2.5 text-sm text-[#00F6C5]">{msg}</div>}
-      {err && <div className="rounded-lg border border-[#00F6C5]/60 bg-[#091929] px-4 py-2.5 text-sm text-[#F4F7FA]">{err}</div>}
+      {msg && <div className="rounded-lg border border-[#00BFA5]/50 bg-white dark:bg-[#0F2532] px-4 py-2.5 text-sm text-[#008975] dark:text-[#00F6C5]">{msg}</div>}
+      {err && <div className="rounded-lg border border-[#008975]/60 dark:border-[#00F6C5]/60 bg-[#F4F7FA] dark:bg-[#091929] px-4 py-2.5 text-sm text-[#091929] dark:text-[#F4F7FA]">{err}</div>}
 
       <div className="relative max-w-md">
-        <Search className="w-4 h-4 text-[#AABBC7] absolute left-3 top-1/2 -translate-y-1/2" />
+        <Search className="w-4 h-4 text-[#475569] dark:text-[#AABBC7] absolute left-3 top-1/2 -translate-y-1/2" />
         <input
           type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search blog posts…"
-          className="w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-[#16404A] bg-[#0F2532] text-[#F4F7FA]"
+          className="w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] text-[#091929] dark:text-[#F4F7FA]"
         />
       </div>
 
       {filtered.length === 0 ? (
-        <div className="rounded-2xl border border-[#16404A] bg-[#0F2532] p-10 text-center text-sm text-[#AABBC7]">
+        <div className="rounded-2xl border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] p-10 text-center text-sm text-[#475569] dark:text-[#AABBC7]">
           No articles yet. Click “New Article” to publish your first blog post.
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {filtered.map((post) => (
-            <div key={post.id} className="rounded-2xl border border-[#16404A] bg-[#0F2532] overflow-hidden flex flex-col">
-              <div className="aspect-video bg-[#091929] flex items-center justify-center overflow-hidden">
+            <div key={post.id} className="rounded-2xl border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] overflow-hidden flex flex-col">
+              <div className="aspect-video bg-[#F4F7FA] dark:bg-[#091929] flex items-center justify-center overflow-hidden">
                 <CmsImage
                   src={post.featuredImageUrl}
                   alt={post.title}
                   className="w-full h-full object-cover"
-                  fallback={<ImageIcon className="w-6 h-6 text-[#AABBC7]/40" />}
+                  fallback={<ImageIcon className="w-6 h-6 text-[#475569] dark:text-[#AABBC7]/40" />}
                 />
               </div>
               <div className="p-4 flex-1 flex flex-col justify-between gap-3">
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2 text-[11px]">
-                    <span className="text-[#00F6C5] font-semibold">{post.category}</span>
-                    <span className="text-[#AABBC7]">{post.published ? 'Published' : 'Draft'}</span>
+                    <span className="text-[#008975] dark:text-[#00F6C5] font-semibold">{post.category}</span>
+                    <span className="text-[#475569] dark:text-[#AABBC7]">{post.published ? 'Published' : 'Draft'}</span>
                   </div>
-                  <h3 className="text-sm font-bold text-[#F4F7FA] line-clamp-2">{post.title}</h3>
-                  <p className="text-xs text-[#AABBC7] line-clamp-2">{post.excerpt}</p>
-                  <p className="text-[11px] text-[#AABBC7]">{post.publishedAt} • {post.authorName}</p>
+                  <h3 className="text-sm font-bold text-[#091929] dark:text-[#F4F7FA] line-clamp-2">{post.title}</h3>
+                  <p className="text-xs text-[#475569] dark:text-[#AABBC7] line-clamp-2">{post.excerpt}</p>
+                  <p className="text-[11px] text-[#475569] dark:text-[#AABBC7]">{post.publishedAt} • {post.authorName}</p>
                 </div>
-                <div className="flex gap-2 pt-2 border-t border-[#16404A]">
-                  <button type="button" onClick={() => setPreviewPost(post)} className="px-2.5 py-1.5 rounded-lg border border-[#16404A] text-[#AABBC7] hover:text-[#00F6C5] cursor-pointer" title="Preview">
+                <div className="flex gap-2 pt-2 border-t border-[#DCE5EE] dark:border-[#16404A]">
+                  <button type="button" onClick={() => setPreviewPost(post)} className="px-2.5 py-1.5 rounded-lg border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] hover:text-[#007564] dark:hover:text-[#00F6C5] cursor-pointer" title="Preview">
                     <Eye className="w-3.5 h-3.5" />
                   </button>
                   <button
@@ -1851,7 +1851,7 @@ export function AdminBlogPanel({
                   >
                     <Pencil className="w-3.5 h-3.5" /> Edit
                   </button>
-                  <button type="button" onClick={() => setDeleteTarget(post)} className="px-2.5 py-1.5 rounded-lg border border-[#16404A] text-[#AABBC7] hover:text-[#00F6C5] cursor-pointer" title="Delete">
+                  <button type="button" onClick={() => setDeleteTarget(post)} className="px-2.5 py-1.5 rounded-lg border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] hover:text-[#007564] dark:hover:text-[#00F6C5] cursor-pointer" title="Delete">
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </div>
@@ -1863,16 +1863,16 @@ export function AdminBlogPanel({
 
       {editing && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" role="dialog" aria-modal="true">
-          <form onSubmit={handleSave} className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl border border-[#16404A] bg-[#0F2532] p-6 space-y-4">
+          <form onSubmit={handleSave} className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] p-6 space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-[#F4F7FA]">{isNew ? 'Create Blog Article' : 'Edit Blog Article'}</h3>
-              <button type="button" onClick={() => setEditing(null)} className="text-[#AABBC7] hover:text-[#F4F7FA] cursor-pointer">
+              <h3 className="text-base font-bold text-[#091929] dark:text-[#F4F7FA]">{isNew ? 'Create Blog Article' : 'Edit Blog Article'}</h3>
+              <button type="button" onClick={() => setEditing(null)} className="text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] cursor-pointer">
                 <X className="w-5 h-5" />
               </button>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <label className="block space-y-1 sm:col-span-2">
-                <span className="text-xs text-[#AABBC7]">Article Title</span>
+                <span className="text-xs text-[#475569] dark:text-[#AABBC7]">Article Title</span>
                 <input
                   required
                   type="text"
@@ -1881,52 +1881,52 @@ export function AdminBlogPanel({
                     const title = e.target.value;
                     setEditing({ ...editing, title, slug: isNew ? slugify(title) : editing.slug });
                   }}
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA]"
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA]"
                 />
               </label>
               <label className="block space-y-1">
-                <span className="text-xs text-[#AABBC7]">URL Slug</span>
-                <input type="text" value={editing.slug} onChange={(e) => setEditing({ ...editing, slug: slugify(e.target.value) })} className="w-full px-3 py-2 text-sm rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA]" />
+                <span className="text-xs text-[#475569] dark:text-[#AABBC7]">URL Slug</span>
+                <input type="text" value={editing.slug} onChange={(e) => setEditing({ ...editing, slug: slugify(e.target.value) })} className="w-full px-3 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA]" />
               </label>
               <label className="block space-y-1">
-                <span className="text-xs text-[#AABBC7]">Category</span>
-                <select value={editing.category} onChange={(e) => setEditing({ ...editing, category: e.target.value })} className="w-full px-3 py-2 text-sm rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA]">
+                <span className="text-xs text-[#475569] dark:text-[#AABBC7]">Category</span>
+                <select value={editing.category} onChange={(e) => setEditing({ ...editing, category: e.target.value })} className="w-full px-3 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA]">
                   {BLOG_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
                 </select>
               </label>
               <label className="block space-y-1">
-                <span className="text-xs text-[#AABBC7]">Author</span>
-                <input type="text" value={editing.authorName} onChange={(e) => setEditing({ ...editing, authorName: e.target.value })} className="w-full px-3 py-2 text-sm rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA]" />
+                <span className="text-xs text-[#475569] dark:text-[#AABBC7]">Author</span>
+                <input type="text" value={editing.authorName} onChange={(e) => setEditing({ ...editing, authorName: e.target.value })} className="w-full px-3 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA]" />
               </label>
               <label className="block space-y-1">
-                <span className="text-xs text-[#AABBC7]">Publication Date</span>
-                <input type="date" value={editing.publishedAt} onChange={(e) => setEditing({ ...editing, publishedAt: e.target.value })} className="w-full px-3 py-2 text-sm rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA]" />
+                <span className="text-xs text-[#475569] dark:text-[#AABBC7]">Publication Date</span>
+                <input type="date" value={editing.publishedAt} onChange={(e) => setEditing({ ...editing, publishedAt: e.target.value })} className="w-full px-3 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA]" />
               </label>
               <div className="sm:col-span-2 space-y-1">
-                <span className="text-xs text-[#AABBC7] block">Featured Image</span>
+                <span className="text-xs text-[#475569] dark:text-[#AABBC7] block">Featured Image</span>
                 <div className="flex gap-2">
-                  <input type="text" value={editing.featuredImageUrl || ''} onChange={(e) => setEditing({ ...editing, featuredImageUrl: e.target.value })} placeholder="/media/... or https://..." className="flex-1 px-3 py-2 text-sm rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA]" />
+                  <input type="text" value={editing.featuredImageUrl || ''} onChange={(e) => setEditing({ ...editing, featuredImageUrl: e.target.value })} placeholder="/media/... or https://..." className="flex-1 px-3 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA]" />
                   <button type="button" onClick={() => setPickerOpen(true)} className="px-3 py-2 text-xs gd-btn-secondary cursor-pointer shrink-0">Pick Image</button>
                 </div>
               </div>
               <label className="block space-y-1 sm:col-span-2">
-                <span className="text-xs text-[#AABBC7]">Excerpt</span>
-                <textarea rows={2} maxLength={400} value={editing.excerpt} onChange={(e) => setEditing({ ...editing, excerpt: e.target.value })} className="w-full px-3 py-2 text-sm rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA]" />
+                <span className="text-xs text-[#475569] dark:text-[#AABBC7]">Excerpt</span>
+                <textarea rows={2} maxLength={400} value={editing.excerpt} onChange={(e) => setEditing({ ...editing, excerpt: e.target.value })} className="w-full px-3 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA]" />
               </label>
               <label className="block space-y-1 sm:col-span-2">
-                <span className="text-xs text-[#AABBC7]">Article Content</span>
-                <textarea rows={7} maxLength={12000} value={editing.content} onChange={(e) => setEditing({ ...editing, content: e.target.value })} className="w-full px-3 py-2 text-sm rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA]" />
+                <span className="text-xs text-[#475569] dark:text-[#AABBC7]">Article Content</span>
+                <textarea rows={7} maxLength={12000} value={editing.content} onChange={(e) => setEditing({ ...editing, content: e.target.value })} className="w-full px-3 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA]" />
               </label>
               <label className="block space-y-1">
-                <span className="text-xs text-[#AABBC7]">SEO Title</span>
-                <input type="text" maxLength={120} value={editing.seoTitle || ''} onChange={(e) => setEditing({ ...editing, seoTitle: e.target.value })} className="w-full px-3 py-2 text-sm rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA]" />
+                <span className="text-xs text-[#475569] dark:text-[#AABBC7]">SEO Title</span>
+                <input type="text" maxLength={120} value={editing.seoTitle || ''} onChange={(e) => setEditing({ ...editing, seoTitle: e.target.value })} className="w-full px-3 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA]" />
               </label>
               <label className="block space-y-1">
-                <span className="text-xs text-[#AABBC7]">SEO Description</span>
-                <input type="text" maxLength={300} value={editing.seoDescription || ''} onChange={(e) => setEditing({ ...editing, seoDescription: e.target.value })} className="w-full px-3 py-2 text-sm rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA]" />
+                <span className="text-xs text-[#475569] dark:text-[#AABBC7]">SEO Description</span>
+                <input type="text" maxLength={300} value={editing.seoDescription || ''} onChange={(e) => setEditing({ ...editing, seoDescription: e.target.value })} className="w-full px-3 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA]" />
               </label>
             </div>
-            <label className="inline-flex items-center gap-2 text-xs text-[#F4F7FA] cursor-pointer">
+            <label className="inline-flex items-center gap-2 text-xs text-[#091929] dark:text-[#F4F7FA] cursor-pointer">
               <input type="checkbox" checked={editing.published} onChange={(e) => setEditing({ ...editing, published: e.target.checked })} className="accent-[#00F6C5]" />
               Publish live on public Blog page
             </label>
@@ -1941,20 +1941,20 @@ export function AdminBlogPanel({
 
       {previewPost && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" role="dialog" aria-modal="true">
-          <div className="w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-2xl border border-[#16404A] bg-[#091929]">
-            <div className="px-5 py-3.5 border-b border-[#16404A] bg-[#0F2532] flex items-center justify-between">
-              <span className="text-sm font-bold text-[#F4F7FA]">Article Preview</span>
-              <button type="button" onClick={() => setPreviewPost(null)} className="text-[#AABBC7] hover:text-[#F4F7FA] cursor-pointer"><X className="w-5 h-5" /></button>
+          <div className="w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-2xl border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929]">
+            <div className="px-5 py-3.5 border-b border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] flex items-center justify-between">
+              <span className="text-sm font-bold text-[#091929] dark:text-[#F4F7FA]">Article Preview</span>
+              <button type="button" onClick={() => setPreviewPost(null)} className="text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] cursor-pointer"><X className="w-5 h-5" /></button>
             </div>
             <div className="p-6 space-y-4">
               {previewPost.featuredImageUrl && (
-                <div className="aspect-video rounded-xl overflow-hidden border border-[#16404A]">
+                <div className="aspect-video rounded-xl overflow-hidden border border-[#DCE5EE] dark:border-[#16404A]">
                   <CmsImage src={previewPost.featuredImageUrl} alt={previewPost.title} className="w-full h-full object-cover" />
                 </div>
               )}
-              <p className="text-xs font-semibold text-[#00F6C5]">{previewPost.category} • {previewPost.publishedAt} • {previewPost.authorName}</p>
-              <h3 className="text-2xl font-bold text-[#F4F7FA]">{previewPost.title || 'Untitled Article'}</h3>
-              <p className="text-sm text-[#AABBC7] whitespace-pre-line leading-relaxed">{previewPost.content || previewPost.excerpt}</p>
+              <p className="text-xs font-semibold text-[#008975] dark:text-[#00F6C5]">{previewPost.category} • {previewPost.publishedAt} • {previewPost.authorName}</p>
+              <h3 className="text-2xl font-bold text-[#091929] dark:text-[#F4F7FA]">{previewPost.title || 'Untitled Article'}</h3>
+              <p className="text-sm text-[#475569] dark:text-[#AABBC7] whitespace-pre-line leading-relaxed">{previewPost.content || previewPost.excerpt}</p>
             </div>
           </div>
         </div>

@@ -53,6 +53,11 @@ import {
   isProtectedOwnerMember,
   OperationType,
 } from './firebase';
+import {
+  normalizeAdminMemberRecord,
+  resolveCurrentAdminAccess,
+  type AdminReadAccess,
+} from './adminAccess';
 import { isValidSafeUrl, normalizeSocialUrl } from './format';
 
 const MAX_SAFE_URL_LEN = 1000;
@@ -385,7 +390,7 @@ export async function submitCyberRequest(payload: {
 
 // --- Admin Queries ---
 
-export async function fetchAdminDashboardData(): Promise<{
+export async function fetchAdminDashboardData(accessOverride?: AdminReadAccess): Promise<{
   settings: SiteSettings;
   settingsExists: boolean;
   services: ServiceItem[];
@@ -397,110 +402,202 @@ export async function fetchAdminDashboardData(): Promise<{
   handoffs: ChatHandoffRecord[];
   auditLogs: AuditLogRecord[];
   admins: AdminMemberRecord[];
+  unavailableModules: string[];
 }> {
-  try {
-    const [
-      settingsSnap,
-      servicesSnap,
-      portfolioSnap,
-      faqsSnap,
-      quotesSnap,
-      enquiriesSnap,
-      cyberSnap,
-      handoffsSnap,
-      auditSnap,
-      adminsSnap,
-    ] = await Promise.all([
-      getDoc(doc(db, 'settings', 'site')),
-      getDocs(query(collection(db, 'services'), limit(200))),
-      getDocs(query(collection(db, 'portfolio'), limit(100))),
-      getDocs(query(collection(db, 'faqs'), limit(100))),
-      getDocs(query(collection(db, 'quotes'), orderBy('createdAt', 'desc'), limit(150))),
-      getDocs(query(collection(db, 'enquiries'), orderBy('createdAt', 'desc'), limit(150))),
-      getDocs(query(collection(db, 'cyberRequests'), orderBy('createdAt', 'desc'), limit(150))),
-      getDocs(query(collection(db, 'chatHandoffs'), orderBy('createdAt', 'desc'), limit(150))),
-      getDocs(query(collection(db, 'auditLogs'), orderBy('createdAt', 'desc'), limit(100))),
-      getDocs(query(collection(db, 'admins'), limit(50))),
-    ]);
+  const access = accessOverride ?? (await resolveCurrentAdminAccess());
+  const unavailableModules: string[] = [];
 
+  if (!access.isAdmin) {
     return {
-      settingsExists: settingsSnap.exists(),
-      settings: settingsSnap.exists()
-        ? ({ ...DEFAULT_SITE_SETTINGS, ...settingsSnap.data(), updatedAt: tsToIso(settingsSnap.data().updatedAt) } as SiteSettings)
+      settingsExists: false,
+      settings: DEFAULT_SITE_SETTINGS,
+      services: [],
+      portfolio: [],
+      faqs: [],
+      quotes: [],
+      enquiries: [],
+      cyberRequests: [],
+      handoffs: [],
+      auditLogs: [],
+      admins: [],
+      unavailableModules: [
+        'settings',
+        'services',
+        'portfolio',
+        'faqs',
+        'quotes',
+        'enquiries',
+        'cyberServices',
+        'chatHandoffs',
+        'auditLogs',
+        'admins',
+      ],
+    };
+  }
+
+  if (!access.canReadQuotes) unavailableModules.push('quotes');
+  if (!access.canReadEnquiries) unavailableModules.push('enquiries');
+  if (!access.canReadCyberRequests) unavailableModules.push('cyberServices');
+  if (!access.canReadChatHandoffs) unavailableModules.push('chatHandoffs');
+  if (!access.canReadAuditLogs) unavailableModules.push('auditLogs');
+  if (!access.canListAdmins) unavailableModules.push('admins');
+
+  const [
+    settingsRes,
+    servicesRes,
+    portfolioRes,
+    faqsRes,
+    quotesRes,
+    enquiriesRes,
+    cyberRes,
+    handoffsRes,
+    auditRes,
+    adminsRes,
+  ] = await Promise.allSettled([
+    access.canReadSettings ? getDoc(doc(db, 'settings', 'site')) : Promise.resolve(null),
+    access.canReadAdminCatalog
+      ? getDocs(query(collection(db, 'services'), limit(200)))
+      : Promise.resolve(null),
+    access.canReadAdminCatalog
+      ? getDocs(query(collection(db, 'portfolio'), limit(100)))
+      : Promise.resolve(null),
+    access.canReadAdminCatalog
+      ? getDocs(query(collection(db, 'faqs'), limit(100)))
+      : Promise.resolve(null),
+    access.canReadQuotes
+      ? getDocs(query(collection(db, 'quotes'), orderBy('createdAt', 'desc'), limit(150)))
+      : Promise.resolve(null),
+    access.canReadEnquiries
+      ? getDocs(query(collection(db, 'enquiries'), orderBy('createdAt', 'desc'), limit(150)))
+      : Promise.resolve(null),
+    access.canReadCyberRequests
+      ? getDocs(query(collection(db, 'cyberRequests'), orderBy('createdAt', 'desc'), limit(150)))
+      : Promise.resolve(null),
+    access.canReadChatHandoffs
+      ? getDocs(query(collection(db, 'chatHandoffs'), orderBy('createdAt', 'desc'), limit(150)))
+      : Promise.resolve(null),
+    access.canReadAuditLogs
+      ? getDocs(query(collection(db, 'auditLogs'), orderBy('createdAt', 'desc'), limit(100)))
+      : Promise.resolve(null),
+    access.canListAdmins
+      ? getDocs(query(collection(db, 'admins'), limit(50)))
+      : Promise.resolve(null),
+  ]);
+
+  const warnIfRejected = (label: string, res: PromiseSettledResult<unknown>) => {
+    if (res.status === 'rejected') {
+      unavailableModules.push(label);
+      console.warn(`Admin dashboard read skipped for ${label}:`, res.reason);
+    }
+  };
+
+  warnIfRejected('settings', settingsRes);
+  warnIfRejected('services', servicesRes);
+  warnIfRejected('portfolio', portfolioRes);
+  warnIfRejected('faqs', faqsRes);
+  warnIfRejected('quotes', quotesRes);
+  warnIfRejected('enquiries', enquiriesRes);
+  warnIfRejected('cyberServices', cyberRes);
+  warnIfRejected('chatHandoffs', handoffsRes);
+  warnIfRejected('auditLogs', auditRes);
+  warnIfRejected('admins', adminsRes);
+
+  const settingsSnap = settingsRes.status === 'fulfilled' ? settingsRes.value : null;
+  const servicesSnap = servicesRes.status === 'fulfilled' ? servicesRes.value : null;
+  const portfolioSnap = portfolioRes.status === 'fulfilled' ? portfolioRes.value : null;
+  const faqsSnap = faqsRes.status === 'fulfilled' ? faqsRes.value : null;
+  const quotesSnap = quotesRes.status === 'fulfilled' ? quotesRes.value : null;
+  const enquiriesSnap = enquiriesRes.status === 'fulfilled' ? enquiriesRes.value : null;
+  const cyberSnap = cyberRes.status === 'fulfilled' ? cyberRes.value : null;
+  const handoffsSnap = handoffsRes.status === 'fulfilled' ? handoffsRes.value : null;
+  const auditSnap = auditRes.status === 'fulfilled' ? auditRes.value : null;
+  const adminsSnap = adminsRes.status === 'fulfilled' ? adminsRes.value : null;
+
+  return {
+    settingsExists: Boolean(settingsSnap && settingsSnap.exists()),
+    settings:
+      settingsSnap && settingsSnap.exists()
+        ? ({
+            ...DEFAULT_SITE_SETTINGS,
+            ...settingsSnap.data(),
+            updatedAt: tsToIso(settingsSnap.data().updatedAt),
+          } as SiteSettings)
         : DEFAULT_SITE_SETTINGS,
-      services: servicesSnap.docs
-        .map((d) => ({ ...(d.data() as ServiceItem), id: d.id, updatedAt: tsToIso(d.data().updatedAt) }))
-        .sort((a, b) => a.sortOrder - b.sortOrder),
-      portfolio: portfolioSnap.docs
-        .map((d) => ({
-          ...(d.data() as PortfolioItem),
+    services: servicesSnap
+      ? servicesSnap.docs
+          .map((d) => ({ ...(d.data() as ServiceItem), id: d.id, updatedAt: tsToIso(d.data().updatedAt) }))
+          .sort((a, b) => a.sortOrder - b.sortOrder)
+      : [],
+    portfolio: portfolioSnap
+      ? portfolioSnap.docs
+          .map((d) => ({
+            ...(d.data() as PortfolioItem),
+            id: d.id,
+            createdAt: tsToIso(d.data().createdAt),
+            updatedAt: tsToIso(d.data().updatedAt),
+          }))
+          .sort((a, b) => a.sortOrder - b.sortOrder)
+      : [],
+    faqs: faqsSnap
+      ? faqsSnap.docs
+          .map((d) => ({ ...(d.data() as FaqItem), id: d.id, updatedAt: tsToIso(d.data().updatedAt) }))
+          .sort((a, b) => a.sortOrder - b.sortOrder)
+      : [],
+    quotes: quotesSnap
+      ? quotesSnap.docs.map((d) => ({
+          ...(d.data() as QuoteRecord),
           id: d.id,
           createdAt: tsToIso(d.data().createdAt),
           updatedAt: tsToIso(d.data().updatedAt),
         }))
-        .sort((a, b) => a.sortOrder - b.sortOrder),
-      faqs: faqsSnap.docs
-        .map((d) => ({ ...(d.data() as FaqItem), id: d.id, updatedAt: tsToIso(d.data().updatedAt) }))
-        .sort((a, b) => a.sortOrder - b.sortOrder),
-      quotes: quotesSnap.docs.map((d) => ({
-        ...(d.data() as QuoteRecord),
-        id: d.id,
-        createdAt: tsToIso(d.data().createdAt),
-        updatedAt: tsToIso(d.data().updatedAt),
-      })),
-      enquiries: enquiriesSnap.docs.map((d) => ({
-        ...(d.data() as EnquiryRecord),
-        id: d.id,
-        createdAt: tsToIso(d.data().createdAt),
-        updatedAt: tsToIso(d.data().updatedAt),
-      })),
-      cyberRequests: cyberSnap.docs.map((d) => ({
-        ...(d.data() as CyberServiceRequestRecord),
-        id: d.id,
-        createdAt: tsToIso(d.data().createdAt),
-        updatedAt: tsToIso(d.data().updatedAt),
-      })),
-      handoffs: handoffsSnap.docs.map((d) => ({
-        ...(d.data() as ChatHandoffRecord),
-        id: d.id,
-        createdAt: tsToIso(d.data().createdAt),
-        updatedAt: tsToIso(d.data().updatedAt),
-      })),
-      auditLogs: auditSnap.docs.map((d) => {
-        const raw = (d.data() || {}) as Record<string, unknown>;
-        return {
-          ...(raw as unknown as AuditLogRecord),
+      : [],
+    enquiries: enquiriesSnap
+      ? enquiriesSnap.docs.map((d) => ({
+          ...(d.data() as EnquiryRecord),
           id: d.id,
-          actorUid: asSafeString(raw.actorUid),
-          actorEmail: asSafeString(raw.actorEmail, 'Unknown user'),
-          action: asSafeString(raw.action, 'action'),
-          entityType: asSafeString(raw.entityType),
-          entityId: asSafeString(raw.entityId),
-          summary: asSafeString(raw.summary, 'Activity logged'),
-          createdAt: tsToIso(raw.createdAt),
-        };
-      }),
-      admins: adminsSnap.docs.map((d) => {
-        const raw = (d.data() || {}) as Record<string, unknown>;
-        const safeEmail = asSafeString(raw.email).trim();
-        const safeRole = asSafeString(raw.role).trim() || 'staff';
-        return {
-          ...(raw as unknown as AdminMemberRecord),
+          createdAt: tsToIso(d.data().createdAt),
+          updatedAt: tsToIso(d.data().updatedAt),
+        }))
+      : [],
+    cyberRequests: cyberSnap
+      ? cyberSnap.docs.map((d) => ({
+          ...(d.data() as CyberServiceRequestRecord),
           id: d.id,
-          uid: asSafeString(raw.uid, d.id),
-          email: safeEmail,
-          displayName: asSafeString(raw.displayName).trim() || safeEmail || d.id,
-          role: safeRole as AdminMemberRecord['role'],
-          permissions: Array.isArray(raw.permissions) ? asSafeStringArray(raw.permissions) : [],
-          active: raw.active !== false,
-          createdAt: tsToIso(raw.createdAt),
-          updatedAt: tsToIso(raw.updatedAt),
-        };
-      }),
-    };
-  } catch (err) {
-    handleFirestoreError(err, OperationType.LIST, 'admin-dashboard');
-  }
+          createdAt: tsToIso(d.data().createdAt),
+          updatedAt: tsToIso(d.data().updatedAt),
+        }))
+      : [],
+    handoffs: handoffsSnap
+      ? handoffsSnap.docs.map((d) => ({
+          ...(d.data() as ChatHandoffRecord),
+          id: d.id,
+          createdAt: tsToIso(d.data().createdAt),
+          updatedAt: tsToIso(d.data().updatedAt),
+        }))
+      : [],
+    auditLogs: auditSnap
+      ? auditSnap.docs.map((d) => {
+          const raw = (d.data() || {}) as Record<string, unknown>;
+          return {
+            ...(raw as unknown as AuditLogRecord),
+            id: d.id,
+            actorUid: asSafeString(raw.actorUid),
+            actorEmail: asSafeString(raw.actorEmail, 'Unknown user'),
+            action: asSafeString(raw.action, 'action'),
+            entityType: asSafeString(raw.entityType),
+            entityId: asSafeString(raw.entityId),
+            summary: asSafeString(raw.summary, 'Activity logged'),
+            createdAt: tsToIso(raw.createdAt),
+          };
+        })
+      : [],
+    admins: adminsSnap
+      ? adminsSnap.docs.map((d) =>
+          normalizeAdminMemberRecord(d.id, d.data() as Record<string, unknown>),
+        )
+      : [],
+    unavailableModules,
+  };
 }
 
 export async function publishStarterContentToFirestore(): Promise<void> {

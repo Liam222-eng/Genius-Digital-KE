@@ -89,11 +89,11 @@ type SortOption =
 const STATUS_BADGE_MAP: Record<PricingPackageStatus, { label: string; className: string }> = {
   published: {
     label: 'Published',
-    className: 'bg-[#00F6C5]/15 text-[#00F6C5] border-[#00F6C5]/40',
+    className: 'bg-[#008975]/15 dark:bg-[#00F6C5]/15 text-[#008975] dark:text-[#00F6C5] border-[#008975]/40 dark:border-[#00F6C5]/40',
   },
   draft: {
     label: 'Draft',
-    className: 'bg-amber-500/15 text-amber-300 border-amber-500/40',
+    className: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/40',
   },
   unpublished: {
     label: 'Unpublished',
@@ -101,7 +101,7 @@ const STATUS_BADGE_MAP: Record<PricingPackageStatus, { label: string; className:
   },
   archived: {
     label: 'Archived',
-    className: 'bg-rose-500/15 text-rose-300 border-rose-500/40',
+    className: 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/40',
   },
 };
 
@@ -346,21 +346,21 @@ export function AdminPricingPackagesModule({
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#00F6C5]">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#008975] dark:text-[#00F6C5]">
             Module 07 — Pricing Packages
           </p>
-          <h2 className="text-2xl font-bold text-[#F4F7FA] mt-1">Pricing Packages</h2>
-          <p className="text-sm text-[#AABBC7] mt-1 max-w-2xl">
+          <h2 className="text-2xl font-bold text-[#091929] dark:text-[#F4F7FA] mt-1">Pricing Packages</h2>
+          <p className="text-sm text-[#475569] dark:text-[#AABBC7] mt-1 max-w-2xl">
             Manage structured packages, multi-currency pricing, included and excluded deliverables, service comparisons, and safe quotation snapshots.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-lg border border-[#16404A] bg-[#091929] p-1">
+          <div className="inline-flex rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] p-1">
             <button
               type="button"
               onClick={() => setSubView('list')}
               className={`px-3 py-1.5 text-xs font-semibold rounded-md cursor-pointer transition-colors ${
-                subView === 'list' ? 'bg-[#00F6C5] text-[#091929]' : 'text-[#AABBC7] hover:text-[#F4F7FA]'
+                subView === 'list' ? 'bg-[#00F6C5] text-[#091929]' : 'text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA]'
               }`}
             >
               Packages ({packages.length})
@@ -369,7 +369,7 @@ export function AdminPricingPackagesModule({
               type="button"
               onClick={() => setSubView('comparison')}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md cursor-pointer transition-colors ${
-                subView === 'comparison' ? 'bg-[#00F6C5] text-[#091929]' : 'text-[#AABBC7] hover:text-[#F4F7FA]'
+                subView === 'comparison' ? 'bg-[#00F6C5] text-[#091929]' : 'text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA]'
               }`}
             >
               <Columns2 className="w-3.5 h-3.5" />
@@ -384,7 +384,7 @@ export function AdminPricingPackagesModule({
                 isNew: true,
               })
             }
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg bg-[#00F6C5] hover:bg-[#00BFA5] text-[#091929] cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg gd-admin-btn-primary cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             Add Package
@@ -395,7 +395,7 @@ export function AdminPricingPackagesModule({
       {errorBanner && (
         <div
           role="alert"
-          className="flex items-start justify-between gap-3 rounded-xl border border-rose-500/40 bg-rose-950/50 px-4 py-3 text-xs text-rose-200"
+          className="flex items-start justify-between gap-3 rounded-xl border border-rose-500/40 bg-rose-50 dark:bg-rose-950/50 px-4 py-3 text-xs text-rose-800 dark:text-rose-200"
         >
           <span className="flex items-start gap-2">
             <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-rose-400" />
@@ -409,16 +409,16 @@ export function AdminPricingPackagesModule({
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-        <KpiCard label="Total Packages" value={stats.total} accent="text-[#F4F7FA]" />
-        <KpiCard label="Published" value={stats.published} accent="text-[#00F6C5]" />
-        <KpiCard label="Drafts" value={stats.draft} accent="text-amber-300" />
+        <KpiCard label="Total Packages" value={stats.total} accent="text-[#091929] dark:text-[#F4F7FA]" />
+        <KpiCard label="Published" value={stats.published} accent="text-[#008975] dark:text-[#00F6C5]" />
+        <KpiCard label="Drafts" value={stats.draft} accent="text-amber-700 dark:text-amber-300" />
         <KpiCard
           label="Featured"
           value={stats.featured}
           hint={`of ${MAX_FEATURED_PACKAGES} max`}
-          accent="text-[#00BFA5]"
+          accent="text-[#008975] dark:text-[#00BFA5]"
         />
-        <KpiCard label="Archived" value={stats.archived} accent="text-rose-300" />
+        <KpiCard label="Archived" value={stats.archived} accent="text-rose-700 dark:text-rose-300" />
       </div>
 
       {subView === 'comparison' ? (
@@ -426,10 +426,10 @@ export function AdminPricingPackagesModule({
       ) : (
         <>
           {/* Filter & Toolbar */}
-          <div className="rounded-2xl border border-[#16404A] bg-[#0F2532] p-4 space-y-3">
+          <div className="rounded-2xl border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] p-4 space-y-3">
             <div className="flex flex-wrap items-center gap-3">
               <div className="relative flex-1 min-w-[220px]">
-                <Search className="w-4 h-4 text-[#AABBC7] absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-[#475569] dark:text-[#AABBC7] absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={search}
@@ -438,7 +438,7 @@ export function AdminPricingPackagesModule({
                     setPage(1);
                   }}
                   placeholder="Search packages by name, slug, service, or label..."
-                  className="w-full pl-9 pr-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg focus:border-[#00F6C5] focus:outline-none"
+                  className="w-full pl-9 pr-3 py-2 text-xs bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg focus:border-[#00F6C5] focus:outline-none"
                 />
               </div>
 
@@ -449,7 +449,7 @@ export function AdminPricingPackagesModule({
                   setPage(1);
                 }}
                 aria-label="Filter by service or category"
-                className="px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                className="px-3 py-2 text-xs bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
               >
                 <option value="All">All Services &amp; Categories</option>
                 <optgroup label="Categories">
@@ -477,7 +477,7 @@ export function AdminPricingPackagesModule({
                   setPage(1);
                 }}
                 aria-label="Filter by pricing type"
-                className="px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                className="px-3 py-2 text-xs bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
               >
                 <option value="All">All Pricing Types</option>
                 {PRICING_PACKAGE_TYPES.map((t) => (
@@ -494,7 +494,7 @@ export function AdminPricingPackagesModule({
                   setPage(1);
                 }}
                 aria-label="Filter by publication status"
-                className="px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                className="px-3 py-2 text-xs bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
               >
                 <option value="All">All Statuses</option>
                 {PRICING_PACKAGE_STATUSES.map((st) => (
@@ -511,7 +511,7 @@ export function AdminPricingPackagesModule({
                   setPage(1);
                 }}
                 aria-label="Filter by featured or popular"
-                className="px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                className="px-3 py-2 text-xs bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
               >
                 <option value="all">All Highlights</option>
                 <option value="featured">Featured Only</option>
@@ -522,7 +522,7 @@ export function AdminPricingPackagesModule({
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as SortOption)}
                 aria-label="Sort packages"
-                className="px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                className="px-3 py-2 text-xs bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
               >
                 <option value="order">Sort: Display Order</option>
                 <option value="newest">Sort: Recently Updated</option>
@@ -532,13 +532,13 @@ export function AdminPricingPackagesModule({
                 <option value="price_desc">Sort: Price High → Low</option>
               </select>
 
-              <div className="inline-flex rounded-lg border border-[#16404A] bg-[#091929] p-0.5 ml-auto">
+              <div className="inline-flex rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] p-0.5 ml-auto">
                 <button
                   type="button"
                   onClick={() => setViewMode('table')}
                   title="Table view"
                   className={`p-1.5 rounded cursor-pointer ${
-                    viewMode === 'table' ? 'bg-[#16404A] text-[#00F6C5]' : 'text-[#AABBC7]'
+                    viewMode === 'table' ? 'bg-[#E2EDF2] dark:bg-[#16404A] text-[#008975] dark:text-[#00F6C5]' : 'text-[#475569] dark:text-[#AABBC7]'
                   }`}
                 >
                   <List className="w-4 h-4" />
@@ -548,7 +548,7 @@ export function AdminPricingPackagesModule({
                   onClick={() => setViewMode('cards')}
                   title="Card view"
                   className={`p-1.5 rounded cursor-pointer ${
-                    viewMode === 'cards' ? 'bg-[#16404A] text-[#00F6C5]' : 'text-[#AABBC7]'
+                    viewMode === 'cards' ? 'bg-[#E2EDF2] dark:bg-[#16404A] text-[#008975] dark:text-[#00F6C5]' : 'text-[#475569] dark:text-[#AABBC7]'
                   }`}
                 >
                   <LayoutGrid className="w-4 h-4" />
@@ -557,7 +557,7 @@ export function AdminPricingPackagesModule({
             </div>
 
             {!settings.showPricingPublic && (
-              <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+              <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-200">
                 Note: Public pricing display is currently set to Quote-Only in Site Settings. Visitors will see &ldquo;Request Quote&rdquo; until enabled.
               </div>
             )}
@@ -565,12 +565,12 @@ export function AdminPricingPackagesModule({
 
           {/* Empty State */}
           {filteredPackages.length === 0 ? (
-            <div className="rounded-2xl border border-[#16404A] bg-[#0F2532] p-12 text-center space-y-3">
-              <FileText className="w-8 h-8 text-[#AABBC7] mx-auto opacity-70" />
-              <p className="text-sm font-semibold text-[#F4F7FA]">
+            <div className="rounded-2xl border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] p-12 text-center space-y-3">
+              <FileText className="w-8 h-8 text-[#475569] dark:text-[#AABBC7] mx-auto opacity-70" />
+              <p className="text-sm font-semibold text-[#091929] dark:text-[#F4F7FA]">
                 {packages.length === 0 ? 'No pricing packages created yet' : 'No packages match your filters'}
               </p>
-              <p className="text-xs text-[#AABBC7] max-w-md mx-auto">
+              <p className="text-xs text-[#475569] dark:text-[#AABBC7] max-w-md mx-auto">
                 {packages.length === 0
                   ? 'Create a draft package or load configurable templates from Module 02 — Starter Content.'
                   : 'Try clearing your search or status filter.'}
@@ -589,11 +589,11 @@ export function AdminPricingPackagesModule({
               )}
             </div>
           ) : viewMode === 'table' ? (
-            <div className="rounded-2xl border border-[#16404A] bg-[#0F2532] overflow-hidden">
+            <div className="rounded-2xl border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="bg-[#091929]/80 border-b border-[#16404A] text-[#00F6C5] font-semibold">
+                    <tr className="bg-[#F4F7FA]/80 dark:bg-[#091929]/80 border-b border-[#DCE5EE] dark:border-[#16404A] text-[#008975] dark:text-[#00F6C5] font-semibold">
                       <th className="py-3.5 px-4">Package</th>
                       <th className="py-3.5 px-4">Service / Category</th>
                       <th className="py-3.5 px-4">Price</th>
@@ -604,7 +604,7 @@ export function AdminPricingPackagesModule({
                       <th className="py-3.5 px-4 text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#16404A]">
+                  <tbody className="divide-y divide-[#DCE5EE] dark:divide-[#16404A]">
                     {paginatedPackages.map((pkg) => {
                       const status = getEffectivePricingStatus(pkg);
                       const type = getEffectivePricingType(pkg);
@@ -612,41 +612,41 @@ export function AdminPricingPackagesModule({
                       const busy = busyId === pkg.id;
                       const refCount = findPackageReferencesInQuotes(pkg, quotes, invoices).totalCount;
                       return (
-                        <tr key={pkg.id} className="hover:bg-[#16404A]/40 transition-colors">
+                        <tr key={pkg.id} className="hover:bg-[#E7F1F3]/40 dark:hover:bg-[#16404A]/40 transition-colors">
                           <td className="py-3.5 px-4 align-top">
                             <div className="flex items-start gap-3">
                               {pkg.imageUrl ? (
                                 <img
                                   src={pkg.imageUrl}
                                   alt={pkg.name}
-                                  className="w-10 h-10 rounded-lg object-cover border border-[#16404A] shrink-0 bg-[#091929]"
+                                  className="w-10 h-10 rounded-lg object-cover border border-[#DCE5EE] dark:border-[#16404A] shrink-0 bg-[#F4F7FA] dark:bg-[#091929]"
                                 />
                               ) : (
-                                <div className="w-10 h-10 rounded-lg border border-[#16404A] bg-[#091929] flex items-center justify-center shrink-0">
-                                  <ImageIcon className="w-4 h-4 text-[#AABBC7]/50" />
+                                <div className="w-10 h-10 rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] flex items-center justify-center shrink-0">
+                                  <ImageIcon className="w-4 h-4 text-[#475569] dark:text-[#AABBC7]/50" />
                                 </div>
                               )}
                               <div className="min-w-0">
-                                <p className="font-semibold text-[#F4F7FA] truncate max-w-[220px]">{pkg.name}</p>
-                                <p className="text-[11px] font-mono text-[#AABBC7]/75 truncate max-w-[220px]">
+                                <p className="font-semibold text-[#091929] dark:text-[#F4F7FA] truncate max-w-[220px]">{pkg.name}</p>
+                                <p className="text-[11px] font-mono text-[#475569] dark:text-[#AABBC7]/75 truncate max-w-[220px]">
                                   /{pkg.slug || sanitizePackageSlug(pkg.name)}
                                 </p>
                                 <div className="flex flex-wrap gap-1 mt-1">
                                   {pkg.popular && (
-                                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[#00F6C5]/15 text-[#00F6C5] border border-[#00F6C5]/30">
+                                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[#008975]/15 dark:bg-[#00F6C5]/15 text-[#008975] dark:text-[#00F6C5] border border-[#008975]/30 dark:border-[#00F6C5]/30">
                                       <Sparkles className="w-2.5 h-2.5" />
                                       Popular
                                     </span>
                                   )}
                                   {pkg.customLabel && (
-                                    <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-[#16404A] text-[#F4F7FA]">
+                                    <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-[#E2EDF2] dark:bg-[#16404A] text-[#091929] dark:text-[#F4F7FA]">
                                       {pkg.customLabel}
                                     </span>
                                   )}
                                   {refCount > 0 && (
                                     <span
                                       title={`Referenced in ${refCount} historical quote/invoice record(s)`}
-                                      className="px-1.5 py-0.5 rounded text-[10px] bg-sky-500/15 text-sky-300 border border-sky-500/30"
+                                      className="px-1.5 py-0.5 rounded text-[10px] bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30"
                                     >
                                       {refCount} quote ref
                                     </span>
@@ -656,22 +656,22 @@ export function AdminPricingPackagesModule({
                             </div>
                           </td>
                           <td className="py-3.5 px-4 align-top">
-                            <p className="text-[#F4F7FA] font-medium">{pkg.serviceTitle || '—'}</p>
-                            <p className="text-[11px] text-[#00BFA5]">{pkg.category}</p>
+                            <p className="text-[#091929] dark:text-[#F4F7FA] font-medium">{pkg.serviceTitle || '—'}</p>
+                            <p className="text-[11px] text-[#008975] dark:text-[#00BFA5]">{pkg.category}</p>
                           </td>
                           <td className="py-3.5 px-4 align-top whitespace-nowrap">
-                            <p className="font-semibold text-[#F4F7FA] tabular-nums">
+                            <p className="font-semibold text-[#091929] dark:text-[#F4F7FA] tabular-nums">
                               {formatPackagePriceDisplay(pkg, true)}
                             </p>
                             {pkg.originalPrice && pkg.originalPrice > 0 && type !== 'Custom Quote' && type !== 'Free' && (
-                              <p className="text-[11px] text-[#AABBC7] line-through tabular-nums">
+                              <p className="text-[11px] text-[#475569] dark:text-[#AABBC7] line-through tabular-nums">
                                 {formatCurrencyAmount(pkg.originalPrice, getEffectiveCurrency(pkg))}
                               </p>
                             )}
                           </td>
                           <td className="py-3.5 px-4 align-top">
-                            <p className="text-[#F4F7FA]">{type}</p>
-                            <p className="text-[11px] text-[#AABBC7]">{formatPackageBillingInterval(pkg)}</p>
+                            <p className="text-[#091929] dark:text-[#F4F7FA]">{type}</p>
+                            <p className="text-[11px] text-[#475569] dark:text-[#AABBC7]">{formatPackageBillingInterval(pkg)}</p>
                           </td>
                           <td className="py-3.5 px-4 align-top">
                             <span className={`inline-flex px-2 py-0.5 rounded-full border text-[11px] font-semibold ${badge.className}`}>
@@ -684,16 +684,16 @@ export function AdminPricingPackagesModule({
                               disabled={busy || status === 'archived'}
                               onClick={() => void handleToggleFeatured(pkg)}
                               title={pkg.featured ? 'Remove from featured' : 'Mark as featured'}
-                              className="p-1.5 rounded-lg hover:bg-[#16404A] disabled:opacity-35 cursor-pointer"
+                              className="p-1.5 rounded-lg hover:bg-[#E7F1F3] dark:hover:bg-[#16404A] disabled:opacity-35 cursor-pointer"
                             >
                               <Star
                                 className={`w-4 h-4 ${
-                                  pkg.featured ? 'text-[#00F6C5] fill-[#00F6C5]' : 'text-[#AABBC7]/60'
+                                  pkg.featured ? 'text-[#008975] dark:text-[#00F6C5] fill-[#00F6C5]' : 'text-[#475569] dark:text-[#AABBC7]/60'
                                 }`}
                               />
                             </button>
                           </td>
-                          <td className="py-3.5 px-4 align-top text-[#AABBC7] whitespace-nowrap">
+                          <td className="py-3.5 px-4 align-top text-[#475569] dark:text-[#AABBC7] whitespace-nowrap">
                             {formatDate(pkg.updatedAt || pkg.createdAt)}
                           </td>
                           <td className="py-3.5 px-4 align-top text-right whitespace-nowrap">
@@ -720,7 +720,7 @@ export function AdminPricingPackagesModule({
                                   disabled={busy}
                                   onClick={() => void handleStatusChange(pkg, 'unpublished')}
                                 >
-                                  <EyeOff className="w-3.5 h-3.5 text-amber-300" />
+                                  <EyeOff className="w-3.5 h-3.5 text-amber-700 dark:text-amber-300" />
                                 </IconBtn>
                               ) : status === 'archived' ? (
                                 <IconBtn
@@ -728,7 +728,7 @@ export function AdminPricingPackagesModule({
                                   disabled={busy}
                                   onClick={() => void handleStatusChange(pkg, 'draft')}
                                 >
-                                  <RotateCcw className="w-3.5 h-3.5 text-[#00F6C5]" />
+                                  <RotateCcw className="w-3.5 h-3.5 text-[#008975] dark:text-[#00F6C5]" />
                                 </IconBtn>
                               ) : (
                                 <IconBtn
@@ -736,7 +736,7 @@ export function AdminPricingPackagesModule({
                                   disabled={busy}
                                   onClick={() => void handleStatusChange(pkg, 'published')}
                                 >
-                                  <Globe className="w-3.5 h-3.5 text-[#00F6C5]" />
+                                  <Globe className="w-3.5 h-3.5 text-[#008975] dark:text-[#00F6C5]" />
                                 </IconBtn>
                               )}
                               {status !== 'archived' && (
@@ -745,7 +745,7 @@ export function AdminPricingPackagesModule({
                                   disabled={busy}
                                   onClick={() => setConfirmArchivePkg(pkg)}
                                 >
-                                  <Archive className="w-3.5 h-3.5 text-amber-300" />
+                                  <Archive className="w-3.5 h-3.5 text-amber-700 dark:text-amber-300" />
                                 </IconBtn>
                               )}
                               <IconBtn
@@ -774,8 +774,8 @@ export function AdminPricingPackagesModule({
                 return (
                   <div
                     key={pkg.id}
-                    className={`rounded-2xl border bg-[#0F2532] p-5 flex flex-col justify-between gap-4 ${
-                      pkg.featured ? 'border-[#00F6C5]/70' : 'border-[#16404A]'
+                    className={`rounded-2xl border bg-white dark:bg-[#0F2532] p-5 flex flex-col justify-between gap-4 ${
+                      pkg.featured ? 'border-[#008975]/70 dark:border-[#00F6C5]/70' : 'border-[#DCE5EE] dark:border-[#16404A]'
                     }`}
                   >
                     <div className="space-y-3">
@@ -785,7 +785,7 @@ export function AdminPricingPackagesModule({
                         </span>
                         <div className="flex items-center gap-1">
                           {pkg.popular && (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#00F6C5]/15 text-[#00F6C5]">
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#008975]/15 dark:bg-[#00F6C5]/15 text-[#008975] dark:text-[#00F6C5]">
                               Popular
                             </span>
                           )}
@@ -798,7 +798,7 @@ export function AdminPricingPackagesModule({
                           >
                             <Star
                               className={`w-4 h-4 ${
-                                pkg.featured ? 'text-[#00F6C5] fill-[#00F6C5]' : 'text-[#AABBC7]/60'
+                                pkg.featured ? 'text-[#008975] dark:text-[#00F6C5] fill-[#00F6C5]' : 'text-[#475569] dark:text-[#AABBC7]/60'
                               }`}
                             />
                           </button>
@@ -808,46 +808,46 @@ export function AdminPricingPackagesModule({
                         <img
                           src={pkg.imageUrl}
                           alt={pkg.name}
-                          className="w-full h-32 rounded-xl object-cover border border-[#16404A]"
+                          className="w-full h-32 rounded-xl object-cover border border-[#DCE5EE] dark:border-[#16404A]"
                         />
                       )}
                       <div>
-                        <p className="text-[11px] text-[#00BFA5] font-medium">
+                        <p className="text-[11px] text-[#008975] dark:text-[#00BFA5] font-medium">
                           {pkg.serviceTitle ? `${pkg.serviceTitle} · ` : ''}
                           {pkg.category}
                         </p>
-                        <h3 className="text-lg font-bold text-[#F4F7FA] mt-0.5">{pkg.name}</h3>
+                        <h3 className="text-lg font-bold text-[#091929] dark:text-[#F4F7FA] mt-0.5">{pkg.name}</h3>
                       </div>
                       <div>
-                        <p className="text-2xl font-extrabold text-[#F4F7FA] tabular-nums">
+                        <p className="text-2xl font-extrabold text-[#091929] dark:text-[#F4F7FA] tabular-nums">
                           {formatPackagePriceDisplay(pkg, true)}
                         </p>
-                        <p className="text-xs text-[#AABBC7]">
+                        <p className="text-xs text-[#475569] dark:text-[#AABBC7]">
                           {getEffectivePricingType(pkg)} · {formatPackageBillingInterval(pkg)}
                         </p>
                       </div>
-                      <p className="text-xs text-[#AABBC7] line-clamp-2">
+                      <p className="text-xs text-[#475569] dark:text-[#AABBC7] line-clamp-2">
                         {pkg.shortDescription || pkg.description}
                       </p>
                       {items.length > 0 && (
-                        <p className="text-[11px] text-[#AABBC7]">
+                        <p className="text-[11px] text-[#475569] dark:text-[#AABBC7]">
                           {items.filter((i) => i.included).length} included ·{' '}
                           {items.filter((i) => !i.included).length} excluded
                         </p>
                       )}
                     </div>
-                    <div className="flex flex-wrap items-center gap-1.5 pt-3 border-t border-[#16404A]">
+                    <div className="flex flex-wrap items-center gap-1.5 pt-3 border-t border-[#DCE5EE] dark:border-[#16404A]">
                       <button
                         type="button"
                         onClick={() => setPreviewPkg(pkg)}
-                        className="px-2.5 py-1.5 text-[11px] rounded-lg border border-[#16404A] text-[#F4F7FA] hover:border-[#00F6C5] cursor-pointer"
+                        className="px-2.5 py-1.5 text-[11px] rounded-lg border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] hover:border-[#008975] dark:hover:border-[#00F6C5] cursor-pointer"
                       >
                         Preview
                       </button>
                       <button
                         type="button"
                         onClick={() => setEditing({ pkg: { ...pkg }, isNew: false })}
-                        className="px-2.5 py-1.5 text-[11px] font-semibold rounded-lg bg-[#00F6C5]/15 text-[#00F6C5] hover:bg-[#00F6C5]/25 cursor-pointer"
+                        className="px-2.5 py-1.5 text-[11px] font-semibold rounded-lg bg-[#008975]/15 dark:bg-[#00F6C5]/15 text-[#008975] dark:text-[#00F6C5] hover:bg-[#00F6C5]/25 cursor-pointer"
                       >
                         Edit
                       </button>
@@ -855,7 +855,7 @@ export function AdminPricingPackagesModule({
                         type="button"
                         disabled={busy}
                         onClick={() => void handleDuplicate(pkg)}
-                        className="px-2.5 py-1.5 text-[11px] rounded-lg border border-[#16404A] text-[#AABBC7] hover:text-[#F4F7FA] cursor-pointer"
+                        className="px-2.5 py-1.5 text-[11px] rounded-lg border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] cursor-pointer"
                       >
                         Duplicate
                       </button>
@@ -863,7 +863,7 @@ export function AdminPricingPackagesModule({
                         type="button"
                         disabled={busy}
                         onClick={() => void handleTogglePopular(pkg)}
-                        className="px-2.5 py-1.5 text-[11px] rounded-lg border border-[#16404A] text-[#AABBC7] hover:text-[#00F6C5] cursor-pointer ml-auto"
+                        className="px-2.5 py-1.5 text-[11px] rounded-lg border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] hover:text-[#007564] dark:hover:text-[#00F6C5] cursor-pointer ml-auto"
                       >
                         {pkg.popular ? 'Unmark Popular' : 'Mark Popular'}
                       </button>
@@ -876,7 +876,7 @@ export function AdminPricingPackagesModule({
 
           {/* Pagination */}
           {filteredPackages.length > 0 && (
-            <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-[#AABBC7]">
+            <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-[#475569] dark:text-[#AABBC7]">
               <p>
                 Showing {(safePage - 1) * pageSize + 1}–
                 {Math.min(safePage * pageSize, filteredPackages.length)} of {filteredPackages.length}
@@ -889,7 +889,7 @@ export function AdminPricingPackagesModule({
                     setPage(1);
                   }}
                   aria-label="Items per page"
-                  className="px-2 py-1 bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded"
+                  className="px-2 py-1 bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded"
                 >
                   {[12, 24, 48].map((n) => (
                     <option key={n} value={n}>
@@ -901,7 +901,7 @@ export function AdminPricingPackagesModule({
                   type="button"
                   disabled={safePage <= 1}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="px-3 py-1 rounded border border-[#16404A] bg-[#091929] text-[#F4F7FA] disabled:opacity-40 cursor-pointer"
+                  className="px-3 py-1 rounded border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA] disabled:opacity-40 cursor-pointer"
                 >
                   Previous
                 </button>
@@ -912,7 +912,7 @@ export function AdminPricingPackagesModule({
                   type="button"
                   disabled={safePage >= totalPages}
                   onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  className="px-3 py-1 rounded border border-[#16404A] bg-[#091929] text-[#F4F7FA] disabled:opacity-40 cursor-pointer"
+                  className="px-3 py-1 rounded border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA] disabled:opacity-40 cursor-pointer"
                 >
                   Next
                 </button>
@@ -966,7 +966,7 @@ export function AdminPricingPackagesModule({
       {/* Safe Delete Modal */}
       {confirmDeletePkg && deleteRefCheck && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md rounded-2xl border border-[#16404A] bg-[#0F2532] p-6 space-y-4 shadow-2xl">
+          <div className="w-full max-w-md rounded-2xl border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] p-6 space-y-4 shadow-2xl">
             <div className="flex items-start gap-3">
               <AlertTriangle
                 className={`w-5 h-5 shrink-0 mt-0.5 ${
@@ -974,32 +974,32 @@ export function AdminPricingPackagesModule({
                 }`}
               />
               <div className="space-y-2">
-                <h3 className="text-base font-bold text-[#F4F7FA]">
+                <h3 className="text-base font-bold text-[#091929] dark:text-[#F4F7FA]">
                   {deleteRefCheck.totalCount > 0
                     ? 'Cannot Delete — Referenced in Financial Records'
                     : 'Permanently Delete Package?'}
                 </h3>
                 {deleteRefCheck.totalCount > 0 ? (
-                  <div className="text-xs text-[#AABBC7] space-y-2 leading-relaxed">
+                  <div className="text-xs text-[#475569] dark:text-[#AABBC7] space-y-2 leading-relaxed">
                     <p>
-                      <strong className="text-[#F4F7FA]">&ldquo;{confirmDeletePkg.name}&rdquo;</strong> is referenced by{' '}
-                      <strong className="text-amber-300">{deleteRefCheck.totalCount}</strong> historical record(s):
+                      <strong className="text-[#091929] dark:text-[#F4F7FA]">&ldquo;{confirmDeletePkg.name}&rdquo;</strong> is referenced by{' '}
+                      <strong className="text-amber-700 dark:text-amber-300">{deleteRefCheck.totalCount}</strong> historical record(s):
                     </p>
                     {deleteRefCheck.quoteRefs.length > 0 && (
                       <p>
-                        Quotations: <span className="font-mono text-[#F4F7FA]">{deleteRefCheck.quoteRefs.slice(0, 5).join(', ')}</span>
+                        Quotations: <span className="font-mono text-[#091929] dark:text-[#F4F7FA]">{deleteRefCheck.quoteRefs.slice(0, 5).join(', ')}</span>
                       </p>
                     )}
                     {deleteRefCheck.invoiceRefs.length > 0 && (
                       <p>
-                        Invoices: <span className="font-mono text-[#F4F7FA]">{deleteRefCheck.invoiceRefs.slice(0, 5).join(', ')}</span>
+                        Invoices: <span className="font-mono text-[#091929] dark:text-[#F4F7FA]">{deleteRefCheck.invoiceRefs.slice(0, 5).join(', ')}</span>
                       </p>
                     )}
                     <p>Archive this package instead to remove it from the public website safely.</p>
                   </div>
                 ) : (
-                  <p className="text-xs text-[#AABBC7] leading-relaxed">
-                    No quotations or invoices reference <strong className="text-[#F4F7FA]">&ldquo;{confirmDeletePkg.name}&rdquo;</strong>. Deleting it removes the record permanently.
+                  <p className="text-xs text-[#475569] dark:text-[#AABBC7] leading-relaxed">
+                    No quotations or invoices reference <strong className="text-[#091929] dark:text-[#F4F7FA]">&ldquo;{confirmDeletePkg.name}&rdquo;</strong>. Deleting it removes the record permanently.
                   </p>
                 )}
               </div>
@@ -1008,7 +1008,7 @@ export function AdminPricingPackagesModule({
               <button
                 type="button"
                 onClick={() => setConfirmDeletePkg(null)}
-                className="px-4 py-2 text-xs rounded-lg border border-[#16404A] text-[#AABBC7] hover:text-[#F4F7FA] cursor-pointer"
+                className="px-4 py-2 text-xs rounded-lg border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] cursor-pointer"
               >
                 Cancel
               </button>
@@ -1057,11 +1057,11 @@ function KpiCard({
   accent: string;
 }) {
   return (
-    <div className="rounded-xl border border-[#16404A] bg-[#0F2532] p-4">
-      <p className="text-[11px] font-medium text-[#AABBC7]">{label}</p>
+    <div className="rounded-xl border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] p-4">
+      <p className="text-[11px] font-medium text-[#475569] dark:text-[#AABBC7]">{label}</p>
       <div className="flex items-baseline gap-2 mt-1">
         <span className={`text-2xl font-bold tabular-nums ${accent}`}>{value}</span>
-        {hint && <span className="text-[11px] text-[#AABBC7]">{hint}</span>}
+        {hint && <span className="text-[11px] text-[#475569] dark:text-[#AABBC7]">{hint}</span>}
       </div>
     </div>
   );
@@ -1085,7 +1085,7 @@ function IconBtn({
       aria-label={title}
       disabled={disabled}
       onClick={onClick}
-      className="p-1.5 rounded-lg border border-transparent hover:border-[#16404A] hover:bg-[#091929] text-[#AABBC7] hover:text-[#F4F7FA] disabled:opacity-35 cursor-pointer"
+      className="p-1.5 rounded-lg border border-transparent hover:border-[#16404A] hover:bg-[#EEF3F7] dark:hover:bg-[#091929] text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] disabled:opacity-35 cursor-pointer"
     >
       {children}
     </button>
@@ -1109,14 +1109,14 @@ function ConfirmModal({
 }) {
   return (
     <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="w-full max-w-md rounded-2xl border border-[#16404A] bg-[#0F2532] p-6 space-y-4 shadow-2xl">
-        <h3 className="text-base font-bold text-[#F4F7FA]">{title}</h3>
-        <p className="text-xs text-[#AABBC7] leading-relaxed">{description}</p>
+      <div className="w-full max-w-md rounded-2xl border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] p-6 space-y-4 shadow-2xl">
+        <h3 className="text-base font-bold text-[#091929] dark:text-[#F4F7FA]">{title}</h3>
+        <p className="text-xs text-[#475569] dark:text-[#AABBC7] leading-relaxed">{description}</p>
         <div className="flex justify-end gap-2 pt-2">
           <button
             type="button"
             onClick={onCancel}
-            className="px-4 py-2 text-xs rounded-lg border border-[#16404A] text-[#AABBC7] hover:text-[#F4F7FA] cursor-pointer"
+            className="px-4 py-2 text-xs rounded-lg border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] cursor-pointer"
           >
             Cancel
           </button>
@@ -1124,7 +1124,7 @@ function ConfirmModal({
             type="button"
             disabled={busy}
             onClick={onConfirm}
-            className="px-4 py-2 text-xs font-semibold rounded-lg bg-[#00F6C5] text-[#091929] hover:bg-[#00BFA5] cursor-pointer disabled:opacity-50"
+            className="px-4 py-2 text-xs font-semibold rounded-lg gd-admin-btn-primary cursor-pointer disabled:opacity-50"
           >
             {busy ? 'Working...' : confirmLabel}
           </button>
@@ -1143,10 +1143,10 @@ function ComparisonPreviewSection({
 }) {
   if (groups.length === 0) {
     return (
-      <div className="rounded-2xl border border-[#16404A] bg-[#0F2532] p-10 text-center space-y-2">
-        <Columns2 className="w-8 h-8 text-[#AABBC7] mx-auto opacity-70" />
-        <p className="text-sm font-semibold text-[#F4F7FA]">No comparison groups ready yet</p>
-        <p className="text-xs text-[#AABBC7] max-w-md mx-auto">
+      <div className="rounded-2xl border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] p-10 text-center space-y-2">
+        <Columns2 className="w-8 h-8 text-[#475569] dark:text-[#AABBC7] mx-auto opacity-70" />
+        <p className="text-sm font-semibold text-[#091929] dark:text-[#F4F7FA]">No comparison groups ready yet</p>
+        <p className="text-xs text-[#475569] dark:text-[#AABBC7] max-w-md mx-auto">
           Comparison tables automatically appear only when 2 or more non-archived packages belong to the same service or category. Unrelated services are never compared together.
         </p>
       </div>
@@ -1156,35 +1156,35 @@ function ComparisonPreviewSection({
   return (
     <div className="space-y-6">
       {groups.map((group) => (
-        <div key={group.key} className="rounded-2xl border border-[#16404A] bg-[#0F2532] overflow-hidden">
-          <div className="px-5 py-4 border-b border-[#16404A] bg-[#091929]/60">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#00F6C5]">
+        <div key={group.key} className="rounded-2xl border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] overflow-hidden">
+          <div className="px-5 py-4 border-b border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA]/60 dark:bg-[#091929]/60">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#008975] dark:text-[#00F6C5]">
               {group.groupType === 'service' ? 'Service Comparison' : 'Category Comparison'}
             </p>
-            <h3 className="text-lg font-bold text-[#F4F7FA] mt-0.5">{group.title}</h3>
+            <h3 className="text-lg font-bold text-[#091929] dark:text-[#F4F7FA] mt-0.5">{group.title}</h3>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="border-b border-[#16404A] bg-[#091929]/40">
-                  <th className="py-3 px-4 text-[#AABBC7] min-w-[200px]">Feature / Deliverable</th>
+                <tr className="border-b border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA]/40 dark:bg-[#091929]/40">
+                  <th className="py-3 px-4 text-[#475569] dark:text-[#AABBC7] min-w-[200px]">Feature / Deliverable</th>
                   {group.packages.map((pkg) => (
                     <th key={pkg.id} className="py-3 px-4 min-w-[170px] align-top">
-                      <p className="text-sm font-bold text-[#F4F7FA]">{pkg.name}</p>
-                      <p className="text-xs font-semibold text-[#00F6C5] tabular-nums mt-0.5">
+                      <p className="text-sm font-bold text-[#091929] dark:text-[#F4F7FA]">{pkg.name}</p>
+                      <p className="text-xs font-semibold text-[#008975] dark:text-[#00F6C5] tabular-nums mt-0.5">
                         {formatPackagePriceDisplay(pkg, showPrices)}
                       </p>
-                      <p className="text-[11px] font-normal text-[#AABBC7]">
+                      <p className="text-[11px] font-normal text-[#475569] dark:text-[#AABBC7]">
                         {STATUS_BADGE_MAP[getEffectivePricingStatus(pkg)].label}
                       </p>
                     </th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#16404A]">
+              <tbody className="divide-y divide-[#DCE5EE] dark:divide-[#16404A]">
                 {group.featureLabels.map((label) => (
                   <tr key={label}>
-                    <td className="py-2.5 px-4 text-[#F4F7FA]">{label}</td>
+                    <td className="py-2.5 px-4 text-[#091929] dark:text-[#F4F7FA]">{label}</td>
                     {group.packages.map((pkg) => {
                       const match = getPackageFeatureItems(pkg).find(
                         (f) => f.text.trim().toLowerCase() === label.toLowerCase(),
@@ -1193,18 +1193,18 @@ function ComparisonPreviewSection({
                         <td key={`${pkg.id}-${label}`} className="py-2.5 px-4">
                           {match ? (
                             match.included ? (
-                              <div className="flex items-start gap-1.5 text-[#00F6C5]">
+                              <div className="flex items-start gap-1.5 text-[#008975] dark:text-[#00F6C5]">
                                 <Check className="w-4 h-4 shrink-0 mt-0.5" />
-                                <span className="text-[11px] text-[#AABBC7]">{match.note || 'Included'}</span>
+                                <span className="text-[11px] text-[#475569] dark:text-[#AABBC7]">{match.note || 'Included'}</span>
                               </div>
                             ) : (
-                              <div className="flex items-start gap-1.5 text-[#AABBC7]/60">
+                              <div className="flex items-start gap-1.5 text-[#475569] dark:text-[#AABBC7]/60">
                                 <Minus className="w-4 h-4 shrink-0 mt-0.5" />
                                 <span className="text-[11px]">{match.note || 'Not included'}</span>
                               </div>
                             )
                           ) : (
-                            <span className="text-[#AABBC7]/40">—</span>
+                            <span className="text-[#475569] dark:text-[#AABBC7]/40">—</span>
                           )}
                         </td>
                       );
@@ -1236,15 +1236,15 @@ function PricingPreviewModal({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-[#00F6C5]/50 bg-[#0F2532] p-6 space-y-5 shadow-2xl">
-        <div className="flex items-center justify-between border-b border-[#16404A] pb-3">
+      <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-[#008975]/50 dark:border-[#00F6C5]/50 bg-white dark:bg-[#0F2532] p-6 space-y-5 shadow-2xl">
+        <div className="flex items-center justify-between border-b border-[#DCE5EE] dark:border-[#16404A] pb-3">
           <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-[#00F6C5]">Live Card Preview</span>
+            <span className="text-xs font-semibold text-[#008975] dark:text-[#00F6C5]">Live Card Preview</span>
             <span className={`px-2 py-0.5 rounded-full border text-[10px] font-semibold ${STATUS_BADGE_MAP[status].className}`}>
               {STATUS_BADGE_MAP[status].label}
             </span>
           </div>
-          <button type="button" onClick={onClose} className="text-[#AABBC7] hover:text-[#F4F7FA] cursor-pointer">
+          <button type="button" onClick={onClose} className="text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] cursor-pointer">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -1253,13 +1253,13 @@ function PricingPreviewModal({
           <img
             src={pkg.imageUrl}
             alt={pkg.name}
-            className="w-full h-44 object-cover rounded-xl border border-[#16404A]"
+            className="w-full h-44 object-cover rounded-xl border border-[#DCE5EE] dark:border-[#16404A]"
           />
         )}
 
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wide text-[#00BFA5]">
+            <span className="text-xs font-semibold uppercase tracking-wide text-[#008975] dark:text-[#00BFA5]">
               {pkg.serviceTitle || pkg.category}
             </span>
             {pkg.popular && (
@@ -1268,52 +1268,52 @@ function PricingPreviewModal({
               </span>
             )}
             {pkg.customLabel && (
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold border border-[#00F6C5]/50 text-[#00F6C5]">
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold border border-[#008975]/50 dark:border-[#00F6C5]/50 text-[#008975] dark:text-[#00F6C5]">
                 {pkg.customLabel}
               </span>
             )}
           </div>
-          <h3 className="text-2xl font-bold text-[#F4F7FA]">{pkg.name}</h3>
+          <h3 className="text-2xl font-bold text-[#091929] dark:text-[#F4F7FA]">{pkg.name}</h3>
           <div className="pt-1">
             <div className="flex items-baseline gap-2.5 flex-wrap">
-              <p className="text-3xl font-extrabold text-[#F4F7FA] tabular-nums">
+              <p className="text-3xl font-extrabold text-[#091929] dark:text-[#F4F7FA] tabular-nums">
                 {formatPackagePriceDisplay(pkg, showPrices)}
               </p>
               {showPrices && pkg.originalPrice && pkg.originalPrice > 0 && type !== 'Custom Quote' && type !== 'Free' && (
-                <span className="text-sm text-[#AABBC7] line-through tabular-nums">
+                <span className="text-sm text-[#475569] dark:text-[#AABBC7] line-through tabular-nums">
                   {formatCurrencyAmount(pkg.originalPrice, currency)}
                 </span>
               )}
             </div>
-            <p className="text-xs text-[#AABBC7] mt-0.5">{formatPackageBillingInterval(pkg)}</p>
-            {pkg.pricingNotes && <p className="text-xs text-[#AABBC7]/85 mt-1">{pkg.pricingNotes}</p>}
-            {pkg.taxNote && <p className="text-[11px] text-[#00BFA5] mt-1">{pkg.taxNote}</p>}
+            <p className="text-xs text-[#475569] dark:text-[#AABBC7] mt-0.5">{formatPackageBillingInterval(pkg)}</p>
+            {pkg.pricingNotes && <p className="text-xs text-[#475569] dark:text-[#AABBC7]/85 mt-1">{pkg.pricingNotes}</p>}
+            {pkg.taxNote && <p className="text-[11px] text-[#008975] dark:text-[#00BFA5] mt-1">{pkg.taxNote}</p>}
           </div>
         </div>
 
         {(pkg.shortDescription || pkg.description) && (
-          <div className="space-y-2 text-sm text-[#AABBC7] leading-relaxed">
-            {pkg.shortDescription && <p className="font-medium text-[#F4F7FA]/90">{pkg.shortDescription}</p>}
+          <div className="space-y-2 text-sm text-[#475569] dark:text-[#AABBC7] leading-relaxed">
+            {pkg.shortDescription && <p className="font-medium text-[#091929] dark:text-[#F4F7FA]/90">{pkg.shortDescription}</p>}
             {pkg.description && <p className="whitespace-pre-line">{pkg.description}</p>}
           </div>
         )}
 
         {items.length > 0 && (
-          <ul className="space-y-2 pt-3 border-t border-[#16404A] text-sm">
+          <ul className="space-y-2 pt-3 border-t border-[#DCE5EE] dark:border-[#16404A] text-sm">
             {items.map((item, idx) => (
               <li
                 key={`${item.text}-${idx}`}
-                className={`flex items-start gap-2 ${item.included ? 'text-[#F4F7FA]' : 'text-[#AABBC7]/60'}`}
+                className={`flex items-start gap-2 ${item.included ? 'text-[#091929] dark:text-[#F4F7FA]' : 'text-[#475569] dark:text-[#AABBC7]/60'}`}
               >
                 {item.included ? (
-                  <Check className="w-4 h-4 text-[#00F6C5] shrink-0 mt-0.5" />
+                  <Check className="w-4 h-4 text-[#008975] dark:text-[#00F6C5] shrink-0 mt-0.5" />
                 ) : (
-                  <Minus className="w-4 h-4 text-[#AABBC7]/50 shrink-0 mt-0.5" />
+                  <Minus className="w-4 h-4 text-[#475569] dark:text-[#AABBC7]/50 shrink-0 mt-0.5" />
                 )}
                 <span>
                   <span className={item.included ? '' : 'line-through'}>{item.text}</span>
                   {item.note && (
-                    <span className="block text-[11px] text-[#AABBC7] no-underline mt-0.5">{item.note}</span>
+                    <span className="block text-[11px] text-[#475569] dark:text-[#AABBC7] no-underline mt-0.5">{item.note}</span>
                   )}
                 </span>
               </li>
@@ -1521,46 +1521,46 @@ function PricingPackageEditorModal({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="w-full max-w-4xl max-h-[92vh] overflow-y-auto rounded-2xl border border-[#16404A] bg-[#0F2532] p-6 space-y-6 shadow-2xl">
-        <div className="flex items-center justify-between border-b border-[#16404A] pb-4">
+      <div className="w-full max-w-4xl max-h-[92vh] overflow-y-auto rounded-2xl border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] p-6 space-y-6 shadow-2xl">
+        <div className="flex items-center justify-between border-b border-[#DCE5EE] dark:border-[#16404A] pb-4">
           <div>
-            <p className="text-xs font-semibold text-[#00F6C5]">
+            <p className="text-xs font-semibold text-[#008975] dark:text-[#00F6C5]">
               {isNew ? 'New Pricing Package' : 'Edit Pricing Package'}
             </p>
-            <h3 className="text-xl font-bold text-[#F4F7FA]">
+            <h3 className="text-xl font-bold text-[#091929] dark:text-[#F4F7FA]">
               {name.trim() || 'Untitled Package'}
             </h3>
           </div>
-          <button type="button" onClick={onClose} className="text-[#AABBC7] hover:text-[#F4F7FA] cursor-pointer">
+          <button type="button" onClick={onClose} className="text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] cursor-pointer">
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {errorMsg && (
-          <div role="alert" className="rounded-lg border border-rose-500/40 bg-rose-950/50 px-4 py-3 text-xs text-rose-200">
+          <div role="alert" className="rounded-lg border border-rose-500/40 bg-rose-50 dark:bg-rose-950/50 px-4 py-3 text-xs text-rose-800 dark:text-rose-200">
             {errorMsg}
           </div>
         )}
 
         {/* Section 1: Basic Info */}
         <section className="space-y-3">
-          <h4 className="text-xs font-semibold uppercase tracking-wider text-[#00F6C5]">
+          <h4 className="text-xs font-semibold uppercase tracking-wider text-[#008975] dark:text-[#00F6C5]">
             1. Basic Information
           </h4>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-[11px] text-[#AABBC7] mb-1">Package Name *</label>
+              <label className="block text-[11px] text-[#475569] dark:text-[#AABBC7] mb-1">Package Name *</label>
               <input
                 type="text"
                 value={name}
                 onChange={(e) => handleNameChange(e.target.value)}
                 maxLength={120}
                 placeholder="e.g., Business Website Growth Plan"
-                className="w-full px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                className="w-full px-3 py-2 text-xs bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
               />
             </div>
             <div>
-              <label className="block text-[11px] text-[#AABBC7] mb-1">Unique URL Slug</label>
+              <label className="block text-[11px] text-[#475569] dark:text-[#AABBC7] mb-1">Unique URL Slug</label>
               <input
                 type="text"
                 value={slug}
@@ -1570,15 +1570,15 @@ function PricingPackageEditorModal({
                 }}
                 maxLength={120}
                 placeholder="auto-generated-from-name"
-                className="w-full px-3 py-2 text-xs font-mono bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                className="w-full px-3 py-2 text-xs font-mono bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
               />
             </div>
             <div>
-              <label className="block text-[11px] text-[#AABBC7] mb-1">Associated Service (Recommended for Comparisons)</label>
+              <label className="block text-[11px] text-[#475569] dark:text-[#AABBC7] mb-1">Associated Service (Recommended for Comparisons)</label>
               <select
                 value={serviceId}
                 onChange={(e) => handleServiceSelect(e.target.value)}
-                className="w-full px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                className="w-full px-3 py-2 text-xs bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
               >
                 <option value="">No specific service (group by category)</option>
                 {services
@@ -1591,14 +1591,14 @@ function PricingPackageEditorModal({
               </select>
             </div>
             <div>
-              <label className="block text-[11px] text-[#AABBC7] mb-1">Category *</label>
+              <label className="block text-[11px] text-[#475569] dark:text-[#AABBC7] mb-1">Category *</label>
               <input
                 type="text"
                 list="gd-pricing-categories"
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
                 maxLength={80}
-                className="w-full px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                className="w-full px-3 py-2 text-xs bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
               />
               <datalist id="gd-pricing-categories">
                 {SERVICE_CATEGORIES.map((c) => (
@@ -1607,45 +1607,45 @@ function PricingPackageEditorModal({
               </datalist>
             </div>
             <div className="sm:col-span-2">
-              <label className="block text-[11px] text-[#AABBC7] mb-1">Short Description (Cards)</label>
+              <label className="block text-[11px] text-[#475569] dark:text-[#AABBC7] mb-1">Short Description (Cards)</label>
               <input
                 type="text"
                 value={shortDescription}
                 onChange={(e) => setShortDescription(e.target.value)}
                 maxLength={300}
                 placeholder="One-line summary shown on pricing cards"
-                className="w-full px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                className="w-full px-3 py-2 text-xs bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
               />
             </div>
             <div className="sm:col-span-2">
-              <label className="block text-[11px] text-[#AABBC7] mb-1">Full Description</label>
+              <label className="block text-[11px] text-[#475569] dark:text-[#AABBC7] mb-1">Full Description</label>
               <textarea
                 rows={3}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 maxLength={2000}
                 placeholder="Describe who this package is for and what is covered..."
-                className="w-full px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                className="w-full px-3 py-2 text-xs bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
               />
             </div>
             <div>
-              <label className="block text-[11px] text-[#AABBC7] mb-1">Display Order</label>
+              <label className="block text-[11px] text-[#475569] dark:text-[#AABBC7] mb-1">Display Order</label>
               <input
                 type="number"
                 min={0}
                 max={1000}
                 value={sortOrder}
                 onChange={(e) => setSortOrder(Math.max(0, Number(e.target.value) || 0))}
-                className="w-full px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg tabular-nums"
+                className="w-full px-3 py-2 text-xs bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg tabular-nums"
               />
             </div>
             <div>
-              <label className="block text-[11px] text-[#AABBC7] mb-1">Optional Package Image (Media Library)</label>
+              <label className="block text-[11px] text-[#475569] dark:text-[#AABBC7] mb-1">Optional Package Image (Media Library)</label>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setMediaPickerOpen(true)}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs rounded-lg border border-[#16404A] bg-[#091929] text-[#00F6C5] hover:border-[#00F6C5] cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#008975] dark:text-[#00F6C5] hover:border-[#008975] dark:hover:border-[#00F6C5] cursor-pointer"
                 >
                   <ImageIcon className="w-3.5 h-3.5" />
                   {imageUrl ? 'Replace Image' : 'Select from Media'}
@@ -1655,7 +1655,7 @@ function PricingPackageEditorModal({
                     <img
                       src={imageUrl}
                       alt="Package preview"
-                      className="w-9 h-9 rounded object-cover border border-[#16404A]"
+                      className="w-9 h-9 rounded object-cover border border-[#DCE5EE] dark:border-[#16404A]"
                     />
                     <button
                       type="button"
@@ -1663,7 +1663,7 @@ function PricingPackageEditorModal({
                         setImageUrl('');
                         setMediaId('');
                       }}
-                      className="text-xs text-rose-300 hover:underline cursor-pointer"
+                      className="text-xs text-rose-700 dark:text-rose-300 hover:underline cursor-pointer"
                     >
                       Remove
                     </button>
@@ -1675,17 +1675,17 @@ function PricingPackageEditorModal({
         </section>
 
         {/* Section 2: Pricing Details */}
-        <section className="space-y-3 pt-4 border-t border-[#16404A]">
-          <h4 className="text-xs font-semibold uppercase tracking-wider text-[#00F6C5]">
+        <section className="space-y-3 pt-4 border-t border-[#DCE5EE] dark:border-[#16404A]">
+          <h4 className="text-xs font-semibold uppercase tracking-wider text-[#008975] dark:text-[#00F6C5]">
             2. Pricing &amp; Billing Details
           </h4>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="block text-[11px] text-[#AABBC7] mb-1">Pricing Type</label>
+              <label className="block text-[11px] text-[#475569] dark:text-[#AABBC7] mb-1">Pricing Type</label>
               <select
                 value={pricingType}
                 onChange={(e) => setPricingType(e.target.value as PricingPackageType)}
-                className="w-full px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                className="w-full px-3 py-2 text-xs bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
               >
                 {PRICING_PACKAGE_TYPES.map((t) => (
                   <option key={t} value={t}>
@@ -1695,11 +1695,11 @@ function PricingPackageEditorModal({
               </select>
             </div>
             <div>
-              <label className="block text-[11px] text-[#AABBC7] mb-1">Currency</label>
+              <label className="block text-[11px] text-[#475569] dark:text-[#AABBC7] mb-1">Currency</label>
               <select
                 value={currency}
                 onChange={(e) => setCurrency(e.target.value as PricingCurrency)}
-                className="w-full px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                className="w-full px-3 py-2 text-xs bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
               >
                 {PRICING_CURRENCIES.map((c) => (
                   <option key={c} value={c}>
@@ -1709,7 +1709,7 @@ function PricingPackageEditorModal({
               </select>
             </div>
             <div>
-              <label className="block text-[11px] text-[#AABBC7] mb-1">
+              <label className="block text-[11px] text-[#475569] dark:text-[#AABBC7] mb-1">
                 Amount ({currency}) {isPriceDisabled ? '(Not charged)' : ''}
               </label>
               <input
@@ -1719,33 +1719,33 @@ function PricingPackageEditorModal({
                 disabled={isPriceDisabled}
                 value={isPriceDisabled ? '0' : priceKes}
                 onChange={(e) => setPriceKes(e.target.value)}
-                className="w-full px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg tabular-nums disabled:opacity-50"
+                className="w-full px-3 py-2 text-xs bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg tabular-nums disabled:opacity-50"
               />
             </div>
             <div>
-              <label className="block text-[11px] text-[#AABBC7] mb-1">Billing Interval</label>
+              <label className="block text-[11px] text-[#475569] dark:text-[#AABBC7] mb-1">Billing Interval</label>
               <input
                 type="text"
                 value={billingInterval}
                 onChange={(e) => setBillingInterval(e.target.value)}
                 maxLength={60}
                 placeholder="e.g., One-time, Per month, Per project"
-                className="w-full px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                className="w-full px-3 py-2 text-xs bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
               />
             </div>
             <div>
-              <label className="block text-[11px] text-[#AABBC7] mb-1">Short Billing Label</label>
+              <label className="block text-[11px] text-[#475569] dark:text-[#AABBC7] mb-1">Short Billing Label</label>
               <input
                 type="text"
                 value={billingLabel}
                 onChange={(e) => setBillingLabel(e.target.value)}
                 maxLength={60}
                 placeholder="e.g., Starting estimate"
-                className="w-full px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                className="w-full px-3 py-2 text-xs bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
               />
             </div>
             <div>
-              <label className="block text-[11px] text-[#AABBC7] mb-1">Original / Reference Price (Optional)</label>
+              <label className="block text-[11px] text-[#475569] dark:text-[#AABBC7] mb-1">Original / Reference Price (Optional)</label>
               <input
                 type="number"
                 min={0}
@@ -1754,28 +1754,28 @@ function PricingPackageEditorModal({
                 value={originalPrice}
                 onChange={(e) => setOriginalPrice(e.target.value)}
                 placeholder="Leave blank if none"
-                className="w-full px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg tabular-nums disabled:opacity-50"
+                className="w-full px-3 py-2 text-xs bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg tabular-nums disabled:opacity-50"
               />
             </div>
             <div className="sm:col-span-2">
-              <label className="block text-[11px] text-[#AABBC7] mb-1">Pricing Notes (Optional)</label>
+              <label className="block text-[11px] text-[#475569] dark:text-[#AABBC7] mb-1">Pricing Notes (Optional)</label>
               <input
                 type="text"
                 value={pricingNotes}
                 onChange={(e) => setPricingNotes(e.target.value)}
                 maxLength={400}
                 placeholder="e.g., Final scope confirmed before work begins"
-                className="w-full px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                className="w-full px-3 py-2 text-xs bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
               />
             </div>
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label className="text-[11px] text-[#AABBC7]">Tax Note (Optional)</label>
+                <label className="text-[11px] text-[#475569] dark:text-[#AABBC7]">Tax Note (Optional)</label>
                 {settings.taxRatePct > 0 && (
                   <button
                     type="button"
                     onClick={() => setTaxNote(`Exclusive of ${settings.taxRatePct}% applicable tax`)}
-                    className="text-[10px] text-[#00F6C5] hover:underline cursor-pointer"
+                    className="text-[10px] text-[#008975] dark:text-[#00F6C5] hover:underline cursor-pointer"
                   >
                     Use {settings.taxRatePct}% setting
                   </button>
@@ -1787,19 +1787,19 @@ function PricingPackageEditorModal({
                 onChange={(e) => setTaxNote(e.target.value)}
                 maxLength={200}
                 placeholder="Leave blank unless applicable"
-                className="w-full px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                className="w-full px-3 py-2 text-xs bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
               />
             </div>
           </div>
         </section>
 
         {/* Section 3: Dynamic Features */}
-        <section className="space-y-3 pt-4 border-t border-[#16404A]">
+        <section className="space-y-3 pt-4 border-t border-[#DCE5EE] dark:border-[#16404A]">
           <div className="flex items-center justify-between">
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-[#00F6C5]">
+            <h4 className="text-xs font-semibold uppercase tracking-wider text-[#008975] dark:text-[#00F6C5]">
               3. Package Features ({featureItems.length} / {MAX_PACKAGE_FEATURES})
             </h4>
-            <span className="text-[11px] text-[#AABBC7]">
+            <span className="text-[11px] text-[#475569] dark:text-[#AABBC7]">
               Included items sync automatically to comparison and summary lists
             </span>
           </div>
@@ -1808,7 +1808,7 @@ function PricingPackageEditorModal({
             {featureItems.map((item, idx) => (
               <div
                 key={`feat-${idx}`}
-                className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center rounded-lg border border-[#16404A] bg-[#091929] p-2.5"
+                className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] p-2.5"
               >
                 <button
                   type="button"
@@ -1819,7 +1819,7 @@ function PricingPackageEditorModal({
                   }
                   className={`md:col-span-2 inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded text-[11px] font-semibold cursor-pointer ${
                     item.included
-                      ? 'bg-[#00F6C5]/15 text-[#00F6C5] border border-[#00F6C5]/30'
+                      ? 'bg-[#008975]/15 dark:bg-[#00F6C5]/15 text-[#008975] dark:text-[#00F6C5] border border-[#008975]/30 dark:border-[#00F6C5]/30'
                       : 'bg-slate-700/40 text-slate-300 border border-slate-600/40'
                   }`}
                 >
@@ -1835,7 +1835,7 @@ function PricingPackageEditorModal({
                       prev.map((f, i) => (i === idx ? { ...f, text: e.target.value } : f)),
                     )
                   }
-                  className="md:col-span-5 px-2.5 py-1.5 text-xs bg-[#0F2532] border border-[#16404A] text-[#F4F7FA] rounded"
+                  className="md:col-span-5 px-2.5 py-1.5 text-xs bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded"
                   placeholder="Feature label"
                 />
                 <input
@@ -1847,7 +1847,7 @@ function PricingPackageEditorModal({
                       prev.map((f, i) => (i === idx ? { ...f, note: e.target.value } : f)),
                     )
                   }
-                  className="md:col-span-3 px-2.5 py-1.5 text-xs bg-[#0F2532] border border-[#16404A] text-[#AABBC7] rounded"
+                  className="md:col-span-3 px-2.5 py-1.5 text-xs bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] rounded"
                   placeholder="Optional note / limit"
                 />
                 <div className="md:col-span-2 flex items-center justify-end gap-1">
@@ -1855,7 +1855,7 @@ function PricingPackageEditorModal({
                     type="button"
                     disabled={idx === 0}
                     onClick={() => moveFeature(idx, -1)}
-                    className="p-1 text-[#AABBC7] hover:text-[#F4F7FA] disabled:opacity-30 cursor-pointer"
+                    className="p-1 text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] disabled:opacity-30 cursor-pointer"
                     title="Move up"
                   >
                     <ArrowUp className="w-3.5 h-3.5" />
@@ -1864,7 +1864,7 @@ function PricingPackageEditorModal({
                     type="button"
                     disabled={idx === featureItems.length - 1}
                     onClick={() => moveFeature(idx, 1)}
-                    className="p-1 text-[#AABBC7] hover:text-[#F4F7FA] disabled:opacity-30 cursor-pointer"
+                    className="p-1 text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] disabled:opacity-30 cursor-pointer"
                     title="Move down"
                   >
                     <ArrowDown className="w-3.5 h-3.5" />
@@ -1883,13 +1883,13 @@ function PricingPackageEditorModal({
           </div>
 
           {featureItems.length < MAX_PACKAGE_FEATURES && (
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center rounded-lg border border-dashed border-[#16404A] bg-[#091929]/60 p-2.5">
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center rounded-lg border border-dashed border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA]/60 dark:bg-[#091929]/60 p-2.5">
               <button
                 type="button"
                 onClick={() => setNewFeatureIncluded((v) => !v)}
                 className={`md:col-span-2 inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded text-[11px] font-semibold cursor-pointer ${
                   newFeatureIncluded
-                    ? 'bg-[#00F6C5]/15 text-[#00F6C5] border border-[#00F6C5]/30'
+                    ? 'bg-[#008975]/15 dark:bg-[#00F6C5]/15 text-[#008975] dark:text-[#00F6C5] border border-[#008975]/30 dark:border-[#00F6C5]/30'
                     : 'bg-slate-700/40 text-slate-300 border border-slate-600/40'
                 }`}
               >
@@ -1907,7 +1907,7 @@ function PricingPackageEditorModal({
                   }
                 }}
                 placeholder="Add deliverable or feature..."
-                className="md:col-span-5 px-2.5 py-1.5 text-xs bg-[#0F2532] border border-[#16404A] text-[#F4F7FA] rounded"
+                className="md:col-span-5 px-2.5 py-1.5 text-xs bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded"
               />
               <input
                 type="text"
@@ -1915,7 +1915,7 @@ function PricingPackageEditorModal({
                 maxLength={160}
                 onChange={(e) => setNewFeatureNote(e.target.value)}
                 placeholder="Optional note (e.g., Up to 5 pages)"
-                className="md:col-span-3 px-2.5 py-1.5 text-xs bg-[#0F2532] border border-[#16404A] text-[#AABBC7] rounded"
+                className="md:col-span-3 px-2.5 py-1.5 text-xs bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] rounded"
               />
               <button
                 type="button"
@@ -1931,12 +1931,12 @@ function PricingPackageEditorModal({
         </section>
 
         {/* Section 4: Highlights & Publishing */}
-        <section className="space-y-3 pt-4 border-t border-[#16404A]">
-          <h4 className="text-xs font-semibold uppercase tracking-wider text-[#00F6C5]">
+        <section className="space-y-3 pt-4 border-t border-[#DCE5EE] dark:border-[#16404A]">
+          <h4 className="text-xs font-semibold uppercase tracking-wider text-[#008975] dark:text-[#00F6C5]">
             4. Visibility, Labels &amp; Publishing
           </h4>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
-            <label className="flex items-center gap-2 rounded-lg border border-[#16404A] bg-[#091929] px-3 py-2.5 text-xs text-[#F4F7FA] cursor-pointer">
+            <label className="flex items-center gap-2 rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] px-3 py-2.5 text-xs text-[#091929] dark:text-[#F4F7FA] cursor-pointer">
               <input
                 type="checkbox"
                 checked={featured}
@@ -1945,7 +1945,7 @@ function PricingPackageEditorModal({
               />
               <span>Featured ({featuredElsewhere}/{MAX_FEATURED_PACKAGES} used)</span>
             </label>
-            <label className="flex items-center gap-2 rounded-lg border border-[#16404A] bg-[#091929] px-3 py-2.5 text-xs text-[#F4F7FA] cursor-pointer">
+            <label className="flex items-center gap-2 rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] px-3 py-2.5 text-xs text-[#091929] dark:text-[#F4F7FA] cursor-pointer">
               <input
                 type="checkbox"
                 checked={popular}
@@ -1955,22 +1955,22 @@ function PricingPackageEditorModal({
               <span>Mark as Popular</span>
             </label>
             <div>
-              <label className="block text-[11px] text-[#AABBC7] mb-1">Custom Badge Label (Optional)</label>
+              <label className="block text-[11px] text-[#475569] dark:text-[#AABBC7] mb-1">Custom Badge Label (Optional)</label>
               <input
                 type="text"
                 value={customLabel}
                 onChange={(e) => setCustomLabel(e.target.value)}
                 maxLength={40}
                 placeholder="e.g., Best Value"
-                className="w-full px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                className="w-full px-3 py-2 text-xs bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
               />
             </div>
             <div>
-              <label className="block text-[11px] text-[#AABBC7] mb-1">Publication Status</label>
+              <label className="block text-[11px] text-[#475569] dark:text-[#AABBC7] mb-1">Publication Status</label>
               <select
                 value={publicationStatus}
                 onChange={(e) => setPublicationStatus(e.target.value as PricingPackageStatus)}
-                className="w-full px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                className="w-full px-3 py-2 text-xs bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
               >
                 {PRICING_PACKAGE_STATUSES.map((st) => (
                   <option key={st} value={st}>
@@ -1983,11 +1983,11 @@ function PricingPackageEditorModal({
         </section>
 
         {/* Actions */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[#16404A]">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[#DCE5EE] dark:border-[#16404A]">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 text-xs rounded-lg border border-[#16404A] text-[#AABBC7] hover:text-[#F4F7FA] cursor-pointer"
+            className="px-4 py-2 text-xs rounded-lg border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] cursor-pointer"
           >
             Cancel
           </button>
@@ -1996,7 +1996,7 @@ function PricingPackageEditorModal({
               type="button"
               disabled={saving}
               onClick={() => void handleSave('draft')}
-              className="px-4 py-2 text-xs font-semibold rounded-lg border border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 disabled:opacity-50 cursor-pointer"
+              className="px-4 py-2 text-xs font-semibold rounded-lg border border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 disabled:opacity-50 cursor-pointer"
             >
               Save as Draft
             </button>
@@ -2004,7 +2004,7 @@ function PricingPackageEditorModal({
               type="button"
               disabled={saving}
               onClick={() => void handleSave()}
-              className="px-4 py-2 text-xs font-semibold rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA] hover:border-[#00F6C5] disabled:opacity-50 cursor-pointer"
+              className="px-4 py-2 text-xs font-semibold rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA] hover:border-[#008975] dark:hover:border-[#00F6C5] disabled:opacity-50 cursor-pointer"
             >
               {saving ? 'Saving...' : 'Save Changes'}
             </button>
@@ -2012,7 +2012,7 @@ function PricingPackageEditorModal({
               type="button"
               disabled={saving}
               onClick={() => void handleSave('published')}
-              className="px-5 py-2 text-xs font-semibold rounded-lg bg-[#00F6C5] hover:bg-[#00BFA5] text-[#091929] disabled:opacity-50 cursor-pointer"
+              className="px-5 py-2 text-xs font-semibold rounded-lg gd-admin-btn-primary disabled:opacity-50 cursor-pointer"
             >
               {saving ? 'Publishing...' : 'Publish Live'}
             </button>

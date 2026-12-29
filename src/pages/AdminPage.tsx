@@ -23,11 +23,13 @@ import {
   LogOut,
   Menu,
   MessageSquare,
+  Moon,
   Plus,
   Receipt,
   Search,
   Settings,
   ShieldCheck,
+  Sun,
   Tag,
   Trash2,
   Users,
@@ -42,6 +44,7 @@ import {
   QUOTE_STATUSES,
   type AdminMemberRecord,
   type AnalyticsEventRecord,
+  type LiveVisitorSnapshot,
   type AuditLogRecord,
   type BlogPostRecord,
   type ChatHandoffRecord,
@@ -67,10 +70,17 @@ import {
   type ServiceItem,
   type SiteSettings,
 } from '../types/models';
-import { auth, googleProvider, isPermanentOwnerAccount, OWNER_EMAILS } from '../lib/firebase';
+import {
+  applyAdminThemeToDocument,
+  clearAdminDocumentTheme,
+  persistAdminTheme,
+  readStoredAdminTheme,
+  type AdminTheme,
+} from '../lib/adminTheme';
+import { resolveCurrentAdminAccess } from '../lib/adminAccess';
+import { auth, googleProvider, isPermanentOwnerAccount } from '../lib/firebase';
 import {
   addEnquiryHistoryEntry,
-  checkIsCurrentUserAdmin,
   createAdminQuoteRecord,
   fetchAdminDashboardData,
   fetchEnquiryHistory,
@@ -79,7 +89,11 @@ import {
   updateEnquiryRecord,
   updateQuoteRecord,
 } from '../lib/repository';
-import { fetchAnalyticsEvents } from '../lib/analytics';
+import {
+  fetchAnalyticsBundle,
+  fetchLiveVisitors,
+  setAnalyticsAdminMode,
+} from '../lib/analytics';
 import { DEFAULT_SITE_SETTINGS } from '../data/defaults';
 import {
   buildMailtoUrl,
@@ -219,6 +233,14 @@ export function AdminPage({
   const [mediaBlobConfigured, setMediaBlobConfigured] = useState(false);
   const [passwordResetMode, setPasswordResetMode] = useState<'env-var' | 'google-account'>('google-account');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [adminTheme, setAdminTheme] = useState<AdminTheme>(() => readStoredAdminTheme(null));
+  const [globalSearch, setGlobalSearch] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const searchBoxRef = useRef<HTMLDivElement>(null);
+  const notifBoxRef = useRef<HTMLDivElement>(null);
+  const profileBoxRef = useRef<HTMLDivElement>(null);
   const [adminUsername, setAdminUsername] = useState<string | null>(null);
   const [loginUsername, setLoginUsername] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
@@ -236,7 +258,27 @@ export function AdminPage({
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [currentAdminMember, setCurrentAdminMember] = useState<AdminMemberRecord | null>(null);
   const [authError, setAuthError] = useState('');
+
+  // Stage 2: Email OTP two-factor verification state
+  const [otpRequired, setOtpRequired] = useState(false);
+  const [otpConfigured, setOtpConfigured] = useState(false);
+  const [otpVerified, setOtpVerified] = useState(false);
+  const [otpUid, setOtpUid] = useState<string | null>(null);
+  const [configMissingVars, setConfigMissingVars] = useState<string[]>([]);
+  const [otpCode, setOtpCode] = useState('');
+  const [otpMaskedEmail, setOtpMaskedEmail] = useState('');
+  const [otpSending, setOtpSending] = useState(false);
+  const [otpVerifying, setOtpVerifying] = useState(false);
+  const [otpError, setOtpError] = useState('');
+  const [otpNotice, setOtpNotice] = useState('');
+  const [otpExpiresAt, setOtpExpiresAt] = useState<number | null>(null);
+  const [otpResendAvailableAt, setOtpResendAvailableAt] = useState<number | null>(null);
+  const [otpRemainingAttempts, setOtpRemainingAttempts] = useState<number | null>(null);
+  const [otpLockedOut, setOtpLockedOut] = useState(false);
+  const [otpNowMs, setOtpNowMs] = useState(() => Date.now());
+  const otpAutoSentRef = useRef<string | null>(null);
 
   const [tab, setTabState] = useState<AdminTab>(() => readAdminTabFromPath());
   const setTab = useCallback((nextTab: AdminTab) => {
@@ -285,6 +327,10 @@ export function AdminPage({
   const [crossFiles, setCrossFiles] = useState<CrossProjectFileItem[]>([]);
   const [crossMessages, setCrossMessages] = useState<CrossProjectMessageItem[]>([]);
   const [analyticsEvents, setAnalyticsEvents] = useState<AnalyticsEventRecord[]>([]);
+  const [liveVisitors, setLiveVisitors] = useState<LiveVisitorSnapshot | null>(null);
+  const [analyticsStorageMode, setAnalyticsStorageMode] = useState<
+    'server_file' | 'memory_ephemeral' | 'firestore_only'
+  >('firestore_only');
   const [freshLinks, setFreshLinks] = useState<Record<string, string>>({});
 
   // Quote & Enquiry filtering & editing
@@ -351,6 +397,15 @@ export function AdminPage({
       if (typeof data.idleTimeoutSeconds === 'number' && data.idleTimeoutSeconds > 0) {
         idleTimeoutMsRef.current = data.idleTimeoutSeconds * 1000;
       }
+      setOtpRequired(Boolean(data.otpRequired));
+      setOtpConfigured(Boolean(data.otpConfigured));
+      if (Array.isArray(data.configMissing)) {
+        setConfigMissingVars(
+          data.configMissing.filter((v): v is string => typeof v === 'string' && v.length > 0),
+        );
+      } else {
+        setConfigMissingVars([]);
+      }
       if (data.authenticated) {
         const expMs =
           typeof data.expiresAt === 'string' ? Date.parse(data.expiresAt) : Number.NaN;
@@ -366,11 +421,15 @@ export function AdminPage({
         setIdleNotice('');
         setIdleWarningSeconds(null);
         setSessionAuthenticated(true);
+        setOtpVerified(Boolean(data.otpVerified));
+        setOtpUid(typeof data.otpUid === 'string' ? data.otpUid : null);
         setAdminUsername(typeof data.username === 'string' ? data.username : null);
       } else {
         serverExpiresAtRef.current = null;
         setIdleWarningSeconds(null);
         setSessionAuthenticated(false);
+        setOtpVerified(false);
+        setOtpUid(null);
         setAdminUsername(null);
         if (data.reason === 'idle-timeout') {
           setIdleNotice(
@@ -384,6 +443,8 @@ export function AdminPage({
     } catch {
       setServerMode('unreachable');
       setSessionAuthenticated(false);
+      setOtpVerified(false);
+      setOtpUid(null);
       setAdminUsername(null);
     } finally {
       setSessionChecked(true);
@@ -394,11 +455,67 @@ export function AdminPage({
     void checkStatus();
   }, [checkStatus]);
 
+  // Hydrate per-administrator theme preference and keep document surface synchronized
+  const adminThemeIdentity = user?.uid || user?.email || adminUsername || null;
+  useEffect(() => {
+    const resolved = readStoredAdminTheme(adminThemeIdentity);
+    setAdminTheme(resolved);
+    applyAdminThemeToDocument(resolved);
+  }, [adminThemeIdentity]);
+
+  useEffect(() => {
+    applyAdminThemeToDocument(adminTheme);
+  }, [adminTheme]);
+
+  useEffect(() => {
+    return () => {
+      clearAdminDocumentTheme();
+    };
+  }, []);
+
+  const toggleAdminTheme = useCallback(() => {
+    setAdminTheme((prev) => {
+      const next: AdminTheme = prev === 'dark' ? 'light' : 'dark';
+      persistAdminTheme(next, adminThemeIdentity);
+      return next;
+    });
+  }, [adminThemeIdentity]);
+
+  useEffect(() => {
+    const onPointerDown = (ev: MouseEvent) => {
+      const target = ev.target as Node;
+      if (searchBoxRef.current && !searchBoxRef.current.contains(target)) {
+        setSearchOpen(false);
+      }
+      if (notifBoxRef.current && !notifBoxRef.current.contains(target)) {
+        setNotifOpen(false);
+      }
+      if (profileBoxRef.current && !profileBoxRef.current.contains(target)) {
+        setProfileOpen(false);
+      }
+    };
+    const onKeyDown = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') {
+        setSearchOpen(false);
+        setNotifOpen(false);
+        setProfileOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, []);
+
   // Silent media refresh: updates mediaAssets without setting global loading=true,
   // preventing active Service/Portfolio/Blog/Homepage edit forms from unmounting mid-upload.
   const refreshMediaAssets = useCallback(async () => {
     try {
-      const cmsData = await fetchAllCmsAdminData();
+      const access = await resolveCurrentAdminAccess();
+      if (!access.canReadMediaAssets) return;
+      const cmsData = await fetchAllCmsAdminData(access);
       setMediaAssets(cmsData.mediaAssets);
     } catch {
       // Non-fatal silent refresh
@@ -410,34 +527,122 @@ export function AdminPage({
     else setRefreshing(true);
     setLoadError('');
     try {
-      const [data, portalOverview, cmsData, events] = await Promise.all([
-        fetchAdminDashboardData(),
-        fetchAdminPortalOverview(),
-        fetchAllCmsAdminData(),
-        fetchAnalyticsEvents(365),
+      const access = await resolveCurrentAdminAccess();
+      setCurrentAdminMember(access.member);
+
+      if (!access.isAdmin) {
+        setSettingsExists(false);
+        setSettings(DEFAULT_SITE_SETTINGS);
+        setServices([]);
+        setPortfolio([]);
+        setFaqs([]);
+        setMediaAssets([]);
+        setPricingPackages([]);
+        setBlogPosts([]);
+        setQuotes([]);
+        setEnquiries([]);
+        setCyberRequests([]);
+        setHandoffs([]);
+        setAuditLogs([]);
+        setAdmins([]);
+        setClients([]);
+        setProjects([]);
+        setAnalyticsEvents([]);
+        setCrossInvoices([]);
+        setCrossPayments([]);
+        setCrossFiles([]);
+        setCrossMessages([]);
+        return;
+      }
+
+      const [dataRes, portalRes, cmsRes, eventsRes] = await Promise.allSettled([
+        fetchAdminDashboardData(access),
+        fetchAdminPortalOverview(access),
+        fetchAllCmsAdminData(access),
+        fetchAnalyticsBundle(365, access),
       ]);
-      setSettingsExists(data.settingsExists);
-      setSettings(data.settings);
-      setServices(data.services);
-      setPortfolio(data.portfolio);
-      setFaqs(data.faqs);
-      setMediaAssets(cmsData.mediaAssets);
-      setPricingPackages(cmsData.pricingPackages);
-      setBlogPosts(cmsData.blogPosts);
-      setQuotes(data.quotes);
-      setEnquiries(data.enquiries);
-      setCyberRequests(data.cyberRequests);
-      setHandoffs(data.handoffs);
-      setAuditLogs(data.auditLogs);
-      setAdmins(data.admins);
-      setClients(portalOverview.clients);
-      setProjects(portalOverview.projects);
-      setAnalyticsEvents(events);
-      const aggs = await fetchCrossProjectAdminAggregates(portalOverview.projects);
-      setCrossInvoices(aggs.invoices);
-      setCrossPayments(aggs.payments);
-      setCrossFiles(aggs.files);
-      setCrossMessages(aggs.messages);
+
+      const failures: string[] = [];
+
+      if (dataRes.status === 'fulfilled') {
+        const data = dataRes.value;
+        setSettingsExists(data.settingsExists);
+        setSettings(data.settings);
+        setServices(data.services);
+        setPortfolio(data.portfolio);
+        setFaqs(data.faqs);
+        setQuotes(data.quotes);
+        setEnquiries(data.enquiries);
+        setCyberRequests(data.cyberRequests);
+        setHandoffs(data.handoffs);
+        setAuditLogs(data.auditLogs);
+        setAdmins(data.admins);
+      } else {
+        failures.push('dashboard');
+        console.warn('Could not load dashboard core data:', dataRes.reason);
+      }
+
+      let loadedProjects: PortalProjectRecord[] = [];
+      if (portalRes.status === 'fulfilled') {
+        const portalOverview = portalRes.value;
+        loadedProjects = portalOverview.projects;
+        setClients(portalOverview.clients);
+        setProjects(portalOverview.projects);
+      } else {
+        failures.push('portal');
+        setClients([]);
+        setProjects([]);
+        console.warn('Could not load portal overview:', portalRes.reason);
+      }
+
+      if (cmsRes.status === 'fulfilled') {
+        const cmsData = cmsRes.value;
+        setMediaAssets(cmsData.mediaAssets);
+        setPricingPackages(cmsData.pricingPackages);
+        setBlogPosts(cmsData.blogPosts);
+      } else {
+        failures.push('cms');
+        setMediaAssets([]);
+        setPricingPackages([]);
+        setBlogPosts([]);
+        console.warn('Could not load CMS data:', cmsRes.reason);
+      }
+
+      if (eventsRes.status === 'fulfilled') {
+        setAnalyticsEvents(eventsRes.value.events);
+        setLiveVisitors(eventsRes.value.live);
+        setAnalyticsStorageMode(eventsRes.value.storageMode);
+      } else {
+        setAnalyticsEvents([]);
+        setLiveVisitors(null);
+      }
+
+      if (loadedProjects.length > 0) {
+        try {
+          const aggs = await fetchCrossProjectAdminAggregates(loadedProjects, access);
+          setCrossInvoices(aggs.invoices);
+          setCrossPayments(aggs.payments);
+          setCrossFiles(aggs.files);
+          setCrossMessages(aggs.messages);
+        } catch (aggErr) {
+          console.warn('Could not load cross-project aggregates:', aggErr);
+          setCrossInvoices([]);
+          setCrossPayments([]);
+          setCrossFiles([]);
+          setCrossMessages([]);
+        }
+      } else {
+        setCrossInvoices([]);
+        setCrossPayments([]);
+        setCrossFiles([]);
+        setCrossMessages([]);
+      }
+
+      if (failures.length === 4) {
+        const message = 'Could not load dashboard data. Verify your admin permissions and connection, then retry.';
+        setLoadError(message);
+        notify(message);
+      }
     } catch (err) {
       console.error(err);
       const message = 'Could not load dashboard data. Verify your admin permissions and connection, then retry.';
@@ -459,21 +664,25 @@ export function AdminPage({
       setUser(nextUser);
       setAuthError('');
       if (nextUser) {
-        const ok = await checkIsCurrentUserAdmin();
-        setIsAdmin(ok);
+        const access = await resolveCurrentAdminAccess();
+        setIsAdmin(access.isAdmin);
+        setCurrentAdminMember(access.member);
       } else {
         setIsAdmin(false);
+        setCurrentAdminMember(null);
       }
       setAuthReady(true);
     });
     return unsub;
   }, []);
 
+  const otpSatisfied = !otpRequired || Boolean(user && otpVerified && otpUid === user.uid);
+
   useEffect(() => {
-    if (sessionAuthenticated && user && isAdmin) {
+    if (sessionAuthenticated && user && user.emailVerified && isAdmin && otpSatisfied) {
       void loadData();
     }
-  }, [sessionAuthenticated, user, isAdmin, loadData]);
+  }, [sessionAuthenticated, user, isAdmin, otpSatisfied, loadData]);
 
   const handleCredentialLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -515,6 +724,19 @@ export function AdminPage({
       setIdleNotice('');
       setIdleWarningSeconds(null);
       setSessionAuthenticated(Boolean(data.authenticated));
+      setOtpRequired(Boolean(data.otpRequired));
+      setOtpConfigured(Boolean(data.otpConfigured));
+      setOtpVerified(Boolean(data.otpVerified));
+      setOtpUid(typeof data.otpUid === 'string' ? data.otpUid : null);
+      setOtpCode('');
+      setOtpMaskedEmail('');
+      setOtpError('');
+      setOtpNotice('');
+      setOtpExpiresAt(null);
+      setOtpResendAvailableAt(null);
+      setOtpRemainingAttempts(null);
+      setOtpLockedOut(false);
+      otpAutoSentRef.current = null;
       setAdminUsername(typeof data.username === 'string' ? data.username : null);
       setServerMode((data.mode as ServerAuthMode) || 'env');
       setLoginPassword('');
@@ -578,6 +800,19 @@ export function AdminPage({
       setIdleNotice('');
       setIdleWarningSeconds(null);
       setSessionAuthenticated(Boolean(data.authenticated));
+      setOtpRequired(Boolean(data.otpRequired));
+      setOtpConfigured(Boolean(data.otpConfigured));
+      setOtpVerified(Boolean(data.otpVerified));
+      setOtpUid(typeof data.otpUid === 'string' ? data.otpUid : null);
+      setOtpCode('');
+      setOtpMaskedEmail('');
+      setOtpError('');
+      setOtpNotice('');
+      setOtpExpiresAt(null);
+      setOtpResendAvailableAt(null);
+      setOtpRemainingAttempts(null);
+      setOtpLockedOut(false);
+      otpAutoSentRef.current = null;
       setAdminUsername(typeof data.username === 'string' ? data.username : null);
       setServerMode((data.mode as ServerAuthMode) || 'claimed');
       setLoginPassword('');
@@ -604,8 +839,20 @@ export function AdminPage({
       setIdleWarningSeconds(null);
       setIdleNotice(noticeMessage);
       setSessionAuthenticated(false);
+      setOtpVerified(false);
+      setOtpUid(null);
+      setOtpCode('');
+      setOtpMaskedEmail('');
+      setOtpError('');
+      setOtpNotice('');
+      setOtpExpiresAt(null);
+      setOtpResendAvailableAt(null);
+      setOtpRemainingAttempts(null);
+      setOtpLockedOut(false);
+      otpAutoSentRef.current = null;
       setAdminUsername(null);
       setIsAdmin(false);
+      setAnalyticsAdminMode(false);
       setTabState('overview');
       if (auth.currentUser) {
         await signOut(auth);
@@ -747,11 +994,188 @@ export function AdminPage({
     try {
       await signInWithPopup(auth, googleProvider);
     } catch (err) {
-      setAuthError(
-        err instanceof Error ? err.message : 'Sign-in was cancelled or blocked.',
-      );
+      const code =
+        typeof (err as { code?: unknown })?.code === 'string'
+          ? (err as { code: string }).code
+          : '';
+      switch (code) {
+        case 'auth/popup-blocked':
+          setAuthError(
+            'Sign-in pop-up was blocked by your browser. Allow pop-ups for this site (or check your mobile browser settings) and try again.',
+          );
+          break;
+        case 'auth/popup-closed-by-user':
+          setAuthError('Google Sign-In was closed before completing. Tap Connect Google Account to try again.');
+          break;
+        case 'auth/cancelled-popup-request':
+          setAuthError('Another sign-in window is already open. Close extra pop-ups and try again.');
+          break;
+        case 'auth/unauthorized-domain':
+          setAuthError(
+            'This domain is not yet authorised for Google Sign-In. Ask a Super Admin to add it under Firebase Console → Authentication → Settings → Authorized domains.',
+          );
+          break;
+        case 'auth/network-request-failed':
+          setAuthError('Network error during Google Sign-In. Check your internet connection and try again.');
+          break;
+        default:
+          setAuthError(
+            'Google Sign-In could not be completed. Please try again on a supported browser with pop-ups enabled.',
+          );
+          break;
+      }
     }
   };
+
+  const handleRequestOtp = useCallback(async () => {
+    const activeUser = auth.currentUser;
+    if (!activeUser || !activeUser.emailVerified) {
+      setOtpError('Please reconnect your verified Google account first.');
+      return;
+    }
+    setOtpSending(true);
+    setOtpError('');
+    setOtpNotice('');
+    try {
+      const idToken = await activeUser.getIdToken();
+      const res = await fetch('/api/admin/otp/request', {
+        method: 'POST',
+        credentials: 'same-origin',
+        cache: 'no-store',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+          'X-Requested-With': 'XMLHttpRequest',
+        },
+        body: JSON.stringify({}),
+      });
+      const data = await parseJsonSafe(res);
+      if (res.status === 401 && data && (data.code === 'expired' || data.code === 'idle-timeout' || data.code === 'revoked' || data.code === 'missing')) {
+        await performSignOut('Your sign-in session expired. Please sign in again.');
+        return;
+      }
+      if (!res.ok || !data || !data.ok) {
+        if (typeof data?.retryAfterSec === 'number' && data.retryAfterSec > 0) {
+          setOtpResendAvailableAt(Date.now() + data.retryAfterSec * 1000);
+        }
+        setOtpError(
+          typeof data?.error === 'string'
+            ? data.error
+            : 'Could not send verification code right now. Please try again.',
+        );
+        return;
+      }
+      const now = Date.now();
+      const expSec = typeof data.expiresInSeconds === 'number' ? data.expiresInSeconds : 300;
+      const resendSec = typeof data.resendAfterSeconds === 'number' ? data.resendAfterSeconds : 60;
+      setOtpMaskedEmail(typeof data.maskedEmail === 'string' ? data.maskedEmail : 'your email');
+      setOtpExpiresAt(now + expSec * 1000);
+      setOtpResendAvailableAt(now + resendSec * 1000);
+      setOtpNowMs(now);
+      setOtpCode('');
+      setOtpRemainingAttempts(5);
+      setOtpLockedOut(false);
+      setOtpNotice('A 6-digit verification code has been sent to your verified email address.');
+    } catch {
+      setOtpError('Unable to reach the verification service. Please check your connection and retry.');
+    } finally {
+      setOtpSending(false);
+    }
+  }, [performSignOut]);
+
+  const handleVerifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanCode = otpCode.replace(/\D/g, '').slice(0, 6);
+    if (cleanCode.length !== 6) {
+      setOtpError('Enter the complete 6-digit verification code from your email.');
+      return;
+    }
+    const activeUser = auth.currentUser;
+    if (!activeUser || !activeUser.emailVerified) {
+      setOtpError('Your Google sign-in session is no longer active. Please reconnect.');
+      return;
+    }
+    setOtpVerifying(true);
+    setOtpError('');
+    setOtpNotice('');
+    try {
+      const idToken = await activeUser.getIdToken();
+      const res = await fetch('/api/admin/otp/verify', {
+        method: 'POST',
+        credentials: 'same-origin',
+        cache: 'no-store',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+          'X-Requested-With': 'XMLHttpRequest',
+        },
+        body: JSON.stringify({ code: cleanCode }),
+      });
+      const data = await parseJsonSafe(res);
+      if (res.status === 401 && data && (data.code === 'expired' || data.code === 'idle-timeout' || data.code === 'revoked' || data.code === 'missing')) {
+        await performSignOut('Your sign-in session expired. Please sign in again.');
+        return;
+      }
+      if (!res.ok || !data || !data.ok) {
+        if (typeof data?.remainingAttempts === 'number') {
+          setOtpRemainingAttempts(data.remainingAttempts);
+          if (data.remainingAttempts <= 0) {
+            setOtpLockedOut(true);
+          }
+        }
+        if (data?.code === 'max-attempts') {
+          setOtpLockedOut(true);
+          setOtpRemainingAttempts(0);
+        }
+        if (data?.code === 'expired') {
+          setOtpExpiresAt(Date.now() - 1000);
+        }
+        setOtpError(
+          typeof data?.error === 'string'
+            ? data.error
+            : 'Invalid or expired verification code.',
+        );
+        return;
+      }
+      if (typeof data.idleTimeoutSeconds === 'number' && data.idleTimeoutSeconds > 0) {
+        idleTimeoutMsRef.current = data.idleTimeoutSeconds * 1000;
+      }
+      const expMs = typeof data.expiresAt === 'string' ? Date.parse(data.expiresAt) : Number.NaN;
+      serverExpiresAtRef.current = !Number.isNaN(expMs) ? expMs : null;
+      lastActivityRef.current = Date.now();
+      lastTouchSentRef.current = Date.now();
+      setOtpVerified(true);
+      setOtpUid(typeof data.otpUid === 'string' ? data.otpUid : activeUser.uid);
+      setOtpCode('');
+      setOtpError('');
+      setOtpNotice('');
+      setOtpLockedOut(false);
+    } catch {
+      setOtpError('Unable to reach the verification service. Please try again.');
+    } finally {
+      setOtpVerifying(false);
+    }
+  };
+
+  // Auto-send OTP once when a verified administrator reaches Step 3
+  useEffect(() => {
+    if (!sessionAuthenticated || !user || !user.emailVerified || !isAdmin) return;
+    if (!otpRequired || (otpVerified && otpUid === user.uid)) return;
+    if (!otpConfigured) return;
+    if (otpAutoSentRef.current === user.uid) return;
+    otpAutoSentRef.current = user.uid;
+    void handleRequestOtp();
+  }, [sessionAuthenticated, user, isAdmin, otpRequired, otpConfigured, otpVerified, otpUid, handleRequestOtp]);
+
+  // Live 1-second ticker for OTP expiry & resend countdown timers
+  useEffect(() => {
+    if (!sessionAuthenticated || !otpRequired || otpVerified) return;
+    if (!otpExpiresAt && !otpResendAvailableAt) return;
+    const id = window.setInterval(() => {
+      setOtpNowMs(Date.now());
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [sessionAuthenticated, otpRequired, otpVerified, otpExpiresAt, otpResendAvailableAt]);
 
   const filteredQuotes = useMemo(() => {
     const q = quoteSearch.trim().toLowerCase();
@@ -787,19 +1211,22 @@ export function AdminPage({
     if (!user) return undefined;
     const byUid = admins.find((m) => m.id === user.uid);
     if (byUid) return byUid;
+    if (currentAdminMember && currentAdminMember.uid === user.uid) return currentAdminMember;
     if (!user.email) return undefined;
     const targetEmail = user.email.toLowerCase();
     return admins.find(
       (m) => typeof m.email === 'string' && m.email.toLowerCase() === targetEmail,
     );
-  }, [admins, user]);
+  }, [admins, currentAdminMember, user]);
   const isSuperAdmin = isEffectiveSuperAdmin({
     emailVerified: Boolean(user?.emailVerified),
     isOwnerEmail: isOwner,
     member: currentMember,
   });
 
-  const fullyAuthenticated = Boolean(sessionAuthenticated && user && user.emailVerified && isAdmin);
+  const fullyAuthenticated = Boolean(
+    sessionAuthenticated && user && user.emailVerified && isAdmin && otpSatisfied,
+  );
   // Enforce clean URL separation between /admin/login and /admin ONLY after session checks complete
   useEffect(() => {
     if (!sessionChecked || serverMode === 'loading' || !authReady) return;
@@ -826,9 +1253,47 @@ export function AdminPage({
     [user?.emailVerified, isOwner, currentMember],
   );
 
+  const isDarkTheme = adminTheme === 'dark';
+  const shellThemeClass = isDarkTheme ? 'dark gd-admin-shell' : 'gd-admin-shell';
+
+  useEffect(() => {
+    if (fullyAuthenticated) {
+      setAnalyticsAdminMode(true);
+    }
+  }, [fullyAuthenticated]);
+
+  useEffect(() => {
+    if (!fullyAuthenticated) return;
+    if (tab !== 'overview' && tab !== 'analytics') return;
+    const allowed = canAccessModule('analytics') || canAccessModule('overview');
+    if (!allowed) {
+      setLiveVisitors(null);
+      return;
+    }
+
+    let cancelled = false;
+    const poll = async () => {
+      const snap = await fetchLiveVisitors(true);
+      if (!cancelled && snap) {
+        setLiveVisitors(snap);
+        if (snap.storageMode) setAnalyticsStorageMode(snap.storageMode);
+      }
+    };
+    void poll();
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void poll();
+      }
+    }, 30_000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [fullyAuthenticated, tab, canAccessModule]);
+
   if (!sessionChecked || serverMode === 'loading' || !authReady) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#091929] px-5 text-sm text-[#AABBC7]">
+      <div className={`min-h-screen flex items-center justify-center ${shellThemeClass} px-5 text-sm text-[#475569] dark:text-[#AABBC7]`}>
         Checking admin session...
       </div>
     );
@@ -839,27 +1304,42 @@ export function AdminPage({
     if (serverMode === 'env-missing' || serverMode === 'unreachable') {
       const isEnvMissing = serverMode === 'env-missing';
       return (
-        <div className="max-w-lg mx-auto px-5 py-20">
-          <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-8 space-y-5 text-center">
+        <div className={`min-h-screen flex items-center justify-center ${shellThemeClass} px-5 py-20`}>
+          <div className="max-w-lg w-full gd-admin-card rounded-2xl p-8 space-y-5 text-center">
             <div className="space-y-2">
-              <p className="text-sm font-medium text-[#00F6C5]">Genius Digital</p>
-              <h1 className="text-2xl font-semibold text-[#F4F7FA]">
+              <p className="text-sm font-medium text-[#008975] dark:text-[#00F6C5]">Genius Digital</p>
+              <h1 className="text-2xl font-semibold text-[#091929] dark:text-[#F4F7FA]">
                 {isEnvMissing
                   ? 'Admin Environment Variables Needed'
                   : 'Authentication Server Unreachable'}
               </h1>
-              <p className="text-sm text-[#AABBC7] leading-relaxed">
+              <p className="text-sm text-[#475569] dark:text-[#AABBC7] leading-relaxed">
                 {isEnvMissing
-                  ? 'The admin login backend is live, but ADMIN_USERNAME and ADMIN_PASSWORD are not configured yet. Add them in Vercel Project Settings → Environment Variables (or your host secrets), then redeploy.'
+                  ? 'The admin login backend is live, but required server environment variables are missing. Add them in Vercel Project Settings → Environment Variables (or your host secrets), then redeploy.'
                   : 'Could not reach the /api authentication backend. If you deployed on Vercel via GitHub, push the latest serverless API files (api/index.js, server/api.mjs, vercel.json) so Vercel can build and serve /api routes.'}
               </p>
             </div>
-            <div className="bg-[#091929] border border-[#16404A] rounded-lg p-4 text-left text-xs text-[#AABBC7] space-y-1.5">
-              <p className="font-semibold text-[#F4F7FA]">Quick deployment checklist:</p>
+            <div className="bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] rounded-xl p-4 text-left text-xs text-[#475569] dark:text-[#AABBC7] space-y-1.5">
+              <p className="font-semibold text-[#091929] dark:text-[#F4F7FA]">Quick deployment checklist:</p>
               {isEnvMissing ? (
                 <>
                   <p>1. Open Vercel → Project Settings → Environment Variables.</p>
-                  <p>2. Add ADMIN_USERNAME, ADMIN_PASSWORD, and GEMINI_API_KEY.</p>
+                  <p>
+                    2. Add{' '}
+                    {(configMissingVars.length > 0
+                      ? configMissingVars
+                      : [
+                          'ADMIN_USERNAME',
+                          'ADMIN_PASSWORD',
+                          'SESSION_SECRET',
+                          'RESEND_API_KEY',
+                          'OTP_FROM_EMAIL',
+                          'UPSTASH_REDIS_REST_URL',
+                          'UPSTASH_REDIS_REST_TOKEN',
+                        ]
+                    ).join(', ')}
+                    .
+                  </p>
                   <p>3. Redeploy your project, then click Retry below.</p>
                 </>
               ) : (
@@ -876,7 +1356,7 @@ export function AdminPage({
                 setServerMode('loading');
                 void checkStatus();
               }}
-              className="w-full py-3 px-4 text-sm font-medium text-[#091929] font-semibold bg-[#00F6C5] hover:bg-[#00BFA5] rounded-lg transition-colors cursor-pointer"
+              className="w-full py-3 px-4 text-sm font-semibold gd-admin-btn-primary rounded-xl transition-colors cursor-pointer"
             >
               Retry Connection
             </button>
@@ -887,25 +1367,36 @@ export function AdminPage({
 
     const isSetup = serverMode === 'setup-required';
     return (
-      <div className="min-h-screen flex flex-col gd-admin-shell">
-        <header className="border-b border-[#00F6C5]/14 gd-admin-surface px-6 h-16 flex items-center justify-between">
-          <BrandMark inverted size="sm" />
-          <button
-            type="button"
-            onClick={() => onNavigatePublic('home')}
-            className="text-xs font-medium text-[#CBD5E1] hover:text-[#00F6C5] inline-flex items-center gap-1.5 cursor-pointer"
-          >
-            <ExternalLink className="w-3.5 h-3.5" /> Return to website
-          </button>
+      <div className={`min-h-screen flex flex-col ${shellThemeClass}`}>
+        <header className="border-b border-[#DCE5EE] dark:border-[#16404A] gd-admin-surface px-6 h-16 flex items-center justify-between gap-4">
+          <BrandMark inverted={isDarkTheme} size="sm" />
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={toggleAdminTheme}
+              className="inline-flex items-center justify-center w-9 h-9 rounded-xl border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#091929] text-[#475569] dark:text-[#AABBC7] hover:text-[#008975] dark:hover:text-[#00F6C5] transition-colors cursor-pointer"
+              aria-label={isDarkTheme ? 'Switch to light mode' : 'Switch to dark mode'}
+              title={isDarkTheme ? 'Switch to light mode' : 'Switch to dark mode'}
+            >
+              {isDarkTheme ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigatePublic('home')}
+              className="text-xs font-medium text-[#475569] dark:text-[#CBD5E1] hover:text-[#008975] dark:hover:text-[#00F6C5] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            >
+              <ExternalLink className="w-3.5 h-3.5" /> Return to website
+            </button>
+          </div>
         </header>
         <div className="flex-1 flex items-center justify-center px-5 py-14">
-          <div className="w-full max-w-md gd-glass-card p-8 space-y-6">
+          <div className="w-full max-w-md gd-admin-card rounded-2xl p-8 space-y-6">
             <div className="space-y-2 text-center">
-              <p className="text-xs font-semibold uppercase tracking-widest text-[#00F6C5]">Administrator Access</p>
-              <h1 className="text-2xl font-bold text-[#F4F7FA]">
+              <p className="text-xs font-semibold text-[#008975] dark:text-[#00F6C5]">Administrator Access</p>
+              <h1 className="text-2xl font-bold text-[#091929] dark:text-[#F4F7FA]">
                 {isSetup ? 'Set Up Admin Login' : 'Admin Portal Sign In'}
               </h1>
-              <p className="text-sm text-[#AABBC7] leading-relaxed">
+              <p className="text-sm text-[#475569] dark:text-[#AABBC7] leading-relaxed">
                 {isSetup
                   ? 'Choose your admin username and password for this preview session. For permanent production login, set ADMIN_USERNAME and ADMIN_PASSWORD in your environment variables.'
                   : 'Enter your administrator credentials to manage Genius Digital.'}
@@ -915,7 +1406,7 @@ export function AdminPage({
             {idleNotice && !loginError && (
               <div
                 role="status"
-                className="bg-[#091929] border border-[#00BFA5]/60 text-[#00F6C5] text-xs rounded-lg p-3"
+                className="bg-[#ECFDF8] dark:bg-[#091929] border border-[#008975]/40 dark:border-[#00BFA5]/60 text-[#007564] dark:text-[#00F6C5] text-xs rounded-xl p-3"
               >
                 {idleNotice}
               </div>
@@ -924,7 +1415,7 @@ export function AdminPage({
             {loginError && (
               <div
                 role="alert"
-                className="bg-[#091929] border border-[#00F6C5]/60 text-[#F4F7FA] text-xs rounded-lg p-3"
+                className="bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-500/50 text-rose-800 dark:text-rose-200 text-xs rounded-xl p-3"
               >
                 {loginError}
               </div>
@@ -936,7 +1427,7 @@ export function AdminPage({
               autoComplete="off"
             >
               <label className="block space-y-1.5">
-                <span className="text-xs font-medium text-[#F4F7FA]">Username</span>
+                <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Username</span>
                 <input
                   type="text"
                   required
@@ -944,12 +1435,12 @@ export function AdminPage({
                   value={loginUsername}
                   onChange={(e) => setLoginUsername(e.target.value)}
                   placeholder="Enter username"
-                  className="w-full px-3.5 py-2.5 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                  className="w-full px-3.5 py-2.5 text-sm gd-input"
                 />
               </label>
 
               <label className="block space-y-1.5">
-                <span className="text-xs font-medium text-[#F4F7FA]">Password</span>
+                <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Password</span>
                 <input
                   type="password"
                   required
@@ -957,13 +1448,13 @@ export function AdminPage({
                   value={loginPassword}
                   onChange={(e) => setLoginPassword(e.target.value)}
                   placeholder="Enter password"
-                  className="w-full px-3.5 py-2.5 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                  className="w-full px-3.5 py-2.5 text-sm gd-input"
                 />
               </label>
 
               {isSetup && (
                 <label className="block space-y-1.5">
-                  <span className="text-xs font-medium text-[#F4F7FA]">Confirm password</span>
+                  <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Confirm password</span>
                   <input
                     type="password"
                     required
@@ -971,7 +1462,7 @@ export function AdminPage({
                     value={loginConfirmPassword}
                     onChange={(e) => setLoginConfirmPassword(e.target.value)}
                     placeholder="Re-enter password"
-                    className="w-full px-3.5 py-2.5 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                    className="w-full px-3.5 py-2.5 text-sm gd-input"
                   />
                 </label>
               )}
@@ -979,7 +1470,7 @@ export function AdminPage({
               <button
                 type="submit"
                 disabled={loginSubmitting}
-                className="w-full py-3 px-4 text-sm font-semibold text-[#091929] bg-[#00F6C5] hover:bg-[#00BFA5] disabled:opacity-60 rounded-lg transition-colors cursor-pointer"
+                className="w-full py-3 px-4 text-sm font-semibold gd-admin-btn-primary disabled:opacity-60 rounded-xl transition-colors cursor-pointer"
               >
                 {loginSubmitting
                   ? isSetup
@@ -991,7 +1482,7 @@ export function AdminPage({
               </button>
             </form>
 
-            <p className="text-[11px] text-[#AABBC7] text-center leading-relaxed border-t border-[#16404A] pt-4">
+            <p className="text-[11px] text-[#475569] dark:text-[#AABBC7] text-center leading-relaxed border-t border-[#DCE5EE] dark:border-[#16404A] pt-4">
               {passwordResetMode === 'env-var'
                 ? 'Need to reset your password? Update ADMIN_PASSWORD in your hosting Environment Variables and redeploy.'
                 : 'Database access is verified with your authorised Google account after this step.'}
@@ -1003,93 +1494,484 @@ export function AdminPage({
   }
 
   // Step 2: Unlocked via username/password — connect verified Google account for live Firestore access
-  if (!user || !isAdmin) {
+  if (!user || !user.emailVerified || !isAdmin) {
     return (
-      <div className="min-h-screen gd-admin-shell flex items-center justify-center px-5 py-20">
-        <div className="max-w-lg w-full gd-glass-card p-8 space-y-6 text-center">
-          <div className="space-y-2">
-            <p className="text-xs font-medium text-[#00F6C5]">
-              Signed in as {adminUsername || 'Admin'}
-            </p>
-            <h1 className="text-2xl font-semibold text-[#F4F7FA]">
-              Connect Google Account for Database Access
-            </h1>
-            <p className="text-sm text-[#AABBC7] leading-relaxed">
-              Your database rules protect customer quotations, enquiries, and chatbot follow-ups behind verified Google authentication. Connect an authorised administrator account (<strong className="text-[#F4F7FA]">{OWNER_EMAILS.join(' or ')}</strong>) to load and manage live records.
-            </p>
-          </div>
-          {user && !isAdmin && (
-            <div className="bg-red-950/60 border border-red-500/40 text-red-200 text-xs rounded-lg p-3 text-left">
-              The account <strong>{user.email}</strong> is not authorised to read protected admin records.
+      <div className={`min-h-screen flex flex-col ${shellThemeClass}`}>
+        <header className="border-b border-[#DCE5EE] dark:border-[#16404A] gd-admin-surface px-6 h-16 flex items-center justify-between gap-4">
+          <BrandMark inverted={isDarkTheme} size="sm" />
+          <button
+            type="button"
+            onClick={toggleAdminTheme}
+            className="inline-flex items-center justify-center w-9 h-9 rounded-xl border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#091929] text-[#475569] dark:text-[#AABBC7] hover:text-[#008975] dark:hover:text-[#00F6C5] transition-colors cursor-pointer"
+            aria-label={isDarkTheme ? 'Switch to light mode' : 'Switch to dark mode'}
+          >
+            {isDarkTheme ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+          </button>
+        </header>
+        <div className="flex-1 flex items-center justify-center px-5 py-16">
+          <div className="max-w-lg w-full gd-admin-card rounded-2xl p-8 space-y-6 text-center">
+            <div className="space-y-2">
+              <p className="text-xs font-medium text-[#008975] dark:text-[#00F6C5]">
+                Signed in as {adminUsername || 'Admin'}
+              </p>
+              <h1 className="text-2xl font-semibold text-[#091929] dark:text-[#F4F7FA]">
+                Connect Google Account for Database Access
+              </h1>
+              <p className="text-sm text-[#475569] dark:text-[#AABBC7] leading-relaxed">
+                Your database rules protect customer quotations, enquiries, and chatbot follow-ups behind verified Google authentication. Connect your authorised administrator Google account to load and manage live records.
+              </p>
             </div>
-          )}
-          {idleWarningSeconds !== null && (
-            <div
-              role="status"
-              className="bg-[#091929] border border-[#00F6C5]/60 text-[#F4F7FA] text-xs rounded-lg p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-left"
-            >
-              <span>
-                Signing out in <strong>{idleWarningSeconds}s</strong> due to inactivity.
-              </span>
+            {user && !user.emailVerified && (
+              <div className="bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-500/40 text-amber-900 dark:text-amber-200 text-xs rounded-xl p-3 text-left leading-relaxed">
+                Your Google account email (<strong>{user.email}</strong>) is not verified. Verify your email address in your Google Account before accessing the Admin Portal.
+              </div>
+            )}
+            {user && user.emailVerified && !isAdmin && (
+              <div className="bg-red-50 dark:bg-red-950/60 border border-red-300 dark:border-red-500/40 text-red-800 dark:text-red-200 text-xs rounded-xl p-3 text-left leading-relaxed">
+                The account <strong>{user.email}</strong> is not authorised to read protected admin records.
+              </div>
+            )}
+            {idleWarningSeconds !== null && (
+              <div
+                role="status"
+                className="bg-[#F4F7FA] dark:bg-[#091929] border border-[#008975]/60 dark:border-[#00F6C5]/60 text-[#091929] dark:text-[#F4F7FA] text-xs rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-left"
+              >
+                <span>
+                  Signing out in <strong>{idleWarningSeconds}s</strong> due to inactivity.
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void touchSession()}
+                  className="px-3 py-1.5 rounded-lg gd-admin-btn-primary font-semibold cursor-pointer shrink-0"
+                >
+                  Stay Signed In
+                </button>
+              </div>
+            )}
+            {authError && (
+              <div className="bg-red-50 dark:bg-red-950/60 border border-red-300 dark:border-red-500/40 text-red-800 dark:text-red-200 text-xs rounded-xl p-3 text-left">
+                {authError}
+              </div>
+            )}
+            <div className="flex flex-col sm:flex-row gap-3">
               <button
                 type="button"
-                onClick={() => void touchSession()}
-                className="px-3 py-1.5 rounded-md bg-[#00F6C5] text-[#091929] font-semibold cursor-pointer shrink-0"
+                onClick={() => void handleSignInGoogle()}
+                className="flex-1 py-3 px-4 text-sm font-semibold gd-admin-btn-primary rounded-xl transition-colors cursor-pointer"
               >
-                Stay Signed In
+                {user && !isAdmin ? 'Switch Google Account' : 'Connect Google Account'}
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleSignOutAll()}
+                className="py-3 px-4 text-sm font-medium text-[#091929] dark:text-[#F4F7FA] bg-transparent border border-[#DCE5EE] dark:border-[#16404A] hover:border-[#008975] dark:hover:border-[#00F6C5]/55 hover:text-[#008975] dark:hover:text-[#00F6C5] rounded-xl transition-colors cursor-pointer"
+              >
+                Sign out
               </button>
             </div>
-          )}
-          {authError && (
-            <div className="bg-red-950/60 border border-red-500/40 text-red-200 text-xs rounded-lg p-3 text-left">
-              {authError}
-            </div>
-          )}
-          <div className="flex flex-col sm:flex-row gap-3">
-            <button
-              type="button"
-              onClick={() => void handleSignInGoogle()}
-              className="flex-1 py-3 px-4 text-sm font-medium text-[#091929] font-semibold bg-[#00F6C5] hover:bg-[#00BFA5] rounded-lg transition-colors cursor-pointer"
-            >
-              {user && !isAdmin ? 'Switch Google Account' : 'Connect Google Account'}
-            </button>
-            <button
-              type="button"
-              onClick={() => void handleSignOutAll()}
-              className="py-3 px-4 text-sm font-medium text-[#F4F7FA] bg-transparent border border-[#16404A] hover:border-[#00F6C5]/55 hover:text-[#00F6C5] rounded-lg transition-colors cursor-pointer"
-            >
-              Sign out
-            </button>
           </div>
         </div>
       </div>
     );
   }
 
-  const allNavItems: Array<{ id: AdminTab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
-    { id: 'overview', label: 'Overview', icon: LayoutDashboard },
-    { id: 'starter', label: 'Starter Content', icon: Database },
-    { id: 'homepage', label: 'Homepage CMS', icon: Home },
-    { id: 'services', label: 'Services', icon: Layers },
-    { id: 'media', label: 'Media Library', icon: ImageIcon },
-    { id: 'portfolio', label: 'Portfolio', icon: FolderOpen },
-    { id: 'pricing', label: 'Pricing Packages', icon: Tag },
-    { id: 'blog', label: 'Blog', icon: BookOpen },
-    { id: 'content', label: 'Website Info', icon: Globe },
-    { id: 'customers', label: 'Customers', icon: Users },
-    { id: 'enquiries', label: 'Enquiries', icon: Inbox },
-    { id: 'quotes', label: 'Quotations', icon: FileText },
-    { id: 'projects', label: 'Projects', icon: Briefcase },
-    { id: 'links', label: 'Client Access Links', icon: Link2 },
-    { id: 'invoices', label: 'Invoices', icon: Receipt },
-    { id: 'payments', label: 'Payments', icon: CreditCard },
-    { id: 'cyber', label: 'Cyber Services', icon: ShieldCheck },
-    { id: 'files', label: 'Files & Deliverables', icon: Download },
-    { id: 'messages', label: 'Messages', icon: MessageSquare },
-    { id: 'analytics', label: 'Analytics & Reports', icon: BarChart3 },
-    { id: 'settings', label: 'Settings & Roles', icon: Settings },
+  // Step 3: Two-factor Email OTP verification (enforced strictly by server when OTP is required)
+  if (otpRequired && !otpSatisfied) {
+    const expirySecondsLeft = otpExpiresAt ? Math.max(0, Math.ceil((otpExpiresAt - otpNowMs) / 1000)) : null;
+    const resendSecondsLeft = otpResendAvailableAt
+      ? Math.max(0, Math.ceil((otpResendAvailableAt - otpNowMs) / 1000))
+      : 0;
+    const isCodeExpired = expirySecondsLeft !== null && expirySecondsLeft <= 0;
+    const expiryFormatted =
+      expirySecondsLeft !== null
+        ? `${Math.floor(expirySecondsLeft / 60)}:${String(expirySecondsLeft % 60).padStart(2, '0')}`
+        : null;
+
+    return (
+      <div className={`min-h-screen flex flex-col ${shellThemeClass}`}>
+        <header className="border-b border-[#DCE5EE] dark:border-[#16404A] gd-admin-surface px-6 h-16 flex items-center justify-between gap-4">
+          <BrandMark inverted={isDarkTheme} size="sm" />
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={toggleAdminTheme}
+              className="inline-flex items-center justify-center w-9 h-9 rounded-xl border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#091929] text-[#475569] dark:text-[#AABBC7] hover:text-[#008975] dark:hover:text-[#00F6C5] transition-colors cursor-pointer"
+              aria-label={isDarkTheme ? 'Switch to light mode' : 'Switch to dark mode'}
+              title={isDarkTheme ? 'Switch to light mode' : 'Switch to dark mode'}
+            >
+              {isDarkTheme ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleSignOutAll()}
+              className="text-xs font-medium text-[#475569] dark:text-[#CBD5E1] hover:text-[#008975] dark:hover:text-[#00F6C5] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            >
+              <LogOut className="w-3.5 h-3.5" /> Sign out
+            </button>
+          </div>
+        </header>
+        <div className="flex-1 flex items-center justify-center px-5 py-14">
+          <div className="w-full max-w-md gd-admin-card rounded-2xl p-8 space-y-6">
+            <div className="space-y-2 text-center">
+              <div className="mx-auto w-12 h-12 rounded-2xl bg-[#ECFDF8] dark:bg-[#091929] border border-[#008975]/30 dark:border-[#00F6C5]/40 flex items-center justify-center text-[#008975] dark:text-[#00F6C5]">
+                <ShieldCheck className="w-6 h-6" />
+              </div>
+              <p className="text-xs font-semibold text-[#008975] dark:text-[#00F6C5] pt-1">
+                Step 3 of 3 · Two-Factor Verification
+              </p>
+              <h1 className="text-2xl font-bold text-[#091929] dark:text-[#F4F7FA]">
+                Verify Your Email Code
+              </h1>
+              <p className="text-sm text-[#475569] dark:text-[#AABBC7] leading-relaxed">
+                {otpMaskedEmail ? (
+                  <>
+                    Enter the 6-digit one-time code sent to{' '}
+                    <span className="font-semibold text-[#091929] dark:text-[#F4F7FA]">
+                      {otpMaskedEmail}
+                    </span>
+                    .
+                  </>
+                ) : (
+                  'We are sending a 6-digit one-time code to your verified administrator email address.'
+                )}
+              </p>
+            </div>
+
+            {!otpConfigured && (
+              <div
+                role="alert"
+                className="bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-500/40 text-amber-900 dark:text-amber-200 text-xs rounded-xl p-3 leading-relaxed"
+              >
+                Email OTP delivery is not configured on this server yet. Configure RESEND_API_KEY, OTP_FROM_EMAIL, UPSTASH_REDIS_REST_URL, and UPSTASH_REDIS_REST_TOKEN to enable two-factor verification.
+              </div>
+            )}
+
+            {otpNotice && !otpError && (
+              <div
+                role="status"
+                className="bg-[#ECFDF8] dark:bg-[#091929] border border-[#008975]/40 dark:border-[#00BFA5]/60 text-[#007564] dark:text-[#00F6C5] text-xs rounded-xl p-3"
+              >
+                {otpNotice}
+              </div>
+            )}
+
+            {otpError && (
+              <div
+                role="alert"
+                className="bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-500/50 text-rose-800 dark:text-rose-200 text-xs rounded-xl p-3 leading-relaxed"
+              >
+                {otpError}
+              </div>
+            )}
+
+            {isCodeExpired && !otpLockedOut && (
+              <div
+                role="alert"
+                className="bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-500/40 text-amber-900 dark:text-amber-200 text-xs rounded-xl p-3"
+              >
+                This verification code has expired. Request a new 6-digit code to continue.
+              </div>
+            )}
+
+            {otpLockedOut && (
+              <div
+                role="alert"
+                className="bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-500/50 text-rose-800 dark:text-rose-200 text-xs rounded-xl p-3"
+              >
+                Maximum incorrect attempts reached. This code is invalidated—request a new verification code.
+              </div>
+            )}
+
+            <form onSubmit={handleVerifyOtp} className="space-y-4" autoComplete="off">
+              <label className="block space-y-1.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-medium text-[#091929] dark:text-[#F4F7FA]">
+                    6-Digit Verification Code
+                  </span>
+                  {expiryFormatted && !isCodeExpired && !otpLockedOut && (
+                    <span className="text-[#475569] dark:text-[#AABBC7] tabular-nums">
+                      Expires in <strong className="text-[#091929] dark:text-[#F4F7FA]">{expiryFormatted}</strong>
+                    </span>
+                  )}
+                </div>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  maxLength={6}
+                  pattern="[0-9]{6}"
+                  required
+                  value={otpCode}
+                  onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  placeholder="000000"
+                  disabled={otpVerifying || !otpConfigured}
+                  className="w-full px-4 py-3 text-center font-mono text-2xl tracking-[0.45em] gd-input"
+                />
+              </label>
+
+              {otpRemainingAttempts !== null && otpRemainingAttempts > 0 && otpRemainingAttempts < 5 && !otpLockedOut && (
+                <p className="text-[11px] text-center text-[#475569] dark:text-[#AABBC7]">
+                  {otpRemainingAttempts} {otpRemainingAttempts === 1 ? 'attempt' : 'attempts'} remaining for this code.
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={
+                  otpVerifying ||
+                  otpSending ||
+                  !otpConfigured ||
+                  otpCode.length !== 6 ||
+                  isCodeExpired ||
+                  otpLockedOut
+                }
+                className="w-full py-3 px-4 text-sm font-semibold gd-admin-btn-primary disabled:opacity-60 rounded-xl transition-colors cursor-pointer"
+              >
+                {otpVerifying ? 'Verifying code...' : 'Verify & Open Dashboard'}
+              </button>
+            </form>
+
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-[#DCE5EE] dark:border-[#16404A] text-xs">
+              <button
+                type="button"
+                disabled={otpSending || !otpConfigured || resendSecondsLeft > 0}
+                onClick={() => void handleRequestOtp()}
+                className="font-semibold text-[#008975] dark:text-[#00F6C5] hover:underline disabled:opacity-50 disabled:no-underline cursor-pointer tabular-nums"
+              >
+                {otpSending
+                  ? 'Sending code...'
+                  : resendSecondsLeft > 0
+                    ? `Resend code in ${resendSecondsLeft}s`
+                    : 'Resend verification code'}
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleSignOutAll()}
+                className="text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] cursor-pointer"
+              >
+                Back to sign in
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // All 21 existing modules preserved with exact original labels and permissions, organized logically
+  const navGroups: Array<{
+    label: string;
+    items: Array<{ id: AdminTab; label: string; icon: React.ComponentType<{ className?: string }> }>;
+  }> = [
+    {
+      label: 'Workspace',
+      items: [
+        { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+        { id: 'analytics', label: 'Analytics & Reports', icon: BarChart3 },
+      ],
+    },
+    {
+      label: 'Website & Content',
+      items: [
+        { id: 'starter', label: 'Starter Content', icon: Database },
+        { id: 'homepage', label: 'Homepage CMS', icon: Home },
+        { id: 'services', label: 'Services', icon: Layers },
+        { id: 'media', label: 'Media Library', icon: ImageIcon },
+        { id: 'portfolio', label: 'Portfolio', icon: FolderOpen },
+        { id: 'pricing', label: 'Pricing Packages', icon: Tag },
+        { id: 'blog', label: 'Blog', icon: BookOpen },
+        { id: 'content', label: 'Website Info', icon: Globe },
+      ],
+    },
+    {
+      label: 'Sales & Clients',
+      items: [
+        { id: 'customers', label: 'Customers', icon: Users },
+        { id: 'enquiries', label: 'Enquiries', icon: Inbox },
+        { id: 'quotes', label: 'Quotations', icon: FileText },
+        { id: 'cyber', label: 'Cyber Services', icon: ShieldCheck },
+      ],
+    },
+    {
+      label: 'Delivery & Finance',
+      items: [
+        { id: 'projects', label: 'Projects', icon: Briefcase },
+        { id: 'links', label: 'Client Access Links', icon: Link2 },
+        { id: 'invoices', label: 'Invoices', icon: Receipt },
+        { id: 'payments', label: 'Payments', icon: CreditCard },
+        { id: 'files', label: 'Files & Deliverables', icon: Download },
+        { id: 'messages', label: 'Messages', icon: MessageSquare },
+      ],
+    },
+    {
+      label: 'System',
+      items: [{ id: 'settings', label: 'Settings & Roles', icon: Settings }],
+    },
   ];
-  const navItems = allNavItems.filter((item) => canAccessModule(item.id));
+
+  const visibleNavGroups = navGroups
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => canAccessModule(item.id)),
+    }))
+    .filter((group) => group.items.length > 0);
+  const navItems = visibleNavGroups.flatMap((g) => g.items);
+  const activeNavItem = navItems.find((item) => item.id === tab) || navGroups.flatMap((g) => g.items).find((item) => item.id === tab);
+
+  const normalizedRoleLabel = isOwner
+    ? 'Permanent Owner'
+    : isSuperAdmin
+      ? 'Super Admin'
+      : currentMember?.role
+        ? currentMember.role.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
+        : 'Administrator';
+
+  const displayName =
+    currentMember?.displayName ||
+    user.displayName ||
+    adminUsername ||
+    (user.email ? user.email.split('@')[0] : 'Admin');
+  const avatarInitials = displayName
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() || '')
+    .join('') || 'GD';
+
+  // Real notification alerts derived strictly from authorized loaded records
+  const headerAlerts: Array<{ id: string; title: string; detail: string; targetTab: AdminTab }> = [];
+  const newQuotesCount = quotes.filter((q) => q.status === 'New').length;
+  const newEnquiriesCount = enquiries.filter((e) => e.status === 'New').length;
+  const unreadMessagesCount = crossMessages.filter(
+    (m) => m.message.sender === 'client' && !m.message.readByAdmin,
+  ).length;
+  const overdueInvoicesCount = crossInvoices.filter(
+    (i) => i.invoice.paymentStatus === 'Overdue',
+  ).length;
+
+  if (newEnquiriesCount > 0) {
+    headerAlerts.push({
+      id: 'enq',
+      title: `${newEnquiriesCount} new enquir${newEnquiriesCount === 1 ? 'y' : 'ies'}`,
+      detail: 'Open Enquiries to review and respond.',
+      targetTab: 'enquiries',
+    });
+  }
+  if (newQuotesCount > 0) {
+    headerAlerts.push({
+      id: 'quote',
+      title: `${newQuotesCount} new quotation request${newQuotesCount === 1 ? '' : 's'}`,
+      detail: 'Open Quotations to prepare a proposal.',
+      targetTab: 'quotes',
+    });
+  }
+  if (unreadMessagesCount > 0) {
+    headerAlerts.push({
+      id: 'msg',
+      title: `${unreadMessagesCount} unread client message${unreadMessagesCount === 1 ? '' : 's'}`,
+      detail: 'Reply promptly from Messages.',
+      targetTab: 'messages',
+    });
+  }
+  if (overdueInvoicesCount > 0) {
+    headerAlerts.push({
+      id: 'inv',
+      title: `${overdueInvoicesCount} overdue invoice${overdueInvoicesCount === 1 ? '' : 's'}`,
+      detail: 'Review balances inside Invoices.',
+      targetTab: 'invoices',
+    });
+  }
+  const alertCount = newQuotesCount + newEnquiriesCount + unreadMessagesCount + overdueInvoicesCount;
+
+  // Quick global search across accessible modules & already-loaded Firestore records (zero extra queries)
+  const searchNeedle = globalSearch.trim().toLowerCase();
+  const searchMatches: Array<{ id: string; label: string; meta: string; onSelect: () => void }> = [];
+  if (searchNeedle.length >= 1) {
+    for (const item of navItems) {
+      if (item.label.toLowerCase().includes(searchNeedle)) {
+        searchMatches.push({
+          id: `mod:${item.id}`,
+          label: item.label,
+          meta: 'Module',
+          onSelect: () => {
+            setTab(item.id);
+            setSearchOpen(false);
+            setGlobalSearch('');
+          },
+        });
+      }
+    }
+    if (canAccessModule('enquiries')) {
+      for (const e of enquiries) {
+        if (`${e.referenceId} ${e.fullName} ${e.email} ${e.subject}`.toLowerCase().includes(searchNeedle)) {
+          searchMatches.push({
+            id: `enq:${e.id}`,
+            label: e.subject || e.fullName,
+            meta: `Enquiry · ${e.fullName}`,
+            onSelect: () => {
+              setFocusedEnquiryId(e.id);
+              setTab('enquiries');
+              setSearchOpen(false);
+              setGlobalSearch('');
+            },
+          });
+          if (searchMatches.length >= 10) break;
+        }
+      }
+    }
+    if (canAccessModule('quotes') && searchMatches.length < 10) {
+      for (const q of quotes) {
+        if (`${q.referenceId} ${q.fullName} ${q.email} ${q.projectTitle || ''}`.toLowerCase().includes(searchNeedle)) {
+          searchMatches.push({
+            id: `quote:${q.id}`,
+            label: `${q.referenceId} — ${q.fullName}`,
+            meta: `Quotation · ${q.status}`,
+            onSelect: () => {
+              setEditingQuote(q);
+              setTab('quotes');
+              setSearchOpen(false);
+              setGlobalSearch('');
+            },
+          });
+          if (searchMatches.length >= 10) break;
+        }
+      }
+    }
+    if (canAccessModule('projects') && searchMatches.length < 10) {
+      for (const p of projects) {
+        if (`${p.projectRef} ${p.title} ${p.clientName}`.toLowerCase().includes(searchNeedle)) {
+          searchMatches.push({
+            id: `proj:${p.id}`,
+            label: p.title,
+            meta: `Project · ${p.clientName}`,
+            onSelect: () => {
+              setTab('projects');
+              setSearchOpen(false);
+              setGlobalSearch('');
+            },
+          });
+          if (searchMatches.length >= 10) break;
+        }
+      }
+    }
+    if (canAccessModule('customers') && searchMatches.length < 10) {
+      for (const c of clients) {
+        if (`${c.fullName} ${c.businessName || ''} ${c.email}`.toLowerCase().includes(searchNeedle)) {
+          searchMatches.push({
+            id: `cli:${c.id}`,
+            label: c.fullName,
+            meta: `Customer · ${c.email}`,
+            onSelect: () => {
+              setTab('customers');
+              setSearchOpen(false);
+              setGlobalSearch('');
+            },
+          });
+          if (searchMatches.length >= 10) break;
+        }
+      }
+    }
+  }
 
   const handleSeed = async () => {
     setSeeding(true);
@@ -1124,153 +2006,428 @@ export function AdminPage({
     }
   };
 
-  return (
-    <div className="min-h-screen flex flex-col gd-admin-shell">
-      {/* Standalone Admin Portal Header */}
-      <header className="sticky top-0 z-30 h-16 gd-admin-surface border-b border-[#00F6C5]/14 px-4 sm:px-6 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-3 min-w-0">
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen((v) => !v)}
-            className="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA] cursor-pointer"
-            aria-label="Toggle admin sidebar"
-          >
-            {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
-          </button>
-          <BrandMark inverted size="sm" />
-          <span className="hidden sm:inline-block h-5 w-px bg-[#16404A]" />
-          <span className="hidden sm:inline-block text-xs font-semibold uppercase tracking-widest text-[#00F6C5]">
-            Admin Portal
-          </span>
-        </div>
-
-        <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
-          {toast && (
-            <span className="hidden md:inline-block text-xs font-medium text-[#00F6C5] bg-[#091929] border border-[#16404A] px-3 py-1.5 rounded-lg max-w-xs truncate">
-              {toast}
-            </span>
-          )}
-          <span className="hidden md:inline-block text-xs text-[#AABBC7] truncate max-w-[200px]">
-            {adminUsername ? `${adminUsername} · ` : ''}{user.email}
-          </span>
-          {(() => {
-            const alertCount =
-              quotes.filter((q) => q.status === 'New').length +
-              enquiries.filter((e) => e.status === 'New').length +
-              crossMessages.filter((m) => m.message.sender === 'client' && !m.message.readByAdmin).length +
-              crossInvoices.filter((i) => i.invoice.paymentStatus === 'Overdue').length;
-            return (
-              <button
-                type="button"
-                onClick={() => setTab('overview')}
-                title="View notifications on Overview"
-                className="relative inline-flex items-center justify-center w-9 h-9 rounded-lg border border-[#16404A] bg-[#091929] text-[#AABBC7] hover:text-[#00F6C5] hover:border-[#00F6C5]/60 cursor-pointer"
-                aria-label={`${alertCount} notifications`}
-              >
-                <Bell className="w-4 h-4" />
-                {alertCount > 0 && (
-                  <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#00F6C5] text-[#091929] text-[10px] font-bold flex items-center justify-center tabular-nums">
-                    {alertCount > 99 ? '99+' : alertCount}
-                  </span>
-                )}
-              </button>
-            );
-          })()}
-          <button
-            type="button"
-            onClick={() => onNavigatePublic('home')}
-            className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#AABBC7] border border-[#16404A] bg-[#091929] hover:text-[#00F6C5] rounded-lg cursor-pointer"
-          >
-            <ExternalLink className="w-3.5 h-3.5" />
-            Live Site
-          </button>
-          <button
-            type="button"
-            onClick={() => void handleSignOutAll()}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-[#F4F7FA] border border-[#16404A] bg-[#091929] hover:border-[#00F6C5] hover:text-[#00F6C5] rounded-lg cursor-pointer"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-            Sign out
-          </button>
-        </div>
-      </header>
-
-      <div className="flex-1 flex relative">
-        {/* Desktop Sidebar */}
-        <aside className="hidden lg:flex flex-col w-64 shrink-0 border-r border-[#00F6C5]/12 gd-admin-surface p-3 space-y-1 sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto">
-          {navItems.map((item) => {
+  const renderSidebarNav = (onSelectItem?: () => void) => (
+    <div className="space-y-5">
+      {visibleNavGroups.map((group) => (
+        <div key={group.label} className="space-y-1">
+          <p className="px-3 pb-1 text-[11px] font-semibold tracking-wide text-[#64748B] dark:text-[#7E96A8]">
+            {group.label}
+          </p>
+          {group.items.map((item) => {
             const Icon = item.icon;
             const active = tab === item.id;
             return (
               <button
                 key={item.id}
                 type="button"
-                onClick={() => setTab(item.id)}
-                className={`flex items-center gap-2.5 text-left px-3 py-2 rounded-xl text-[13px] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                onClick={() => {
+                  setTab(item.id);
+                  onSelectItem?.();
+                }}
+                className={`w-full flex items-center gap-2.5 text-left px-3 py-2 rounded-xl text-[13px] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   active
-                    ? 'bg-[#00F6C5] text-[#091929] font-semibold'
-                    : 'text-[#AABBC7] font-medium hover:bg-[#16404A] hover:text-[#F4F7FA]'
+                    ? 'gd-admin-btn-primary font-semibold shadow-sm'
+                    : 'text-[#334155] dark:text-[#AABBC7] font-medium hover:bg-[#EEF3F6] dark:hover:bg-[#16404A]/80 hover:text-[#091929] dark:hover:text-[#F4F7FA]'
                 }`}
               >
                 <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>{item.label}</span>
+                <span className="truncate">{item.label}</span>
               </button>
             );
           })}
-        </aside>
+        </div>
+      ))}
+    </div>
+  );
 
-        {/* Mobile Drawer Sidebar */}
-        {mobileMenuOpen && (
-          <div className="lg:hidden fixed inset-0 z-40 flex">
-            <div className="w-64 gd-glass-panel !rounded-none !border-y-0 !border-l-0 p-3 space-y-1 overflow-y-auto h-full">
-              <div className="flex items-center justify-between px-2 pb-2 mb-2 border-b border-[#16404A]">
-                <span className="text-xs font-semibold uppercase tracking-widest text-[#00F6C5]">Menu</span>
-                <button type="button" onClick={() => setMobileMenuOpen(false)} className="text-[#AABBC7] hover:text-[#F4F7FA] cursor-pointer">
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-              {navItems.map((item) => {
-                const Icon = item.icon;
-                const active = tab === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => {
-                      setTab(item.id);
-                      setMobileMenuOpen(false);
-                    }}
-                    className={`w-full flex items-center gap-2.5 text-left px-3 py-2 rounded-xl text-[13px] cursor-pointer ${
-                      active
-                        ? 'bg-[#00F6C5] text-[#091929] font-semibold'
-                        : 'text-[#AABBC7] font-medium hover:bg-[#16404A] hover:text-[#F4F7FA]'
-                    }`}
-                  >
-                    <Icon className="w-4 h-4 shrink-0" />
-                    <span>{item.label}</span>
-                  </button>
-                );
-              })}
+  return (
+    <div className={`min-h-screen flex ${shellThemeClass}`}>
+      {/* Fixed-Width Desktop Left Sidebar */}
+      <aside className="hidden lg:flex flex-col w-64 shrink-0 border-r border-[#DCE5EE] dark:border-[#16404A] gd-admin-sidebar sticky top-0 h-screen">
+        <div className="h-16 px-5 border-b border-[#DCE5EE] dark:border-[#16404A] flex items-center shrink-0">
+          <button
+            type="button"
+            onClick={() => setTab('overview')}
+            className="flex items-center gap-2 min-w-0 cursor-pointer"
+            aria-label="Genius Digital Admin Portal"
+          >
+            <BrandMark inverted={isDarkTheme} size="sm" />
+          </button>
+        </div>
+
+        <nav
+          aria-label="Admin portal modules"
+          className="flex-1 overflow-y-auto px-3 py-4"
+        >
+          {renderSidebarNav()}
+        </nav>
+
+        <div className="p-3 border-t border-[#DCE5EE] dark:border-[#16404A] shrink-0">
+          <button
+            type="button"
+            onClick={() => onNavigatePublic('home')}
+            className="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929]/70 text-xs font-medium text-[#334155] dark:text-[#AABBC7] hover:border-[#008975] dark:hover:border-[#00F6C5]/60 hover:text-[#008975] dark:hover:text-[#00F6C5] transition-colors cursor-pointer"
+          >
+            <span className="truncate">View Public Website</span>
+            <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+          </button>
+        </div>
+      </aside>
+
+      {/* Mobile / Tablet Drawer Sidebar */}
+      {mobileMenuOpen && (
+        <div className="lg:hidden fixed inset-0 z-50 flex">
+          <div className="w-72 max-w-[85vw] gd-admin-sidebar border-r border-[#DCE5EE] dark:border-[#16404A] flex flex-col h-full shadow-2xl">
+            <div className="h-16 px-4 border-b border-[#DCE5EE] dark:border-[#16404A] flex items-center justify-between shrink-0">
+              <BrandMark inverted={isDarkTheme} size="sm" />
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(false)}
+                className="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] cursor-pointer"
+                aria-label="Close navigation menu"
+              >
+                <X className="w-4 h-4" />
+              </button>
             </div>
-            <div className="flex-1 bg-black/60" onClick={() => setMobileMenuOpen(false)} />
+            <nav
+              aria-label="Admin portal modules"
+              className="flex-1 overflow-y-auto px-3 py-4"
+            >
+              {renderSidebarNav(() => setMobileMenuOpen(false))}
+            </nav>
+            <div className="p-3 border-t border-[#DCE5EE] dark:border-[#16404A] shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  onNavigatePublic('home');
+                }}
+                className="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-xs font-medium text-[#334155] dark:text-[#AABBC7] cursor-pointer"
+              >
+                <span>View Public Website</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </button>
+            </div>
           </div>
-        )}
+          <button
+            type="button"
+            aria-label="Dismiss menu backdrop"
+            className="flex-1 bg-[#091929]/55 cursor-pointer"
+            onClick={() => setMobileMenuOpen(false)}
+          />
+        </div>
+      )}
+
+      {/* Right Column: Top Navigation Bar + Main Workspace */}
+      <div className="flex-1 min-w-0 flex flex-col">
+        <header className="sticky top-0 z-30 h-16 gd-admin-surface border-b border-[#DCE5EE] dark:border-[#16404A] px-4 sm:px-6 flex items-center justify-between gap-3">
+          {/* Left: Hamburger + Breadcrumb */}
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((v) => !v)}
+              className="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-xl border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA] cursor-pointer shrink-0"
+              aria-label="Toggle admin sidebar"
+            >
+              {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+            </button>
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 text-xs text-[#64748B] dark:text-[#AABBC7] truncate">
+                <span className="hidden sm:inline">Admin Portal</span>
+                <span className="hidden sm:inline" aria-hidden="true">/</span>
+                <span className="text-sm font-semibold text-[#091929] dark:text-[#F4F7FA] truncate">
+                  {activeNavItem?.label || 'Overview'}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Center: Quick Search */}
+          <div ref={searchBoxRef} className="hidden md:block relative flex-1 max-w-md mx-2">
+            <Search className="w-4 h-4 text-[#64748B] dark:text-[#7E96A8] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="search"
+              value={globalSearch}
+              onFocus={() => setSearchOpen(true)}
+              onChange={(e) => {
+                setGlobalSearch(e.target.value);
+                setSearchOpen(true);
+              }}
+              placeholder="Search modules, clients, quotes, projects..."
+              aria-label="Search admin portal"
+              className="w-full pl-9 pr-3 py-2 text-xs rounded-xl gd-input"
+            />
+            {searchOpen && searchNeedle.length >= 1 && (
+              <div className="absolute left-0 right-0 mt-2 gd-admin-card rounded-xl overflow-hidden shadow-xl z-40 max-h-80 overflow-y-auto">
+                {searchMatches.length === 0 ? (
+                  <p className="px-4 py-3 text-xs text-[#475569] dark:text-[#AABBC7]">
+                    No matching modules or records found.
+                  </p>
+                ) : (
+                  <ul className="divide-y divide-[#DCE5EE] dark:divide-[#16404A]">
+                    {searchMatches.map((m) => (
+                      <li key={m.id}>
+                        <button
+                          type="button"
+                          onClick={m.onSelect}
+                          className="w-full px-4 py-2.5 text-left hover:bg-[#F4F7FA] dark:hover:bg-[#16404A]/60 transition-colors cursor-pointer"
+                        >
+                          <p className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA] truncate">
+                            {m.label}
+                          </p>
+                          <p className="text-[11px] text-[#64748B] dark:text-[#AABBC7] truncate">
+                            {m.meta}
+                          </p>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Right: Toast + Theme Toggle + Notifications + Admin Profile Menu */}
+          <div className="flex items-center gap-2 shrink-0">
+            {toast && (
+              <span className="hidden xl:inline-block text-xs font-medium text-[#007564] dark:text-[#00F6C5] bg-[#ECFDF8] dark:bg-[#091929] border border-[#008975]/30 dark:border-[#16404A] px-3 py-1.5 rounded-lg max-w-[220px] truncate">
+                {toast}
+              </span>
+            )}
+
+            <button
+              type="button"
+              onClick={toggleAdminTheme}
+              title={isDarkTheme ? 'Switch to Light mode' : 'Switch to Dark mode'}
+              aria-label={isDarkTheme ? 'Switch to Light mode' : 'Switch to Dark mode'}
+              className="inline-flex items-center justify-center w-9 h-9 rounded-xl border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#334155] dark:text-[#AABBC7] hover:text-[#008975] dark:hover:text-[#00F6C5] hover:border-[#008975]/50 dark:hover:border-[#00F6C5]/60 transition-colors cursor-pointer"
+            >
+              {isDarkTheme ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </button>
+
+            {/* Notifications Dropdown */}
+            <div ref={notifBoxRef} className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setNotifOpen((v) => !v);
+                  setProfileOpen(false);
+                }}
+                title="Notifications"
+                aria-label={`${alertCount} notifications`}
+                aria-expanded={notifOpen}
+                className="relative inline-flex items-center justify-center w-9 h-9 rounded-xl border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#334155] dark:text-[#AABBC7] hover:text-[#008975] dark:hover:text-[#00F6C5] hover:border-[#008975]/50 dark:hover:border-[#00F6C5]/60 transition-colors cursor-pointer"
+              >
+                <Bell className="w-4 h-4" />
+                {alertCount > 0 && (
+                  <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full gd-admin-btn-primary text-[10px] font-bold flex items-center justify-center tabular-nums">
+                    {alertCount > 99 ? '99+' : alertCount}
+                  </span>
+                )}
+              </button>
+
+              {notifOpen && (
+                <div className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] gd-admin-card rounded-2xl shadow-xl z-40 overflow-hidden">
+                  <div className="px-4 py-3 border-b border-[#DCE5EE] dark:border-[#16404A] flex items-center justify-between">
+                    <p className="text-xs font-semibold text-[#091929] dark:text-[#F4F7FA]">
+                      Notifications
+                    </p>
+                    <span className="text-[11px] text-[#64748B] dark:text-[#AABBC7] tabular-nums">
+                      {alertCount} pending
+                    </span>
+                  </div>
+                  {headerAlerts.length === 0 ? (
+                    <p className="px-4 py-6 text-xs text-center text-[#64748B] dark:text-[#AABBC7]">
+                      No pending alerts right now.
+                    </p>
+                  ) : (
+                    <ul className="divide-y divide-[#DCE5EE] dark:divide-[#16404A] max-h-72 overflow-y-auto">
+                      {headerAlerts.map((alert) => (
+                        <li key={alert.id}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setTab(alert.targetTab);
+                              setNotifOpen(false);
+                            }}
+                            className="w-full px-4 py-3 text-left hover:bg-[#F4F7FA] dark:hover:bg-[#16404A]/50 transition-colors cursor-pointer space-y-0.5"
+                          >
+                            <p className="text-xs font-semibold text-[#091929] dark:text-[#F4F7FA]">
+                              {alert.title}
+                            </p>
+                            <p className="text-[11px] text-[#64748B] dark:text-[#AABBC7]">
+                              {alert.detail}
+                            </p>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <div className="px-4 py-2.5 border-t border-[#DCE5EE] dark:border-[#16404A]">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTab('overview');
+                        setNotifOpen(false);
+                      }}
+                      className="text-xs font-semibold text-[#008975] dark:text-[#00F6C5] hover:underline cursor-pointer"
+                    >
+                      Open Overview Alerts
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Administrator Profile Menu */}
+            <div ref={profileBoxRef} className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setProfileOpen((v) => !v);
+                  setNotifOpen(false);
+                }}
+                aria-expanded={profileOpen}
+                aria-label="Administrator profile menu"
+                className="flex items-center gap-2 pl-1 pr-2.5 py-1 rounded-xl border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] hover:border-[#008975]/50 dark:hover:border-[#00F6C5]/50 transition-colors cursor-pointer"
+              >
+                <span className="w-7 h-7 rounded-lg gd-admin-btn-primary text-[11px] font-bold flex items-center justify-center shrink-0">
+                  {avatarInitials}
+                </span>
+                <span className="hidden sm:flex flex-col items-start leading-tight max-w-[130px]">
+                  <span className="text-xs font-semibold text-[#091929] dark:text-[#F4F7FA] truncate w-full text-left">
+                    {displayName}
+                  </span>
+                  <span className="text-[10px] text-[#64748B] dark:text-[#AABBC7] truncate w-full text-left">
+                    {normalizedRoleLabel}
+                  </span>
+                </span>
+                <ChevronDown className="w-3.5 h-3.5 text-[#64748B] dark:text-[#AABBC7] shrink-0 hidden sm:block" />
+              </button>
+
+              {profileOpen && (
+                <div className="absolute right-0 mt-2 w-64 gd-admin-card rounded-2xl shadow-xl z-40 overflow-hidden">
+                  <div className="px-4 py-3 border-b border-[#DCE5EE] dark:border-[#16404A]">
+                    <p className="text-xs font-semibold text-[#091929] dark:text-[#F4F7FA] truncate">
+                      {displayName}
+                    </p>
+                    <p className="text-[11px] text-[#64748B] dark:text-[#AABBC7] truncate">
+                      {user.email}
+                    </p>
+                    <p className="text-[11px] text-[#008975] dark:text-[#00F6C5] font-medium mt-1">
+                      {normalizedRoleLabel}
+                    </p>
+                  </div>
+                  <div className="p-1.5 space-y-0.5">
+                    {canAccessModule('settings') && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTab('settings');
+                          setProfileOpen(false);
+                        }}
+                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-[#334155] dark:text-[#F4F7FA] hover:bg-[#F4F7FA] dark:hover:bg-[#16404A] cursor-pointer"
+                      >
+                        <Settings className="w-3.5 h-3.5 text-[#64748B] dark:text-[#AABBC7]" />
+                        Settings &amp; Roles
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={toggleAdminTheme}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-[#334155] dark:text-[#F4F7FA] hover:bg-[#F4F7FA] dark:hover:bg-[#16404A] cursor-pointer"
+                    >
+                      {isDarkTheme ? (
+                        <Sun className="w-3.5 h-3.5 text-[#00F6C5]" />
+                      ) : (
+                        <Moon className="w-3.5 h-3.5 text-[#008975]" />
+                      )}
+                      {isDarkTheme ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setProfileOpen(false);
+                        onNavigatePublic('home');
+                      }}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-[#334155] dark:text-[#F4F7FA] hover:bg-[#F4F7FA] dark:hover:bg-[#16404A] cursor-pointer"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5 text-[#64748B] dark:text-[#AABBC7]" />
+                      Open Live Website
+                    </button>
+                  </div>
+                  <div className="p-1.5 border-t border-[#DCE5EE] dark:border-[#16404A]">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setProfileOpen(false);
+                        void handleSignOutAll();
+                      }}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
+                    >
+                      <LogOut className="w-3.5 h-3.5" />
+                      Sign out
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </header>
 
         {/* Main Workspace */}
         <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 space-y-6">
+          {/* Mobile Search Bar */}
+          <div className="md:hidden relative">
+            <Search className="w-4 h-4 text-[#64748B] dark:text-[#7E96A8] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="search"
+              value={globalSearch}
+              onChange={(e) => {
+                setGlobalSearch(e.target.value);
+                setSearchOpen(true);
+              }}
+              placeholder="Search modules or records..."
+              aria-label="Search admin portal"
+              className="w-full pl-9 pr-3 py-2.5 text-xs rounded-xl gd-input"
+            />
+            {searchOpen && searchNeedle.length >= 1 && searchMatches.length > 0 && (
+              <div className="mt-1.5 gd-admin-card rounded-xl overflow-hidden max-h-60 overflow-y-auto">
+                <ul className="divide-y divide-[#DCE5EE] dark:divide-[#16404A]">
+                  {searchMatches.map((m) => (
+                    <li key={m.id}>
+                      <button
+                        type="button"
+                        onClick={m.onSelect}
+                        className="w-full px-3.5 py-2.5 text-left cursor-pointer"
+                      >
+                        <p className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA] truncate">
+                          {m.label}
+                        </p>
+                        <p className="text-[11px] text-[#64748B] dark:text-[#AABBC7] truncate">
+                          {m.meta}
+                        </p>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+
           {idleWarningSeconds !== null && (
             <div
               role="status"
-              className="bg-[#0F2532] border border-[#00F6C5]/60 rounded-xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-[#F4F7FA]"
+              className="gd-admin-card border-[#008975]/50 dark:border-[#00F6C5]/60 rounded-xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-[#091929] dark:text-[#F4F7FA]"
             >
               <span>
                 Inactive session detected — you will be asked to sign in again in{' '}
-                <strong className="text-[#00F6C5]">{idleWarningSeconds}s</strong>.
+                <strong className="text-[#008975] dark:text-[#00F6C5]">{idleWarningSeconds}s</strong>.
               </span>
               <button
                 type="button"
                 onClick={() => void touchSession()}
-                className="px-3.5 py-1.5 rounded-lg bg-[#00F6C5] hover:bg-[#00BFA5] text-[#091929] font-semibold cursor-pointer shrink-0"
+                className="px-3.5 py-1.5 rounded-lg gd-admin-btn-primary font-semibold cursor-pointer shrink-0"
               >
                 Stay Signed In
               </button>
@@ -1278,16 +2435,16 @@ export function AdminPage({
           )}
 
           {toast && (
-            <div className="md:hidden text-xs font-medium text-[#00F6C5] bg-[#0F2532] border border-[#16404A] px-3.5 py-2.5 rounded-lg">
+            <div className="xl:hidden text-xs font-medium text-[#007564] dark:text-[#00F6C5] bg-[#ECFDF8] dark:bg-[#0F2532] border border-[#008975]/30 dark:border-[#16404A] px-3.5 py-2.5 rounded-xl">
               {toast}
             </div>
           )}
 
           {(!settingsExists || services.length === 0) && !loading && tab !== 'starter' && (
-            <div className="bg-[#0F2532] border border-[#00BFA5]/50 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="gd-admin-card rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-[#008975]/40 dark:border-[#00BFA5]/50">
               <div>
-                <p className="text-sm font-semibold text-[#F4F7FA]">Database starter content ready</p>
-                <p className="text-xs text-[#AABBC7] mt-0.5">
+                <p className="text-sm font-semibold text-[#091929] dark:text-[#F4F7FA]">Database starter content ready</p>
+                <p className="text-xs text-[#475569] dark:text-[#AABBC7] mt-0.5">
                   Add, manage, edit, or publish the approved starter settings, services, portfolio previews, and FAQs live.
                 </p>
               </div>
@@ -1295,7 +2452,7 @@ export function AdminPage({
                 <button
                   type="button"
                   onClick={() => setTab('starter')}
-                  className="px-4 py-2.5 text-sm font-semibold rounded-lg border border-[#00F6C5]/60 bg-[#091929] text-[#00F6C5] hover:bg-[#00F6C5] hover:text-[#091929] transition-colors whitespace-nowrap cursor-pointer"
+                  className="px-4 py-2.5 text-sm font-semibold rounded-xl border border-[#008975]/50 dark:border-[#00F6C5]/60 bg-white dark:bg-[#091929] text-[#008975] dark:text-[#00F6C5] hover:bg-[#ECFDF8] dark:hover:bg-[#00F6C5] dark:hover:text-[#091929] transition-colors whitespace-nowrap cursor-pointer"
                 >
                   Add, Manage &amp; Edit
                 </button>
@@ -1303,7 +2460,7 @@ export function AdminPage({
                   type="button"
                   disabled={seeding}
                   onClick={() => void handleSeed()}
-                  className="px-4 py-2.5 text-sm font-semibold text-[#091929] bg-[#00F6C5] hover:bg-[#00BFA5] rounded-lg whitespace-nowrap cursor-pointer disabled:opacity-60"
+                  className="px-4 py-2.5 text-sm font-semibold gd-admin-btn-primary rounded-xl whitespace-nowrap cursor-pointer disabled:opacity-60"
                 >
                   {seeding ? 'Publishing...' : 'Publish Starter Content'}
                 </button>
@@ -1312,13 +2469,13 @@ export function AdminPage({
           )}
 
           {loading ? (
-            <div className="bg-[#0F2532] border border-[#16404A] rounded-xl p-10 text-center text-sm text-[#AABBC7]">
+            <div className="gd-admin-card rounded-2xl p-10 text-center text-sm text-[#475569] dark:text-[#AABBC7]">
               Loading workspace records...
             </div>
           ) : !canAccessModule(tab) ? (
-            <div role="alert" className="bg-[#0F2532] border border-amber-500/40 rounded-xl p-6 text-sm text-[#F4F7FA] space-y-2">
-              <h2 className="text-lg font-semibold text-amber-200">Access Restricted</h2>
-              <p className="text-xs text-[#AABBC7]">
+            <div role="alert" className="gd-admin-card border-amber-400/60 dark:border-amber-500/40 rounded-2xl p-6 text-sm text-[#091929] dark:text-[#F4F7FA] space-y-2">
+              <h2 className="text-lg font-semibold text-amber-800 dark:text-amber-200">Access Restricted</h2>
+              <p className="text-xs text-[#475569] dark:text-[#AABBC7]">
                 Your current role does not have permission to view this module. Contact a Super Administrator if you need access.
               </p>
             </div>
@@ -1337,6 +2494,8 @@ export function AdminPage({
                   cyberRequests={cyberRequests}
                   auditLogs={auditLogs}
                   analyticsEvents={analyticsEvents}
+                  liveVisitors={liveVisitors}
+                  analyticsStorageMode={analyticsStorageMode}
                   publishedServicesCount={services.filter((s) => s.active && !s.archived).length}
                   unreadClientMessages={
                     crossMessages.filter((m) => m.message.sender === 'client' && !m.message.readByAdmin).length
@@ -1347,6 +2506,21 @@ export function AdminPage({
                   seeding={seeding}
                   loadError={loadError}
                   refreshing={refreshing}
+                  restrictedModules={[
+                    'starter',
+                    'services',
+                    'media',
+                    'customers',
+                    'enquiries',
+                    'quotes',
+                    'projects',
+                    'invoices',
+                    'payments',
+                    'messages',
+                    'cyber',
+                    'analytics',
+                    'settings',
+                  ].filter((mod) => !canAccessModule(mod as AdminTab))}
                   onRefresh={() => loadData(true)}
                   onSeed={handleSeed}
                   onJumpTab={(next) => setTab(next as AdminTab)}
@@ -1439,20 +2613,20 @@ export function AdminPage({
                 <div className="space-y-5">
                   <div className="flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
                     <div className="relative flex-1 max-w-sm">
-                      <Search className="w-4 h-4 text-[#AABBC7] absolute left-3 top-1/2 -translate-y-1/2" />
+                      <Search className="w-4 h-4 text-[#475569] dark:text-[#AABBC7] absolute left-3 top-1/2 -translate-y-1/2" />
                       <input
                         type="text"
                         value={enquirySearch}
                         onChange={(e) => setEnquirySearch(e.target.value)}
                         placeholder="Search enquiries..."
-                        className="w-full pl-9 pr-3 py-2 text-sm bg-[#0F2532] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                        className="w-full pl-9 pr-3 py-2 text-sm bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
                       />
                     </div>
                     <select
                       aria-label="Filter enquiries by status"
                       value={enquiryStatusFilter}
                       onChange={(e) => setEnquiryStatusFilter(e.target.value)}
-                      className="px-3 py-2 text-sm bg-[#0F2532] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                      className="px-3 py-2 text-sm bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
                     >
                       <option value="All">All statuses</option>
                       {ENQUIRY_PRIMARY_STATUSES.map((st) => (
@@ -1461,9 +2635,9 @@ export function AdminPage({
                     </select>
                   </div>
 
-                  <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl divide-y divide-[#16404A]">
+                  <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl divide-y divide-[#DCE5EE] dark:divide-[#16404A]">
                     {filteredEnquiries.length === 0 ? (
-                      <p className="py-10 px-6 text-center text-sm text-[#AABBC7]">
+                      <p className="py-10 px-6 text-center text-sm text-[#475569] dark:text-[#AABBC7]">
                         No matching contact enquiries found.
                       </p>
                     ) : (
@@ -1502,13 +2676,13 @@ export function AdminPage({
                 <div className="space-y-5">
                   <div className="flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
                     <div className="relative flex-1 max-w-sm">
-                      <Search className="w-4 h-4 text-[#AABBC7] absolute left-3 top-1/2 -translate-y-1/2" />
+                      <Search className="w-4 h-4 text-[#475569] dark:text-[#AABBC7] absolute left-3 top-1/2 -translate-y-1/2" />
                       <input
                         type="text"
                         value={quoteSearch}
                         onChange={(e) => setQuoteSearch(e.target.value)}
                         placeholder="Search ref, name, email, or project..."
-                        className="w-full pl-9 pr-3 py-2 text-sm bg-[#0F2532] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                        className="w-full pl-9 pr-3 py-2 text-sm bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
                       />
                     </div>
                     <div className="flex items-center gap-2.5">
@@ -1516,7 +2690,7 @@ export function AdminPage({
                         aria-label="Filter quotations by status"
                         value={quoteStatusFilter}
                         onChange={(e) => setQuoteStatusFilter(e.target.value)}
-                        className="px-3 py-2 text-sm bg-[#0F2532] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                        className="px-3 py-2 text-sm bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
                       >
                         <option value="All">All statuses</option>
                         {QUOTE_STATUSES.map((st) => (
@@ -1590,11 +2764,11 @@ export function AdminPage({
                     />
                   )}
 
-                  <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl overflow-hidden">
+                  <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl overflow-hidden">
                     <div className="overflow-x-auto">
                       <table className="w-full text-sm text-left border-collapse">
                         <thead>
-                          <tr className="bg-[#091929]/75 border-b border-[#16404A] text-xs font-semibold text-[#F4F7FA]">
+                          <tr className="bg-[#F4F7FA]/75 dark:bg-[#091929]/75 border-b border-[#DCE5EE] dark:border-[#16404A] text-xs font-semibold text-[#091929] dark:text-[#F4F7FA]">
                             <th className="py-3 px-4">Reference</th>
                             <th className="py-3 px-4">Customer</th>
                             <th className="py-3 px-4">Status</th>
@@ -1603,44 +2777,44 @@ export function AdminPage({
                             <th className="py-3 px-4 text-right">Actions</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#16404A]">
+                        <tbody className="divide-y divide-[#DCE5EE] dark:divide-[#16404A]">
                           {filteredQuotes.length === 0 ? (
                             <tr>
-                              <td colSpan={6} className="py-8 px-4 text-center text-[#AABBC7]">
+                              <td colSpan={6} className="py-8 px-4 text-center text-[#475569] dark:text-[#AABBC7]">
                                 No matching quotation requests found.
                               </td>
                             </tr>
                           ) : (
                             filteredQuotes.map((q) => (
-                              <tr key={q.id} className="hover:bg-[#16404A]/50">
-                                <td className="py-3 px-4 font-mono text-xs text-[#F4F7FA] whitespace-nowrap">
+                              <tr key={q.id} className="hover:bg-[#E7F1F3]/50 dark:hover:bg-[#16404A]/50">
+                                <td className="py-3 px-4 font-mono text-xs text-[#091929] dark:text-[#F4F7FA] whitespace-nowrap">
                                   {q.referenceId}
                                 </td>
                                 <td className="py-3 px-4">
-                                  <p className="font-medium text-[#F4F7FA]">{q.fullName}</p>
-                                  <p className="text-xs text-[#AABBC7]">{q.email}</p>
+                                  <p className="font-medium text-[#091929] dark:text-[#F4F7FA]">{q.fullName}</p>
+                                  <p className="text-xs text-[#475569] dark:text-[#AABBC7]">{q.email}</p>
                                 </td>
-                                <td className="py-3 px-4 text-xs font-medium text-[#F4F7FA] whitespace-nowrap">
+                                <td className="py-3 px-4 text-xs font-medium text-[#091929] dark:text-[#F4F7FA] whitespace-nowrap">
                                   {q.status}
                                 </td>
-                                <td className="py-3 px-4 text-right font-semibold text-[#F4F7FA] tabular-nums whitespace-nowrap">
+                                <td className="py-3 px-4 text-right font-semibold text-[#091929] dark:text-[#F4F7FA] tabular-nums whitespace-nowrap">
                                   {formatKes(q.totalKes)}
                                 </td>
-                                <td className="py-3 px-4 text-xs text-[#AABBC7] whitespace-nowrap">
+                                <td className="py-3 px-4 text-xs text-[#475569] dark:text-[#AABBC7] whitespace-nowrap">
                                   {formatDate(q.createdAt)}
                                 </td>
                                 <td className="py-3 px-4 text-right whitespace-nowrap space-x-3">
                                   <button
                                     type="button"
                                     onClick={() => setEditingQuote(q)}
-                                    className="text-xs font-medium text-[#00F6C5] cursor-pointer"
+                                    className="text-xs font-medium text-[#008975] dark:text-[#00F6C5] cursor-pointer"
                                   >
                                     Review
                                   </button>
                                   <button
                                     type="button"
                                     onClick={() => downloadQuotationPdf(q, settings)}
-                                    className="text-xs font-medium text-[#F4F7FA] hover:underline cursor-pointer"
+                                    className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA] hover:underline cursor-pointer"
                                   >
                                     PDF
                                   </button>
@@ -1793,10 +2967,10 @@ export function AdminPage({
               {tab === 'cyber' && !canAccessModule('cyber') && (
                 <div
                   role="alert"
-                  className="rounded-xl border border-amber-500/40 bg-amber-950/40 p-6 text-sm text-amber-100 space-y-1.5"
+                  className="rounded-xl border border-amber-500/40 bg-amber-50 dark:bg-amber-950/40 p-6 text-sm text-amber-900 dark:text-amber-100 space-y-1.5"
                 >
                   <p className="font-semibold">Restricted Cyber Services Access</p>
-                  <p className="text-xs text-amber-200/90">
+                  <p className="text-xs text-amber-800 dark:text-amber-200/90">
                     Your current role does not have the cyberServices permission required to manage defensive cybersecurity offerings or client requests. Contact an active Super Administrator to request access.
                   </p>
                 </div>
@@ -1831,16 +3005,18 @@ export function AdminPage({
                   payments={crossPayments}
                   cyberRequests={cyberRequests}
                   analyticsEvents={analyticsEvents}
+                  liveVisitors={liveVisitors}
+                  analyticsStorageMode={analyticsStorageMode}
                 />
               )}
 
               {tab === 'content' && !canAccessModule('content') && (
                 <div
                   role="alert"
-                  className="rounded-xl border border-amber-500/40 bg-amber-950/40 p-6 text-sm text-amber-100 space-y-1.5"
+                  className="rounded-xl border border-amber-500/40 bg-amber-50 dark:bg-amber-950/40 p-6 text-sm text-amber-900 dark:text-amber-100 space-y-1.5"
                 >
                   <p className="font-semibold">Restricted Website Info Access</p>
-                  <p className="text-xs text-amber-200/90">
+                  <p className="text-xs text-amber-800 dark:text-amber-200/90">
                     Your current role does not have the websiteInfo permission required to manage company profile, About Us content, team profiles, or public documents. Contact an active Super Administrator to request access.
                   </p>
                 </div>
@@ -1862,10 +3038,10 @@ export function AdminPage({
               {tab === 'settings' && !canAccessModule('settings') && (
                 <div
                   role="alert"
-                  className="rounded-xl border border-amber-500/40 bg-amber-950/40 p-6 text-sm text-amber-100 space-y-1.5"
+                  className="rounded-xl border border-amber-500/40 bg-amber-50 dark:bg-amber-950/40 p-6 text-sm text-amber-900 dark:text-amber-100 space-y-1.5"
                 >
                   <p className="font-semibold">Restricted Settings Access</p>
-                  <p className="text-xs text-amber-200/90">
+                  <p className="text-xs text-amber-800 dark:text-amber-200/90">
                     Your current role does not have permission to view or modify website settings and admin roles. Contact an active Super Administrator to request access.
                   </p>
                 </div>
@@ -1993,30 +3169,30 @@ function NewQuoteBuilderPanel({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="bg-[#0F2532] border border-[#00F6C5]/40 rounded-2xl p-6 space-y-4">
+    <form onSubmit={handleSubmit} className="bg-white dark:bg-[#0F2532] border border-[#008975]/40 dark:border-[#00F6C5]/40 rounded-2xl p-6 space-y-4">
       <div className="flex items-center justify-between">
-        <h3 className="text-base font-semibold text-[#F4F7FA]">Create New Quotation</h3>
-        <button type="button" onClick={onClose} className="text-xs text-[#AABBC7] cursor-pointer">Close</button>
+        <h3 className="text-base font-semibold text-[#091929] dark:text-[#F4F7FA]">Create New Quotation</h3>
+        <button type="button" onClick={onClose} className="text-xs text-[#475569] dark:text-[#AABBC7] cursor-pointer">Close</button>
       </div>
       {formError && (
-        <div role="alert" className="bg-red-950/60 border border-red-500/40 text-red-200 text-xs rounded-lg p-3">
+        <div role="alert" className="bg-red-50 dark:bg-red-950/60 border border-red-500/40 text-red-800 dark:text-red-200 text-xs rounded-lg p-3">
           {formError}
         </div>
       )}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <input type="text" required placeholder="Customer name *" value={fullName} onChange={(e) => setFullName(e.target.value)} className="px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg" />
-        <input type="email" required placeholder="Customer email *" value={email} onChange={(e) => setEmail(e.target.value)} className="px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg" />
-        <input type="tel" required placeholder="Phone *" value={phone} onChange={(e) => setPhone(e.target.value)} className="px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg" />
-        <input type="text" placeholder="Project title" value={projectTitle} onChange={(e) => setProjectTitle(e.target.value)} className="px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg" />
+        <input type="text" required placeholder="Customer name *" value={fullName} onChange={(e) => setFullName(e.target.value)} className="px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg" />
+        <input type="email" required placeholder="Customer email *" value={email} onChange={(e) => setEmail(e.target.value)} className="px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg" />
+        <input type="tel" required placeholder="Phone *" value={phone} onChange={(e) => setPhone(e.target.value)} className="px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg" />
+        <input type="text" placeholder="Project title" value={projectTitle} onChange={(e) => setProjectTitle(e.target.value)} className="px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg" />
       </div>
-      <textarea rows={2} required minLength={10} placeholder="Scope description *" value={description} onChange={(e) => setDescription(e.target.value)} className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg" />
+      <textarea rows={2} required minLength={10} placeholder="Scope description *" value={description} onChange={(e) => setDescription(e.target.value)} className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg" />
       <div className="space-y-2">
-        <p className="text-xs text-[#AABBC7]">Optional: Add snapshot from Pricing Package</p>
+        <p className="text-xs text-[#475569] dark:text-[#AABBC7]">Optional: Add snapshot from Pricing Package</p>
         <div className="flex flex-wrap items-center gap-2">
           <select
             value={addPackageId}
             onChange={(e) => setAddPackageId(e.target.value)}
-            className="flex-1 min-w-[220px] px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+            className="flex-1 min-w-[220px] px-3 py-2 text-xs bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
           >
             <option value="">Select a pricing package snapshot…</option>
             {pricingPackages
@@ -2031,21 +3207,21 @@ function NewQuoteBuilderPanel({
             type="button"
             disabled={!addPackageId || lines.length >= 12}
             onClick={handleAddPackageSnapshot}
-            className="px-3 py-2 text-xs font-semibold rounded-lg border border-[#00F6C5]/40 bg-[#091929] text-[#00F6C5] hover:border-[#00F6C5] disabled:opacity-40 cursor-pointer"
+            className="px-3 py-2 text-xs font-semibold rounded-lg border border-[#008975]/40 dark:border-[#00F6C5]/40 bg-[#F4F7FA] dark:bg-[#091929] text-[#008975] dark:text-[#00F6C5] hover:border-[#008975] dark:hover:border-[#00F6C5] disabled:opacity-40 cursor-pointer"
           >
             + Add Package Snapshot
           </button>
         </div>
         {packageLines.length > 0 && (
-          <div className="space-y-1.5 bg-[#091929] border border-[#00F6C5]/30 rounded-lg p-2.5">
-            <p className="text-[11px] text-[#00F6C5]">Added package snapshots (isolated from future package edits):</p>
+          <div className="space-y-1.5 bg-[#F4F7FA] dark:bg-[#091929] border border-[#008975]/30 dark:border-[#00F6C5]/30 rounded-lg p-2.5">
+            <p className="text-[11px] text-[#008975] dark:text-[#00F6C5]">Added package snapshots (isolated from future package edits):</p>
             {packageLines.map((pl, idx) => (
-              <div key={`${pl.serviceId}-${idx}`} className="flex items-center justify-between gap-2 text-xs text-[#F4F7FA]">
+              <div key={`${pl.serviceId}-${idx}`} className="flex items-center justify-between gap-2 text-xs text-[#091929] dark:text-[#F4F7FA]">
                 <span className="truncate">
-                  {pl.title} <span className="text-[#AABBC7]">({pl.unitLabel})</span>
+                  {pl.title} <span className="text-[#475569] dark:text-[#AABBC7]">({pl.unitLabel})</span>
                 </span>
                 <span className="flex items-center gap-2 shrink-0">
-                  <span className="text-[#00BFA5] tabular-nums">{formatKes(pl.unitPriceKes)}</span>
+                  <span className="text-[#008975] dark:text-[#00BFA5] tabular-nums">{formatKes(pl.unitPriceKes)}</span>
                   <button
                     type="button"
                     onClick={() => setPackageLines((prev) => prev.filter((_, i) => i !== idx))}
@@ -2061,12 +3237,12 @@ function NewQuoteBuilderPanel({
         )}
       </div>
       <div className="space-y-2">
-        <p className="text-xs text-[#AABBC7]">Select services (up to 12 total line items)</p>
-        <div className="max-h-44 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-1.5 bg-[#091929] border border-[#16404A] rounded-lg p-3">
+        <p className="text-xs text-[#475569] dark:text-[#AABBC7]">Select services (up to 12 total line items)</p>
+        <div className="max-h-44 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-1.5 bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] rounded-lg p-3">
           {services.map((s) => {
             const checked = selectedIds.includes(s.id);
             return (
-              <label key={s.id} className="flex items-center justify-between gap-2 text-xs text-[#F4F7FA] cursor-pointer">
+              <label key={s.id} className="flex items-center justify-between gap-2 text-xs text-[#091929] dark:text-[#F4F7FA] cursor-pointer">
                 <span className="flex items-center gap-2 truncate">
                   <input
                     type="checkbox"
@@ -2079,14 +3255,14 @@ function NewQuoteBuilderPanel({
                   />
                   <span className="truncate">{s.title}</span>
                 </span>
-                <span className="text-[#00BFA5] tabular-nums shrink-0">{formatKes(s.startingPriceKes)}</span>
+                <span className="text-[#008975] dark:text-[#00BFA5] tabular-nums shrink-0">{formatKes(s.startingPriceKes)}</span>
               </label>
             );
           })}
         </div>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#16404A]">
-        <p className="text-sm font-semibold text-[#F4F7FA] tabular-nums">Total: {formatKes(totals.totalKes)}</p>
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#DCE5EE] dark:border-[#16404A]">
+        <p className="text-sm font-semibold text-[#091929] dark:text-[#F4F7FA] tabular-nums">Total: {formatKes(totals.totalKes)}</p>
         <button type="submit" disabled={saving || lines.length === 0} className="px-5 py-2 text-xs gd-btn-primary disabled:opacity-50 cursor-pointer">
           {saving ? 'Creating...' : 'Create Quotation'}
         </button>
@@ -2219,12 +3395,12 @@ function EnquiryRowPanel({
     <div className="p-5 space-y-3">
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-mono text-[#00F6C5]">
+          <p className="text-xs font-mono text-[#008975] dark:text-[#00F6C5]">
             {enquiry.referenceId} · {formatDate(enquiry.createdAt)}
             {enquiry.assignedToName ? ` · Assigned: ${enquiry.assignedToName}` : ''}
           </p>
-          <h3 className="text-base font-semibold text-[#F4F7FA] mt-0.5">{enquiry.subject}</h3>
-          <p className="text-xs text-[#AABBC7]">
+          <h3 className="text-base font-semibold text-[#091929] dark:text-[#F4F7FA] mt-0.5">{enquiry.subject}</h3>
+          <p className="text-xs text-[#475569] dark:text-[#AABBC7]">
             {enquiry.fullName} · {enquiry.email}
             {enquiry.phone ? ` · ${enquiry.phone}` : ''}
           </p>
@@ -2234,7 +3410,7 @@ function EnquiryRowPanel({
             aria-label="Assign staff"
             value={enquiry.assignedToUid || ''}
             onChange={(e) => void handleAssign(e.target.value)}
-            className="px-2.5 py-1.5 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+            className="px-2.5 py-1.5 text-xs bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
           >
             <option value="">Unassigned</option>
             {staffOptions.map((s) => (
@@ -2245,7 +3421,7 @@ function EnquiryRowPanel({
             aria-label="Enquiry status"
             value={enquiry.status}
             onChange={(e) => void handleStatusChange(e.target.value as EnquiryStatus)}
-            className="px-3 py-1.5 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+            className="px-3 py-1.5 text-xs bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
           >
             {ENQUIRY_STATUSES.map((st) => (
               <option key={st} value={st}>{st}</option>
@@ -2254,20 +3430,20 @@ function EnquiryRowPanel({
         </div>
       </div>
 
-      <p className="text-sm text-[#AABBC7] leading-relaxed">{enquiry.message}</p>
+      <p className="text-sm text-[#475569] dark:text-[#AABBC7] leading-relaxed">{enquiry.message}</p>
 
       <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
         <div className="flex flex-wrap items-center gap-3 text-xs">
           <button
             type="button"
             onClick={onConvertToQuote}
-            className="px-3 py-1.5 rounded-lg bg-[#00F6C5]/15 border border-[#00F6C5]/40 text-[#00F6C5] font-semibold cursor-pointer"
+            className="px-3 py-1.5 rounded-lg bg-[#008975]/15 dark:bg-[#00F6C5]/15 border border-[#008975]/40 dark:border-[#00F6C5]/40 text-[#008975] dark:text-[#00F6C5] font-semibold cursor-pointer"
           >
             Convert to Quotation
           </button>
           <a
             href={buildMailtoUrl(enquiry.email, `Re: ${enquiry.subject} (${enquiry.referenceId})`, '')}
-            className="font-medium text-[#00F6C5] underline underline-offset-2"
+            className="font-medium text-[#008975] dark:text-[#00F6C5] underline underline-offset-2"
           >
             Reply via Email
           </a>
@@ -2279,7 +3455,7 @@ function EnquiryRowPanel({
               )}
               target="_blank"
               rel="noopener noreferrer"
-              className="font-medium text-[#F4F7FA] underline underline-offset-2"
+              className="font-medium text-[#091929] dark:text-[#F4F7FA] underline underline-offset-2"
             >
               WhatsApp
             </a>
@@ -2288,7 +3464,7 @@ function EnquiryRowPanel({
         <button
           type="button"
           onClick={toggleExpand}
-          className="inline-flex items-center gap-1 text-xs font-medium text-[#AABBC7] hover:text-[#00F6C5] cursor-pointer"
+          className="inline-flex items-center gap-1 text-xs font-medium text-[#475569] dark:text-[#AABBC7] hover:text-[#007564] dark:hover:text-[#00F6C5] cursor-pointer"
         >
           {expanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
           {expanded ? 'Hide Notes & History' : 'Notes & History'}
@@ -2296,16 +3472,16 @@ function EnquiryRowPanel({
       </div>
 
       {expanded && (
-        <div className="mt-3 pt-4 border-t border-[#16404A] grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="mt-3 pt-4 border-t border-[#DCE5EE] dark:border-[#16404A] grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div className="space-y-2">
-            <label className="text-xs font-semibold text-[#F4F7FA] block">Internal Notes</label>
+            <label className="text-xs font-semibold text-[#091929] dark:text-[#F4F7FA] block">Internal Notes</label>
             <textarea
               rows={3}
               maxLength={1200}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Private notes visible only to admins…"
-              className="w-full px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+              className="w-full px-3 py-2 text-xs bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
             />
             <button
               type="button"
@@ -2318,12 +3494,12 @@ function EnquiryRowPanel({
           </div>
 
           <div className="space-y-3">
-            <p className="text-xs font-semibold text-[#F4F7FA]">Communication History</p>
+            <p className="text-xs font-semibold text-[#091929] dark:text-[#F4F7FA]">Communication History</p>
             <form onSubmit={handleAddHistory} className="flex flex-col sm:flex-row gap-2">
               <select
                 value={historyKind}
                 onChange={(e) => setHistoryKind(e.target.value as EnquiryHistoryKind)}
-                className="px-2.5 py-1.5 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                className="px-2.5 py-1.5 text-xs bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
               >
                 {ENQUIRY_HISTORY_KINDS.map((k) => (
                   <option key={k} value={k}>{k.charAt(0).toUpperCase() + k.slice(1)}</option>
@@ -2335,7 +3511,7 @@ function EnquiryRowPanel({
                 value={historyBody}
                 onChange={(e) => setHistoryBody(e.target.value)}
                 placeholder="Log a call, email, WhatsApp, or note…"
-                className="flex-1 px-3 py-1.5 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                className="flex-1 px-3 py-1.5 text-xs bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
               />
               <button
                 type="submit"
@@ -2346,19 +3522,19 @@ function EnquiryRowPanel({
               </button>
             </form>
             {historyLoading ? (
-              <p className="text-xs text-[#AABBC7]">Loading history…</p>
+              <p className="text-xs text-[#475569] dark:text-[#AABBC7]">Loading history…</p>
             ) : history.length === 0 ? (
-              <p className="text-xs text-[#AABBC7]">No communication entries logged yet.</p>
+              <p className="text-xs text-[#475569] dark:text-[#AABBC7]">No communication entries logged yet.</p>
             ) : (
               <ul className="space-y-2 max-h-44 overflow-y-auto pr-1">
                 {history.map((entry) => (
-                  <li key={entry.id} className="rounded-lg bg-[#091929] border border-[#16404A] p-2.5 text-xs space-y-0.5">
+                  <li key={entry.id} className="rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] p-2.5 text-xs space-y-0.5">
                     <div className="flex items-center justify-between gap-2 text-[10px]">
-                      <span className="uppercase font-semibold text-[#00F6C5]">{entry.kind}</span>
-                      <span className="text-[#AABBC7]">{formatDateTime(entry.createdAt)}</span>
+                      <span className="uppercase font-semibold text-[#008975] dark:text-[#00F6C5]">{entry.kind}</span>
+                      <span className="text-[#475569] dark:text-[#AABBC7]">{formatDateTime(entry.createdAt)}</span>
                     </div>
-                    <p className="text-[#F4F7FA]">{entry.body}</p>
-                    <p className="text-[10px] text-[#AABBC7]">{entry.actorName}</p>
+                    <p className="text-[#091929] dark:text-[#F4F7FA]">{entry.body}</p>
+                    <p className="text-[10px] text-[#475569] dark:text-[#AABBC7]">{entry.actorName}</p>
                   </li>
                 ))}
               </ul>
@@ -2464,17 +3640,17 @@ function QuoteEditorPanel({
   const shareMessage = `Hello ${quote.fullName}, please find your updated Genius Digital quotation ${quote.referenceId} (${status}). Estimated total: ${formatKes(totals.totalKes)}.`;
 
   return (
-    <div className="bg-[#0F2532] border border-[#00BFA5]/60 rounded-xl p-6 space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#16404A] pb-4">
+    <div className="bg-white dark:bg-[#0F2532] border border-[#00BFA5]/60 rounded-xl p-6 space-y-5">
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#DCE5EE] dark:border-[#16404A] pb-4">
         <div>
-          <p className="text-xs font-mono text-[#00F6C5]">
+          <p className="text-xs font-mono text-[#008975] dark:text-[#00F6C5]">
             {quote.referenceId}
             {sentAt ? ` · Sent ${formatDate(sentAt)}` : ''}
           </p>
-          <h3 className="text-lg font-semibold text-[#F4F7FA] mt-0.5">
+          <h3 className="text-lg font-semibold text-[#091929] dark:text-[#F4F7FA] mt-0.5">
             {quote.projectTitle || 'Quotation Request'} — {quote.fullName}
           </h3>
-          <p className="text-xs text-[#AABBC7]">
+          <p className="text-xs text-[#475569] dark:text-[#AABBC7]">
             {quote.organisation ? `${quote.organisation} · ` : ''}
             {quote.email} · {quote.phone} · Preferred: {quote.preferredContact}
           </p>
@@ -2501,8 +3677,8 @@ function QuoteEditorPanel({
         </button>
       </div>
 
-      <div className="text-sm text-[#AABBC7] leading-relaxed bg-[#091929] rounded-lg p-4">
-        <p className="font-medium text-[#F4F7FA] text-xs mb-1">Client Brief</p>
+      <div className="text-sm text-[#475569] dark:text-[#AABBC7] leading-relaxed bg-[#F4F7FA] dark:bg-[#091929] rounded-lg p-4">
+        <p className="font-medium text-[#091929] dark:text-[#F4F7FA] text-xs mb-1">Client Brief</p>
         <p>{quote.description}</p>
         {quote.estimatedBudget && (
           <p className="text-xs mt-2">Client budget note: {quote.estimatedBudget}</p>
@@ -2513,10 +3689,10 @@ function QuoteEditorPanel({
       </div>
 
       <div className="space-y-2.5">
-        <div className="overflow-x-auto border border-[#16404A] rounded-lg">
+        <div className="overflow-x-auto border border-[#DCE5EE] dark:border-[#16404A] rounded-lg">
           <table className="w-full text-xs text-left">
             <thead>
-              <tr className="bg-[#091929]/80 border-b border-[#16404A] font-semibold text-[#F4F7FA]">
+              <tr className="bg-[#F4F7FA]/80 dark:bg-[#091929]/80 border-b border-[#DCE5EE] dark:border-[#16404A] font-semibold text-[#091929] dark:text-[#F4F7FA]">
                 <th className="py-2.5 px-3">Service</th>
                 <th className="py-2.5 px-3 w-20 text-right">Qty</th>
                 <th className="py-2.5 px-3 w-32 text-right">Unit (KES)</th>
@@ -2524,10 +3700,10 @@ function QuoteEditorPanel({
                 <th className="py-2.5 px-3 w-10" />
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#16404A]">
+            <tbody className="divide-y divide-[#DCE5EE] dark:divide-[#16404A]">
               {lines.map((line, idx) => (
                 <tr key={`${line.serviceId}-${idx}`}>
-                  <td className="py-2.5 px-3 font-medium text-[#F4F7FA]">{line.title}</td>
+                  <td className="py-2.5 px-3 font-medium text-[#091929] dark:text-[#F4F7FA]">{line.title}</td>
                   <td className="py-2 px-3 text-right">
                     <input
                       type="number"
@@ -2535,7 +3711,7 @@ function QuoteEditorPanel({
                       max={50}
                       value={line.quantity}
                       onChange={(e) => updateLine(idx, 'quantity', Number(e.target.value) || 1)}
-                      className="w-16 px-2 py-1 text-right bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded tabular-nums"
+                      className="w-16 px-2 py-1 text-right bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded tabular-nums"
                     />
                   </td>
                   <td className="py-2 px-3 text-right">
@@ -2545,10 +3721,10 @@ function QuoteEditorPanel({
                       step={100}
                       value={line.unitPriceKes}
                       onChange={(e) => updateLine(idx, 'unitPriceKes', Number(e.target.value) || 0)}
-                      className="w-28 px-2 py-1 text-right bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded tabular-nums"
+                      className="w-28 px-2 py-1 text-right bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded tabular-nums"
                     />
                   </td>
-                  <td className="py-2.5 px-3 text-right font-semibold text-[#F4F7FA] tabular-nums">
+                  <td className="py-2.5 px-3 text-right font-semibold text-[#091929] dark:text-[#F4F7FA] tabular-nums">
                     {formatKes(line.lineAmountKes)}
                   </td>
                   <td className="py-2 px-2 text-right">
@@ -2556,7 +3732,7 @@ function QuoteEditorPanel({
                       type="button"
                       disabled={lines.length <= 1}
                       onClick={() => setLines((prev) => prev.filter((_, i) => i !== idx))}
-                      className="text-[#AABBC7] hover:text-red-300 disabled:opacity-30 cursor-pointer"
+                      className="text-[#475569] dark:text-[#AABBC7] hover:text-red-300 disabled:opacity-30 cursor-pointer"
                       title="Remove line item"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -2573,7 +3749,7 @@ function QuoteEditorPanel({
               <select
                 value={addServiceId}
                 onChange={(e) => setAddServiceId(e.target.value)}
-                className="flex-1 min-w-[200px] px-3 py-1.5 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                className="flex-1 min-w-[200px] px-3 py-1.5 text-xs bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
               >
                 <option value="">+ Add a service line item…</option>
                 {services
@@ -2588,7 +3764,7 @@ function QuoteEditorPanel({
                 type="button"
                 disabled={!addServiceId}
                 onClick={handleAddLine}
-                className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-[#16404A] bg-[#091929] text-[#00F6C5] hover:border-[#00F6C5] cursor-pointer disabled:opacity-40"
+                className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#008975] dark:text-[#00F6C5] hover:border-[#008975] dark:hover:border-[#00F6C5] cursor-pointer disabled:opacity-40"
               >
                 Add Item
               </button>
@@ -2597,7 +3773,7 @@ function QuoteEditorPanel({
               <select
                 value={addPackageId}
                 onChange={(e) => setAddPackageId(e.target.value)}
-                className="flex-1 min-w-[200px] px-3 py-1.5 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                className="flex-1 min-w-[200px] px-3 py-1.5 text-xs bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
               >
                 <option value="">+ Add a pricing package snapshot…</option>
                 {pricingPackages
@@ -2612,7 +3788,7 @@ function QuoteEditorPanel({
                 type="button"
                 disabled={!addPackageId}
                 onClick={handleAddPackageLine}
-                className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-[#00F6C5]/40 bg-[#091929] text-[#00F6C5] hover:border-[#00F6C5] cursor-pointer disabled:opacity-40"
+                className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-[#008975]/40 dark:border-[#00F6C5]/40 bg-[#F4F7FA] dark:bg-[#091929] text-[#008975] dark:text-[#00F6C5] hover:border-[#008975] dark:hover:border-[#00F6C5] cursor-pointer disabled:opacity-40"
               >
                 Add Package
               </button>
@@ -2623,11 +3799,11 @@ function QuoteEditorPanel({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         <label className="block space-y-1">
-          <span className="text-xs font-medium text-[#F4F7FA]">Workflow Status</span>
+          <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Workflow Status</span>
           <select
             value={status}
             onChange={(e) => setStatus(e.target.value as QuoteStatus)}
-            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+            className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
           >
             {QUOTE_STATUSES.map((st) => (
               <option key={st} value={st}>{st}</option>
@@ -2635,7 +3811,7 @@ function QuoteEditorPanel({
           </select>
         </label>
         <label className="block space-y-1">
-          <span className="text-xs font-medium text-[#F4F7FA]">Discount (KES)</span>
+          <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Discount (KES)</span>
           <input
             type="number"
             min={0}
@@ -2643,22 +3819,22 @@ function QuoteEditorPanel({
             step={100}
             value={discountKes}
             onChange={(e) => setDiscountKes(Math.max(0, Number(e.target.value) || 0))}
-            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg tabular-nums"
+            className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg tabular-nums"
           />
         </label>
         <label className="block space-y-1">
-          <span className="text-xs font-medium text-[#F4F7FA]">Discount Label</span>
+          <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Discount Label</span>
           <input
             type="text"
             maxLength={120}
             value={discountLabel}
             onChange={(e) => setDiscountLabel(e.target.value)}
             placeholder="e.g. Launch Offer"
-            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+            className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
           />
         </label>
         <label className="block space-y-1">
-          <span className="text-xs font-medium text-[#F4F7FA]">Tax Rate (%)</span>
+          <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Tax Rate (%)</span>
           <input
             type="number"
             min={0}
@@ -2666,49 +3842,49 @@ function QuoteEditorPanel({
             step={0.5}
             value={taxRatePct}
             onChange={(e) => setTaxRatePct(Number(e.target.value) || 0)}
-            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg tabular-nums"
+            className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg tabular-nums"
           />
         </label>
         <label className="block space-y-1">
-          <span className="text-xs font-medium text-[#F4F7FA]">Validity (days)</span>
+          <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Validity (days)</span>
           <input
             type="number"
             min={1}
             max={180}
             value={validityDays}
             onChange={(e) => setValidityDays(Number(e.target.value) || 30)}
-            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg tabular-nums"
+            className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg tabular-nums"
           />
         </label>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <label className="block space-y-1">
-          <span className="text-xs font-medium text-[#F4F7FA]">Internal admin notes</span>
+          <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Internal admin notes</span>
           <textarea
             rows={2}
             maxLength={2000}
             value={adminNotes}
             onChange={(e) => setAdminNotes(e.target.value)}
-            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+            className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
           />
         </label>
         <label className="block space-y-1">
-          <span className="text-xs font-medium text-[#F4F7FA]">Client acceptance / rejection note</span>
+          <span className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">Client acceptance / rejection note</span>
           <textarea
             rows={2}
             maxLength={800}
             value={clientDecisionNote}
             onChange={(e) => setClientDecisionNote(e.target.value)}
             placeholder="Record reason for acceptance, negotiation, or decline…"
-            className="w-full px-3 py-2 text-sm bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+            className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
           />
         </label>
       </div>
 
       {/* Quick Acceptance / Rejection / Sent Tracking */}
-      <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#16404A]/70 text-xs">
-        <span className="text-[#AABBC7] mr-1">Quick track:</span>
+      <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#DCE5EE]/70 dark:border-[#16404A]/70 text-xs">
+        <span className="text-[#475569] dark:text-[#AABBC7] mr-1">Quick track:</span>
         <button
           type="button"
           disabled={saving}
@@ -2718,7 +3894,7 @@ function QuoteEditorPanel({
             setSentAt(now);
             void handleSave('Sent to Customer', now);
           }}
-          className="px-2.5 py-1 rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA] hover:border-[#00F6C5] cursor-pointer"
+          className="px-2.5 py-1 rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA] hover:border-[#008975] dark:hover:border-[#00F6C5] cursor-pointer"
         >
           Mark Sent
         </button>
@@ -2729,7 +3905,7 @@ function QuoteEditorPanel({
             setStatus('Accepted');
             void handleSave('Accepted');
           }}
-          className="px-2.5 py-1 rounded-lg border border-[#00BFA5]/60 bg-[#00F6C5]/10 text-[#00F6C5] hover:bg-[#00F6C5]/20 cursor-pointer"
+          className="px-2.5 py-1 rounded-lg border border-[#00BFA5]/60 bg-[#008975]/10 dark:bg-[#00F6C5]/10 text-[#008975] dark:text-[#00F6C5] hover:bg-[#00F6C5]/20 cursor-pointer"
         >
           Record Accepted
         </button>
@@ -2740,33 +3916,33 @@ function QuoteEditorPanel({
             setStatus('Declined');
             void handleSave('Declined');
           }}
-          className="px-2.5 py-1 rounded-lg border border-red-500/40 bg-red-950/30 text-red-200 hover:border-red-400 cursor-pointer"
+          className="px-2.5 py-1 rounded-lg border border-red-500/40 bg-red-50 dark:bg-red-950/30 text-red-800 dark:text-red-200 hover:border-red-400 cursor-pointer"
         >
           Record Declined
         </button>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-[#16404A]">
-        <div className="text-sm font-semibold text-[#F4F7FA] tabular-nums space-y-0.5">
-          <p className="text-xs font-normal text-[#AABBC7]">
+      <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-[#DCE5EE] dark:border-[#16404A]">
+        <div className="text-sm font-semibold text-[#091929] dark:text-[#F4F7FA] tabular-nums space-y-0.5">
+          <p className="text-xs font-normal text-[#475569] dark:text-[#AABBC7]">
             Subtotal: {formatKes(totals.subtotalKes)}
             {totals.discountKes > 0 ? ` · Discount: -${formatKes(totals.discountKes)}` : ''}
             {` · Tax: ${formatKes(totals.taxAmountKes)}`}
           </p>
-          <p className="text-[#00F6C5]">Total: {formatKes(totals.totalKes)}</p>
+          <p className="text-[#008975] dark:text-[#00F6C5]">Total: {formatKes(totals.totalKes)}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
           <a
             href={buildWhatsAppUrl(quote.phone, shareMessage)}
             target="_blank"
             rel="noopener noreferrer"
-            className="px-3.5 py-2 text-xs font-medium text-[#F4F7FA] bg-[#091929] border border-[#16404A] rounded-lg"
+            className="px-3.5 py-2 text-xs font-medium text-[#091929] dark:text-[#F4F7FA] bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] rounded-lg"
           >
             Send via WhatsApp
           </a>
           <a
             href={buildMailtoUrl(quote.email, `Genius Digital Quotation ${quote.referenceId}`, shareMessage)}
-            className="px-3.5 py-2 text-xs font-medium text-[#F4F7FA] border border-[#16404A] rounded-lg"
+            className="px-3.5 py-2 text-xs font-medium text-[#091929] dark:text-[#F4F7FA] border border-[#DCE5EE] dark:border-[#16404A] rounded-lg"
           >
             Email Client
           </a>
@@ -2781,7 +3957,7 @@ function QuoteEditorPanel({
                 setCreatingPortal(false);
               }
             }}
-            className="px-3.5 py-2 text-xs font-medium text-[#00F6C5] bg-[#00F6C5]/12 border border-[#00F6C5]/35 hover:bg-[#00F6C5]/20 rounded-lg cursor-pointer disabled:opacity-60"
+            className="px-3.5 py-2 text-xs font-medium text-[#008975] dark:text-[#00F6C5] bg-[#00F6C5]/12 border border-[#008975]/35 dark:border-[#00F6C5]/35 hover:bg-[#00F6C5]/20 rounded-lg cursor-pointer disabled:opacity-60"
           >
             {creatingPortal ? 'Creating Portal...' : 'Open Client Portal'}
           </button>
@@ -2796,7 +3972,7 @@ function QuoteEditorPanel({
           <button
             type="button"
             onClick={onClose}
-            className="px-3 py-2 text-xs text-[#AABBC7] cursor-pointer"
+            className="px-3 py-2 text-xs text-[#475569] dark:text-[#AABBC7] cursor-pointer"
           >
             Close
           </button>

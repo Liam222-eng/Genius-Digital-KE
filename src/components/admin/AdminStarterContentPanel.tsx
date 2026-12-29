@@ -149,9 +149,9 @@ const CATEGORY_META: Array<{
 ];
 
 function diffBadgeClass(state: StarterRecordState): string {
-  if (state === 'missing') return 'border-amber-500/40 bg-amber-950/30 text-amber-200';
-  if (state === 'customized') return 'border-[#00BFA5]/50 bg-[#00BFA5]/15 text-[#00F6C5]';
-  return 'border-[#16404A] bg-[#091929] text-[#AABBC7]';
+  if (state === 'missing') return 'border-amber-500/40 bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-200';
+  if (state === 'customized') return 'border-[#00BFA5]/50 bg-[#008975]/15 dark:bg-[#00BFA5]/15 text-[#008975] dark:text-[#00F6C5]';
+  return 'border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#475569] dark:text-[#AABBC7]';
 }
 
 function downloadBackupJson(snapshot: StarterBackupSnapshot) {
@@ -715,11 +715,11 @@ export function AdminStarterContentPanel({
   return (
     <div className="space-y-6">
       {/* Dashboard Header & Initialization Controls */}
-      <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-5 sm:p-6 space-y-5">
+      <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl p-5 sm:p-6 space-y-5">
         <div className="flex flex-col xl:flex-row xl:items-start justify-between gap-4">
           <div className="space-y-1">
-            <h2 className="text-xl font-semibold text-[#F4F7FA]">Starter Content Manager</h2>
-            <p className="text-xs text-[#AABBC7] leading-relaxed max-w-2xl">
+            <h2 className="text-xl font-semibold text-[#091929] dark:text-[#F4F7FA]">Starter Content Manager</h2>
+            <p className="text-xs text-[#475569] dark:text-[#AABBC7] leading-relaxed max-w-2xl">
               Review, initialize, edit, and safely restore default Genius Digital website records without overwriting customized content or inventing prices.
             </p>
           </div>
@@ -727,21 +727,21 @@ export function AdminStarterContentPanel({
             <button
               type="button"
               onClick={handleSelectMissingOnly}
-              className="px-2.5 py-1.5 text-[11px] font-medium rounded-lg border border-[#16404A] bg-[#091929] text-[#AABBC7] hover:text-[#00F6C5] hover:border-[#00F6C5]/50 cursor-pointer"
+              className="px-2.5 py-1.5 text-[11px] font-medium rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#475569] dark:text-[#AABBC7] hover:text-[#007564] dark:hover:text-[#00F6C5] hover:border-[#008975]/50 dark:hover:border-[#00F6C5]/50 cursor-pointer"
             >
               Missing Only
             </button>
             <button
               type="button"
               onClick={handleSelectAll}
-              className="px-2.5 py-1.5 text-[11px] font-medium rounded-lg border border-[#16404A] bg-[#091929] text-[#AABBC7] hover:text-[#00F6C5] hover:border-[#00F6C5]/50 cursor-pointer"
+              className="px-2.5 py-1.5 text-[11px] font-medium rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#475569] dark:text-[#AABBC7] hover:text-[#007564] dark:hover:text-[#00F6C5] hover:border-[#008975]/50 dark:hover:border-[#00F6C5]/50 cursor-pointer"
             >
               Select All
             </button>
             <button
               type="button"
               onClick={handleClearSelection}
-              className="px-2.5 py-1.5 text-[11px] font-medium rounded-lg border border-[#16404A] bg-[#091929] text-[#AABBC7] hover:text-[#F4F7FA] cursor-pointer"
+              className="px-2.5 py-1.5 text-[11px] font-medium rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] cursor-pointer"
             >
               Clear
             </button>
@@ -751,18 +751,18 @@ export function AdminStarterContentPanel({
                 setBackups(loadStarterBackups(adminUid));
                 setShowBackups(true);
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA] hover:border-[#00F6C5]/50 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA] hover:border-[#008975]/50 dark:hover:border-[#00F6C5]/50 cursor-pointer"
             >
-              <History className="w-3.5 h-3.5 text-[#00F6C5]" />
+              <History className="w-3.5 h-3.5 text-[#008975] dark:text-[#00F6C5]" />
               Backups ({backups.length})
             </button>
             {onOpenMediaLibrary && (
               <button
                 type="button"
                 onClick={onOpenMediaLibrary}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA] hover:border-[#00F6C5]/50 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA] hover:border-[#008975]/50 dark:hover:border-[#00F6C5]/50 cursor-pointer"
               >
-                <ImageIcon className="w-3.5 h-3.5 text-[#00F6C5]" />
+                <ImageIcon className="w-3.5 h-3.5 text-[#008975] dark:text-[#00F6C5]" />
                 Media Library
               </button>
             )}
@@ -771,30 +771,30 @@ export function AdminStarterContentPanel({
 
         {/* Real DB Setup Summary Strip */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <div className="rounded-xl bg-[#091929] border border-[#16404A] p-3.5 space-y-1">
-            <p className="text-[11px] text-[#AABBC7]">Starter Records Synced</p>
-            <p className="text-xl font-semibold text-[#F4F7FA] tabular-nums">
-              {stats.totalSynced} <span className="text-xs font-normal text-[#AABBC7]">/ {stats.totalDefaults}</span>
+          <div className="rounded-xl bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] p-3.5 space-y-1">
+            <p className="text-[11px] text-[#475569] dark:text-[#AABBC7]">Starter Records Synced</p>
+            <p className="text-xl font-semibold text-[#091929] dark:text-[#F4F7FA] tabular-nums">
+              {stats.totalSynced} <span className="text-xs font-normal text-[#475569] dark:text-[#AABBC7]">/ {stats.totalDefaults}</span>
             </p>
           </div>
-          <div className="rounded-xl bg-[#091929] border border-[#16404A] p-3.5 space-y-1">
-            <p className="text-[11px] text-[#AABBC7]">Missing Required Items</p>
-            <p className={`text-xl font-semibold tabular-nums ${stats.missingRequired.length > 0 ? 'text-amber-200' : 'text-[#00F6C5]'}`}>
+          <div className="rounded-xl bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] p-3.5 space-y-1">
+            <p className="text-[11px] text-[#475569] dark:text-[#AABBC7]">Missing Required Items</p>
+            <p className={`text-xl font-semibold tabular-nums ${stats.missingRequired.length > 0 ? 'text-amber-800 dark:text-amber-200' : 'text-[#008975] dark:text-[#00F6C5]'}`}>
               {stats.missingRequired.length === 0 ? 'Complete' : stats.missingRequired.length}
             </p>
           </div>
-          <div className="rounded-xl bg-[#091929] border border-[#16404A] p-3.5 space-y-1">
-            <p className="text-[11px] text-[#AABBC7] flex items-center gap-1">
-              <Clock className="w-3 h-3 text-[#00BFA5]" />
+          <div className="rounded-xl bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] p-3.5 space-y-1">
+            <p className="text-[11px] text-[#475569] dark:text-[#AABBC7] flex items-center gap-1">
+              <Clock className="w-3 h-3 text-[#008975] dark:text-[#00BFA5]" />
               Last Initialization
             </p>
-            <p className="text-xs font-medium text-[#F4F7FA]">
+            <p className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">
               {stats.lastInitializedAt ? formatDateTime(stats.lastInitializedAt) : 'Not recorded yet'}
             </p>
           </div>
-          <div className="rounded-xl bg-[#091929] border border-[#16404A] p-3.5 space-y-1">
-            <p className="text-[11px] text-[#AABBC7]">Last Content Update</p>
-            <p className="text-xs font-medium text-[#F4F7FA]">
+          <div className="rounded-xl bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] p-3.5 space-y-1">
+            <p className="text-[11px] text-[#475569] dark:text-[#AABBC7]">Last Content Update</p>
+            <p className="text-xs font-medium text-[#091929] dark:text-[#F4F7FA]">
               {stats.lastUpdatedAt ? formatDateTime(stats.lastUpdatedAt) : '—'}
             </p>
           </div>
@@ -802,13 +802,13 @@ export function AdminStarterContentPanel({
 
         {/* Missing Required Content Banner */}
         {stats.missingRequired.length > 0 && (
-          <div className="rounded-xl border border-amber-500/40 bg-amber-950/20 px-4 py-3 flex flex-wrap items-start justify-between gap-3">
+          <div className="rounded-xl border border-amber-500/40 bg-amber-50 dark:bg-amber-950/20 px-4 py-3 flex flex-wrap items-start justify-between gap-3">
             <div className="space-y-1">
-              <p className="text-xs font-semibold text-amber-200 inline-flex items-center gap-1.5">
+              <p className="text-xs font-semibold text-amber-800 dark:text-amber-200 inline-flex items-center gap-1.5">
                 <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
                 Missing Starter Content Detected
               </p>
-              <p className="text-[11px] text-amber-100/80">
+              <p className="text-[11px] text-amber-900 dark:text-amber-100/80">
                 {stats.missingRequired.join(' · ')}
               </p>
             </div>
@@ -816,8 +816,8 @@ export function AdminStarterContentPanel({
         )}
 
         {/* Action Row */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pt-1 border-t border-[#16404A]">
-          <label className="flex items-center gap-2 text-xs text-[#AABBC7] cursor-pointer">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pt-1 border-t border-[#DCE5EE] dark:border-[#16404A]">
+          <label className="flex items-center gap-2 text-xs text-[#475569] dark:text-[#AABBC7] cursor-pointer">
             <input
               type="checkbox"
               checked={leavePricesConfigurable}
@@ -831,7 +831,7 @@ export function AdminStarterContentPanel({
               <button
                 type="button"
                 onClick={() => setShowRestoreModal(true)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg border border-amber-500/50 bg-amber-950/30 text-amber-200 hover:border-amber-400 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg border border-amber-500/50 bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-200 hover:border-amber-400 cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 Restore Selected ({restoreSelection.length})
@@ -841,16 +841,16 @@ export function AdminStarterContentPanel({
               type="button"
               disabled={runningInit || chosenCategories.length === 0}
               onClick={() => setShowInitPreview(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg border border-[#16404A] bg-[#091929] text-[#F4F7FA] hover:border-[#00F6C5]/60 cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA] hover:border-[#008975]/60 dark:hover:border-[#00F6C5]/60 cursor-pointer disabled:opacity-50"
             >
-              <Eye className="w-3.5 h-3.5 text-[#00F6C5]" />
+              <Eye className="w-3.5 h-3.5 text-[#008975] dark:text-[#00F6C5]" />
               Preview ({initPreviewPlan.toCreate.length} new)
             </button>
             <button
               type="button"
               disabled={runningInit || chosenCategories.length === 0}
               onClick={() => void handleRunInitialize()}
-              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-[#091929] bg-[#00F6C5] hover:bg-[#00BFA5] rounded-lg cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold gd-admin-btn-primary rounded-lg cursor-pointer disabled:opacity-50"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${runningInit ? 'animate-spin' : ''}`} />
               {runningInit ? 'Initializing...' : `Initialize Selected Missing (${initPreviewPlan.toCreate.length})`}
@@ -860,14 +860,14 @@ export function AdminStarterContentPanel({
 
         {/* Live Initialization Progress */}
         {progress && (
-          <div className="rounded-xl border border-[#00F6C5]/40 bg-[#091929] p-3.5 space-y-2">
+          <div className="rounded-xl border border-[#008975]/40 dark:border-[#00F6C5]/40 bg-[#F4F7FA] dark:bg-[#091929] p-3.5 space-y-2">
             <div className="flex items-center justify-between text-xs">
-              <span className="text-[#F4F7FA] truncate">{progress.label}</span>
-              <span className="text-[#00F6C5] font-semibold tabular-nums shrink-0">
+              <span className="text-[#091929] dark:text-[#F4F7FA] truncate">{progress.label}</span>
+              <span className="text-[#008975] dark:text-[#00F6C5] font-semibold tabular-nums shrink-0">
                 {progress.done}/{progress.total}
               </span>
             </div>
-            <div className="h-2 rounded-full bg-[#0F2532] overflow-hidden">
+            <div className="h-2 rounded-full bg-white dark:bg-[#0F2532] overflow-hidden">
               <div
                 className="h-full bg-[#00F6C5] transition-all duration-200"
                 style={{ width: `${Math.round((progress.done / Math.max(1, progress.total)) * 100)}%` }}
@@ -881,28 +881,28 @@ export function AdminStarterContentPanel({
           <div
             className={`rounded-xl border p-4 space-y-2 ${
               report.failed.length > 0
-                ? 'border-rose-500/40 bg-rose-950/25'
-                : 'border-[#00F6C5]/40 bg-[#091929]'
+                ? 'border-rose-500/40 bg-rose-50 dark:bg-rose-950/25'
+                : 'border-[#008975]/40 dark:border-[#00F6C5]/40 bg-[#F4F7FA] dark:bg-[#091929]'
             }`}
           >
             <div className="flex items-start justify-between gap-2">
               <div className="space-y-0.5">
-                <p className={`text-xs font-semibold ${report.failed.length > 0 ? 'text-rose-200' : 'text-[#00F6C5]'}`}>
+                <p className={`text-xs font-semibold ${report.failed.length > 0 ? 'text-rose-800 dark:text-rose-200' : 'text-[#008975] dark:text-[#00F6C5]'}`}>
                   Operation Report — {formatDateTime(report.finishedAt)}
                 </p>
-                <p className="text-xs text-[#F4F7FA]">{report.summary}</p>
+                <p className="text-xs text-[#091929] dark:text-[#F4F7FA]">{report.summary}</p>
               </div>
               <button
                 type="button"
                 aria-label="Dismiss report"
                 onClick={() => setReport(null)}
-                className="text-[#AABBC7] hover:text-[#F4F7FA] cursor-pointer"
+                className="text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
             {report.failed.length > 0 && (
-              <ul className="text-[11px] text-rose-200/90 space-y-1 pt-1 border-t border-rose-500/30">
+              <ul className="text-[11px] text-rose-800 dark:text-rose-200/90 space-y-1 pt-1 border-t border-rose-500/30">
                 {report.failed.map((f) => (
                   <li key={`${f.category}:${f.id}`}>
                     <strong>{f.category}</strong> · {f.title}: {f.error}
@@ -924,8 +924,8 @@ export function AdminStarterContentPanel({
                 key={cat.id}
                 className={`rounded-xl border p-3.5 transition-colors space-y-2.5 ${
                   isActive
-                    ? 'bg-[#091929] border-[#00F6C5]'
-                    : 'bg-[#091929]/60 border-[#16404A] hover:border-[#00BFA5]/60'
+                    ? 'bg-[#F4F7FA] dark:bg-[#091929] border-[#008975] dark:border-[#00F6C5]'
+                    : 'bg-[#F4F7FA]/60 dark:bg-[#091929]/60 border-[#DCE5EE] dark:border-[#16404A] hover:border-[#008975]/60 dark:hover:border-[#00BFA5]/60'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
@@ -934,8 +934,8 @@ export function AdminStarterContentPanel({
                     onClick={() => setActiveCategory(cat.id)}
                     className="flex items-center gap-2 text-left min-w-0 cursor-pointer"
                   >
-                    <Icon className="w-4 h-4 text-[#00F6C5] shrink-0" />
-                    <span className="text-xs font-semibold text-[#F4F7FA] truncate">{cat.label}</span>
+                    <Icon className="w-4 h-4 text-[#008975] dark:text-[#00F6C5] shrink-0" />
+                    <span className="text-xs font-semibold text-[#091929] dark:text-[#F4F7FA] truncate">{cat.label}</span>
                   </button>
                   <input
                     type="checkbox"
@@ -950,11 +950,11 @@ export function AdminStarterContentPanel({
                   onClick={() => setActiveCategory(cat.id)}
                   className="w-full text-left cursor-pointer space-y-0.5"
                 >
-                  <p className="text-base font-bold text-[#F4F7FA] tabular-nums flex items-center gap-1.5">
+                  <p className="text-base font-bold text-[#091929] dark:text-[#F4F7FA] tabular-nums flex items-center gap-1.5">
                     {info.stat}
-                    {info.status === 'complete' && <CheckCircle2 className="w-3.5 h-3.5 text-[#00F6C5]" />}
+                    {info.status === 'complete' && <CheckCircle2 className="w-3.5 h-3.5 text-[#008975] dark:text-[#00F6C5]" />}
                   </p>
-                  <p className="text-[11px] text-[#AABBC7] truncate">{info.detail}</p>
+                  <p className="text-[11px] text-[#475569] dark:text-[#AABBC7] truncate">{info.detail}</p>
                 </button>
               </div>
             );
@@ -965,12 +965,12 @@ export function AdminStarterContentPanel({
       {/* Category View Switcher (for collection categories) */}
       {isCollectionCategory && (
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex items-center gap-1 p-1 bg-[#0F2532] border border-[#16404A] rounded-xl">
+          <div className="inline-flex items-center gap-1 p-1 bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-xl">
             <button
               type="button"
               onClick={() => setViewMode('manager')}
               className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg cursor-pointer ${
-                viewMode === 'manager' ? 'bg-[#00F6C5] text-[#091929]' : 'text-[#AABBC7] hover:text-[#F4F7FA]'
+                viewMode === 'manager' ? 'bg-[#00F6C5] text-[#091929]' : 'text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA]'
               }`}
             >
               Audit &amp; Starter Table
@@ -979,7 +979,7 @@ export function AdminStarterContentPanel({
               type="button"
               onClick={() => setViewMode('editor')}
               className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg cursor-pointer ${
-                viewMode === 'editor' ? 'bg-[#00F6C5] text-[#091929]' : 'text-[#AABBC7] hover:text-[#F4F7FA]'
+                viewMode === 'editor' ? 'bg-[#00F6C5] text-[#091929]' : 'text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA]'
               }`}
             >
               Full Live Editor (Media Library)
@@ -995,7 +995,7 @@ export function AdminStarterContentPanel({
                   [activeCategory]: prev[activeCategory as 'services' | 'portfolio' | 'faqs'] + 1,
                 }));
               }}
-              className="px-3.5 py-2 text-xs font-semibold rounded-lg bg-[#00F6C5] text-[#091929] hover:bg-[#00BFA5] cursor-pointer"
+              className="px-3.5 py-2 text-xs font-semibold rounded-lg gd-admin-btn-primary cursor-pointer"
             >
               + Add New {CATEGORY_META.find((c) => c.id === activeCategory)?.shortLabel}
             </button>
@@ -1008,16 +1008,16 @@ export function AdminStarterContentPanel({
       {/* A. Website Identity */}
       {activeCategory === 'identity' && (
         <div className="space-y-5">
-          <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-5 space-y-4">
+          <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h3 className="text-base font-semibold text-[#F4F7FA]">Brand Colours &amp; Asset References</h3>
-                <p className="text-xs text-[#AABBC7]">Official visual tokens and public logo/sharing assets configured for Genius Digital.</p>
+                <h3 className="text-base font-semibold text-[#091929] dark:text-[#F4F7FA]">Brand Colours &amp; Asset References</h3>
+                <p className="text-xs text-[#475569] dark:text-[#AABBC7]">Official visual tokens and public logo/sharing assets configured for Genius Digital.</p>
               </div>
               <button
                 type="button"
                 onClick={() => openSingleRestore({ category: 'identity', id: 'settings/site', title: 'Website Identity fields' })}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg border border-[#16404A] bg-[#091929] text-[#AABBC7] hover:text-amber-200 hover:border-amber-500/50 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#475569] dark:text-[#AABBC7] hover:text-amber-200 hover:border-amber-500/50 cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 Restore Identity Defaults
@@ -1025,35 +1025,35 @@ export function AdminStarterContentPanel({
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="rounded-xl bg-[#091929] border border-[#16404A] p-3.5 flex items-center gap-3">
-                <img src={STARTER_BRAND_ASSETS.logoPath} alt="Genius Digital logo" className="w-12 h-12 object-contain rounded bg-[#0F2532] p-1" />
+              <div className="rounded-xl bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] p-3.5 flex items-center gap-3">
+                <img src={STARTER_BRAND_ASSETS.logoPath} alt="Genius Digital logo" className="w-12 h-12 object-contain rounded bg-white dark:bg-[#0F2532] p-1" />
                 <div className="min-w-0">
-                  <p className="text-xs font-semibold text-[#F4F7FA]">Official Logo</p>
-                  <p className="text-[11px] font-mono text-[#AABBC7] truncate">{STARTER_BRAND_ASSETS.logoPath}</p>
+                  <p className="text-xs font-semibold text-[#091929] dark:text-[#F4F7FA]">Official Logo</p>
+                  <p className="text-[11px] font-mono text-[#475569] dark:text-[#AABBC7] truncate">{STARTER_BRAND_ASSETS.logoPath}</p>
                 </div>
               </div>
-              <div className="rounded-xl bg-[#091929] border border-[#16404A] p-3.5 flex items-center gap-3">
-                <img src={STARTER_BRAND_ASSETS.ogImagePath} alt="Social sharing preview" className="w-12 h-12 object-cover rounded bg-[#0F2532]" />
+              <div className="rounded-xl bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] p-3.5 flex items-center gap-3">
+                <img src={STARTER_BRAND_ASSETS.ogImagePath} alt="Social sharing preview" className="w-12 h-12 object-cover rounded bg-white dark:bg-[#0F2532]" />
                 <div className="min-w-0">
-                  <p className="text-xs font-semibold text-[#F4F7FA]">OG Preview Image</p>
-                  <p className="text-[11px] font-mono text-[#AABBC7] truncate">{STARTER_BRAND_ASSETS.ogImagePath}</p>
+                  <p className="text-xs font-semibold text-[#091929] dark:text-[#F4F7FA]">OG Preview Image</p>
+                  <p className="text-[11px] font-mono text-[#475569] dark:text-[#AABBC7] truncate">{STARTER_BRAND_ASSETS.ogImagePath}</p>
                 </div>
               </div>
-              <div className="rounded-xl bg-[#091929] border border-[#16404A] p-3.5 flex items-center gap-3">
-                <img src={STARTER_BRAND_ASSETS.faviconPath} alt="Favicon" className="w-10 h-10 object-contain rounded bg-[#0F2532] p-1" />
+              <div className="rounded-xl bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] p-3.5 flex items-center gap-3">
+                <img src={STARTER_BRAND_ASSETS.faviconPath} alt="Favicon" className="w-10 h-10 object-contain rounded bg-white dark:bg-[#0F2532] p-1" />
                 <div className="min-w-0">
-                  <p className="text-xs font-semibold text-[#F4F7FA]">Website URL / Favicon</p>
-                  <p className="text-[11px] text-[#AABBC7] truncate">{STARTER_BRAND_ASSETS.websiteUrl}</p>
+                  <p className="text-xs font-semibold text-[#091929] dark:text-[#F4F7FA]">Website URL / Favicon</p>
+                  <p className="text-[11px] text-[#475569] dark:text-[#AABBC7] truncate">{STARTER_BRAND_ASSETS.websiteUrl}</p>
                 </div>
               </div>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
               {STARTER_BRAND_COLORS.map((col) => (
-                <div key={col.hex} className="rounded-xl border border-[#16404A] bg-[#091929] p-2.5 space-y-1.5">
+                <div key={col.hex} className="rounded-xl border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] p-2.5 space-y-1.5">
                   <div className="h-7 rounded-md border border-white/10" style={{ backgroundColor: col.hex }} />
-                  <p className="text-[11px] font-semibold text-[#F4F7FA] leading-tight">{col.name}</p>
-                  <p className="text-[10px] font-mono text-[#00F6C5]">{col.hex}</p>
+                  <p className="text-[11px] font-semibold text-[#091929] dark:text-[#F4F7FA] leading-tight">{col.name}</p>
+                  <p className="text-[10px] font-mono text-[#008975] dark:text-[#00F6C5]">{col.hex}</p>
                 </div>
               ))}
             </div>
@@ -1066,15 +1066,15 @@ export function AdminStarterContentPanel({
       {/* B. Homepage Content */}
       {activeCategory === 'homepage' && (
         <div className="space-y-4">
-          <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
-            <div className="text-xs text-[#AABBC7]">
-              Homepage edits save directly to <code className="text-[#00F6C5]">settings/site</code> (single source of truth shared with Homepage CMS).
-              {' '}Featured services live: <strong className="text-[#F4F7FA]">{services.filter((s) => s.featuredOnHome && s.active && !s.archived).length}</strong>.
+          <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="text-xs text-[#475569] dark:text-[#AABBC7]">
+              Homepage edits save directly to <code className="text-[#008975] dark:text-[#00F6C5]">settings/site</code> (single source of truth shared with Homepage CMS).
+              {' '}Featured services live: <strong className="text-[#091929] dark:text-[#F4F7FA]">{services.filter((s) => s.featuredOnHome && s.active && !s.archived).length}</strong>.
             </div>
             <button
               type="button"
               onClick={() => openSingleRestore({ category: 'homepage', id: 'settings/site', title: 'Homepage Content copy' })}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg border border-[#16404A] bg-[#091929] text-[#AABBC7] hover:text-amber-200 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#475569] dark:text-[#AABBC7] hover:text-amber-200 cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               Restore Homepage Copy
@@ -1095,42 +1095,42 @@ export function AdminStarterContentPanel({
       {/* G. Footer & Contact */}
       {activeCategory === 'footer' && (
         <div className="space-y-5">
-          <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-5 space-y-3">
+          <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl p-5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h3 className="text-base font-semibold text-[#F4F7FA]">Footer &amp; Contact Summary</h3>
-                <p className="text-xs text-[#AABBC7]">
+                <h3 className="text-base font-semibold text-[#091929] dark:text-[#F4F7FA]">Footer &amp; Contact Summary</h3>
+                <p className="text-xs text-[#475569] dark:text-[#AABBC7]">
                   Existing verified contact details are preserved during initialization and restore.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => openSingleRestore({ category: 'footer', id: 'settings/site', title: 'Footer & Contact defaults (empty fields only)' })}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg border border-[#16404A] bg-[#091929] text-[#AABBC7] hover:text-amber-200 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#475569] dark:text-[#AABBC7] hover:text-amber-200 cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 Restore Footer Note
               </button>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-              <div className="rounded-xl bg-[#091929] border border-[#16404A] p-3.5 space-y-1">
-                <p className="text-[#AABBC7]">Business Email</p>
-                <p className="text-[#F4F7FA] font-medium">{settings.email || DEFAULT_SITE_SETTINGS.email}</p>
+              <div className="rounded-xl bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] p-3.5 space-y-1">
+                <p className="text-[#475569] dark:text-[#AABBC7]">Business Email</p>
+                <p className="text-[#091929] dark:text-[#F4F7FA] font-medium">{settings.email || DEFAULT_SITE_SETTINGS.email}</p>
               </div>
-              <div className="rounded-xl bg-[#091929] border border-[#16404A] p-3.5 space-y-1">
-                <p className="text-[#AABBC7]">WhatsApp</p>
-                <p className="text-[#F4F7FA] font-medium">{settings.whatsappDisplay || DEFAULT_SITE_SETTINGS.whatsappDisplay}</p>
+              <div className="rounded-xl bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] p-3.5 space-y-1">
+                <p className="text-[#475569] dark:text-[#AABBC7]">WhatsApp</p>
+                <p className="text-[#091929] dark:text-[#F4F7FA] font-medium">{settings.whatsappDisplay || DEFAULT_SITE_SETTINGS.whatsappDisplay}</p>
               </div>
-              <div className="rounded-xl bg-[#091929] border border-[#16404A] p-3.5 space-y-1">
-                <p className="text-[#AABBC7]">Copyright Notice</p>
-                <p className="text-[#F4F7FA] font-medium">
+              <div className="rounded-xl bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] p-3.5 space-y-1">
+                <p className="text-[#475569] dark:text-[#AABBC7]">Copyright Notice</p>
+                <p className="text-[#091929] dark:text-[#F4F7FA] font-medium">
                   © {new Date().getFullYear()} {settings.businessName || 'Genius Digital'}. All rights reserved.
                 </p>
               </div>
             </div>
             {settings.footerNote && (
-              <p className="text-xs text-[#AABBC7] border-t border-[#16404A] pt-3">
-                <strong className="text-[#F4F7FA]">Footer note:</strong> {settings.footerNote}
+              <p className="text-xs text-[#475569] dark:text-[#AABBC7] border-t border-[#DCE5EE] dark:border-[#16404A] pt-3">
+                <strong className="text-[#091929] dark:text-[#F4F7FA]">Footer note:</strong> {settings.footerNote}
               </p>
             )}
           </div>
@@ -1140,48 +1140,48 @@ export function AdminStarterContentPanel({
 
       {/* Collection Categories: Audit & Starter Table */}
       {isCollectionCategory && viewMode === 'manager' && (
-        <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl p-5 space-y-4">
+        <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl p-5 space-y-4">
           {activeCategory === 'services' && (
-            <div className="rounded-xl border border-[#16404A] bg-[#091929] px-3.5 py-2.5 text-[11px] text-[#AABBC7] flex items-start gap-2">
-              <ShieldAlert className="w-4 h-4 text-[#00F6C5] shrink-0 mt-0.5" />
+            <div className="rounded-xl border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] px-3.5 py-2.5 text-[11px] text-[#475569] dark:text-[#AABBC7] flex items-start gap-2">
+              <ShieldAlert className="w-4 h-4 text-[#008975] dark:text-[#00F6C5] shrink-0 mt-0.5" />
               <span>
                 Government-related services are framed strictly as independent application and administrative assistance. Leave service prices configurable (KES 0 / Custom Quote) until approved.
               </span>
             </div>
           )}
           {activeCategory === 'pricing' && (
-            <div className="rounded-xl border border-[#16404A] bg-[#091929] px-3.5 py-2.5 text-[11px] text-[#AABBC7]">
-              Pricing starter templates are created as <strong className="text-[#F4F7FA]">draft quote-only packages</strong> with no fabricated prices or discounts.
+            <div className="rounded-xl border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] px-3.5 py-2.5 text-[11px] text-[#475569] dark:text-[#AABBC7]">
+              Pricing starter templates are created as <strong className="text-[#091929] dark:text-[#F4F7FA]">draft quote-only packages</strong> with no fabricated prices or discounts.
             </div>
           )}
           {activeCategory === 'blog' && (
-            <div className="rounded-xl border border-[#16404A] bg-[#091929] px-3.5 py-2.5 text-[11px] text-[#AABBC7]">
-              Blog starter records are educational guide <strong className="text-[#F4F7FA]">drafts</strong> (unpublished) — no fabricated company news, achievements, or testimonials.
+            <div className="rounded-xl border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] px-3.5 py-2.5 text-[11px] text-[#475569] dark:text-[#AABBC7]">
+              Blog starter records are educational guide <strong className="text-[#091929] dark:text-[#F4F7FA]">drafts</strong> (unpublished) — no fabricated company news, achievements, or testimonials.
             </div>
           )}
           {activeCategory === 'portfolio' && (
-            <div className="rounded-xl border border-[#16404A] bg-[#091929] px-3.5 py-2.5 text-[11px] text-[#AABBC7]">
-              Portfolio starter records are clearly labelled <strong className="text-[#F4F7FA]">Concept / Sample</strong> previews until replaced with approved client work.
+            <div className="rounded-xl border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] px-3.5 py-2.5 text-[11px] text-[#475569] dark:text-[#AABBC7]">
+              Portfolio starter records are clearly labelled <strong className="text-[#091929] dark:text-[#F4F7FA]">Concept / Sample</strong> previews until replaced with approved client work.
             </div>
           )}
 
           {/* Search & Filters */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="relative flex-1 max-w-sm">
-              <Search className="w-4 h-4 text-[#AABBC7] absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-[#475569] dark:text-[#AABBC7] absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search starter records..."
-                className="w-full pl-9 pr-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+                className="w-full pl-9 pr-3 py-2 text-xs bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
               />
             </div>
             <select
               aria-label="Filter starter records"
               value={recordFilter}
               onChange={(e) => setRecordFilter(e.target.value as RecordFilter)}
-              className="px-3 py-2 text-xs bg-[#091929] border border-[#16404A] text-[#F4F7FA] rounded-lg"
+              className="px-3 py-2 text-xs bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
             >
               <option value="all">All records</option>
               <option value="missing">Not initialized (Missing)</option>
@@ -1193,10 +1193,10 @@ export function AdminStarterContentPanel({
             </select>
           </div>
 
-          <div className="overflow-x-auto border border-[#16404A] rounded-xl">
+          <div className="overflow-x-auto border border-[#DCE5EE] dark:border-[#16404A] rounded-xl">
             <table className="w-full text-xs text-left border-collapse">
               <thead>
-                <tr className="bg-[#091929] border-b border-[#16404A] text-[#AABBC7]">
+                <tr className="bg-[#F4F7FA] dark:bg-[#091929] border-b border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7]">
                   <th className="py-2.5 px-3 w-8">
                     <span className="sr-only">Select</span>
                   </th>
@@ -1207,10 +1207,10 @@ export function AdminStarterContentPanel({
                   <th className="py-2.5 px-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#16404A]">
+              <tbody className="divide-y divide-[#DCE5EE] dark:divide-[#16404A]">
                 {currentRows.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="py-8 text-center text-[#AABBC7]">
+                    <td colSpan={6} className="py-8 text-center text-[#475569] dark:text-[#AABBC7]">
                       No starter records match your filter.
                     </td>
                   </tr>
@@ -1220,7 +1220,7 @@ export function AdminStarterContentPanel({
                     const checked = restoreSelection.some((t) => `${t.category}:${t.id}` === key);
                     const busy = busyRowKey === key;
                     return (
-                      <tr key={key} className="hover:bg-[#16404A]/35">
+                      <tr key={key} className="hover:bg-[#E7F1F3]/35 dark:hover:bg-[#16404A]/35">
                         <td className="py-2.5 px-3">
                           <input
                             type="checkbox"
@@ -1233,30 +1233,30 @@ export function AdminStarterContentPanel({
                           />
                         </td>
                         <td className="py-2.5 px-3">
-                          <p className="font-medium text-[#F4F7FA]">{row.title}</p>
-                          {row.priceNote && <p className="text-[11px] text-[#AABBC7]">{row.priceNote}</p>}
+                          <p className="font-medium text-[#091929] dark:text-[#F4F7FA]">{row.title}</p>
+                          {row.priceNote && <p className="text-[11px] text-[#475569] dark:text-[#AABBC7]">{row.priceNote}</p>}
                           {row.isSample && (
-                            <span className="inline-block mt-0.5 text-[10px] px-1.5 py-0.5 rounded border border-[#16404A] text-[#AABBC7]">
+                            <span className="inline-block mt-0.5 text-[10px] px-1.5 py-0.5 rounded border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7]">
                               Concept / Sample
                             </span>
                           )}
                         </td>
-                        <td className="py-2.5 px-3 text-[#AABBC7] whitespace-nowrap">{row.subCategory}</td>
+                        <td className="py-2.5 px-3 text-[#475569] dark:text-[#AABBC7] whitespace-nowrap">{row.subCategory}</td>
                         <td className="py-2.5 px-3 whitespace-nowrap">
                           {!row.exists ? (
-                            <span className="text-[10px] font-semibold px-2 py-0.5 rounded border border-amber-500/40 bg-amber-950/30 text-amber-200">
+                            <span className="text-[10px] font-semibold px-2 py-0.5 rounded border border-amber-500/40 bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-200">
                               Missing
                             </span>
                           ) : row.archived ? (
-                            <span className="text-[10px] font-semibold px-2 py-0.5 rounded border border-[#16404A] bg-[#091929] text-[#AABBC7]">
+                            <span className="text-[10px] font-semibold px-2 py-0.5 rounded border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#475569] dark:text-[#AABBC7]">
                               Archived
                             </span>
                           ) : row.published ? (
-                            <span className="text-[10px] font-semibold px-2 py-0.5 rounded border border-[#00F6C5]/40 bg-[#00F6C5]/10 text-[#00F6C5]">
+                            <span className="text-[10px] font-semibold px-2 py-0.5 rounded border border-[#008975]/40 dark:border-[#00F6C5]/40 bg-[#008975]/10 dark:bg-[#00F6C5]/10 text-[#008975] dark:text-[#00F6C5]">
                               Published
                             </span>
                           ) : (
-                            <span className="text-[10px] font-semibold px-2 py-0.5 rounded border border-[#16404A] bg-[#091929] text-[#AABBC7]">
+                            <span className="text-[10px] font-semibold px-2 py-0.5 rounded border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#475569] dark:text-[#AABBC7]">
                               Draft
                             </span>
                           )}
@@ -1271,14 +1271,14 @@ export function AdminStarterContentPanel({
                             <button
                               type="button"
                               onClick={() => setPreviewRow(row)}
-                              className="px-2 py-1 rounded border border-[#16404A] text-[#AABBC7] hover:text-[#F4F7FA] cursor-pointer"
+                              className="px-2 py-1 rounded border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] cursor-pointer"
                             >
                               Preview
                             </button>
                             <button
                               type="button"
                               onClick={() => setViewMode('editor')}
-                              className="px-2 py-1 rounded border border-[#16404A] text-[#00F6C5] hover:border-[#00F6C5]/60 cursor-pointer"
+                              className="px-2 py-1 rounded border border-[#DCE5EE] dark:border-[#16404A] text-[#008975] dark:text-[#00F6C5] hover:border-[#008975]/60 dark:hover:border-[#00F6C5]/60 cursor-pointer"
                             >
                               Edit
                             </button>
@@ -1288,7 +1288,7 @@ export function AdminStarterContentPanel({
                                   type="button"
                                   disabled={busy}
                                   onClick={() => void handleTogglePublished(row)}
-                                  className="px-2 py-1 rounded border border-[#16404A] text-[#F4F7FA] hover:border-[#00BFA5] cursor-pointer disabled:opacity-50"
+                                  className="px-2 py-1 rounded border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] hover:border-[#008975] dark:hover:border-[#00BFA5] cursor-pointer disabled:opacity-50"
                                 >
                                   {row.published ? 'Unpublish' : 'Publish'}
                                 </button>
@@ -1298,7 +1298,7 @@ export function AdminStarterContentPanel({
                                     disabled={busy}
                                     title="Archive service"
                                     onClick={() => void handleArchiveService(row)}
-                                    className="p-1 rounded border border-[#16404A] text-[#AABBC7] hover:text-amber-200 cursor-pointer disabled:opacity-50"
+                                    className="p-1 rounded border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] hover:text-amber-200 cursor-pointer disabled:opacity-50"
                                   >
                                     <Archive className="w-3.5 h-3.5" />
                                   </button>
@@ -1307,7 +1307,7 @@ export function AdminStarterContentPanel({
                                   type="button"
                                   title="Restore default"
                                   onClick={() => openSingleRestore({ category: row.category, id: row.id, title: row.title })}
-                                  className="p-1 rounded border border-[#16404A] text-[#AABBC7] hover:text-amber-200 cursor-pointer"
+                                  className="p-1 rounded border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] hover:text-amber-200 cursor-pointer"
                                 >
                                   <RotateCcw className="w-3.5 h-3.5" />
                                 </button>
@@ -1317,14 +1317,14 @@ export function AdminStarterContentPanel({
                                       type="button"
                                       disabled={busy}
                                       onClick={() => void handleDeleteRow(row)}
-                                      className="px-2 py-1 rounded bg-rose-500/20 border border-rose-500/50 text-rose-200 font-semibold cursor-pointer"
+                                      className="px-2 py-1 rounded bg-rose-500/20 border border-rose-500/50 text-rose-800 dark:text-rose-200 font-semibold cursor-pointer"
                                     >
                                       Confirm
                                     </button>
                                     <button
                                       type="button"
                                       onClick={() => setDeleteConfirmKey(null)}
-                                      className="px-1.5 py-1 text-[#AABBC7] cursor-pointer"
+                                      className="px-1.5 py-1 text-[#475569] dark:text-[#AABBC7] cursor-pointer"
                                     >
                                       Cancel
                                     </button>
@@ -1334,7 +1334,7 @@ export function AdminStarterContentPanel({
                                     type="button"
                                     title="Delete unused starter record"
                                     onClick={() => setDeleteConfirmKey(key)}
-                                    className="p-1 rounded border border-[#16404A] text-[#AABBC7] hover:text-rose-300 cursor-pointer"
+                                    className="p-1 rounded border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] hover:text-rose-300 cursor-pointer"
                                   >
                                     <Trash2 className="w-3.5 h-3.5" />
                                   </button>
@@ -1409,45 +1409,45 @@ export function AdminStarterContentPanel({
       {/* Initialization Preview Modal */}
       {showInitPreview && (
         <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-          <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col">
-            <div className="p-5 border-b border-[#16404A] flex items-center justify-between">
-              <h3 className="text-base font-semibold text-[#F4F7FA]">Preview Starter Initialization</h3>
-              <button type="button" onClick={() => setShowInitPreview(false)} className="text-[#AABBC7] hover:text-[#F4F7FA] cursor-pointer">
+          <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col">
+            <div className="p-5 border-b border-[#DCE5EE] dark:border-[#16404A] flex items-center justify-between">
+              <h3 className="text-base font-semibold text-[#091929] dark:text-[#F4F7FA]">Preview Starter Initialization</h3>
+              <button type="button" onClick={() => setShowInitPreview(false)} className="text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] cursor-pointer">
                 <X className="w-5 h-5" />
               </button>
             </div>
             <div className="p-5 overflow-y-auto space-y-4 text-xs">
               <div className="space-y-1.5">
-                <p className="font-semibold text-[#00F6C5]">Will Create / Fill Missing ({initPreviewPlan.toCreate.length})</p>
+                <p className="font-semibold text-[#008975] dark:text-[#00F6C5]">Will Create / Fill Missing ({initPreviewPlan.toCreate.length})</p>
                 {initPreviewPlan.toCreate.length === 0 ? (
-                  <p className="text-[#AABBC7]">Nothing missing in selected categories — safe to skip.</p>
+                  <p className="text-[#475569] dark:text-[#AABBC7]">Nothing missing in selected categories — safe to skip.</p>
                 ) : (
                   <ul className="space-y-1 max-h-48 overflow-y-auto pr-1">
                     {initPreviewPlan.toCreate.map((item, idx) => (
-                      <li key={idx} className="rounded-lg bg-[#091929] border border-[#16404A] px-3 py-1.5 flex justify-between gap-2">
-                        <span className="text-[#F4F7FA]">{item.label}</span>
-                        <span className="text-[#AABBC7] shrink-0">{item.category}</span>
+                      <li key={idx} className="rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] px-3 py-1.5 flex justify-between gap-2">
+                        <span className="text-[#091929] dark:text-[#F4F7FA]">{item.label}</span>
+                        <span className="text-[#475569] dark:text-[#AABBC7] shrink-0">{item.category}</span>
                       </li>
                     ))}
                   </ul>
                 )}
               </div>
               <div className="space-y-1.5">
-                <p className="font-semibold text-[#AABBC7]">Will Skip &amp; Preserve ({initPreviewPlan.toSkip.length})</p>
-                <p className="text-[11px] text-[#AABBC7]">
+                <p className="font-semibold text-[#475569] dark:text-[#AABBC7]">Will Skip &amp; Preserve ({initPreviewPlan.toSkip.length})</p>
+                <p className="text-[11px] text-[#475569] dark:text-[#AABBC7]">
                   Existing records and customized contact details are never overwritten during initialization.
                 </p>
               </div>
             </div>
-            <div className="p-4 border-t border-[#16404A] flex justify-end gap-2.5">
-              <button type="button" onClick={() => setShowInitPreview(false)} className="px-4 py-2 text-xs rounded-lg border border-[#16404A] text-[#AABBC7] cursor-pointer">
+            <div className="p-4 border-t border-[#DCE5EE] dark:border-[#16404A] flex justify-end gap-2.5">
+              <button type="button" onClick={() => setShowInitPreview(false)} className="px-4 py-2 text-xs rounded-lg border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] cursor-pointer">
                 Cancel
               </button>
               <button
                 type="button"
                 disabled={runningInit}
                 onClick={() => void handleRunInitialize()}
-                className="px-4 py-2 text-xs font-semibold rounded-lg bg-[#00F6C5] text-[#091929] hover:bg-[#00BFA5] cursor-pointer"
+                className="px-4 py-2 text-xs font-semibold rounded-lg gd-admin-btn-primary cursor-pointer"
               >
                 Confirm &amp; Initialize
               </button>
@@ -1459,23 +1459,23 @@ export function AdminStarterContentPanel({
       {/* Record Preview Modal */}
       {previewRow && (
         <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-          <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl max-w-xl w-full max-h-[85vh] overflow-y-auto">
-            <div className="p-5 border-b border-[#16404A] flex items-center justify-between gap-2">
+          <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl max-w-xl w-full max-h-[85vh] overflow-y-auto">
+            <div className="p-5 border-b border-[#DCE5EE] dark:border-[#16404A] flex items-center justify-between gap-2">
               <div className="min-w-0">
-                <p className="text-[11px] text-[#00F6C5] font-medium">{previewRow.subCategory}</p>
-                <h3 className="text-base font-semibold text-[#F4F7FA] truncate">{previewRow.title}</h3>
+                <p className="text-[11px] text-[#008975] dark:text-[#00F6C5] font-medium">{previewRow.subCategory}</p>
+                <h3 className="text-base font-semibold text-[#091929] dark:text-[#F4F7FA] truncate">{previewRow.title}</h3>
               </div>
-              <button type="button" onClick={() => setPreviewRow(null)} className="text-[#AABBC7] hover:text-[#F4F7FA] cursor-pointer">
+              <button type="button" onClick={() => setPreviewRow(null)} className="text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] cursor-pointer">
                 <X className="w-5 h-5" />
               </button>
             </div>
             <div className="p-5 space-y-4 text-xs">
               {previewRow.imageUrl && (
-                <img src={previewRow.imageUrl} alt={previewRow.title} className="w-full h-44 object-cover rounded-xl border border-[#16404A]" />
+                <img src={previewRow.imageUrl} alt={previewRow.title} className="w-full h-44 object-cover rounded-xl border border-[#DCE5EE] dark:border-[#16404A]" />
               )}
               <div className="flex flex-wrap gap-2">
                 {previewRow.priceNote && (
-                  <span className="px-2.5 py-1 rounded-lg bg-[#091929] border border-[#16404A] text-[#F4F7FA]">
+                  <span className="px-2.5 py-1 rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA]">
                     {previewRow.priceNote}
                   </span>
                 )}
@@ -1483,15 +1483,15 @@ export function AdminStarterContentPanel({
                   {previewRow.diffState}
                 </span>
                 {previewRow.isSample && (
-                  <span className="px-2.5 py-1 rounded-lg bg-amber-950/30 border border-amber-500/40 text-amber-200">
+                  <span className="px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-500/40 text-amber-800 dark:text-amber-200">
                     Concept / Sample Preview
                   </span>
                 )}
               </div>
-              <p className="text-[#F4F7FA] leading-relaxed">{previewRow.summary}</p>
-              <p className="text-[#AABBC7] whitespace-pre-line leading-relaxed">{previewRow.description}</p>
+              <p className="text-[#091929] dark:text-[#F4F7FA] leading-relaxed">{previewRow.summary}</p>
+              <p className="text-[#475569] dark:text-[#AABBC7] whitespace-pre-line leading-relaxed">{previewRow.description}</p>
               {previewRow.isCyber && (
-                <p className="rounded-xl border border-amber-500/40 bg-amber-950/20 p-3 text-[11px] text-amber-200">
+                <p className="rounded-xl border border-amber-500/40 bg-amber-50 dark:bg-amber-950/20 p-3 text-[11px] text-amber-800 dark:text-amber-200">
                   {CYBER_SERVICES_DISCLAIMER}
                 </p>
               )}
@@ -1503,15 +1503,15 @@ export function AdminStarterContentPanel({
       {/* Safe Restore Confirmation Modal */}
       {showRestoreModal && (
         <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-          <div className="bg-[#0F2532] border border-amber-500/50 rounded-2xl max-w-xl w-full max-h-[85vh] flex flex-col">
-            <div className="p-5 border-b border-[#16404A] flex items-center justify-between">
-              <h3 className="text-base font-semibold text-[#F4F7FA]">Confirm Safe Restore</h3>
-              <button type="button" onClick={() => setShowRestoreModal(false)} className="text-[#AABBC7] hover:text-[#F4F7FA] cursor-pointer">
+          <div className="bg-white dark:bg-[#0F2532] border border-amber-500/50 rounded-2xl max-w-xl w-full max-h-[85vh] flex flex-col">
+            <div className="p-5 border-b border-[#DCE5EE] dark:border-[#16404A] flex items-center justify-between">
+              <h3 className="text-base font-semibold text-[#091929] dark:text-[#F4F7FA]">Confirm Safe Restore</h3>
+              <button type="button" onClick={() => setShowRestoreModal(false)} className="text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] cursor-pointer">
                 <X className="w-5 h-5" />
               </button>
             </div>
             <div className="p-5 overflow-y-auto space-y-4 text-xs">
-              <p className="text-[#AABBC7]">
+              <p className="text-[#475569] dark:text-[#AABBC7]">
                 A backup snapshot will be saved automatically before restoring the selected default record(s):
               </p>
               <ul className="space-y-1.5">
@@ -1520,10 +1520,10 @@ export function AdminStarterContentPanel({
                   return (
                     <li
                       key={`${t.category}:${t.id}`}
-                      className="rounded-lg bg-[#091929] border border-[#16404A] px-3 py-2 flex items-center justify-between gap-2"
+                      className="rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] px-3 py-2 flex items-center justify-between gap-2"
                     >
-                      <span className="text-[#F4F7FA] truncate">
-                        <strong className="text-[#AABBC7] mr-1.5">{t.category}:</strong>
+                      <span className="text-[#091929] dark:text-[#F4F7FA] truncate">
+                        <strong className="text-[#475569] dark:text-[#AABBC7] mr-1.5">{t.category}:</strong>
                         {t.title}
                       </span>
                       <span className={`text-[10px] font-semibold px-2 py-0.5 rounded border shrink-0 ${diffBadgeClass(state)}`}>
@@ -1533,7 +1533,7 @@ export function AdminStarterContentPanel({
                   );
                 })}
               </ul>
-              <label className="flex items-center gap-2 text-xs text-[#F4F7FA] cursor-pointer">
+              <label className="flex items-center gap-2 text-xs text-[#091929] dark:text-[#F4F7FA] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={preserveMediaOnRestore}
@@ -1543,8 +1543,8 @@ export function AdminStarterContentPanel({
                 Preserve existing uploaded/linked media references
               </label>
             </div>
-            <div className="p-4 border-t border-[#16404A] flex justify-end gap-2.5">
-              <button type="button" onClick={() => setShowRestoreModal(false)} className="px-4 py-2 text-xs rounded-lg border border-[#16404A] text-[#AABBC7] cursor-pointer">
+            <div className="p-4 border-t border-[#DCE5EE] dark:border-[#16404A] flex justify-end gap-2.5">
+              <button type="button" onClick={() => setShowRestoreModal(false)} className="px-4 py-2 text-xs rounded-lg border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] cursor-pointer">
                 Cancel
               </button>
               <button
@@ -1563,25 +1563,25 @@ export function AdminStarterContentPanel({
       {/* Backup Snapshots Modal */}
       {showBackups && (
         <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-          <div className="bg-[#0F2532] border border-[#16404A] rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col">
-            <div className="p-5 border-b border-[#16404A] flex items-center justify-between">
+          <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col">
+            <div className="p-5 border-b border-[#DCE5EE] dark:border-[#16404A] flex items-center justify-between">
               <div>
-                <h3 className="text-base font-semibold text-[#F4F7FA]">Starter Content Backup Snapshots</h3>
-                <p className="text-[11px] text-[#AABBC7]">Stored in this browser per admin UID. Download JSON to archive off-device.</p>
+                <h3 className="text-base font-semibold text-[#091929] dark:text-[#F4F7FA]">Starter Content Backup Snapshots</h3>
+                <p className="text-[11px] text-[#475569] dark:text-[#AABBC7]">Stored in this browser per admin UID. Download JSON to archive off-device.</p>
               </div>
-              <button type="button" onClick={() => setShowBackups(false)} className="text-[#AABBC7] hover:text-[#F4F7FA] cursor-pointer">
+              <button type="button" onClick={() => setShowBackups(false)} className="text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] cursor-pointer">
                 <X className="w-5 h-5" />
               </button>
             </div>
             <div className="p-5 overflow-y-auto space-y-2.5 text-xs">
               {backups.length === 0 ? (
-                <p className="text-[#AABBC7] text-center py-8">No backup snapshots yet. Snapshots are created automatically before any restore operation.</p>
+                <p className="text-[#475569] dark:text-[#AABBC7] text-center py-8">No backup snapshots yet. Snapshots are created automatically before any restore operation.</p>
               ) : (
                 backups.map((snap) => (
-                  <div key={snap.id} className="rounded-xl bg-[#091929] border border-[#16404A] p-3.5 flex flex-wrap items-center justify-between gap-3">
+                  <div key={snap.id} className="rounded-xl bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] p-3.5 flex flex-wrap items-center justify-between gap-3">
                     <div className="space-y-0.5">
-                      <p className="font-semibold text-[#F4F7FA]">{snap.label}</p>
-                      <p className="text-[11px] text-[#AABBC7]">
+                      <p className="font-semibold text-[#091929] dark:text-[#F4F7FA]">{snap.label}</p>
+                      <p className="text-[11px] text-[#475569] dark:text-[#AABBC7]">
                         {formatDate(snap.createdAt)} · {formatDateTime(snap.createdAt)} · {snap.recordCount} record(s)
                       </p>
                     </div>
@@ -1589,7 +1589,7 @@ export function AdminStarterContentPanel({
                       <button
                         type="button"
                         onClick={() => downloadBackupJson(snap)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-[#16404A] text-[#F4F7FA] hover:border-[#00F6C5]/50 cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] hover:border-[#008975]/50 dark:hover:border-[#00F6C5]/50 cursor-pointer"
                       >
                         <Download className="w-3.5 h-3.5" />
                         JSON
@@ -1606,7 +1606,7 @@ export function AdminStarterContentPanel({
                         type="button"
                         aria-label={`Delete backup ${snap.id}`}
                         onClick={() => setBackups(deleteStarterBackup(snap.id, adminUid))}
-                        className="p-1.5 rounded border border-[#16404A] text-[#AABBC7] hover:text-rose-300 cursor-pointer"
+                        className="p-1.5 rounded border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] hover:text-rose-300 cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>

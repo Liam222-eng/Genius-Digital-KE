@@ -100,20 +100,24 @@ export function Footer({ settings, websiteInfo, onNavigate }: FooterProps) {
                   WhatsApp: {settings.whatsappDisplay}
                 </a>
               </li>
-              {settings.phoneDisplay && (
-                <li>
-                  {buildTelUrl(settings.phoneDisplay) ? (
-                    <a
-                      href={buildTelUrl(settings.phoneDisplay)}
-                      className="hover:text-[#00F6C5] transition-colors"
-                    >
-                      Phone: {settings.phoneDisplay}
-                    </a>
-                  ) : (
-                    <span>Phone: {settings.phoneDisplay}</span>
-                  )}
-                </li>
-              )}
+              {(settings.phoneDisplay?.trim() || settings.whatsappDisplay?.trim()) && (() => {
+                const displayPhone = settings.phoneDisplay?.trim() || settings.whatsappDisplay?.trim() || '';
+                const telUrl = buildTelUrl(displayPhone);
+                return (
+                  <li>
+                    {telUrl ? (
+                      <a
+                        href={telUrl}
+                        className="hover:text-[#00F6C5] transition-colors whitespace-nowrap"
+                      >
+                        Phone: {displayPhone}
+                      </a>
+                    ) : (
+                      <span className="whitespace-nowrap">Phone: {displayPhone}</span>
+                    )}
+                  </li>
+                );
+              })()}
               {settings.altPhoneDisplay && (
                 <li>
                   {buildTelUrl(settings.altPhoneDisplay) ? (
