@@ -1,5 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { extractMediaAssetId, fetchMediaDataUrl } from '../lib/cmsRepository';
+import {
+  extractMediaAssetId,
+  fetchMediaDataUrl,
+  subscribeMediaCacheInvalidation,
+} from '../lib/cmsRepository';
 import { isValidSafeUrl } from '../lib/format';
 
 interface CmsImageProps extends Omit<React.ImgHTMLAttributes<HTMLImageElement>, 'src'> {
@@ -19,6 +23,7 @@ export function CmsImage({
   fetchPriority,
   ...rest
 }: CmsImageProps) {
+  const [cacheRev, setCacheRev] = useState(0);
   const trimmed = (src || '').trim();
   const assetId = extractMediaAssetId(trimmed);
   const [resolved, setResolved] = useState<string | null>(() => {
@@ -26,6 +31,15 @@ export function CmsImage({
     if (assetId) return null;
     return isValidSafeUrl(trimmed) ? trimmed : null;
   });
+
+  useEffect(() => {
+    if (!assetId) return undefined;
+    return subscribeMediaCacheInvalidation((invalidatedId) => {
+      if (invalidatedId === assetId) {
+        setCacheRev((rev) => rev + 1);
+      }
+    });
+  }, [assetId]);
 
   useEffect(() => {
     let active = true;
@@ -43,7 +57,7 @@ export function CmsImage({
     return () => {
       active = false;
     };
-  }, [trimmed, assetId]);
+  }, [trimmed, assetId, cacheRev]);
 
   if (!resolved) {
     return <>{fallback}</>;

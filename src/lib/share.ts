@@ -93,9 +93,10 @@ function resolvePublicImageCandidate(raw: string): string | null {
   const clean = (raw || '').trim();
   if (!clean) return null;
   if (/^https:\/\//i.test(clean)) return clean;
-  const mediaMatch = clean.match(/^\/media\/([a-zA-Z0-9_-]{1,128})/i);
+  const mediaMatch = clean.match(/^\/media\/([a-zA-Z0-9_-]{1,128})(\?[^#]*)?/i);
   if (mediaMatch) {
-    return `${CANONICAL_SITE_ORIGIN}/api/media-og/${encodeURIComponent(mediaMatch[1])}`;
+    const querySuffix = mediaMatch[2] || '';
+    return `${CANONICAL_SITE_ORIGIN}/api/media-og/${encodeURIComponent(mediaMatch[1])}${querySuffix}`;
   }
   if (clean.startsWith('/') && !clean.startsWith('/media/')) {
     return `${CANONICAL_SITE_ORIGIN}${clean}`;
@@ -111,14 +112,14 @@ export function getServiceOgImageUrl(service: ShareableService): string {
   const explicitOg = resolvePublicImageCandidate(service.ogImageUrl || '');
   if (explicitOg) return explicitOg;
 
-  // 2. Pre-generated static 1200x630 JPEG card for the 46 core services
+  // 2. Live Admin Portal service cover image wins over static build-time cards
+  const coverUrl = resolvePublicImageCandidate(service.imageUrl || '');
+  if (coverUrl) return coverUrl;
+
+  // 3. Pre-generated static 1200x630 JPEG card only when no live image is published
   if (kind === 'service' && STATIC_OG_SLUGS.has(cleanSlug)) {
     return `${CANONICAL_SITE_ORIGIN}/og-services/${encodeURIComponent(cleanSlug)}.jpg`;
   }
-
-  // 3. Service primary cover image (HTTPS, public /media/:id proxy, or static path)
-  const coverUrl = resolvePublicImageCandidate(service.imageUrl || '');
-  if (coverUrl) return coverUrl;
 
   const fallbackPath = getServiceImage(service);
   if (fallbackPath.startsWith('/')) {

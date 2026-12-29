@@ -1,6 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { ImageOff } from 'lucide-react';
-import { extractMediaAssetId, fetchMediaDataUrl } from '../lib/cmsRepository';
+import {
+  extractMediaAssetId,
+  fetchMediaDataUrl,
+  subscribeMediaCacheInvalidation,
+} from '../lib/cmsRepository';
 
 interface SafeImageProps {
   src: string;
@@ -18,9 +22,19 @@ export function SafeImage({
   priority = false,
 }: SafeImageProps) {
   const [failed, setFailed] = useState(false);
+  const [cacheRev, setCacheRev] = useState(0);
   const trimmed = (src || '').trim();
   const assetId = extractMediaAssetId(trimmed);
   const [resolvedSrc, setResolvedSrc] = useState<string>(() => (assetId ? '' : trimmed));
+
+  useEffect(() => {
+    if (!assetId) return undefined;
+    return subscribeMediaCacheInvalidation((invalidatedId) => {
+      if (invalidatedId === assetId) {
+        setCacheRev((rev) => rev + 1);
+      }
+    });
+  }, [assetId]);
 
   useEffect(() => {
     setFailed(false);
@@ -43,7 +57,7 @@ export function SafeImage({
     return () => {
       active = false;
     };
-  }, [trimmed, assetId]);
+  }, [trimmed, assetId, cacheRev]);
 
   if (!trimmed || failed || (!resolvedSrc && !assetId)) {
     return (

@@ -72,7 +72,7 @@ async function startServer() {
             normalized.includes('/assets/aistudio/') ||
             normalized.includes('/src/assets/')
           ) {
-            res.setHeader('Cache-Control', 'public, max-age=3600, must-revalidate');
+            res.setHeader('Cache-Control', 'public, max-age=300, must-revalidate');
           } else if (
             normalized.includes('/assets/') &&
             /\.(js|css|woff2?|svg|png|jpe?g|webp)$/i.test(normalized)

@@ -438,7 +438,7 @@ export function createApiApp() {
       const { status, html } = await renderServiceOgHtml({ slug: rawSlug, kind, reqOrigin });
       res.status(status);
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
-      res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=300, stale-while-revalidate=600');
+      res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=120');
       res.send(html);
     } catch {
       res.status(500).setHeader('Content-Type', 'text/plain; charset=utf-8').send('Unable to render service metadata.');
@@ -451,7 +451,7 @@ export function createApiApp() {
       const xml = await renderSitemapXml();
       res.status(200);
       res.setHeader('Content-Type', 'application/xml; charset=utf-8');
-      res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=900, stale-while-revalidate=3600');
+      res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=300, stale-while-revalidate=600');
       res.send(xml);
     } catch {
       res.status(500).setHeader('Content-Type', 'text/plain; charset=utf-8').send('Unable to generate XML sitemap.');
@@ -466,9 +466,15 @@ export function createApiApp() {
         res.redirect(302, '/og-image.png');
         return;
       }
+      const isVersioned = typeof req.query.v === 'string' && req.query.v.trim().length > 0;
       res.status(200);
       res.setHeader('Content-Type', media.mimeType);
-      res.setHeader('Cache-Control', 'public, max-age=86400, s-maxage=604800');
+      res.setHeader(
+        'Cache-Control',
+        isVersioned
+          ? 'public, max-age=86400, s-maxage=604800'
+          : 'public, max-age=0, s-maxage=60, must-revalidate',
+      );
       res.send(media.buffer);
     } catch {
       res.redirect(302, '/og-image.png');

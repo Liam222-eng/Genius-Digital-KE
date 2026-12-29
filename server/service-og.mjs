@@ -75,9 +75,10 @@ function toPublicImageUrl(rawImg) {
   const clean = String(rawImg || '').trim();
   if (!clean) return null;
   if (/^https:\/\//i.test(clean)) return clean;
-  const mediaMatch = clean.match(/^\/media\/([a-zA-Z0-9_-]{1,128})/i);
+  const mediaMatch = clean.match(/^\/media\/([a-zA-Z0-9_-]{1,128})(\?[^#]*)?/i);
   if (mediaMatch) {
-    return `${CANONICAL_ORIGIN}/api/media-og/${encodeURIComponent(mediaMatch[1])}`;
+    const querySuffix = mediaMatch[2] || '';
+    return `${CANONICAL_ORIGIN}/api/media-og/${encodeURIComponent(mediaMatch[1])}${querySuffix}`;
   }
   if (clean.startsWith('/') && !clean.startsWith('/media/')) {
     return `${CANONICAL_ORIGIN}${clean}`;
@@ -90,16 +91,16 @@ function resolveOgImageUrl(service, kind) {
   const explicitOg = toPublicImageUrl(service.ogImageUrl);
   if (explicitOg) return explicitOg;
 
-  // 2. Pre-generated static 1200x630 JPEG card for the 46 core services
+  // 2. Live Admin Portal service cover image wins over static build-time cards
+  const coverUrl = toPublicImageUrl(service.imageUrl);
+  if (coverUrl) return coverUrl;
+
+  // 3. Pre-generated static 1200x630 JPEG card only when no live image is published
   const slug = normalizeSlug(service.slug || service.id);
   const manifest = getManifest();
   if (kind !== 'cyber' && manifest[slug]?.ogImageUrl) {
     return manifest[slug].ogImageUrl;
   }
-
-  // 3. Service primary cover image (HTTPS, public /media/:id proxy, or static path)
-  const coverUrl = toPublicImageUrl(service.imageUrl);
-  if (coverUrl) return coverUrl;
 
   // 4. Guaranteed site default 1200x630 image
   return `${CANONICAL_ORIGIN}/og-image.png`;
@@ -180,10 +181,10 @@ async function fetchLiveServiceBySlug(slug, kind) {
     }
   }
 
-  // Only cache positive hits briefly (5m); don't cache misses long
+  // Keep server-side cache short so Admin Portal publishes propagate within seconds
   liveServiceCache.set(cacheKey, {
     data: found,
-    expiresAt: Date.now() + (found ? 5 * 60_000 : 30_000),
+    expiresAt: Date.now() + (found ? 30_000 : 10_000),
   });
   return found;
 }
@@ -252,7 +253,7 @@ export async function loadBaseIndexHtml(reqOrigin) {
         const html = await res.text();
         if (html.includes('<div id="root">')) {
           htmlCache.value = html;
-          htmlCache.expiresAt = now + 5 * 60_000;
+          htmlCache.expiresAt = now + 60_000;
           return html;
         }
       }
@@ -462,8 +463,8 @@ export async function getSitemapEntries() {
     }
   }
 
-  // Fallback to static manifest if Firestore query returned empty/timed out
-  if (foundLiveServices === 0) {
+  // Only fall back to static manifest if Firestore query actually failed/timed out (not when validly empty)
+  if (!Array.isArray(serviceRows) && foundLiveServices === 0) {
     for (const entry of Object.values(getManifest())) {
       const slug = normalizeSlug(entry.slug || entry.id);
       if (slug) {

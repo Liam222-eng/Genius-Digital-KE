@@ -14,15 +14,24 @@ import {
   X,
 } from 'lucide-react';
 import {
+  collection,
+  limit,
+  onSnapshot,
+  query,
+  Timestamp,
+  where,
+} from 'firebase/firestore';
+import {
   CYBER_SERVICE_CATEGORIES,
   type CyberServiceCatalogItem,
+  type CyberServiceCategory,
+  type CyberServicePricingVisibility,
+  type CyberServicePublicationStatus,
   type PageRoute,
   type SiteSettings,
 } from '../types/models';
-import {
-  fetchPublishedCyberServices,
-  submitCyberEngagementRequest,
-} from '../lib/cyberServicesRepository';
+import { db } from '../lib/firebase';
+import { submitCyberEngagementRequest } from '../lib/cyberServicesRepository';
 import { formatCyberPricingLabel } from '../lib/cyberServicesUtils';
 import { buildMailtoUrl, buildWhatsAppUrl } from '../lib/format';
 import { buildRoutePath, isPlainLeftClick } from '../lib/routing';

@@ -5,7 +5,7 @@ export default async function handler(_req, res) {
     const xml = await renderSitemapXml();
     res.statusCode = 200;
     res.setHeader('Content-Type', 'application/xml; charset=utf-8');
-    res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=900, stale-while-revalidate=3600');
+    res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=300, stale-while-revalidate=600');
     res.end(xml);
   } catch {
     res.statusCode = 500;

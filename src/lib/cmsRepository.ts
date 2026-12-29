@@ -36,6 +36,25 @@ export const MAX_INLINE_MEDIA_BASE64_LEN = 750_000;
 const MEDIA_PREFIX = '/media/';
 const mediaUrlCache = new Map<string, string>();
 const mediaInflight = new Map<string, Promise<string | null>>();
+type MediaCacheListener = (assetId: string) => void;
+const mediaCacheListeners = new Set<MediaCacheListener>();
+
+export function subscribeMediaCacheInvalidation(listener: MediaCacheListener): () => void {
+  mediaCacheListeners.add(listener);
+  return () => {
+    mediaCacheListeners.delete(listener);
+  };
+}
+
+function notifyMediaCacheListeners(assetId: string): void {
+  for (const listener of mediaCacheListeners) {
+    try {
+      listener(assetId);
+    } catch {
+      // Ignore individual subscriber errors so all image listeners are notified
+    }
+  }
+}
 
 function tsToIso(val: unknown): string | undefined {
   if (val instanceof Timestamp) return val.toDate().toISOString();
@@ -81,16 +100,17 @@ export function getMediaCacheKey(assetIdOrUrl: string): string | null {
 export function primeMediaCache(assetId: string, dataUrl: string, versionedUrl?: string): void {
   const baseId = extractMediaAssetId(assetId) || assetId.trim();
   if (!baseId) return;
-  // Clear any older versioned keys for this asset so in-app views immediately refresh
-  invalidateMediaCache(baseId);
+  // Clear older versioned keys silently, populate fresh data URL, then notify mounted images
+  invalidateMediaCache(baseId, false);
   mediaUrlCache.set(baseId, dataUrl);
   if (versionedUrl) {
     const key = getMediaCacheKey(versionedUrl);
     if (key) mediaUrlCache.set(key, dataUrl);
   }
+  notifyMediaCacheListeners(baseId);
 }
 
-export function invalidateMediaCache(assetId: string): void {
+export function invalidateMediaCache(assetId: string, notify = true): void {
   const baseId = extractMediaAssetId(assetId) || assetId.trim();
   if (!baseId) return;
   for (const key of Array.from(mediaUrlCache.keys())) {
@@ -102,6 +122,9 @@ export function invalidateMediaCache(assetId: string): void {
     if (key === baseId || key.startsWith(`${baseId}?`)) {
       mediaInflight.delete(key);
     }
+  }
+  if (notify) {
+    notifyMediaCacheListeners(baseId);
   }
 }
 
