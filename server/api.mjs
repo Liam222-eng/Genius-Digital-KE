@@ -8,6 +8,8 @@ import { createAnalyticsStore } from './analytics-store.mjs';
 import {
   checkAdminAnalyticsAccess,
   extractBearerToken,
+  FIREBASE_PROJECT_ID,
+  FIRESTORE_DATABASE_ID,
   isVerifiedAdminBearer,
   resolveAdminAccessFromToken,
   verifyFirebaseIdToken,
@@ -20,6 +22,7 @@ import {
 import {
   createResendMailer,
   isResendConfigured,
+  isValidEmailAddress,
   maskEmailAddress,
 } from './email.mjs';
 import { createOtpStore } from './otp-store.mjs';
@@ -1349,6 +1352,216 @@ export function createApiApp(options = {}) {
   });
 
   // Server-side grounded Genius Digital support chatbot
+  const submissionSettingsCache = { data: null, expiresAt: 0 };
+  const localNotificationDedupe = new Map();
+  const SUBMISSION_DEDUPE_TTL_MS = 24 * 60 * 60_000;
+
+  async function loadPublicEmailSettings() {
+    const now = nowFn();
+    if (submissionSettingsCache.data && submissionSettingsCache.expiresAt > now) {
+      return submissionSettingsCache.data;
+    }
+    const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
+      FIREBASE_PROJECT_ID,
+    )}/databases/${encodeURIComponent(FIRESTORE_DATABASE_ID)}/documents/settings/site`;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 4_000);
+    try {
+      const res = await fetchImpl(url, { signal: controller.signal });
+      if (!res.ok) return null;
+      const body = await res.json();
+      const fields = body?.fields || {};
+      const readStr = (key) =>
+        typeof fields[key]?.stringValue === 'string' ? fields[key].stringValue.trim() : '';
+      const readBool = (key) =>
+        typeof fields[key]?.booleanValue === 'boolean' ? fields[key].booleanValue : undefined;
+
+      const parsed = {
+        businessName: readStr('businessName') || 'Genius Digital',
+        email: readStr('email'),
+        enquiryNotificationEmail: readStr('enquiryNotificationEmail'),
+        emailSenderName: readStr('emailSenderName'),
+        enquiryNotificationsEnabled: readBool('enquiryNotificationsEnabled'),
+      };
+      submissionSettingsCache.data = parsed;
+      submissionSettingsCache.expiresAt = now + 30_000;
+      return parsed;
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function claimNotificationDedupe(referenceId) {
+    const key = `gd:notify:sent:${referenceId}`;
+    if (redisConfigured && typeof redisClient?.exec === 'function') {
+      try {
+        const res = await redisClient.exec(['SET', key, '1', 'NX', 'EX', 86_400]);
+        return res === 'OK';
+      } catch {
+        // Fall through to bounded in-memory dedupe when Redis is unreachable
+      }
+    }
+    const now = nowFn();
+    for (const [k, exp] of localNotificationDedupe.entries()) {
+      if (exp <= now) localNotificationDedupe.delete(k);
+    }
+    if (localNotificationDedupe.size > 5_000) {
+      localNotificationDedupe.clear();
+    }
+    if (localNotificationDedupe.has(referenceId)) return false;
+    localNotificationDedupe.set(referenceId, now + SUBMISSION_DEDUPE_TTL_MS);
+    return true;
+  }
+
+  const submissionNotifySchema = z.object({
+    type: z.enum(['enquiry', 'quote', 'cyber', 'cyber_service']),
+    referenceId: z.string().trim().regex(/^[A-Za-z0-9_-]{6,64}$/),
+    fullName: z.string().trim().min(1).max(120),
+    email: z.string().trim().max(160).optional(),
+    phone: z.string().trim().max(40).optional(),
+    organisation: z.string().trim().max(140).optional(),
+    subject: z.string().trim().max(160).optional(),
+    message: z.string().trim().max(3000).optional(),
+    projectTitle: z.string().trim().max(160).optional(),
+    projectType: z.string().trim().max(80).optional(),
+    estimatedBudget: z.string().trim().max(80).optional(),
+    preferredContact: z.string().trim().max(32).optional(),
+    totalKes: z.number().finite().min(0).max(100_000_000).optional(),
+    servicesSummary: z.string().trim().max(600).optional(),
+    serviceTitle: z.string().trim().max(140).optional(),
+    serviceCategory: z.string().trim().max(80).optional(),
+    documentsNote: z.string().trim().max(500).optional(),
+    preferredTimeframe: z.string().trim().max(120).optional(),
+    targetUrl: z.string().trim().max(400).optional(),
+    authorizationConfirmed: z.boolean().optional(),
+  });
+
+  app.post('/api/notifications/submission', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store, private');
+    if (!hasValidCsrfGuard(req)) {
+      res.status(403).json({ ok: false, error: 'Invalid request origin.' });
+      return;
+    }
+
+    const clientIp = req.ip || 'unknown';
+    const allowed = await enforceRateLimit(
+      res,
+      'submission-notify',
+      clientIp,
+      8,
+      10 * 60_000,
+      'Too many notification requests. Please wait before trying again.',
+    );
+    if (!allowed) return;
+
+    const parsed = submissionNotifySchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ ok: false, error: 'Invalid submission notification payload.' });
+      return;
+    }
+
+    if (!emailConfigured || typeof mailer.sendNotificationEmail !== 'function') {
+      res.status(200).json({ ok: false, sent: false, skipped: true, code: 'email-not-configured' });
+      return;
+    }
+
+    const d = parsed.data;
+    const isFresh = await claimNotificationDedupe(d.referenceId);
+    if (!isFresh) {
+      res.status(200).json({ ok: true, sent: false, skipped: true, reason: 'duplicate' });
+      return;
+    }
+
+    const siteSettings = await loadPublicEmailSettings();
+    if (siteSettings?.enquiryNotificationsEnabled === false) {
+      res.status(200).json({ ok: true, sent: false, skipped: true, reason: 'notifications-disabled' });
+      return;
+    }
+
+    const recipient = isValidEmailAddress(siteSettings?.enquiryNotificationEmail)
+      ? siteSettings.enquiryNotificationEmail
+      : isValidEmailAddress(siteSettings?.email)
+        ? siteSettings.email
+        : '';
+    if (!recipient) {
+      res.status(200).json({ ok: false, sent: false, skipped: true, reason: 'no-recipient-configured' });
+      return;
+    }
+
+    const senderName = siteSettings?.emailSenderName || siteSettings?.businessName || 'Genius Digital';
+    const rows = [
+      { label: 'Name', value: d.fullName },
+      { label: 'Email', value: d.email },
+      { label: 'Phone / WhatsApp', value: d.phone },
+      { label: 'Organisation', value: d.organisation },
+      { label: 'Preferred Contact', value: d.preferredContact },
+      { label: 'Subject', value: d.subject },
+      { label: 'Service', value: d.serviceTitle },
+      { label: 'Category', value: d.serviceCategory },
+      { label: 'Project Title', value: d.projectTitle },
+      { label: 'Project Type', value: d.projectType },
+      { label: 'Estimated Budget', value: d.estimatedBudget },
+      {
+        label: 'Estimated Total',
+        value:
+          typeof d.totalKes === 'number'
+            ? `KES ${Math.round(d.totalKes).toLocaleString('en-KE')}`
+            : undefined,
+      },
+      { label: 'Selected Services', value: d.servicesSummary },
+      { label: 'Preferred Timeframe', value: d.preferredTimeframe },
+      { label: 'Target URL', value: d.targetUrl, isUrl: true },
+      {
+        label: 'Authorization Confirmed',
+        value:
+          typeof d.authorizationConfirmed === 'boolean'
+            ? d.authorizationConfirmed
+              ? 'Yes'
+              : 'No'
+            : undefined,
+      },
+      { label: 'Documents Note', value: d.documentsNote },
+    ];
+
+    const rawHost = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
+    const hostOnly = rawHost.split(':')[0].toLowerCase();
+    const isAllowedHost =
+      hostOnly === 'geniusdigital.co.ke' ||
+      hostOnly.endsWith('.geniusdigital.co.ke') ||
+      hostOnly === 'localhost' ||
+      hostOnly === '127.0.0.1';
+    const proto = String(req.headers['x-forwarded-proto'] || 'https').split(',')[0].trim();
+    const tabMap = {
+      enquiry: 'enquiries',
+      quote: 'quotes',
+      cyber: 'cyber',
+      cyber_service: 'cyber',
+    };
+    const portalUrl = isAllowedHost
+      ? `${proto === 'http' ? 'http' : 'https'}://${rawHost}/admin/${tabMap[d.type]}`
+      : `https://www.geniusdigital.co.ke/admin/${tabMap[d.type]}`;
+
+    const result = await mailer.sendNotificationEmail({
+      to: recipient,
+      replyTo: d.email && isValidEmailAddress(d.email) ? d.email : undefined,
+      senderName,
+      type: d.type,
+      referenceId: d.referenceId,
+      rows,
+      message: d.message || '',
+      portalUrl,
+    });
+
+    if (!result.ok) {
+      res.status(200).json({ ok: false, sent: false, code: result.code || 'email-delivery-failed' });
+      return;
+    }
+
+    res.status(200).json({ ok: true, sent: true });
+  });
+
   app.post('/api/chat', async (req, res) => {
     const clientIp = req.ip || 'unknown';
     if (isRateLimited(`chat:${clientIp}`, 25, 60_000)) {

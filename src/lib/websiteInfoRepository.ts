@@ -121,7 +121,7 @@ function sanitizePageSeo(raw?: WebsiteInfoPageSeo): WebsiteInfoPageSeo {
   };
 }
 
-function normalizeWebsiteInfoDoc(
+export function normalizeWebsiteInfoDoc(
   id: 'draft' | 'published',
   raw: Record<string, unknown>,
 ): WebsiteInfoContentRecord {

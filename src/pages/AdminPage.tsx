@@ -264,6 +264,7 @@ export function AdminPage({
   // Stage 2: Email OTP two-factor verification state
   const [otpRequired, setOtpRequired] = useState(false);
   const [otpConfigured, setOtpConfigured] = useState(false);
+  const [emailConfigured, setEmailConfigured] = useState(false);
   const [otpVerified, setOtpVerified] = useState(false);
   const [otpUid, setOtpUid] = useState<string | null>(null);
   const [configMissingVars, setConfigMissingVars] = useState<string[]>([]);
@@ -399,6 +400,7 @@ export function AdminPage({
       }
       setOtpRequired(Boolean(data.otpRequired));
       setOtpConfigured(Boolean(data.otpConfigured));
+      setEmailConfigured(Boolean(data.emailConfigured));
       if (Array.isArray(data.configMissing)) {
         setConfigMissingVars(
           data.configMissing.filter((v): v is string => typeof v === 'string' && v.length > 0),
@@ -3060,6 +3062,7 @@ export function AdminPage({
                   currentUserUid={user?.uid}
                   currentUserEmail={user?.email || undefined}
                   currentUserVerified={Boolean(user?.emailVerified)}
+                  emailConfigured={emailConfigured}
                   onReloadAll={handleReloadAll}
                   onReloadDashboard={() => loadData(true)}
                   onReloadMedia={refreshMediaAssets}

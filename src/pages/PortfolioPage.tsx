@@ -57,14 +57,14 @@ export function PortfolioPage({
       <section className="gd-ambient-hero border-b border-[#DCE5EE]">
         <div className="gd-liquid-sheen-layer" aria-hidden="true" />
         <div className="relative z-10 max-w-7xl mx-auto px-5 sm:px-8 py-14 space-y-4">
-          <p className="text-sm font-semibold text-[#008975]">Our Work &amp; Portfolio</p>
+          <p className="gd-eyebrow">Our Work &amp; Portfolio</p>
           <h1
-            className="font-semibold tracking-tight leading-[1.08] text-[#091929] max-w-3xl"
-            style={{ fontSize: 'clamp(2.15rem, 3.8vw, 3.35rem)' }}
+            className="font-display font-bold tracking-[-0.032em] leading-[1.05] text-[#091929] max-w-3xl"
+            style={{ fontSize: 'clamp(2.25rem, 4vw, 3.5rem)' }}
           >
             Selected projects, <span className="gd-mint-text-glow">visual direction,</span> and documentation
           </h1>
-          <p className="text-base text-[#334155] leading-relaxed max-w-3xl">
+          <p className="text-[16px] text-[#334155] leading-[1.68] max-w-3xl">
             Browse published work by category and open any project to inspect image galleries, technologies, outcomes, or approved supporting documentation.
           </p>
         </div>

@@ -184,12 +184,12 @@ export function TestimonialsCarouselSection({
       <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-8">
         {/* Header Row */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-          <div className="max-w-2xl space-y-2">
-            <p className="text-sm font-semibold text-[#008975]">{eyebrow}</p>
-            <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[#091929]">
+          <div className="max-w-2xl space-y-2.5">
+            <p className="gd-eyebrow">{eyebrow}</p>
+            <h2 className="font-display text-3xl sm:text-[2.5rem] font-bold tracking-[-0.028em] leading-[1.1] text-[#091929]">
               {heading}
             </h2>
-            <p className="text-sm text-[#475569] leading-relaxed">{description}</p>
+            <p className="text-[15px] text-[#475569] leading-relaxed">{description}</p>
           </div>
 
           <div className="flex flex-wrap items-center gap-3 shrink-0">
@@ -309,7 +309,7 @@ export function TestimonialsCarouselSection({
                             Verified Client Testimonial
                           </span>
                         </div>
-                        <blockquote className="text-lg sm:text-2xl font-medium text-[#F4F7FA] leading-relaxed tracking-tight">
+                        <blockquote className="font-display text-xl sm:text-[1.65rem] font-medium text-[#F4F7FA] leading-[1.42] tracking-[-0.015em]">
                           “{slide.testimonial.quote}”
                         </blockquote>
                       </div>

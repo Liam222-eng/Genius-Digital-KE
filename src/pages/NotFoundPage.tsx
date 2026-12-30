@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, ArrowRight, Compass } from 'lucide-react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import type { PageRoute } from '../types/models';
 import { buildRoutePath, isPlainLeftClick } from '../lib/routing';
 
@@ -27,15 +27,14 @@ export function NotFoundPage({ missingPath, onNavigate }: NotFoundPageProps) {
     <section className="gd-ambient-hero min-h-[68vh] flex items-center">
       <div className="gd-liquid-sheen-layer" aria-hidden="true" />
       <div className="relative z-10 max-w-4xl mx-auto px-5 sm:px-8 py-20 text-center space-y-8">
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full gd-glass-soft border-[#00F6C5]/35 text-xs font-semibold text-[#00F6C5]">
-          <Compass className="w-3.5 h-3.5" aria-hidden="true" />
-          Error 404 — Page Not Found
+        <div className="gd-eyebrow">
+          <span>Error 404 — Page Not Found</span>
         </div>
 
         <div className="space-y-4">
           <h1
-            className="font-bold tracking-tight text-[#091929]"
-            style={{ fontSize: 'clamp(2.2rem, 4.5vw, 3.6rem)' }}
+            className="font-display font-bold tracking-[-0.032em] leading-[1.05] text-[#091929]"
+            style={{ fontSize: 'clamp(2.25rem, 4.5vw, 3.75rem)' }}
           >
             We couldn&apos;t find that page
           </h1>

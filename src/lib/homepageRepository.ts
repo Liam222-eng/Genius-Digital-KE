@@ -637,12 +637,16 @@ export async function saveHomepageDraft(
     createdAt: serverTimestamp(),
   });
 
-  await logAudit(
-    'save_homepage_draft',
-    'homepageConfigs',
-    'draft',
-    `Saved homepage draft v${nextVersion}${changedSections.length ? `: ${changedSections.slice(0, 4).join(', ')}` : ''}`,
-  );
+  try {
+    await logAudit(
+      'save_homepage_draft',
+      'homepageConfigs',
+      'draft',
+      `Saved homepage draft v${nextVersion}${changedSections.length ? `: ${changedSections.slice(0, 4).join(', ')}` : ''}`,
+    );
+  } catch (auditErr) {
+    console.warn('Homepage draft saved, but audit log entry could not be written:', auditErr);
+  }
 
   return { versionNumber: nextVersion, revisionId: revId };
 }
@@ -740,12 +744,16 @@ export async function publishHomepageDraft(
     },
   });
 
-  await logAudit(
-    'publish_homepage',
-    'homepageConfigs',
-    'published',
-    `Published homepage v${nextVersion} live${changedSections.length ? `: ${changedSections.slice(0, 4).join(', ')}` : ''}`,
-  );
+  try {
+    await logAudit(
+      'publish_homepage',
+      'homepageConfigs',
+      'published',
+      `Published homepage v${nextVersion} live${changedSections.length ? `: ${changedSections.slice(0, 4).join(', ')}` : ''}`,
+    );
+  } catch (auditErr) {
+    console.warn('Homepage published, but audit log entry could not be written:', auditErr);
+  }
 
   return { versionNumber: nextVersion, revisionId: revId };
 }
@@ -781,12 +789,16 @@ export async function restoreHomepageRevision(
     createdAt: serverTimestamp(),
   });
 
-  await logAudit(
-    'restore_homepage_revision',
-    'homepageConfigs',
-    'draft',
-    `Restored homepage revision v${revision.versionNumber} into draft (v${nextVersion})`,
-  );
+  try {
+    await logAudit(
+      'restore_homepage_revision',
+      'homepageConfigs',
+      'draft',
+      `Restored homepage revision v${revision.versionNumber} into draft (v${nextVersion})`,
+    );
+  } catch (auditErr) {
+    console.warn('Homepage revision restored, but audit log entry could not be written:', auditErr);
+  }
 
   return {
     versionNumber: nextVersion,

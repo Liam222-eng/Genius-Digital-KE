@@ -105,13 +105,14 @@ export function BlogPage({
       <section className="gd-ambient-hero border-b border-[#DCE5EE]">
         <div className="gd-liquid-sheen-layer" aria-hidden="true" />
         <div className="relative z-10 max-w-7xl mx-auto px-5 sm:px-8 py-14 space-y-4">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#008975]">
-            Insights &amp; Guides
-          </p>
-          <h1 className="text-4xl sm:text-5xl font-extrabold text-[#091929] tracking-tight leading-tight max-w-2xl">
+          <p className="gd-eyebrow">Insights &amp; Guides</p>
+          <h1
+            className="font-display font-bold tracking-[-0.032em] leading-[1.05] text-[#091929] max-w-2xl"
+            style={{ fontSize: 'clamp(2.25rem, 4vw, 3.5rem)' }}
+          >
             Genius Digital Blog
           </h1>
-          <p className="text-base text-[#334155] leading-relaxed max-w-2xl">
+          <p className="text-[16px] text-[#334155] leading-[1.68] max-w-2xl">
             Practical guides on software development, brand design, data systems, and digital growth for businesses across Kenya.
           </p>
         </div>

@@ -759,14 +759,16 @@ export function CyberServicesPage({
         <div className="gd-liquid-sheen-layer" aria-hidden="true" />
         <div className="relative max-w-7xl mx-auto px-5 py-16 md:py-20 space-y-6">
           <div className="max-w-3xl space-y-4">
-            <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#008975]">
-              <ShieldCheck className="w-4 h-4" />
+            <div className="gd-eyebrow">
               <span>Authorized Defensive Cybersecurity Services</span>
             </div>
-            <h1 className="text-3xl md:text-5xl font-semibold tracking-tight text-[#091929] leading-tight">
+            <h1
+              className="font-display font-bold tracking-[-0.032em] leading-[1.05] text-[#091929]"
+              style={{ fontSize: 'clamp(2.15rem, 3.8vw, 3.35rem)' }}
+            >
               Practical security reviews and hardening for websites and growing organisations.
             </h1>
-            <p className="text-sm md:text-base text-[#334155] leading-relaxed">
+            <p className="text-[16px] text-[#334155] leading-[1.68]">
               Every engagement follows a clear, permission-first process with written client authorization and agreed scope before any technical assessment begins.
             </p>
             <div className="pt-2 flex flex-wrap gap-3">

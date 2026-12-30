@@ -477,14 +477,14 @@ export function QuotePage({
       <section className="gd-ambient-hero relative overflow-hidden border-b border-[#DCE5EE]">
         <div className="gd-liquid-sheen-layer" aria-hidden="true" />
         <div className="relative max-w-7xl mx-auto px-5 sm:px-8 py-14 space-y-3">
-          <p className="text-sm font-semibold text-[#008975]">Request a Quote</p>
+          <p className="gd-eyebrow">Request a Quote</p>
           <h1
-            className="font-semibold tracking-tight leading-[1.08] text-[#091929] max-w-3xl"
-            style={{ fontSize: 'clamp(2.15rem, 3.8vw, 3.35rem)' }}
+            className="font-display font-bold tracking-[-0.032em] leading-[1.05] text-[#091929] max-w-3xl"
+            style={{ fontSize: 'clamp(2.25rem, 4vw, 3.5rem)' }}
           >
             Build an itemised <span className="gd-mint-text-glow">KES estimate</span>
           </h1>
-          <p className="text-base text-[#334155] leading-relaxed max-w-3xl">
+          <p className="text-[16px] text-[#334155] leading-[1.68] max-w-3xl">
             Select one or more services and share your project brief. Upon submission, you receive a unique reference ID and can download a formatted A4 PDF working estimate immediately.
           </p>
         </div>

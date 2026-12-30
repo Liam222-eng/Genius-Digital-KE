@@ -19,7 +19,12 @@ import { fetchPublicCmsData } from './lib/cmsRepository';
 import { fetchPublishedHomepageConfig, normalizeHomepageConfig } from './lib/homepageRepository';
 import { fetchPublicServiceCategories } from './lib/servicesRepository';
 import { fetchPublicPortfolioCategories } from './lib/portfolioRepository';
-import { fetchPublishedTeamMembers, fetchPublishedWebsiteInfo } from './lib/websiteInfoRepository';
+import {
+  fetchPublishedTeamMembers,
+  fetchPublishedWebsiteInfo,
+  normalizeWebsiteInfoDoc,
+} from './lib/websiteInfoRepository';
+import { readPublicCache, writePublicCache } from './lib/publicCache';
 import { trackPageView } from './lib/analytics';
 import { buildCanonicalUrl, buildRoutePath, resolveLocation } from './lib/routing';
 import { buildServiceSocialMetadata } from './lib/share';
@@ -193,40 +198,63 @@ export default function App() {
   const [blogSlug, setBlogSlug] = useState<string>(initialState.blogSlug);
   const [cyberSlug, setCyberSlug] = useState<string>(initialState.cyberSlug);
   const [missingPath, setMissingPath] = useState<string>(initialState.pathname);
-  const [catalogLoaded, setCatalogLoaded] = useState<boolean>(false);
-  const [settingsLoaded, setSettingsLoaded] = useState<boolean>(false);
+  const [initialCache] = useState(() => readPublicCache());
+  const [settingsLoaded, setSettingsLoaded] = useState<boolean>(Boolean(initialCache?.settings));
+  const [servicesLoaded, setServicesLoaded] = useState<boolean>(Boolean(initialCache?.services));
+  const [portfolioLoaded, setPortfolioLoaded] = useState<boolean>(Boolean(initialCache?.portfolio));
+  const [faqsLoaded, setFaqsLoaded] = useState<boolean>(Boolean(initialCache?.faqs));
+  const [catalogLoaded, setCatalogLoaded] = useState<boolean>(
+    Boolean(
+      initialCache?.settings &&
+        initialCache?.services &&
+        initialCache?.portfolio &&
+        initialCache?.faqs,
+    ),
+  );
   const [catalogError, setCatalogError] = useState<boolean>(false);
   const [retryingCatalog, setRetryingCatalog] = useState<boolean>(false);
   const [syncVersion, setSyncVersion] = useState<number>(0);
-  const [settings, setSettings] = useState<SiteSettings | null>(null);
-  const [services, setServices] = useState<ServiceItem[]>([]);
-  const [portfolio, setPortfolio] = useState<PortfolioItem[]>([]);
-  const [faqs, setFaqs] = useState<FaqItem[]>([]);
-  const [pricingPackages, setPricingPackages] = useState<PricingPackageRecord[]>([]);
-  const [blogPosts, setBlogPosts] = useState<BlogPostRecord[]>([]);
-  const [homepageConfig, setHomepageConfig] = useState<HomepageConfigRecord | null>(null);
-  const [serviceCategories, setServiceCategories] = useState<ServiceCategoryRecord[]>([]);
-  const [portfolioCategories, setPortfolioCategories] = useState<PortfolioCategoryRecord[]>([]);
-  const [websiteInfo, setWebsiteInfo] = useState<WebsiteInfoContentRecord | null>(null);
-  const [teamMembers, setTeamMembers] = useState<TeamMemberRecord[]>([]);
+  const [settings, setSettings] = useState<SiteSettings | null>(initialCache?.settings ?? null);
+  const [services, setServices] = useState<ServiceItem[]>(initialCache?.services ?? []);
+  const [portfolio, setPortfolio] = useState<PortfolioItem[]>(initialCache?.portfolio ?? []);
+  const [faqs, setFaqs] = useState<FaqItem[]>(initialCache?.faqs ?? []);
+  const [pricingPackages, setPricingPackages] = useState<PricingPackageRecord[]>(
+    initialCache?.pricingPackages ?? [],
+  );
+  const [blogPosts, setBlogPosts] = useState<BlogPostRecord[]>(initialCache?.blogPosts ?? []);
+  const [homepageConfig, setHomepageConfig] = useState<HomepageConfigRecord | null>(
+    initialCache?.homepageConfig ?? null,
+  );
+  const [serviceCategories, setServiceCategories] = useState<ServiceCategoryRecord[]>(
+    initialCache?.serviceCategories ?? [],
+  );
+  const [portfolioCategories, setPortfolioCategories] = useState<PortfolioCategoryRecord[]>(
+    initialCache?.portfolioCategories ?? [],
+  );
+  const [websiteInfo, setWebsiteInfo] = useState<WebsiteInfoContentRecord | null>(
+    initialCache?.websiteInfo ?? null,
+  );
+  const [teamMembers, setTeamMembers] = useState<TeamMemberRecord[]>(
+    initialCache?.teamMembers ?? [],
+  );
 
   const [preselectedServiceId, setPreselectedServiceId] = useState<string | null>(null);
   const [preselectedPackage, setPreselectedPackage] = useState<PricingPackageRecord | null>(null);
   const [initialServiceCategory, setInitialServiceCategory] = useState<string | null>(null);
   const [activeProject, setActiveProject] = useState<PortfolioItem | null>(null);
 
-  const loadCatalog = useCallback(async () => {
+  const loadCatalog = useCallback(async (resubscribe = false) => {
     setRetryingCatalog(true);
     try {
       const [
-        data,
-        cms,
-        publishedHome,
-        publicCategories,
-        publicPortfolioCategories,
-        publishedInfo,
-        publishedTeam,
-      ] = await Promise.all([
+        catalogRes,
+        cmsRes,
+        homeRes,
+        serviceCatRes,
+        portfolioCatRes,
+        infoRes,
+        teamRes,
+      ] = await Promise.allSettled([
         fetchPublicCatalog(),
         fetchPublicCmsData(),
         fetchPublishedHomepageConfig(),
@@ -235,38 +263,87 @@ export default function App() {
         fetchPublishedWebsiteInfo(),
         fetchPublishedTeamMembers(),
       ]);
-      if (data.settings) {
-        setSettings(data.settings);
-      }
-      setSettingsLoaded(true);
-      if (!data.hadError) {
-        setServices(data.services);
-        setPortfolio(data.portfolio);
-        setFaqs(data.faqs);
-        setCatalogError(false);
+
+      let hadFailure = false;
+      if (catalogRes.status === 'fulfilled') {
+        const data = catalogRes.value;
+        if (data.settings) {
+          setSettings(data.settings);
+          writePublicCache({ settings: data.settings });
+        }
+        setSettingsLoaded(true);
+        if (!data.hadError) {
+          setServices(data.services);
+          setPortfolio(data.portfolio);
+          setFaqs(data.faqs);
+          setServicesLoaded(true);
+          setPortfolioLoaded(true);
+          setFaqsLoaded(true);
+          writePublicCache({
+            services: data.services,
+            portfolio: data.portfolio,
+            faqs: data.faqs,
+          });
+        } else {
+          hadFailure = true;
+        }
       } else {
-        setCatalogError(true);
+        hadFailure = true;
+        setSettingsLoaded(true);
       }
-      setPricingPackages(cms.pricingPackages);
-      setBlogPosts(cms.blogPosts);
-      setHomepageConfig(publishedHome);
-      setServiceCategories(publicCategories);
-      setPortfolioCategories(publicPortfolioCategories);
-      setWebsiteInfo(publishedInfo);
-      setTeamMembers(publishedTeam);
+
+      if (cmsRes.status === 'fulfilled') {
+        setPricingPackages(cmsRes.value.pricingPackages);
+        setBlogPosts(cmsRes.value.blogPosts);
+        writePublicCache({
+          pricingPackages: cmsRes.value.pricingPackages,
+          blogPosts: cmsRes.value.blogPosts,
+        });
+      }
+      if (homeRes.status === 'fulfilled' && homeRes.value) {
+        setHomepageConfig(homeRes.value);
+        writePublicCache({ homepageConfig: homeRes.value });
+      }
+      if (serviceCatRes.status === 'fulfilled') {
+        setServiceCategories(serviceCatRes.value);
+        writePublicCache({ serviceCategories: serviceCatRes.value });
+      }
+      if (portfolioCatRes.status === 'fulfilled') {
+        setPortfolioCategories(portfolioCatRes.value);
+        writePublicCache({ portfolioCategories: portfolioCatRes.value });
+      }
+      if (infoRes.status === 'fulfilled' && infoRes.value) {
+        setWebsiteInfo(infoRes.value);
+        writePublicCache({ websiteInfo: infoRes.value });
+      }
+      if (teamRes.status === 'fulfilled') {
+        setTeamMembers(teamRes.value);
+        writePublicCache({ teamMembers: teamRes.value });
+      }
+
+      setCatalogError(hadFailure);
+      setServicesLoaded(true);
+      setPortfolioLoaded(true);
+      setFaqsLoaded(true);
       setCatalogLoaded(true);
-      setSyncVersion((v) => v + 1);
+      if (resubscribe && !hadFailure) {
+        setSyncVersion((v) => v + 1);
+      }
     } catch {
       setCatalogError(true);
       setSettingsLoaded(true);
+      setServicesLoaded(true);
+      setPortfolioLoaded(true);
+      setFaqsLoaded(true);
       setCatalogLoaded(true);
     } finally {
       setRetryingCatalog(false);
     }
   }, []);
 
-  // Real-time Firestore synchronization: Admin Portal publishes reflect live on all open sessions
+  // Non-blocking two-tier real-time Firestore sync with timeout watchdog
   useEffect(() => {
+    let active = true;
     const unsubscribers: Array<() => void> = [];
     const loadedFlags = {
       settings: false,
@@ -280,20 +357,39 @@ export default function App() {
       }
     };
 
+    // Timeout watchdog: ensure a stalled or blocked connection never leaves placeholders hanging forever
+    const watchdogTimer = window.setTimeout(() => {
+      if (!active) return;
+      if (!loadedFlags.settings || !loadedFlags.services || !loadedFlags.portfolio) {
+        setSettingsLoaded(true);
+        setServicesLoaded(true);
+        setPortfolioLoaded(true);
+        setFaqsLoaded(true);
+        setCatalogLoaded(true);
+        setCatalogError((prev) => prev || !loadedFlags.settings);
+      }
+    }, 7000);
+
+    // Tier 1: Critical above-the-fold public documents (attached immediately)
     unsubscribers.push(
       onSnapshot(
         doc(db, 'settings', 'site'),
         (snap) => {
           if (snap.exists()) {
             const d = snap.data() as SiteSettings;
-            setSettings({ ...d, updatedAt: snapTsToIso(d.updatedAt) });
+            const nextSettings: SiteSettings = { ...d, updatedAt: snapTsToIso(d.updatedAt) };
+            setSettings(nextSettings);
+            writePublicCache({ settings: nextSettings });
             setCatalogError(false);
-          } else {
+            loadedFlags.settings = true;
+            setSettingsLoaded(true);
+            markIfReady();
+          } else if (!snap.metadata.fromCache) {
             setSettings(null);
+            loadedFlags.settings = true;
+            setSettingsLoaded(true);
+            markIfReady();
           }
-          loadedFlags.settings = true;
-          setSettingsLoaded(true);
-          markIfReady();
         },
         (err) => {
           console.error('Live settings sync error:', err);
@@ -307,20 +403,43 @@ export default function App() {
 
     unsubscribers.push(
       onSnapshot(
+        doc(db, 'homepageConfigs', 'published'),
+        (snap) => {
+          if (snap.exists()) {
+            const nextHome = normalizeHomepageConfig(snap.data() as Partial<HomepageConfigRecord>);
+            setHomepageConfig(nextHome);
+            writePublicCache({ homepageConfig: nextHome });
+          } else if (!snap.metadata.fromCache) {
+            setHomepageConfig(null);
+          }
+        },
+        () => {
+          // Keep cached homepageConfig if available; never blank out on transient error
+        },
+      ),
+    );
+
+    unsubscribers.push(
+      onSnapshot(
         query(collection(db, 'services'), where('active', '==', true), limit(200)),
         (snap) => {
           const list = snap.docs
             .map((d) => ({ ...(d.data() as ServiceItem), id: d.id, updatedAt: snapTsToIso(d.data().updatedAt) }))
             .filter((svc) => !svc.archived && (!svc.publicationStatus || svc.publicationStatus === 'published'))
             .sort((a, b) => a.sortOrder - b.sortOrder);
-          setServices(list);
+          if (list.length > 0 || !snap.metadata.fromCache) {
+            setServices(list);
+            writePublicCache({ services: list });
+          }
           loadedFlags.services = true;
+          setServicesLoaded(true);
           markIfReady();
         },
         (err) => {
           console.error('Live services sync error:', err);
           setCatalogError(true);
           loadedFlags.services = true;
+          setServicesLoaded(true);
           markIfReady();
         },
       ),
@@ -339,14 +458,19 @@ export default function App() {
             }))
             .filter((p) => p.active && (!p.publicationStatus || p.publicationStatus === 'published'))
             .sort((a, b) => a.sortOrder - b.sortOrder);
-          setPortfolio(list);
+          if (list.length > 0 || !snap.metadata.fromCache) {
+            setPortfolio(list);
+            writePublicCache({ portfolio: list });
+          }
           loadedFlags.portfolio = true;
+          setPortfolioLoaded(true);
           markIfReady();
         },
         (err) => {
           console.error('Live portfolio sync error:', err);
           setCatalogError(true);
           loadedFlags.portfolio = true;
+          setPortfolioLoaded(true);
           markIfReady();
         },
       ),
@@ -359,156 +483,177 @@ export default function App() {
           const list = snap.docs
             .map((d) => ({ ...(d.data() as FaqItem), id: d.id, updatedAt: snapTsToIso(d.data().updatedAt) }))
             .sort((a, b) => a.sortOrder - b.sortOrder);
-          setFaqs(list);
+          if (list.length > 0 || !snap.metadata.fromCache) {
+            setFaqs(list);
+            writePublicCache({ faqs: list });
+          }
           loadedFlags.faqs = true;
+          setFaqsLoaded(true);
           markIfReady();
         },
         (err) => {
           console.error('Live FAQs sync error:', err);
           loadedFlags.faqs = true;
+          setFaqsLoaded(true);
           markIfReady();
         },
       ),
     );
 
-    unsubscribers.push(
-      onSnapshot(
-        doc(db, 'homepageConfigs', 'published'),
-        (snap) => {
-          if (snap.exists()) {
-            setHomepageConfig(normalizeHomepageConfig(snap.data() as Partial<HomepageConfigRecord>));
-          } else {
-            setHomepageConfig(null);
-          }
-        },
-        () => {
-          setHomepageConfig(null);
-        },
-      ),
-    );
+    // Tier 2: Secondary collections deferred briefly on home so they don't compete with Hero LCP on slow networks
+    const startSecondarySubscriptions = () => {
+      if (!active) return;
 
-    unsubscribers.push(
-      onSnapshot(
-        doc(db, 'websiteInfo', 'published'),
-        (snap) => {
-          if (!snap.exists()) {
-            setWebsiteInfo(null);
-            return;
-          }
-          const raw = snap.data() as Record<string, unknown>;
-          if (raw.status !== 'published') {
-            setWebsiteInfo(null);
-            return;
-          }
-          void fetchPublishedWebsiteInfo().then((info) => setWebsiteInfo(info));
-        },
-        () => {
-          setWebsiteInfo(null);
-        },
-      ),
-    );
-
-    unsubscribers.push(
-      onSnapshot(
-        query(
-          collection(db, 'serviceCategories'),
-          where('published', '==', true),
-          where('archived', '==', false),
-          limit(60),
+      unsubscribers.push(
+        onSnapshot(
+          doc(db, 'websiteInfo', 'published'),
+          (snap) => {
+            if (!snap.exists()) {
+              if (!snap.metadata.fromCache) setWebsiteInfo(null);
+              return;
+            }
+            const raw = snap.data() as Record<string, unknown>;
+            if (raw.status !== 'published') {
+              setWebsiteInfo(null);
+              return;
+            }
+            const mapped = normalizeWebsiteInfoDoc('published', raw);
+            setWebsiteInfo(mapped);
+            writePublicCache({ websiteInfo: mapped });
+          },
+          () => {
+            // Preserve any cached published websiteInfo on transient error
+          },
         ),
-        (snap) => {
-          const list = snap.docs
-            .map((d) => ({
-              ...(d.data() as ServiceCategoryRecord),
-              id: d.id,
-              updatedAt: snapTsToIso(d.data().updatedAt),
-            }))
-            .sort((a, b) => a.sortOrder - b.sortOrder);
-          setServiceCategories(list);
-        },
-        () => {},
-      ),
-    );
+      );
 
-    unsubscribers.push(
-      onSnapshot(
-        query(
-          collection(db, 'portfolioCategories'),
-          where('active', '==', true),
-          where('archived', '==', false),
-          limit(80),
+      unsubscribers.push(
+        onSnapshot(
+          query(
+            collection(db, 'serviceCategories'),
+            where('published', '==', true),
+            where('archived', '==', false),
+            limit(60),
+          ),
+          (snap) => {
+            const list = snap.docs
+              .map((d) => ({
+                ...(d.data() as ServiceCategoryRecord),
+                id: d.id,
+                updatedAt: snapTsToIso(d.data().updatedAt),
+              }))
+              .sort((a, b) => a.sortOrder - b.sortOrder);
+            if (list.length > 0 || !snap.metadata.fromCache) {
+              setServiceCategories(list);
+              writePublicCache({ serviceCategories: list });
+            }
+          },
+          () => {},
         ),
-        (snap) => {
-          const list = snap.docs
-            .map((d) => ({
-              ...(d.data() as PortfolioCategoryRecord),
-              id: d.id,
-              createdAt: snapTsToIso(d.data().createdAt),
-              updatedAt: snapTsToIso(d.data().updatedAt),
-            }))
-            .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name));
-          setPortfolioCategories(list);
-        },
-        () => {},
-      ),
-    );
+      );
 
-    unsubscribers.push(
-      onSnapshot(
-        query(collection(db, 'pricingPackages'), where('active', '==', true), limit(50)),
-        (snap) => {
-          const list = snap.docs
-            .map((d) => ({
-              ...(d.data() as PricingPackageRecord),
-              id: d.id,
-              createdAt: snapTsToIso(d.data().createdAt),
-              updatedAt: snapTsToIso(d.data().updatedAt),
-            }))
-            .filter((p) => p.active && (!p.publicationStatus || p.publicationStatus === 'published'))
-            .sort((a, b) => a.sortOrder - b.sortOrder);
-          setPricingPackages(list);
-        },
-        () => {},
-      ),
-    );
-
-    unsubscribers.push(
-      onSnapshot(
-        query(collection(db, 'blogPosts'), where('published', '==', true), limit(60)),
-        (snap) => {
-          const list = snap.docs
-            .map((d) => ({ ...(d.data() as BlogPostRecord), id: d.id, updatedAt: snapTsToIso(d.data().updatedAt) }))
-            .sort((a, b) => (b.publishedAt || '').localeCompare(a.publishedAt || ''));
-          setBlogPosts(list);
-        },
-        () => {},
-      ),
-    );
-
-    unsubscribers.push(
-      onSnapshot(
-        query(
-          collection(db, 'teamMembers'),
-          where('published', '==', true),
-          where('archived', '==', false),
-          limit(50),
+      unsubscribers.push(
+        onSnapshot(
+          query(
+            collection(db, 'portfolioCategories'),
+            where('active', '==', true),
+            where('archived', '==', false),
+            limit(80),
+          ),
+          (snap) => {
+            const list = snap.docs
+              .map((d) => ({
+                ...(d.data() as PortfolioCategoryRecord),
+                id: d.id,
+                createdAt: snapTsToIso(d.data().createdAt),
+                updatedAt: snapTsToIso(d.data().updatedAt),
+              }))
+              .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name));
+            if (list.length > 0 || !snap.metadata.fromCache) {
+              setPortfolioCategories(list);
+              writePublicCache({ portfolioCategories: list });
+            }
+          },
+          () => {},
         ),
-        (snap) => {
-          const list = snap.docs
-            .map((d) => ({ ...(d.data() as TeamMemberRecord), id: d.id }))
-            .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0) || a.name.localeCompare(b.name));
-          setTeamMembers(list);
-        },
-        () => {},
-      ),
-    );
+      );
+
+      unsubscribers.push(
+        onSnapshot(
+          query(collection(db, 'pricingPackages'), where('active', '==', true), limit(50)),
+          (snap) => {
+            const list = snap.docs
+              .map((d) => ({
+                ...(d.data() as PricingPackageRecord),
+                id: d.id,
+                createdAt: snapTsToIso(d.data().createdAt),
+                updatedAt: snapTsToIso(d.data().updatedAt),
+              }))
+              .filter((p) => p.active && (!p.publicationStatus || p.publicationStatus === 'published'))
+              .sort((a, b) => a.sortOrder - b.sortOrder);
+            if (list.length > 0 || !snap.metadata.fromCache) {
+              setPricingPackages(list);
+              writePublicCache({ pricingPackages: list });
+            }
+          },
+          () => {},
+        ),
+      );
+
+      unsubscribers.push(
+        onSnapshot(
+          query(collection(db, 'blogPosts'), where('published', '==', true), limit(60)),
+          (snap) => {
+            const list = snap.docs
+              .map((d) => ({ ...(d.data() as BlogPostRecord), id: d.id, updatedAt: snapTsToIso(d.data().updatedAt) }))
+              .sort((a, b) => (b.publishedAt || '').localeCompare(a.publishedAt || ''));
+            if (list.length > 0 || !snap.metadata.fromCache) {
+              setBlogPosts(list);
+              writePublicCache({ blogPosts: list });
+            }
+          },
+          () => {},
+        ),
+      );
+
+      unsubscribers.push(
+        onSnapshot(
+          query(
+            collection(db, 'teamMembers'),
+            where('published', '==', true),
+            where('archived', '==', false),
+            limit(50),
+          ),
+          (snap) => {
+            const list = snap.docs
+              .map((d) => ({ ...(d.data() as TeamMemberRecord), id: d.id }))
+              .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0) || a.name.localeCompare(b.name));
+            if (list.length > 0 || !snap.metadata.fromCache) {
+              setTeamMembers(list);
+              writePublicCache({ teamMembers: list });
+            }
+          },
+          () => {},
+        ),
+      );
+    };
+
+    let secondaryTimer: number | null = null;
+    if (initialState.route === 'home') {
+      secondaryTimer = window.setTimeout(startSecondarySubscriptions, 150);
+    } else {
+      startSecondarySubscriptions();
+    }
 
     return () => {
+      active = false;
+      window.clearTimeout(watchdogTimer);
+      if (secondaryTimer !== null) window.clearTimeout(secondaryTimer);
       for (const unsub of unsubscribers) {
         unsub();
       }
     };
-  }, [syncVersion]);
+  }, [syncVersion, initialState.route]);
 
   // Keep existing document title, canonical, meta, OG, and Twitter tags synced without duplicating nodes
   useEffect(() => {
@@ -814,57 +959,6 @@ export default function App() {
     );
   }
 
-  // Show neutral loading or error state on public routes until live published settings arrive
-  if (!settingsLoaded) {
-    return (
-      <ErrorBoundary>
-        <div className="min-h-screen bg-white text-[#091929] flex flex-col items-center justify-center gap-3 px-6" role="status" aria-live="polite">
-          <div className="w-8 h-8 rounded-full border-2 border-[#DCE5EE] border-t-[#00BFA5] animate-spin" />
-          <p className="text-sm font-medium text-[#475569]">Loading latest published content…</p>
-        </div>
-      </ErrorBoundary>
-    );
-  }
-
-  if (!settings) {
-    return (
-      <ErrorBoundary>
-        <div className="min-h-screen bg-white text-[#091929] flex flex-col items-center justify-center gap-4 px-6 text-center">
-          <div className="max-w-md space-y-3">
-            <h1 className="text-xl font-semibold text-[#091929]">
-              {catalogError ? 'Unable to load live website content' : 'Website content not published yet'}
-            </h1>
-            <p className="text-sm text-[#475569]">
-              {catalogError
-                ? 'We could not reach the live database right now. Please check your connection and try again.'
-                : 'Published site settings are not available yet. Publish your website settings in the Admin Portal.'}
-            </p>
-            <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
-              <button
-                type="button"
-                disabled={retryingCatalog}
-                onClick={() => void loadCatalog()}
-                className="px-5 py-2.5 text-sm gd-btn-primary cursor-pointer disabled:opacity-60"
-              >
-                {retryingCatalog ? 'Retrying…' : 'Retry'}
-              </button>
-              <a
-                href={buildRoutePath('admin-login')}
-                onClick={(e) => {
-                  e.preventDefault();
-                  navigate('admin-login');
-                }}
-                className="px-5 py-2.5 text-sm gd-btn-secondary cursor-pointer"
-              >
-                Admin Login
-              </a>
-            </div>
-          </div>
-        </div>
-      </ErrorBoundary>
-    );
-  }
-
   return (
     <ErrorBoundary>
       <div className="gd-ocean-canvas relative min-h-screen flex flex-col text-[#091929]">
@@ -875,12 +969,12 @@ export default function App() {
           <Navbar
             activeRoute={route}
             onNavigate={navigate}
-            navLabels={settings.navLabels}
-            logoUrl={settings.logoUrl}
-            businessName={settings.businessName}
+            navLabels={settings?.navLabels}
+            logoUrl={settings?.logoUrl}
+            businessName={settings?.businessName}
           />
 
-          {(settings.maintenanceMode || settings.siteVisibility === 'maintenance') && (
+          {settings && (settings.maintenanceMode || settings.siteVisibility === 'maintenance') && (
             <div
               role="status"
               className="bg-amber-50 border-b border-amber-200 px-5 py-2.5 text-xs text-amber-950"
@@ -892,7 +986,7 @@ export default function App() {
             </div>
           )}
 
-          {settings.promoBannerActive &&
+          {settings?.promoBannerActive &&
             settings.promoBannerText?.trim() &&
             route !== 'home' &&
             route !== 'portal' && (
@@ -920,7 +1014,7 @@ export default function App() {
               </div>
             )}
 
-          {catalogError && (
+          {catalogError && (settings || route !== 'home') && (
             <div
               role="status"
               className="bg-[#F4F7FA] border-b border-amber-300 px-5 py-2.5 text-xs text-[#091929]"
@@ -933,7 +1027,7 @@ export default function App() {
                   <button
                     type="button"
                     disabled={retryingCatalog}
-                    onClick={() => void loadCatalog()}
+                    onClick={() => void loadCatalog(true)}
                     className="font-semibold text-[#008975] hover:text-[#091929] cursor-pointer disabled:opacity-60"
                   >
                     {retryingCatalog ? 'Retrying…' : 'Retry'}
@@ -960,6 +1054,12 @@ export default function App() {
                   blogPosts={blogPosts}
                   homepageConfig={homepageConfig}
                   websiteInfo={websiteInfo}
+                  isInitialLoading={!settingsLoaded && !homepageConfig}
+                  servicesLoading={!servicesLoaded}
+                  portfolioLoading={!portfolioLoaded}
+                  catalogError={catalogError}
+                  retrying={retryingCatalog}
+                  onRetry={() => void loadCatalog(true)}
                   onNavigate={navigate}
                   onStartQuoteWithService={handleStartQuoteWithService}
                   onOpenProject={setActiveProject}
@@ -968,7 +1068,64 @@ export default function App() {
                 />
               )}
 
-              {route === 'about' && (
+              {route === 'not-found' && (
+                <NotFoundPage missingPath={missingPath} onNavigate={navigate} />
+              )}
+
+              {route !== 'home' && route !== 'not-found' && !settings && (
+                !settingsLoaded ? (
+                  <section className="max-w-7xl mx-auto px-5 sm:px-8 py-16 space-y-6" role="status" aria-live="polite">
+                    <div className="h-4 w-32 rounded bg-[#00BFA5]/20 animate-pulse" />
+                    <div className="h-10 w-96 max-w-full rounded-lg bg-[#091929]/10 animate-pulse" />
+                    <div className="h-4 w-full max-w-2xl rounded bg-[#091929]/8 animate-pulse" />
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-4">
+                      {[0, 1, 2].map((i) => (
+                        <div key={i} className="h-48 rounded-2xl bg-[#091929]/6 border border-[#DCE5EE] animate-pulse" />
+                      ))}
+                    </div>
+                  </section>
+                ) : (
+                  <section className="max-w-3xl mx-auto px-5 sm:px-8 py-20 text-center space-y-4">
+                    <h1 className="text-2xl font-semibold text-[#091929]">
+                      {catalogError ? 'Unable to load live website content' : 'Website content not published yet'}
+                    </h1>
+                    <p className="text-sm text-[#475569]">
+                      {catalogError
+                        ? 'We could not reach the live database right now. Please check your connection and try again.'
+                        : 'Published site settings are not available yet. Publish your website settings in the Admin Portal.'}
+                    </p>
+                    <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
+                      <button
+                        type="button"
+                        disabled={retryingCatalog}
+                        onClick={() => void loadCatalog(true)}
+                        className="px-5 py-2.5 text-sm gd-btn-primary cursor-pointer disabled:opacity-60"
+                      >
+                        {retryingCatalog ? 'Retrying…' : 'Retry'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => navigate('home')}
+                        className="px-5 py-2.5 text-sm gd-btn-secondary cursor-pointer"
+                      >
+                        Back to Home
+                      </button>
+                      <a
+                        href={buildRoutePath('admin-login')}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          navigate('admin-login');
+                        }}
+                        className="px-5 py-2.5 text-sm gd-btn-secondary cursor-pointer"
+                      >
+                        Admin Login
+                      </a>
+                    </div>
+                  </section>
+                )
+              )}
+
+              {route === 'about' && settings && (
                 <AboutPage
                   settings={settings}
                   websiteInfo={websiteInfo}
@@ -977,14 +1134,14 @@ export default function App() {
                 />
               )}
 
-              {route === 'services' && (
+              {route === 'services' && settings && (
                 <ServicesPage
                   settings={settings}
                   services={services}
                   serviceCategories={serviceCategories}
                   faqs={faqs}
                   activeSlug={serviceSlug}
-                  servicesLoaded={catalogLoaded}
+                  servicesLoaded={servicesLoaded || catalogLoaded}
                   onSlugChange={handleServiceSlugChange}
                   initialCategory={initialServiceCategory}
                   onClearInitialCategory={clearInitialServiceCategory}
@@ -993,7 +1150,7 @@ export default function App() {
                 />
               )}
 
-              {route === 'portfolio' && (
+              {route === 'portfolio' && settings && (
                 <PortfolioPage
                   portfolio={portfolio}
                   portfolioCategories={portfolioCategories}
@@ -1001,7 +1158,7 @@ export default function App() {
                 />
               )}
 
-              {route === 'pricing' && (
+              {route === 'pricing' && settings && (
                 <PricingPage
                   settings={settings}
                   services={services}
@@ -1012,7 +1169,7 @@ export default function App() {
                 />
               )}
 
-              {route === 'blog' && (
+              {route === 'blog' && settings && (
                 <BlogPage
                   posts={blogPosts}
                   settings={settings}
@@ -1023,7 +1180,7 @@ export default function App() {
                 />
               )}
 
-              {route === 'cyber-services' && (
+              {route === 'cyber-services' && settings && (
                 <CyberServicesPage
                   settings={settings}
                   activeSlug={cyberSlug}
@@ -1032,7 +1189,7 @@ export default function App() {
                 />
               )}
 
-              {route === 'quote' && (
+              {route === 'quote' && settings && (
                 <QuotePage
                   settings={settings}
                   services={services}
@@ -1043,23 +1200,25 @@ export default function App() {
                 />
               )}
 
-              {route === 'contact' && (
+              {route === 'contact' && settings && (
                 <ContactPage settings={settings} websiteInfo={websiteInfo} onNavigate={navigate} />
               )}
 
-              {route === 'privacy' && <PrivacyPage settings={settings} />}
+              {route === 'privacy' && settings && <PrivacyPage settings={settings} />}
 
-              {route === 'portal' && (
+              {route === 'portal' && settings && (
                 <ClientPortalPage rawToken={portalToken} settings={settings} />
-              )}
-
-              {route === 'not-found' && (
-                <NotFoundPage missingPath={missingPath} onNavigate={navigate} />
               )}
             </Suspense>
           </main>
 
-          <Footer settings={settings} websiteInfo={websiteInfo} onNavigate={navigate} />
+          <Footer
+            settings={settings}
+            websiteInfo={websiteInfo}
+            isInitialLoading={!settingsLoaded && !settings}
+            catalogError={catalogError}
+            onNavigate={navigate}
+          />
 
           {activeProject && (
             <Suspense fallback={null}>
@@ -1071,7 +1230,7 @@ export default function App() {
             </Suspense>
           )}
 
-          {route !== 'portal' && (
+          {route !== 'portal' && settings && (
             <ChatbotWidget
               settings={settings}
               services={services}

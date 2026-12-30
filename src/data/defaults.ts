@@ -8,7 +8,7 @@ import type {
   SiteSettings,
 } from '../types/models';
 
-export const HERO_STUDIO_IMAGE = '/src/assets/images/hero_genius_studio_1798025863407.jpg';
+export const HERO_STUDIO_IMAGE = '/assets/aistudio/file_00000000fb1891fdbe5e355947a9fb9d_6158cfbf.png';
 export const PORTFOLIO_WEB_IMAGE = '/src/assets/images/portfolio_web_platform_1798025863058.jpg';
 export const PORTFOLIO_BRAND_IMAGE = '/src/assets/images/portfolio_brand_identity_1798025864031.jpg';
 export const PORTFOLIO_UIUX_IMAGE = '/src/assets/images/portfolio_uiux_system_1798025864176.jpg';
@@ -18,7 +18,7 @@ export const SERVICE_WEB_DESIGN_IMAGE = '/src/assets/images/service_website_desi
 export const SERVICE_WEB_DEV_IMAGE = '/src/assets/images/service_website_development_1798128796234.jpg';
 export const SERVICE_UIUX_IMAGE = '/src/assets/images/service_uiux_design_1798128796355.jpg';
 export const SERVICE_DIGITAL_MARKETING_IMAGE = '/src/assets/images/service_digital_marketing_1798128796645.jpg';
-export const SERVICE_DATA_ANALYSIS_IMAGE = '/src/assets/images/service_data_analysis_1798128796382.jpg';
+export const SERVICE_DATA_ANALYSIS_IMAGE = '/assets/aistudio/advisory-board-members-team-leaders-gathering-review-project-outcomes_c8229062.jpg';
 export const SERVICE_TECH_SOLUTIONS_IMAGE = '/src/assets/images/service_technology_solutions_1798128796378.jpg';
 
 export const BRIEF_DOCUMENT_URL = '/assets/aistudio/Genius_Digital_Full_Website_Project_Brief_754d116c.pdf';
@@ -47,6 +47,10 @@ export function getServiceImage(service: {
   const raw = (service.imageUrl || '').trim();
   if (raw && (raw.startsWith('/') || raw.startsWith('https://') || raw.startsWith('http://'))) {
     return raw;
+  }
+  const key = (service.slug || service.id || '').trim().toLowerCase();
+  if (key === 'data-analysis') {
+    return SERVICE_DATA_ANALYSIS_IMAGE;
   }
   return '';
 }
@@ -655,6 +659,7 @@ export const DEFAULT_SERVICES: ServiceItem[] = [
     startingPriceKes: 22000,
     unitLabel: 'Per engagement (estimate)',
     scopeNote: 'Estimated by dataset size, number of sources, and analysis depth.',
+    imageUrl: SERVICE_DATA_ANALYSIS_IMAGE,
     sortOrder: 26,
     active: true,
     featuredOnHome: true,
@@ -1214,7 +1219,7 @@ export const STARTER_BRAND_COLORS: Array<{ name: string; hex: string; role: stri
 export const STARTER_BRAND_ASSETS = {
   logoPath: '/assets/aistudio/Genius_Digital_Brand_Logo_1b5039c6.png',
   ogImagePath: '/og-image.png',
-  faviconPath: '/assets/aistudio/Genius_Digital_Brand_Logo_1b5039c6.png',
+  faviconPath: '/assets/aistudio/GENIUS_FAVICON_c3a108c1.png',
   websiteUrl: 'https://www.geniusdigital.co.ke/',
 } as const;
 

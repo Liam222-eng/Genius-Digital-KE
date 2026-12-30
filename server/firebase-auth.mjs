@@ -31,7 +31,7 @@ const FIRESTORE_DOC_BASE = `https://firestore.googleapis.com/v1/projects/${encod
 
 export const PERMANENT_OWNER_EMAILS = new Set([
   'bonfacenyakundi222@gmail.com',
-  'geniusdigitalcreatives@gmail.com',
+  'info@geniusdigital.co.ke',
   'geniusdigitalke1@gmail.com',
 ]);
 

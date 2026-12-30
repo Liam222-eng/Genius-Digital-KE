@@ -15,6 +15,7 @@ import {
 } from 'firebase/firestore';
 import { auth, db, handleFirestoreError, OperationType } from './firebase';
 import { createAdminQuoteRecord, logAudit, submitContactEnquiry } from './repository';
+import { notifySubmissionInBackground } from './notifications';
 import { createClientRecord, createPortalProject, uploadPortalFile } from './portalRepository';
 import { makeReferenceId } from './format';
 import type {
@@ -296,19 +297,22 @@ export async function submitCyberEngagementRequest(payload: {
 
   // Step 1: Connect directly to existing Enquiries system (non-blocking reference)
   try {
-    await submitContactEnquiry({
-      referenceId: enquiryRef,
-      fullName: cleanName,
-      email: cleanEmail,
-      phone: cleanPhone,
-      subject: `Cyber Service Consultation: ${payload.serviceTitle.slice(0, 90)}`,
-      message: `${cleanNeeds}${cleanTargetUrl ? `\n\nTarget URL: ${cleanTargetUrl}` : ''}${
-        payload.requiresAuthorization
-          ? `\nAuthorization confirmed: ${payload.authorizationConfirmed ? 'Yes' : 'No'}`
-          : ''
-      }\nCyber Request Ref: ${referenceId}`.slice(0, 2000),
-      privacyAccepted: true,
-    });
+    await submitContactEnquiry(
+      {
+        referenceId: enquiryRef,
+        fullName: cleanName,
+        email: cleanEmail,
+        phone: cleanPhone,
+        subject: `Cyber Service Consultation: ${payload.serviceTitle.slice(0, 90)}`,
+        message: `${cleanNeeds}${cleanTargetUrl ? `\n\nTarget URL: ${cleanTargetUrl}` : ''}${
+          payload.requiresAuthorization
+            ? `\nAuthorization confirmed: ${payload.authorizationConfirmed ? 'Yes' : 'No'}`
+            : ''
+        }\nCyber Request Ref: ${referenceId}`.slice(0, 2000),
+        privacyAccepted: true,
+      },
+      { skipNotification: true },
+    );
   } catch (enqErr) {
     console.warn('Could not mirror consultation to enquiries collection:', enqErr);
   }
@@ -340,6 +344,22 @@ export async function submitCyberEngagementRequest(payload: {
 
   try {
     await setDoc(doc(db, 'cyberServiceRequests', referenceId), data);
+    notifySubmissionInBackground({
+      type: 'cyber_service',
+      referenceId,
+      fullName: cleanName,
+      email: cleanEmail,
+      phone: cleanPhone,
+      organisation: payload.organisation?.trim().slice(0, 140),
+      serviceTitle: payload.serviceTitle.trim().slice(0, 140),
+      serviceCategory: payload.serviceCategory?.trim().slice(0, 80),
+      preferredTimeframe: payload.preferredTimeframe?.trim().slice(0, 120),
+      targetUrl: cleanTargetUrl,
+      authorizationConfirmed: payload.requiresAuthorization
+        ? Boolean(payload.authorizationConfirmed)
+        : undefined,
+      message: cleanNeeds,
+    });
     return { referenceId, enquiryRef };
   } catch (err) {
     handleFirestoreError(err, OperationType.CREATE, `cyberServiceRequests/${referenceId}`);

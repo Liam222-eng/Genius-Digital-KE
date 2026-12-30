@@ -45,6 +45,7 @@ import {
   restoreHomepageRevision,
   saveHomepageDraft,
 } from '../../lib/homepageRepository';
+import { formatFirestoreErrorMessage } from '../../lib/firebase';
 import { CmsImage } from '../CmsImage';
 import { HomePage } from '../../pages/HomePage';
 import { MediaPickerModal } from './AdminCmsPanels';
@@ -263,7 +264,7 @@ export function AdminHomepageCmsModule({
       setRevisions(state.revisions);
       setHasDraftDoc(state.hasDraftDoc);
     } catch (err) {
-      setLoadError(err instanceof Error ? err.message : 'Could not load Homepage CMS records.');
+      setLoadError(formatFirestoreErrorMessage(err, 'Could not load Homepage CMS records.'));
     } finally {
       setLoading(false);
     }
@@ -307,7 +308,7 @@ export function AdminHomepageCmsModule({
       setNotice(`Draft v${res.versionNumber} saved privately. Live homepage was NOT changed.`);
       await loadState();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save draft.');
+      setError(formatFirestoreErrorMessage(err, 'Failed to save draft.'));
     } finally {
       setSaving(false);
     }
@@ -328,7 +329,7 @@ export function AdminHomepageCmsModule({
       setNotice(`Homepage v${res.versionNumber} published live and synced with Website Settings.`);
       await Promise.all([loadState(), onReload()]);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to publish homepage.');
+      setError(formatFirestoreErrorMessage(err, 'Failed to publish homepage.'));
     } finally {
       setPublishing(false);
     }
@@ -391,7 +392,7 @@ export function AdminHomepageCmsModule({
       setNotice(`Restored v${restoreConfirm.versionNumber} into draft (now v${res.versionNumber}). Review and click Publish Live when ready.`);
       await loadState();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to restore revision.');
+      setError(formatFirestoreErrorMessage(err, 'Failed to restore revision.'));
     } finally {
       setRestoringId(null);
     }

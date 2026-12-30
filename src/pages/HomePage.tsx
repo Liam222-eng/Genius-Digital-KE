@@ -23,6 +23,7 @@ import {
   buildHomepageConfigFromSettings,
   CATEGORY_DESCRIPTIONS,
   getServiceImage,
+  HERO_STUDIO_IMAGE,
 } from '../data/defaults';
 import { buildWhatsAppUrl, isValidSafeUrl } from '../lib/format';
 import { getProjectDisplayImage, isPortfolioPubliclyVisible } from '../lib/portfolioRepository';
@@ -35,13 +36,19 @@ import { buildRoutePath, isPlainLeftClick } from '../lib/routing';
 import type { ShareableService } from '../lib/share';
 
 interface HomePageProps {
-  settings: SiteSettings;
+  settings?: SiteSettings | null;
   services: ServiceItem[];
   portfolio: PortfolioItem[];
   blogPosts?: BlogPostRecord[];
   homepageConfig?: HomepageConfigRecord | null;
   websiteInfo?: WebsiteInfoContentRecord | null;
   isDraftPreview?: boolean;
+  isInitialLoading?: boolean;
+  servicesLoading?: boolean;
+  portfolioLoading?: boolean;
+  catalogError?: boolean;
+  retrying?: boolean;
+  onRetry?: () => void;
   onNavigate: (route: PageRoute) => void;
   onStartQuoteWithService: (serviceId: string) => void;
   onOpenProject: (item: PortfolioItem) => void;
@@ -88,6 +95,12 @@ export function HomePage({
   homepageConfig,
   websiteInfo,
   isDraftPreview = false,
+  isInitialLoading = false,
+  servicesLoading = false,
+  portfolioLoading = false,
+  catalogError = false,
+  retrying = false,
+  onRetry,
   onNavigate,
   onStartQuoteWithService,
   onOpenProject,
@@ -95,7 +108,188 @@ export function HomePage({
   onOpenServiceDetail,
 }: HomePageProps) {
   const [shareService, setShareService] = React.useState<ShareableService | null>(null);
-  const config = homepageConfig || buildHomepageConfigFromSettings(settings);
+  const hasPublishedShellData = Boolean(homepageConfig || settings);
+  const businessName = settings?.businessName || 'Genius Digital';
+  const showHeroSkeleton = !hasPublishedShellData && isInitialLoading;
+  const showHeroUnavailable = !hasPublishedShellData && !isInitialLoading;
+
+  // Immediate branded homepage shell for cold starts or unreachable database
+  if (!hasPublishedShellData) {
+    return (
+      <div className="pb-10">
+        <section className="relative overflow-hidden gd-ambient-hero border-b border-[#DCE5EE]">
+          <div className="gd-liquid-sheen-layer" aria-hidden="true" />
+          <NetworkBackground variant="hero" opacity={0.95} />
+
+          <div className="relative z-10 max-w-7xl mx-auto px-5 sm:px-8 pt-10 pb-12 lg:pt-16 lg:pb-14">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+              <div className="lg:col-span-5 flex flex-col justify-center relative z-20 space-y-6">
+                {showHeroSkeleton ? (
+                  <div className="space-y-6" role="status" aria-live="polite" aria-label="Loading published homepage content">
+                    <div className="flex items-center gap-3">
+                      <span className="h-px w-8 bg-[#00BFA5] shrink-0" aria-hidden="true" />
+                      <div className="h-3.5 w-48 rounded bg-[#091929]/10 animate-pulse" />
+                    </div>
+                    <div className="space-y-3">
+                      <div className="h-10 sm:h-12 w-full rounded-lg bg-[#091929]/10 animate-pulse" />
+                      <div className="h-10 sm:h-12 w-5/6 rounded-lg bg-[#00BFA5]/20 animate-pulse" />
+                      <div className="h-10 sm:h-12 w-3/4 rounded-lg bg-[#091929]/10 animate-pulse" />
+                    </div>
+                    <div className="space-y-2.5 max-w-xl">
+                      <div className="h-4 w-full rounded bg-[#091929]/8 animate-pulse" />
+                      <div className="h-4 w-11/12 rounded bg-[#091929]/8 animate-pulse" />
+                      <div className="h-4 w-2/3 rounded bg-[#091929]/8 animate-pulse" />
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3.5 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => onNavigate('portfolio')}
+                        className="inline-flex items-center gap-2 px-6 py-3.5 text-sm gd-btn-primary whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        Explore Our Work
+                        <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onNavigate('quote')}
+                        className="inline-flex items-center gap-2 px-6 py-3.5 text-sm gd-btn-secondary whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        Get a Quote
+                      </button>
+                    </div>
+                    <p className="text-xs text-[#475569]">Nairobi, Kenya · Syncing latest published content…</p>
+                  </div>
+                ) : (
+                  <div className="space-y-5">
+                    <div className="flex items-center gap-3">
+                      <p className="gd-eyebrow">{businessName}</p>
+                    </div>
+                    <h1
+                      className="font-display text-[#091929] font-bold tracking-[-0.032em] leading-[1.04]"
+                      style={{ fontSize: 'clamp(2.15rem, 3.8vw, 3.35rem)' }}
+                    >
+                      {catalogError
+                        ? 'Live content is temporarily unavailable'
+                        : 'Published content is not ready yet'}
+                    </h1>
+                    <p className="text-base text-[#334155] leading-relaxed max-w-xl">
+                      {catalogError
+                        ? 'We could not reach the live database right now. Your connection may be slow or interrupted—please retry to load the latest published content.'
+                        : 'Published homepage settings have not been saved yet. Publish your website settings in the Admin Portal to display them here.'}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-3.5 pt-1">
+                      {onRetry && (
+                        <button
+                          type="button"
+                          disabled={retrying}
+                          onClick={onRetry}
+                          className="inline-flex items-center gap-2 px-6 py-3.5 text-sm gd-btn-primary whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
+                        >
+                          {retrying ? 'Retrying…' : 'Retry'}
+                          <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => onNavigate('contact')}
+                        className="inline-flex items-center gap-2 px-6 py-3.5 text-sm gd-btn-secondary whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        Contact Us
+                      </button>
+                    </div>
+                    {showHeroUnavailable && (
+                      <p className="text-xs text-[#475569]">
+                        <a
+                          href={buildRoutePath('admin-login')}
+                          onClick={(e) => {
+                            if (isPlainLeftClick(e)) {
+                              e.preventDefault();
+                              onNavigate('admin-login');
+                            }
+                          }}
+                          className="underline underline-offset-4 hover:text-[#008975] cursor-pointer"
+                        >
+                          Admin Login
+                        </a>
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              <div className="lg:col-span-7 flex items-center justify-center relative z-10">
+                <figure className="w-full overflow-hidden rounded-2xl border border-[#091929]/10 bg-[#091929] shadow-[0_24px_56px_-22px_rgba(9,25,41,0.28)] ring-1 ring-[#091929]/5 aspect-[1672/941]">
+                  <CmsImage
+                    src={HERO_STUDIO_IMAGE}
+                    alt={`${businessName} hero showcase`}
+                    priority
+                    className="w-full h-full object-cover object-center select-none block"
+                  />
+                </figure>
+              </div>
+            </div>
+
+            <div className="mt-10 lg:mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 relative z-20">
+              {SERVICE_CATEGORIES.map((cat) => {
+                const Icon = CATEGORY_ICONS[cat] || Code2;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => onOpenServicesCategory(cat)}
+                    className="group gd-dark-surface text-left gd-glass-card rounded-2xl p-5 flex items-start gap-4 cursor-pointer gd-card-hover focus-visible:outline-2 focus-visible:outline-[#00BFA5]"
+                  >
+                    <div className="w-11 h-11 rounded-xl bg-[#00F6C5]/14 border border-[#00F6C5]/30 flex items-center justify-center shrink-0 group-hover:bg-[#00F6C5]/22 transition-colors">
+                      <Icon className="w-5 h-5 text-[#00F6C5]" aria-hidden="true" />
+                    </div>
+                    <div className="min-w-0 space-y-1">
+                      <p className="text-sm font-semibold text-white group-hover:text-[#00F6C5] transition-colors flex items-center gap-1">
+                        <span className="truncate">{SHORT_CATEGORY_TITLES[cat] || cat}</span>
+                        <ArrowUpRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 text-[#00F6C5] transition-opacity shrink-0" />
+                      </p>
+                      <p className="text-xs text-[#AABBC7] leading-relaxed line-clamp-2">
+                        {CATEGORY_DESCRIPTIONS[cat] || ''}
+                      </p>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {showHeroSkeleton && (
+          <section className="bg-[#F4F7FA]/75 py-20 border-y border-[#DCE5EE]" aria-label="Loading services">
+            <div className="max-w-7xl mx-auto px-5 sm:px-8">
+              <div className="max-w-2xl mb-12 space-y-3">
+                <div className="h-4 w-32 rounded bg-[#00BFA5]/20 animate-pulse" />
+                <div className="h-9 w-80 max-w-full rounded-lg bg-[#091929]/10 animate-pulse" />
+                <div className="h-4 w-full max-w-lg rounded bg-[#091929]/8 animate-pulse" />
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {[0, 1, 2].map((i) => (
+                  <div
+                    key={i}
+                    className="gd-dark-surface gd-glass-card rounded-2xl overflow-hidden flex flex-col"
+                  >
+                    <div className="aspect-[4/3] bg-[#0F2532]/70 animate-pulse border-b border-white/12" />
+                    <div className="p-6 space-y-3">
+                      <div className="h-3 w-28 rounded bg-[#00F6C5]/20 animate-pulse" />
+                      <div className="h-6 w-3/4 rounded bg-white/15 animate-pulse" />
+                      <div className="h-4 w-full rounded bg-white/10 animate-pulse" />
+                      <div className="h-4 w-5/6 rounded bg-white/10 animate-pulse" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
+      </div>
+    );
+  }
+
+  const config = homepageConfig || buildHomepageConfigFromSettings(settings!);
 
   // Strictly enforce published-only visibility on the live public website.
   const orderedSections: HomepageSectionConfig[] = [...config.sections]
@@ -311,17 +505,12 @@ export function HomePage({
                 {/* Left Copy Column */}
                 <div className="lg:col-span-5 flex flex-col justify-center relative z-20 space-y-6 gd-hero-fade">
                   {hero.eyebrow && (
-                    <div className="flex items-center gap-3">
-                      <span className="h-px w-8 bg-[#00BFA5] shrink-0" aria-hidden="true" />
-                      <p className="text-[11px] sm:text-xs font-semibold tracking-[0.2em] text-[#008975] uppercase">
-                        {hero.eyebrow}
-                      </p>
-                    </div>
+                    <p className="gd-eyebrow">{hero.eyebrow}</p>
                   )}
 
                   <h1
-                    className="text-[#091929] font-bold tracking-tight leading-[1.06]"
-                    style={{ fontSize: 'clamp(2.35rem, 4.1vw, 3.65rem)' }}
+                    className="font-display text-[#091929] font-bold tracking-[-0.034em] leading-[1.03]"
+                    style={{ fontSize: 'clamp(2.45rem, 4.35vw, 3.9rem)' }}
                   >
                     {headlineParts.length >= 3 ? (
                       <>
@@ -334,26 +523,26 @@ export function HomePage({
                     )}
                   </h1>
 
-                  <p className="text-base sm:text-[17px] text-[#334155] font-normal leading-relaxed max-w-xl">
+                  <p className="text-base sm:text-[17.5px] text-[#334155] font-normal leading-[1.68] max-w-[34rem]">
                     {hero.description}
                   </p>
 
-                  <div className="flex flex-wrap items-center gap-3.5 pt-1">
+                  <div className="flex flex-wrap items-center gap-3.5 pt-2">
                     {hero.primaryCtaText && (
                       <button
                         type="button"
                         onClick={() => onNavigate(safeRoute(hero.primaryCtaRoute, 'portfolio'))}
-                        className="inline-flex items-center gap-2 px-6 py-3.5 text-sm gd-btn-primary whitespace-nowrap shrink-0 cursor-pointer"
+                        className="group inline-flex items-center gap-2 px-7 py-3.5 text-[15px] gd-btn-primary whitespace-nowrap shrink-0 cursor-pointer"
                       >
                         {hero.primaryCtaText}
-                        <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                        <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
                       </button>
                     )}
                     {hero.secondaryCtaText && (
                       <button
                         type="button"
                         onClick={() => onNavigate(safeRoute(hero.secondaryCtaRoute, 'quote'))}
-                        className="inline-flex items-center gap-2 px-6 py-3.5 text-sm gd-btn-secondary whitespace-nowrap shrink-0 cursor-pointer"
+                        className="inline-flex items-center gap-2 px-7 py-3.5 text-[15px] gd-btn-secondary whitespace-nowrap shrink-0 cursor-pointer"
                       >
                         {hero.secondaryCtaText}
                       </button>
@@ -361,7 +550,7 @@ export function HomePage({
                   </div>
 
                   {hero.locationNote && (
-                    <p className="text-xs text-[#475569]">{hero.locationNote}</p>
+                    <p className="text-[13px] text-[#475569] tracking-[-0.005em]">{hero.locationNote}</p>
                   )}
                 </div>
 
@@ -371,7 +560,8 @@ export function HomePage({
                     const desktopHeroImg =
                       (hero.laptopImageUrl && isValidSafeUrl(hero.laptopImageUrl) ? hero.laptopImageUrl : '') ||
                       (hero.bgImageUrl && isValidSafeUrl(hero.bgImageUrl) ? hero.bgImageUrl : '') ||
-                      (hero.phoneImageUrl && isValidSafeUrl(hero.phoneImageUrl) ? hero.phoneImageUrl : '');
+                      (hero.phoneImageUrl && isValidSafeUrl(hero.phoneImageUrl) ? hero.phoneImageUrl : '') ||
+                      HERO_STUDIO_IMAGE;
                     const mobileHeroImg =
                       (hero.mobileBgImageUrl && isValidSafeUrl(hero.mobileBgImageUrl) ? hero.mobileBgImageUrl : '') ||
                       desktopHeroImg;
@@ -383,7 +573,7 @@ export function HomePage({
                             {desktopHeroImg && (
                               <CmsImage
                                 src={desktopHeroImg}
-                                alt={`${settings.businessName} hero showcase`}
+                                alt={`${businessName} hero showcase`}
                                 priority
                                 className={`w-full h-full object-cover object-center select-none ${
                                   mobileHeroImg && mobileHeroImg !== desktopHeroImg ? 'hidden md:block' : 'block'
@@ -393,7 +583,7 @@ export function HomePage({
                             {mobileHeroImg && mobileHeroImg !== desktopHeroImg && (
                               <CmsImage
                                 src={mobileHeroImg}
-                                alt={`${settings.businessName} hero showcase`}
+                                alt={`${businessName} hero showcase`}
                                 priority
                                 className="w-full h-full object-cover object-center select-none md:hidden"
                               />
@@ -403,13 +593,13 @@ export function HomePage({
                           <div
                             className="w-full h-full flex flex-col items-center justify-center gap-3 p-8 text-center bg-[#0F2532]"
                             role="img"
-                            aria-label={`${settings.businessName} visual placeholder`}
+                            aria-label={`${businessName} visual placeholder`}
                           >
                             <span className="text-xs font-semibold uppercase tracking-[0.2em] text-[#00F6C5]">
-                              {settings.businessName || 'Genius Digital'}
+                              {businessName}
                             </span>
                             <p className="text-sm text-[#AABBC7] max-w-sm">
-                              {settings.tagline || 'Configure the hero visual in the Admin Portal to display it here.'}
+                              {settings?.tagline || 'Configure the hero visual in the Admin Portal to display it here.'}
                             </p>
                           </div>
                         )}
@@ -449,16 +639,16 @@ export function HomePage({
                 </div>
               )}
 
-              {/* Subtle Static Scroll Indicator */}
-              <div className="mt-9 flex items-center justify-center gap-4 text-xs text-[#475569]">
-                <span className="h-px w-16 sm:w-28 bg-[#091929]/12" aria-hidden="true" />
+              {/* Subtle Animated Scroll Indicator */}
+              <div className="mt-10 flex items-center justify-center gap-4 text-xs font-medium tracking-wide text-[#475569]">
+                <span className="h-px w-16 sm:w-28 bg-[#091929]/10" aria-hidden="true" />
                 <div className="inline-flex items-center gap-2.5 whitespace-nowrap">
-                  <span className="w-5 h-8 rounded-full border border-[#091929]/25 flex items-start justify-center pt-1.5 bg-white/80 backdrop-blur-sm">
-                    <span className="w-1 h-1.5 rounded-full bg-[#00BFA5]" />
+                  <span className="w-5 h-8 rounded-full border border-[#091929]/22 flex items-start justify-center pt-1.5 bg-white/85 backdrop-blur-sm shadow-sm">
+                    <span className="w-1 h-1.5 rounded-full bg-[#00BFA5] gd-scroll-cue-dot" />
                   </span>
                   <span>Scroll to explore</span>
                 </div>
-                <span className="h-px w-16 sm:w-28 bg-[#091929]/12" aria-hidden="true" />
+                <span className="h-px w-16 sm:w-28 bg-[#091929]/10" aria-hidden="true" />
               </div>
             </div>
           </section>
@@ -472,15 +662,15 @@ export function HomePage({
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center gd-glass-card rounded-2xl p-7 sm:p-10">
                 <div className={config.about.imageUrl ? 'lg:col-span-7 space-y-4' : 'lg:col-span-12 space-y-4 max-w-3xl'}>
                   {config.about.eyebrow && (
-                    <p className="text-sm font-semibold text-[#00F6C5]">{config.about.eyebrow}</p>
+                    <p className="gd-eyebrow">{config.about.eyebrow}</p>
                   )}
-                  <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-white">
+                  <h2 className="font-display text-3xl sm:text-[2.5rem] font-bold tracking-[-0.028em] leading-[1.1] text-white">
                     {config.about.heading}
                   </h2>
                   <p className="text-sm sm:text-base text-[#CBD5E1] leading-relaxed whitespace-pre-line">
                     {config.about.description ||
                       (websiteInfo?.status === 'published' ? websiteInfo.companyProfile.shortIntro?.trim() : '') ||
-                      (!homepageConfig ? settings.aboutOverview : '')}
+                      (!homepageConfig ? settings?.aboutOverview : '')}
                   </p>
                   {(config.about.supportingContent ||
                     (websiteInfo?.status === 'published' && websiteInfo.companyProfile.mission?.trim())) && (
@@ -520,19 +710,51 @@ export function HomePage({
       }
 
       case 'services': {
-        if (homeFeaturedServices.length === 0) return null;
-        return (
-          <section key={sec.id} className="bg-[#F4F7FA]/75 py-20 border-y border-[#DCE5EE]">
-            <div className="max-w-7xl mx-auto px-5 sm:px-8">
-              <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
-                <div className="max-w-2xl">
-                  <p className="text-sm font-semibold text-[#008975] mb-2">
+        if (homeFeaturedServices.length === 0) {
+          if (!servicesLoading) return null;
+          return (
+            <section key={sec.id} className="bg-[#F4F7FA]/75 py-20 border-y border-[#DCE5EE]" aria-label="Loading services">
+              <div className="max-w-7xl mx-auto px-5 sm:px-8">
+                <div className="max-w-2xl mb-12 space-y-3">
+                  <p className="text-sm font-semibold text-[#008975]">
                     {config.servicesPreview.eyebrow || 'Service Divisions'}
                   </p>
                   <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[#091929]">
                     {config.servicesPreview.heading || 'Four core divisions built for real progress'}
                   </h2>
-                  <p className="text-sm text-[#475569] mt-3 leading-relaxed">
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {[0, 1, 2].map((i) => (
+                    <div
+                      key={i}
+                      className="gd-dark-surface gd-glass-card rounded-2xl overflow-hidden flex flex-col"
+                    >
+                      <div className="aspect-[4/3] bg-[#0F2532]/70 animate-pulse border-b border-white/12" />
+                      <div className="p-6 space-y-3">
+                        <div className="h-3 w-28 rounded bg-[#00F6C5]/20 animate-pulse" />
+                        <div className="h-6 w-3/4 rounded bg-white/15 animate-pulse" />
+                        <div className="h-4 w-full rounded bg-white/10 animate-pulse" />
+                        <div className="h-4 w-5/6 rounded bg-white/10 animate-pulse" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </section>
+          );
+        }
+        return (
+          <section key={sec.id} className="bg-[#F4F7FA]/75 py-20 border-y border-[#DCE5EE]">
+            <div className="max-w-7xl mx-auto px-5 sm:px-8">
+              <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+                <div className="max-w-2xl">
+                  <p className="gd-eyebrow mb-2.5">
+                    {config.servicesPreview.eyebrow || 'Service Divisions'}
+                  </p>
+                  <h2 className="font-display text-3xl sm:text-[2.5rem] font-bold tracking-[-0.028em] leading-[1.1] text-[#091929]">
+                    {config.servicesPreview.heading || 'Four core divisions built for real progress'}
+                  </h2>
+                  <p className="text-[15px] text-[#475569] mt-3 leading-relaxed">
                     {config.servicesPreview.description ||
                       `Explore ${publishedServices.length} structured services across software engineering, brand design, data & digital growth, and online cyber assistance.`}
                   </p>
@@ -645,19 +867,50 @@ export function HomePage({
       }
 
       case 'portfolio': {
-        if (featuredPortfolio.length === 0) return null;
-        return (
-          <section key={sec.id} className="py-20">
-            <div className="max-w-7xl mx-auto px-5 sm:px-8">
-              <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
-                <div className="max-w-2xl">
-                  <p className="text-sm font-semibold text-[#008975] mb-2">
+        if (featuredPortfolio.length === 0) {
+          if (!portfolioLoading) return null;
+          return (
+            <section key={sec.id} className="py-20" aria-label="Loading portfolio">
+              <div className="max-w-7xl mx-auto px-5 sm:px-8">
+                <div className="max-w-2xl mb-12 space-y-3">
+                  <p className="text-sm font-semibold text-[#008975]">
                     {config.portfolioPreview.eyebrow || 'Portfolio Showcase'}
                   </p>
                   <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[#091929]">
                     {config.portfolioPreview.heading || 'Selected design direction and system previews'}
                   </h2>
-                  <p className="text-sm text-[#475569] mt-3 leading-relaxed">
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                  {[0, 1].map((i) => (
+                    <div
+                      key={i}
+                      className="gd-dark-surface gd-glass-card rounded-2xl overflow-hidden"
+                    >
+                      <div className="aspect-[4/3] bg-[#0F2532]/70 animate-pulse border-b border-white/12" />
+                      <div className="p-6 space-y-2.5">
+                        <div className="h-3 w-24 rounded bg-[#00F6C5]/20 animate-pulse" />
+                        <div className="h-6 w-2/3 rounded bg-white/15 animate-pulse" />
+                        <div className="h-4 w-full rounded bg-white/10 animate-pulse" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </section>
+          );
+        }
+        return (
+          <section key={sec.id} className="py-20">
+            <div className="max-w-7xl mx-auto px-5 sm:px-8">
+              <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+                <div className="max-w-2xl">
+                  <p className="gd-eyebrow mb-2.5">
+                    {config.portfolioPreview.eyebrow || 'Portfolio Showcase'}
+                  </p>
+                  <h2 className="font-display text-3xl sm:text-[2.5rem] font-bold tracking-[-0.028em] leading-[1.1] text-[#091929]">
+                    {config.portfolioPreview.heading || 'Selected design direction and system previews'}
+                  </h2>
+                  <p className="text-[15px] text-[#475569] mt-3 leading-relaxed">
                     {config.portfolioPreview.description ||
                       'Concept showcases preview layout direction, design craft, and real deliverables across web, brand, and digital systems.'}
                   </p>
@@ -720,14 +973,14 @@ export function HomePage({
           <section key={sec.id} className="bg-[#F4F7FA]/75 border-t border-[#DCE5EE] py-20">
             <div className="max-w-7xl mx-auto px-5 sm:px-8">
               <div className="max-w-2xl mb-12">
-                <p className="text-sm font-semibold text-[#008975] mb-2">
+                <p className="gd-eyebrow mb-2.5">
                   {config.whyChooseUs.eyebrow || 'Why Work With Us'}
                 </p>
-                <h2 className="text-3xl font-semibold tracking-tight text-[#091929]">
+                <h2 className="font-display text-3xl sm:text-[2.5rem] font-bold tracking-[-0.028em] leading-[1.1] text-[#091929]">
                   {config.whyChooseUs.heading}
                 </h2>
                 {config.whyChooseUs.description && (
-                  <p className="text-sm text-[#475569] mt-3 leading-relaxed">
+                  <p className="text-[15px] text-[#475569] mt-3 leading-relaxed">
                     {config.whyChooseUs.description}
                   </p>
                 )}
@@ -762,10 +1015,10 @@ export function HomePage({
           <section key={sec.id} className="border-t border-[#DCE5EE] py-20">
             <div className="max-w-7xl mx-auto px-5 sm:px-8">
               <div className="max-w-2xl mb-12">
-                <p className="text-sm font-semibold text-[#008975] mb-2">
+                <p className="gd-eyebrow mb-2.5">
                   {config.process.eyebrow || 'How We Work'}
                 </p>
-                <h2 className="text-3xl font-semibold tracking-tight text-[#091929]">
+                <h2 className="font-display text-3xl sm:text-[2.5rem] font-bold tracking-[-0.028em] leading-[1.1] text-[#091929]">
                   {config.process.heading || 'From brief to handover without guesswork'}
                 </h2>
               </div>
@@ -802,26 +1055,26 @@ export function HomePage({
         return (
           <section key={sec.id} className="bg-[#F4F7FA]/75 border-t border-[#DCE5EE] py-20">
             <div className="max-w-7xl mx-auto px-5 sm:px-8">
-              <div className="max-w-2xl mb-8">
-                <p className="text-sm font-semibold text-[#008975] mb-1.5">
+              <div className="max-w-2xl mb-10">
+                <p className="gd-eyebrow mb-2">
                   {config.statistics.eyebrow || 'Verified Highlights'}
                 </p>
-                <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#091929]">
+                <h2 className="font-display text-3xl sm:text-[2.25rem] font-bold tracking-[-0.025em] leading-[1.12] text-[#091929]">
                   {config.statistics.heading}
                 </h2>
                 {config.statistics.description && (
-                  <p className="text-sm text-[#475569] mt-2">{config.statistics.description}</p>
+                  <p className="text-[15px] text-[#475569] mt-2.5">{config.statistics.description}</p>
                 )}
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
                 {verifiedStats.map((st) => (
                   <div
                     key={st.id}
-                    className="gd-dark-surface gd-glass-card rounded-2xl p-6 space-y-1 gd-card-hover"
+                    className="gd-dark-surface gd-glass-card rounded-2xl p-6 space-y-1.5 gd-card-hover"
                   >
-                    <p className="text-3xl font-bold text-[#00F6C5] tabular-nums">{st.value}</p>
+                    <p className="font-display text-4xl font-bold tracking-tight text-[#00F6C5] tabular-nums">{st.value}</p>
                     <p className="text-sm font-semibold text-white">{st.label}</p>
-                    {st.note && <p className="text-xs text-[#AABBC7]">{st.note}</p>}
+                    {st.note && <p className="text-xs text-[#AABBC7] leading-relaxed">{st.note}</p>}
                   </div>
                 ))}
               </div>
@@ -850,14 +1103,14 @@ export function HomePage({
             <div className="max-w-7xl mx-auto px-5 sm:px-8">
               <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
                 <div className="max-w-2xl">
-                  <p className="text-sm font-semibold text-[#008975] mb-2">
+                  <p className="gd-eyebrow mb-2.5">
                     {config.blogPreview.eyebrow || 'Insights & Guides'}
                   </p>
-                  <h2 className="text-3xl font-semibold tracking-tight text-[#091929]">
+                  <h2 className="font-display text-3xl sm:text-[2.5rem] font-bold tracking-[-0.028em] leading-[1.1] text-[#091929]">
                     {config.blogPreview.heading}
                   </h2>
                   {config.blogPreview.description && (
-                    <p className="text-sm text-[#475569] mt-2 leading-relaxed">
+                    <p className="text-[15px] text-[#475569] mt-2.5 leading-relaxed">
                       {config.blogPreview.description}
                     </p>
                   )}
@@ -916,10 +1169,10 @@ export function HomePage({
                   </div>
                 )}
                 <div className="relative z-10 lg:col-span-7 space-y-4">
-                  <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight leading-tight text-white">
+                  <h2 className="font-display text-3xl sm:text-[2.65rem] font-bold tracking-[-0.028em] leading-[1.08] text-white">
                     {config.cta.heading}
                   </h2>
-                  <p className="text-sm sm:text-base text-[#AABBC7] leading-relaxed max-w-2xl">
+                  <p className="text-[15px] sm:text-base text-[#CBD5E1] leading-relaxed max-w-2xl">
                     {config.cta.description}
                   </p>
                 </div>
@@ -933,7 +1186,7 @@ export function HomePage({
                       {config.cta.primaryButtonText}
                     </button>
                   )}
-                  {config.cta.showWhatsAppButton && (
+                  {config.cta.showWhatsAppButton && settings?.whatsappDigits && (
                     <a
                       href={buildWhatsAppUrl(
                         settings.whatsappDigits,

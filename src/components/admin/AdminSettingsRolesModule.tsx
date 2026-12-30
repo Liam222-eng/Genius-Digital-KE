@@ -182,6 +182,7 @@ interface AdminSettingsRolesModuleProps {
   currentUserUid?: string;
   currentUserEmail?: string;
   currentUserVerified?: boolean;
+  emailConfigured?: boolean;
   onReloadAll: () => Promise<void>;
   onReloadDashboard: () => Promise<void>;
   onReloadMedia: () => Promise<void>;
@@ -201,6 +202,7 @@ export function AdminSettingsRolesModule({
   currentUserUid,
   currentUserEmail,
   currentUserVerified,
+  emailConfigured = false,
   onReloadAll,
   onReloadDashboard,
   onReloadMedia,
@@ -1391,15 +1393,27 @@ export function AdminSettingsRolesModule({
                 title="7. Email &amp; Communication Settings"
                 description="Manage public business contact email, enquiry routing preferences, and sender display name. No SMTP passwords or API keys are ever stored in the browser or Firestore."
               >
-                <div className="rounded-xl border border-amber-500/40 bg-amber-50 dark:bg-amber-950/35 px-4 py-3.5 text-xs text-amber-900 dark:text-amber-100 space-y-1">
-                  <p className="font-semibold flex items-center gap-2">
-                    <AlertTriangle className="w-4 h-4 text-amber-700 dark:text-amber-300 shrink-0" aria-hidden="true" />
-                    Automated Outbound Email Delivery: Not Configured
-                  </p>
-                  <p className="text-amber-800 dark:text-amber-200/90 leading-relaxed">
-                    This backend currently has no SMTP, Resend, or SendGrid email transport configured. Visitor enquiries, quotation requests, and cyber service orders are securely saved directly to Firestore and appear inside the Admin Portal for review and WhatsApp/email reply.
-                  </p>
-                </div>
+                {emailConfigured ? (
+                  <div className="rounded-xl border border-[#008975]/35 dark:border-[#00F6C5]/35 bg-[#008975]/10 dark:bg-[#00F6C5]/10 px-4 py-3.5 text-xs text-[#091929] dark:text-[#F4F7FA] space-y-1">
+                    <p className="font-semibold flex items-center gap-2 text-[#008975] dark:text-[#00F6C5]">
+                      <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      Automated Outbound Email Delivery: Active (Resend)
+                    </p>
+                    <p className="text-[#334155] dark:text-[#AABBC7] leading-relaxed">
+                      Server-side Resend credentials (<span className="font-mono">RESEND_API_KEY</span> and <span className="font-mono">OTP_FROM_EMAIL</span>) are configured. New visitor enquiries, quotation requests, and cyber service orders automatically trigger email alerts to the notification recipient below when enabled.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="rounded-xl border border-amber-500/40 bg-amber-50 dark:bg-amber-950/35 px-4 py-3.5 text-xs text-amber-900 dark:text-amber-100 space-y-1">
+                    <p className="font-semibold flex items-center gap-2">
+                      <AlertTriangle className="w-4 h-4 text-amber-700 dark:text-amber-300 shrink-0" aria-hidden="true" />
+                      Automated Outbound Email Delivery: Not Configured
+                    </p>
+                    <p className="text-amber-800 dark:text-amber-200/90 leading-relaxed">
+                      Set <span className="font-mono">RESEND_API_KEY</span> and <span className="font-mono">OTP_FROM_EMAIL</span> in your server environment variables to activate automatic Resend alerts for new enquiries, quotation requests, and cyber service orders. In the meantime, all submissions are saved safely to Firestore inside the Admin Portal.
+                    </p>
+                  </div>
+                )}
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <Field label="Public Business Email *" help="Displayed on Contact page, Footer, PDFs, and mailto: links.">
@@ -1412,7 +1426,7 @@ export function AdminSettingsRolesModule({
                       className={inputClass}
                     />
                   </Field>
-                  <Field label="Enquiry Notification Recipient" help="Intended inbox when server-side email delivery is connected later.">
+                  <Field label="Enquiry Notification Recipient" help="Inbox that receives automatic alerts for new enquiries, quotes, and cyber requests. Defaults to Public Business Email if blank.">
                     <input
                       type="email"
                       maxLength={160}
@@ -1422,7 +1436,7 @@ export function AdminSettingsRolesModule({
                       className={inputClass}
                     />
                   </Field>
-                  <Field label="Sender Display Name" help="Display name for future outgoing communications (e.g., Genius Digital Studio).">
+                  <Field label="Sender Display Name" help="Display name shown on outgoing notification emails (e.g., Genius Digital Studio).">
                     <input
                       type="text"
                       maxLength={80}
@@ -1436,11 +1450,11 @@ export function AdminSettingsRolesModule({
                     <label className="flex items-center gap-2.5 text-xs text-[#091929] dark:text-[#F4F7FA] cursor-pointer">
                       <input
                         type="checkbox"
-                        checked={Boolean(form.enquiryNotificationsEnabled)}
+                        checked={form.enquiryNotificationsEnabled !== false}
                         onChange={(e) => updateField('enquiryNotificationsEnabled', e.target.checked)}
                         className="accent-[#00F6C5]"
                       />
-                      <span>Enable enquiry notification preference (ready for backend email hookup)</span>
+                      <span>Send automatic email alerts for new enquiries, quotes, and cyber requests</span>
                     </label>
                   </div>
                 </div>

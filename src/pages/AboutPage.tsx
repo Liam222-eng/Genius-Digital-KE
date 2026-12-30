@@ -108,23 +108,23 @@ export function AboutPage({
         <div className="gd-liquid-sheen-layer" aria-hidden="true" />
         <div className="relative z-10 max-w-7xl mx-auto px-5 sm:px-8 py-14 grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
           <div className="lg:col-span-6 space-y-6">
-            <p className="text-sm font-semibold text-[#008975]">About {settings.businessName}</p>
+            <p className="gd-eyebrow">About {settings.businessName}</p>
             {heading ? (
               <h1
-                className="font-semibold tracking-tight leading-[1.08] text-[#091929]"
-                style={{ fontSize: 'clamp(2.15rem, 3.8vw, 3.35rem)' }}
+                className="font-display font-bold tracking-[-0.032em] leading-[1.05] text-[#091929]"
+                style={{ fontSize: 'clamp(2.25rem, 4vw, 3.5rem)' }}
               >
                 {heading}
               </h1>
             ) : (
               <h1
-                className="font-semibold tracking-tight leading-[1.08] text-[#091929]"
-                style={{ fontSize: 'clamp(2.15rem, 3.8vw, 3.35rem)' }}
+                className="font-display font-bold tracking-[-0.032em] leading-[1.05] text-[#091929]"
+                style={{ fontSize: 'clamp(2.25rem, 4vw, 3.5rem)' }}
               >
                 Design and <span className="gd-mint-text-glow">digital execution</span> built for clarity
               </h1>
             )}
-            <p className="text-base text-[#334155] leading-relaxed whitespace-pre-line">{heroIntro}</p>
+            <p className="text-[16px] text-[#334155] leading-[1.68] whitespace-pre-line">{heroIntro}</p>
             {!whoWeAre && (
               <p className="text-base text-[#475569] leading-relaxed">
                 Based in {settings.location}

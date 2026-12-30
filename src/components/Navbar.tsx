@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ArrowUpRight, Menu, X } from 'lucide-react';
 import type { NavLabelsConfig, PageRoute } from '../types/models';
 import { buildRoutePath, isPlainLeftClick } from '../lib/routing';
@@ -24,6 +24,14 @@ const DEFAULT_NAV_ITEMS: Array<{ route: PageRoute; key: keyof NavLabelsConfig; f
 
 export function Navbar({ activeRoute, onNavigate, navLabels, logoUrl, businessName }: NavbarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 12);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   const navLinks = DEFAULT_NAV_ITEMS.map((item) => ({
     route: item.route,
@@ -39,8 +47,8 @@ export function Navbar({ activeRoute, onNavigate, navLabels, logoUrl, businessNa
   };
 
   return (
-    <header className="sticky top-0 z-40 gd-glass-nav">
-      <div className="max-w-7xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-8">
+    <header className="sticky top-0 z-40 gd-glass-nav" data-scrolled={scrolled ? 'true' : 'false'}>
+      <div className="max-w-7xl mx-auto px-5 sm:px-8 h-[70px] flex items-center justify-between gap-8">
         {/* Zone 1: Official Genius Digital Logo */}
         <a
           href={buildRoutePath('home')}
@@ -53,7 +61,7 @@ export function Navbar({ activeRoute, onNavigate, navLabels, logoUrl, businessNa
 
         {/* Zone 2: Centered Navigation Links */}
         <nav
-          className="hidden md:flex items-center gap-6 lg:gap-7"
+          className="hidden md:flex items-center gap-6 lg:gap-8"
           aria-label="Primary navigation"
         >
           {navLinks.map((link) => {
@@ -63,11 +71,8 @@ export function Navbar({ activeRoute, onNavigate, navLabels, logoUrl, businessNa
                 key={link.route}
                 href={buildRoutePath(link.route)}
                 onClick={(e) => handleLinkClick(e, link.route)}
-                className={`relative text-sm font-medium whitespace-nowrap shrink-0 cursor-pointer py-1 transition-colors border-b-2 ${
-                  isActive
-                    ? 'text-[#091929] border-[#00BFA5] font-semibold'
-                    : 'text-[#334155] border-transparent hover:text-[#008975] hover:border-[#00BFA5]/50'
-                }`}
+                data-active={isActive ? 'true' : 'false'}
+                className="gd-nav-link"
               >
                 {link.label}
               </a>
@@ -80,10 +85,10 @@ export function Navbar({ activeRoute, onNavigate, navLabels, logoUrl, businessNa
           <a
             href={buildRoutePath('contact')}
             onClick={(e) => handleLinkClick(e, 'contact')}
-            className="hidden md:inline-flex items-center justify-center gap-1.5 px-5 py-2 text-sm gd-btn-primary whitespace-nowrap shrink-0 cursor-pointer"
+            className="group hidden md:inline-flex items-center justify-center gap-1.5 px-5 py-2.5 text-sm gd-btn-primary whitespace-nowrap shrink-0 cursor-pointer"
           >
             <span>Let's Talk</span>
-            <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
+            <ArrowUpRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
           </a>
 
           <button

@@ -59,6 +59,7 @@ import {
   type AdminReadAccess,
 } from './adminAccess';
 import { isValidSafeUrl, normalizeSocialUrl } from './format';
+import { notifySubmissionInBackground } from './notifications';
 
 const MAX_SAFE_URL_LEN = 1000;
 
@@ -287,21 +288,43 @@ export async function submitQuoteRequest(payload: NewQuotePayload): Promise<stri
       updatedAt: serverTimestamp(),
     });
     await setDoc(doc(db, 'quotes', docId), data);
+    const servicesSummary = payload.selectedServices
+      .slice(0, 12)
+      .map((s) => `${s.title} x${s.quantity}`)
+      .join(', ');
+    notifySubmissionInBackground({
+      type: 'quote',
+      referenceId: docId,
+      fullName: payload.fullName.trim().slice(0, 120),
+      email: payload.email.trim().slice(0, 160),
+      phone: payload.phone.trim().slice(0, 40),
+      organisation: payload.organisation?.trim().slice(0, 140),
+      projectTitle: payload.projectTitle?.trim().slice(0, 160),
+      projectType: payload.projectType?.trim().slice(0, 80),
+      estimatedBudget: payload.estimatedBudget?.trim().slice(0, 80),
+      preferredContact: payload.preferredContact,
+      totalKes: Math.round(payload.subtotalKes) + Math.round(payload.taxAmountKes),
+      servicesSummary: servicesSummary.slice(0, 600),
+      message: payload.description.trim().slice(0, 3000),
+    });
     return docId;
   } catch (err) {
     handleFirestoreError(err, OperationType.CREATE, `quotes/${docId}`);
   }
 }
 
-export async function submitContactEnquiry(payload: {
-  referenceId: string;
-  fullName: string;
-  email: string;
-  phone?: string;
-  subject: string;
-  message: string;
-  privacyAccepted: boolean;
-}): Promise<string> {
+export async function submitContactEnquiry(
+  payload: {
+    referenceId: string;
+    fullName: string;
+    email: string;
+    phone?: string;
+    subject: string;
+    message: string;
+    privacyAccepted: boolean;
+  },
+  options?: { skipNotification?: boolean },
+): Promise<string> {
   const docId = payload.referenceId;
   try {
     const data = cleanOptional({
@@ -317,6 +340,17 @@ export async function submitContactEnquiry(payload: {
       updatedAt: serverTimestamp(),
     });
     await setDoc(doc(db, 'enquiries', docId), data);
+    if (!options?.skipNotification) {
+      notifySubmissionInBackground({
+        type: 'enquiry',
+        referenceId: docId,
+        fullName: payload.fullName.trim().slice(0, 120),
+        email: payload.email.trim().slice(0, 160),
+        phone: payload.phone?.trim().slice(0, 40),
+        subject: payload.subject.trim().slice(0, 160),
+        message: payload.message.trim().slice(0, 2500),
+      });
+    }
     return docId;
   } catch (err) {
     handleFirestoreError(err, OperationType.CREATE, `enquiries/${docId}`);
@@ -382,6 +416,18 @@ export async function submitCyberRequest(payload: {
       updatedAt: serverTimestamp(),
     });
     await setDoc(doc(db, 'cyberRequests', docId), data);
+    notifySubmissionInBackground({
+      type: 'cyber',
+      referenceId: docId,
+      fullName: payload.customerName.trim().slice(0, 120),
+      email: payload.email.trim().slice(0, 160),
+      phone: payload.phone.trim().slice(0, 40),
+      preferredContact: payload.preferredContact,
+      serviceTitle: payload.serviceTitle.trim().slice(0, 140),
+      documentsNote: payload.documentsNote?.trim().slice(0, 500),
+      totalKes: Math.max(0, Math.round(Number(payload.serviceFeeKes) || 0)),
+      message: payload.requestDetails.trim().slice(0, 2000),
+    });
     return docId;
   } catch (err) {
     handleFirestoreError(err, OperationType.CREATE, `cyberRequests/${docId}`);
