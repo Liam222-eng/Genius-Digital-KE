@@ -448,6 +448,11 @@ export async function fetchAdminDashboardData(accessOverride?: AdminReadAccess):
   handoffs: ChatHandoffRecord[];
   auditLogs: AuditLogRecord[];
   admins: AdminMemberRecord[];
+  quotesHasMore: boolean;
+  enquiriesHasMore: boolean;
+  cyberRequestsHasMore: boolean;
+  handoffsHasMore: boolean;
+  auditLogsHasMore: boolean;
   unavailableModules: string[];
 }> {
   const access = accessOverride ?? (await resolveCurrentAdminAccess());
@@ -466,6 +471,11 @@ export async function fetchAdminDashboardData(accessOverride?: AdminReadAccess):
       handoffs: [],
       auditLogs: [],
       admins: [],
+      quotesHasMore: false,
+      enquiriesHasMore: false,
+      cyberRequestsHasMore: false,
+      handoffsHasMore: false,
+      auditLogsHasMore: false,
       unavailableModules: [
         'settings',
         'services',
@@ -511,19 +521,19 @@ export async function fetchAdminDashboardData(accessOverride?: AdminReadAccess):
       ? getDocs(query(collection(db, 'faqs'), limit(100)))
       : Promise.resolve(null),
     access.canReadQuotes
-      ? getDocs(query(collection(db, 'quotes'), orderBy('createdAt', 'desc'), limit(150)))
+      ? getDocs(query(collection(db, 'quotes'), orderBy('createdAt', 'desc'), limit(151)))
       : Promise.resolve(null),
     access.canReadEnquiries
-      ? getDocs(query(collection(db, 'enquiries'), orderBy('createdAt', 'desc'), limit(150)))
+      ? getDocs(query(collection(db, 'enquiries'), orderBy('createdAt', 'desc'), limit(151)))
       : Promise.resolve(null),
     access.canReadCyberRequests
-      ? getDocs(query(collection(db, 'cyberRequests'), orderBy('createdAt', 'desc'), limit(150)))
+      ? getDocs(query(collection(db, 'cyberRequests'), orderBy('createdAt', 'desc'), limit(151)))
       : Promise.resolve(null),
     access.canReadChatHandoffs
-      ? getDocs(query(collection(db, 'chatHandoffs'), orderBy('createdAt', 'desc'), limit(150)))
+      ? getDocs(query(collection(db, 'chatHandoffs'), orderBy('createdAt', 'desc'), limit(151)))
       : Promise.resolve(null),
     access.canReadAuditLogs
-      ? getDocs(query(collection(db, 'auditLogs'), orderBy('createdAt', 'desc'), limit(100)))
+      ? getDocs(query(collection(db, 'auditLogs'), orderBy('createdAt', 'desc'), limit(101)))
       : Promise.resolve(null),
     access.canListAdmins
       ? getDocs(query(collection(db, 'admins'), limit(50)))
@@ -590,7 +600,7 @@ export async function fetchAdminDashboardData(accessOverride?: AdminReadAccess):
           .sort((a, b) => a.sortOrder - b.sortOrder)
       : [],
     quotes: quotesSnap
-      ? quotesSnap.docs.map((d) => ({
+      ? quotesSnap.docs.slice(0, 150).map((d) => ({
           ...(d.data() as QuoteRecord),
           id: d.id,
           createdAt: tsToIso(d.data().createdAt),
@@ -598,7 +608,7 @@ export async function fetchAdminDashboardData(accessOverride?: AdminReadAccess):
         }))
       : [],
     enquiries: enquiriesSnap
-      ? enquiriesSnap.docs.map((d) => ({
+      ? enquiriesSnap.docs.slice(0, 150).map((d) => ({
           ...(d.data() as EnquiryRecord),
           id: d.id,
           createdAt: tsToIso(d.data().createdAt),
@@ -606,7 +616,7 @@ export async function fetchAdminDashboardData(accessOverride?: AdminReadAccess):
         }))
       : [],
     cyberRequests: cyberSnap
-      ? cyberSnap.docs.map((d) => ({
+      ? cyberSnap.docs.slice(0, 150).map((d) => ({
           ...(d.data() as CyberServiceRequestRecord),
           id: d.id,
           createdAt: tsToIso(d.data().createdAt),
@@ -614,7 +624,7 @@ export async function fetchAdminDashboardData(accessOverride?: AdminReadAccess):
         }))
       : [],
     handoffs: handoffsSnap
-      ? handoffsSnap.docs.map((d) => ({
+      ? handoffsSnap.docs.slice(0, 150).map((d) => ({
           ...(d.data() as ChatHandoffRecord),
           id: d.id,
           createdAt: tsToIso(d.data().createdAt),
@@ -622,7 +632,7 @@ export async function fetchAdminDashboardData(accessOverride?: AdminReadAccess):
         }))
       : [],
     auditLogs: auditSnap
-      ? auditSnap.docs.map((d) => {
+      ? auditSnap.docs.slice(0, 100).map((d) => {
           const raw = (d.data() || {}) as Record<string, unknown>;
           return {
             ...(raw as unknown as AuditLogRecord),
@@ -642,6 +652,11 @@ export async function fetchAdminDashboardData(accessOverride?: AdminReadAccess):
           normalizeAdminMemberRecord(d.id, d.data() as Record<string, unknown>),
         )
       : [],
+    quotesHasMore: Boolean(quotesSnap && quotesSnap.docs.length > 150),
+    enquiriesHasMore: Boolean(enquiriesSnap && enquiriesSnap.docs.length > 150),
+    cyberRequestsHasMore: Boolean(cyberSnap && cyberSnap.docs.length > 150),
+    handoffsHasMore: Boolean(handoffsSnap && handoffsSnap.docs.length > 150),
+    auditLogsHasMore: Boolean(auditSnap && auditSnap.docs.length > 100),
     unavailableModules,
   };
 }

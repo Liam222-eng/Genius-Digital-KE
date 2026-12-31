@@ -886,7 +886,68 @@ export interface BlogPostRecord {
   updatedAt?: string;
 }
 
-// --- Client Project Portal Types ---
+// --- Client Project Portal & Customers Module Types ---
+
+export const CUSTOMER_TYPES = ['Individual', 'Business'] as const;
+export type CustomerType = (typeof CUSTOMER_TYPES)[number];
+
+export const CUSTOMER_STATUSES = ['Active', 'Lead', 'Inactive', 'Archived'] as const;
+export type CustomerStatus = (typeof CUSTOMER_STATUSES)[number];
+
+export const CUSTOMER_SOURCES = [
+  'Website',
+  'Referral',
+  'Social Media',
+  'Direct',
+  'Other',
+] as const;
+export type CustomerSource = (typeof CUSTOMER_SOURCES)[number];
+
+export type CustomerActivityKind =
+  | 'created'
+  | 'updated'
+  | 'status'
+  | 'note'
+  | 'project'
+  | 'quote'
+  | 'enquiry'
+  | 'invoice'
+  | 'payment'
+  | 'file'
+  | 'message';
+
+export interface CustomerActivityEntry {
+  id: string;
+  kind: CustomerActivityKind;
+  title: string;
+  detail?: string;
+  actor?: string;
+  timestamp: string;
+  source?: 'customer' | 'audit' | 'project' | 'quote' | 'enquiry' | 'invoice' | 'payment' | 'file' | 'message';
+}
+
+export interface CustomerProfileMeta {
+  customerCode?: string;
+  customerType?: CustomerType;
+  altPhone?: string;
+  address?: string;
+  city?: string;
+  country?: string;
+  registrationNumber?: string;
+  industry?: string;
+  website?: string;
+  status?: CustomerStatus;
+  registeredDate?: string;
+  assignedAdminUid?: string;
+  assignedAdminName?: string;
+  source?: CustomerSource;
+  activities?: Array<{
+    t: string; // ISO timestamp (compact for 1500-char Firestore notes limit)
+    k: string; // short kind code
+    m: string; // concise message
+    a?: string; // actor name
+  }>;
+}
 
 export interface ClientRecord {
   id: string;
@@ -894,7 +955,26 @@ export interface ClientRecord {
   businessName?: string;
   email: string;
   phone?: string;
+  /** Raw Firestore notes field (may contain GD_META_V1 envelope + plain notes) */
   notes?: string;
+  /** Hydrated plain administrative notes (never shown to clients) */
+  plainNotes?: string;
+  /** Hydrated customer metadata decoded from the Firestore-safe notes envelope */
+  customerCode?: string;
+  customerType?: CustomerType;
+  altPhone?: string;
+  address?: string;
+  city?: string;
+  country?: string;
+  registrationNumber?: string;
+  industry?: string;
+  website?: string;
+  status?: CustomerStatus;
+  registeredDate?: string;
+  assignedAdminUid?: string;
+  assignedAdminName?: string;
+  source?: CustomerSource;
+  activities?: CustomerActivityEntry[];
   createdAt?: string;
   updatedAt?: string;
 }

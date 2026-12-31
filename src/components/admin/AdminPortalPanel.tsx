@@ -43,6 +43,7 @@ import {
   deletePortalMilestone,
   fetchAdminPortalOverview,
   fetchAdminProjectDetail,
+  fetchAllClientsForLookupDetailed,
   markClientMessageRead,
   recordVerifiedPortalPayment,
   regeneratePortalAccessLink,
@@ -64,10 +65,24 @@ import {
 } from '../../lib/format';
 import { formatFileSize, makePortalRef } from '../../lib/portalToken';
 import { downloadInvoicePdf, downloadReceiptPdf } from '../../lib/pdf';
+import { formatFirestoreErrorMessage } from '../../lib/firebase';
+import {
+  findDuplicateClient,
+  formatCustomerCreationPermissionError,
+} from '../../lib/customersUtils';
+import { formatCompletenessCount } from '../../lib/paginationUtils';
 
 interface AdminPortalPanelProps {
   settings: SiteSettings;
   onNotify: (msg: string) => void;
+  initialClients?: ClientRecord[];
+  initialProjects?: PortalProjectRecord[];
+  clientsComplete?: boolean;
+  projectsComplete?: boolean;
+  projectsHasMore?: boolean;
+  loadingMoreProjects?: boolean;
+  onLoadMoreProjects?: () => Promise<void>;
+  onReloadPortal?: () => Promise<void>;
   initialIssuedLink?: { projectRef: string; url: string } | null;
   onClearInitialLink?: () => void;
   initialOpenCreate?: boolean;
@@ -79,14 +94,29 @@ type ProjectSubTab = 'details' | 'timeline' | 'quotations' | 'billing' | 'files'
 export function AdminPortalPanel({
   settings,
   onNotify,
+  initialClients,
+  initialProjects,
+  clientsComplete: parentClientsComplete,
+  projectsComplete: parentProjectsComplete,
+  projectsHasMore = false,
+  loadingMoreProjects = false,
+  onLoadMoreProjects,
+  onReloadPortal,
   initialIssuedLink,
   onClearInitialLink,
   initialOpenCreate,
   onClearInitialCreate,
 }: AdminPortalPanelProps) {
-  const [clients, setClients] = useState<ClientRecord[]>([]);
-  const [projects, setProjects] = useState<PortalProjectRecord[]>([]);
-  const [loading, setLoading] = useState(true);
+  const hasParentData = initialClients !== undefined && initialProjects !== undefined;
+  const [localClients, setLocalClients] = useState<ClientRecord[]>([]);
+  const [localProjects, setLocalProjects] = useState<PortalProjectRecord[]>([]);
+  const [localClientsComplete, setLocalClientsComplete] = useState(false);
+  const [localProjectsComplete, setLocalProjectsComplete] = useState(false);
+  const [loading, setLoading] = useState(!hasParentData);
+  const clients = hasParentData ? initialClients : localClients;
+  const projects = hasParentData ? initialProjects : localProjects;
+  const clientsComplete = hasParentData ? Boolean(parentClientsComplete) : localClientsComplete;
+  const projectsComplete = hasParentData ? Boolean(parentProjectsComplete) : localProjectsComplete;
   const [selectedProject, setSelectedProject] = useState<PortalProjectRecord | null>(null);
   const [detail, setDetail] = useState<{
     bundle: PortalDashboardBundle;
@@ -136,11 +166,17 @@ export function AdminPortalPanel({
   }, [initialOpenCreate, onClearInitialCreate]);
 
   const loadOverview = useCallback(async () => {
+    if (hasParentData && onReloadPortal) {
+      await onReloadPortal();
+      return;
+    }
     setLoading(true);
     try {
       const data = await fetchAdminPortalOverview();
-      setClients(data.clients);
-      setProjects(data.projects);
+      setLocalClients(data.clients);
+      setLocalProjects(data.projects);
+      setLocalClientsComplete(data.clientsComplete);
+      setLocalProjectsComplete(data.projectsComplete);
       setSelectedProject((prev) => {
         if (!prev) return null;
         return data.projects.find((p) => p.id === prev.id) || null;
@@ -150,7 +186,7 @@ export function AdminPortalPanel({
     } finally {
       setLoading(false);
     }
-  }, [onNotify]);
+  }, [hasParentData, onReloadPortal, onNotify]);
 
   const loadDetail = useCallback(
     async (project: PortalProjectRecord) => {
@@ -168,8 +204,21 @@ export function AdminPortalPanel({
   );
 
   useEffect(() => {
-    void loadOverview();
-  }, [loadOverview]);
+    if (!hasParentData) {
+      void loadOverview();
+    } else {
+      setLoading(false);
+    }
+  }, [hasParentData, loadOverview]);
+
+  useEffect(() => {
+    if (hasParentData) {
+      setSelectedProject((prev) => {
+        if (!prev) return null;
+        return projects.find((p) => p.id === prev.id) || prev;
+      });
+    }
+  }, [hasParentData, projects]);
 
   useEffect(() => {
     if (selectedProject) {
@@ -194,12 +243,36 @@ export function AdminPortalPanel({
     e.preventDefault();
     setCreating(true);
     try {
-      const client = await createClientRecord({
-        fullName: newClientName,
-        businessName: newBusinessName || undefined,
+      let lookupPool = clients;
+      if (!clientsComplete) {
+        const lookup = await fetchAllClientsForLookupDetailed();
+        if (!lookup.isComplete && !lookup.forbidden) {
+          throw new Error(
+            lookup.error ||
+              'Could not verify all existing customer records before creating this project. Retry when your connection is stable.',
+          );
+        }
+        if (!lookup.forbidden) {
+          lookupPool = lookup.clients;
+        }
+      }
+      const existingClient = findDuplicateClient(lookupPool, {
         email: newClientEmail,
         phone: newClientPhone || undefined,
-      });
+      })?.client;
+      const client =
+        existingClient ||
+        (await createClientRecord({
+          fullName: newClientName,
+          businessName: newBusinessName || undefined,
+          email: newClientEmail,
+          phone: newClientPhone || undefined,
+          meta: {
+            customerType: newBusinessName.trim() ? 'Business' : 'Individual',
+            source: 'Direct',
+            status: 'Active',
+          },
+        }));
       const res = await createPortalProject({
         clientId: client.id,
         clientName: client.fullName,
@@ -234,8 +307,15 @@ export function AdminPortalPanel({
       await loadOverview();
       setSelectedProject(res.project);
       onNotify(`Created project ${res.project.projectRef} and issued private link.`);
-    } catch {
-      onNotify('Could not create client project. Check required fields.');
+    } catch (err) {
+      const permMsg = formatCustomerCreationPermissionError(err, 'project creation');
+      onNotify(
+        permMsg ||
+          formatFirestoreErrorMessage(
+            err,
+            'Could not create client project. Check required fields.',
+          ),
+      );
     } finally {
       setCreating(false);
     }
@@ -248,8 +328,10 @@ export function AdminPortalPanel({
         <div>
           <h2 className="text-xl font-semibold text-[#091929] dark:text-[#F4F7FA]">Client Project Portal</h2>
           <p className="text-xs text-[#475569] dark:text-[#AABBC7] mt-0.5">
-            {clients.length} client{clients.length === 1 ? '' : 's'} · {projects.length} project
-            {projects.length === 1 ? '' : 's'} · Passwordless private link access
+            {formatCompletenessCount(clients.length, clientsComplete)} client
+            {clients.length === 1 && clientsComplete ? '' : 's'} ·{' '}
+            {formatCompletenessCount(projects.length, projectsComplete)} project
+            {projects.length === 1 && projectsComplete ? '' : 's'} · Passwordless private link access
           </p>
         </div>
         <button
@@ -562,6 +644,24 @@ export function AdminPortalPanel({
           </div>
         )}
       </div>
+
+      {projectsHasMore && (
+        <div className="rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-800 dark:text-amber-300 flex flex-wrap items-center justify-between gap-2">
+          <span>
+            Showing the first <strong>{projects.length}</strong> loaded projects. More projects exist in the database.
+          </span>
+          {onLoadMoreProjects && (
+            <button
+              type="button"
+              disabled={loadingMoreProjects}
+              onClick={() => void onLoadMoreProjects()}
+              className="px-3 py-1 rounded-lg border border-amber-600/40 dark:border-amber-400/40 font-semibold hover:bg-amber-500/15 cursor-pointer disabled:opacity-60"
+            >
+              {loadingMoreProjects ? 'Loading...' : 'Load more projects'}
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Selected Project Workspace */}
       {selectedProject && (

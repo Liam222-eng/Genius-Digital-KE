@@ -98,6 +98,19 @@ export interface AdminOverviewPanelProps {
   onOpenEnquiry?: (enquiryId: string) => void;
   onOpenQuote?: (quote: QuoteRecord) => void;
   onQuickAction?: (action: OverviewQuickAction) => void;
+  completeness?: {
+    clientsComplete?: boolean;
+    projectsComplete?: boolean;
+    invoicesComplete?: boolean;
+    paymentsComplete?: boolean;
+    filesComplete?: boolean;
+    messagesComplete?: boolean;
+    quotesComplete?: boolean;
+    enquiriesComplete?: boolean;
+    aggregatesProjectsScanned?: number;
+    aggregatesProjectsTotal?: number;
+    aggregatesTruncated?: boolean;
+  };
 }
 
 const DATE_PRESETS: Array<{ id: DatePreset; label: string }> = [
@@ -338,6 +351,7 @@ export function AdminOverviewPanel({
   onOpenEnquiry,
   onOpenQuote,
   onQuickAction,
+  completeness,
 }: AdminOverviewPanelProps) {
   const [preset, setPreset] = useState<DatePreset>('30d');
   const [customStart, setCustomStart] = useState<string>(() => {
@@ -517,6 +531,19 @@ export function AdminOverviewPanel({
     [cyberRequests],
   );
 
+  const clientsComplete = completeness?.clientsComplete ?? true;
+  const projectsComplete = completeness?.projectsComplete ?? true;
+  const invoicesComplete = completeness?.invoicesComplete ?? true;
+  const paymentsComplete = completeness?.paymentsComplete ?? true;
+  const quotesComplete = completeness?.quotesComplete ?? true;
+  const enquiriesComplete = completeness?.enquiriesComplete ?? true;
+  const aggHint =
+    completeness?.aggregatesTruncated &&
+    typeof completeness.aggregatesProjectsScanned === 'number' &&
+    typeof completeness.aggregatesProjectsTotal === 'number'
+      ? `first ${completeness.aggregatesProjectsScanned} of ${completeness.aggregatesProjectsTotal} projects`
+      : 'partial loaded set';
+
   // --- Stat Cards (softly coloured in Light mode, Deep Teal glass in Dark mode) ---
   const statCards: Array<{
     label: string;
@@ -530,8 +557,16 @@ export function AdminOverviewPanel({
   }> = [
     {
       label: 'Total Customers',
-      value: isRestricted('customers') ? '—' : String(totalUniqueCustomers),
-      sub: isRestricted('customers') ? 'Restricted for your role' : 'Unique client records',
+      value: isRestricted('customers')
+        ? '—'
+        : clientsComplete
+        ? String(totalUniqueCustomers)
+        : `${totalUniqueCustomers}+`,
+      sub: isRestricted('customers')
+        ? 'Restricted for your role'
+        : clientsComplete
+        ? 'Unique client records'
+        : 'Partial loaded set — more exist',
       icon: Users,
       tab: 'customers',
       toneClass: 'gd-stat-sky',
@@ -540,10 +575,16 @@ export function AdminOverviewPanel({
     },
     {
       label: 'New Enquiries',
-      value: isRestricted('enquiries') ? '—' : String(newEnquiriesInRange.length),
+      value: isRestricted('enquiries')
+        ? '—'
+        : enquiriesComplete
+        ? String(newEnquiriesInRange.length)
+        : `${newEnquiriesInRange.length}+`,
       sub: isRestricted('enquiries')
         ? 'Restricted for your role'
-        : `${allNewEnquiries.length} open total`,
+        : enquiriesComplete
+        ? `${allNewEnquiries.length} open total`
+        : `${allNewEnquiries.length}+ open (latest 150 loaded)`,
       icon: Mail,
       tab: 'enquiries',
       toneClass: 'gd-stat-mint',
@@ -552,10 +593,16 @@ export function AdminOverviewPanel({
     },
     {
       label: 'Pending Quotations',
-      value: isRestricted('quotes') ? '—' : String(pendingQuotes.length),
+      value: isRestricted('quotes')
+        ? '—'
+        : quotesComplete
+        ? String(pendingQuotes.length)
+        : `${pendingQuotes.length}+`,
       sub: isRestricted('quotes')
         ? 'Restricted for your role'
-        : `${quotes.filter((q) => q.status === 'Sent to Customer').length} awaiting decision`,
+        : quotesComplete
+        ? `${quotes.filter((q) => q.status === 'Sent to Customer').length} awaiting decision`
+        : `${quotes.filter((q) => q.status === 'Sent to Customer').length}+ awaiting (latest 150 loaded)`,
       icon: FileSpreadsheet,
       tab: 'quotes',
       toneClass: 'gd-stat-teal',
@@ -564,9 +611,15 @@ export function AdminOverviewPanel({
     },
     {
       label: 'Active Projects',
-      value: isRestricted('projects') ? '—' : String(activeProjectsList.length),
+      value: isRestricted('projects')
+        ? '—'
+        : projectsComplete
+        ? String(activeProjectsList.length)
+        : `${activeProjectsList.length}+`,
       sub: isRestricted('projects')
         ? 'Restricted for your role'
+        : !projectsComplete
+        ? 'Partial loaded set — more exist'
         : overdueProjectsList.length > 0
         ? `${overdueProjectsList.length} overdue`
         : 'All on schedule',
@@ -578,8 +631,16 @@ export function AdminOverviewPanel({
     },
     {
       label: 'Completed Projects',
-      value: isRestricted('projects') ? '—' : String(completedProjectsList.length),
-      sub: isRestricted('projects') ? 'Restricted for your role' : 'Delivered & closed',
+      value: isRestricted('projects')
+        ? '—'
+        : projectsComplete
+        ? String(completedProjectsList.length)
+        : `${completedProjectsList.length}+`,
+      sub: isRestricted('projects')
+        ? 'Restricted for your role'
+        : projectsComplete
+        ? 'Delivered & closed'
+        : 'Partial loaded set — more exist',
       icon: Check,
       tab: 'projects',
       toneClass: 'gd-stat-mint',
@@ -598,10 +659,16 @@ export function AdminOverviewPanel({
     },
     {
       label: 'Outstanding Invoices',
-      value: isRestricted('invoices') ? '—' : formatMoney(outstandingBalanceTotal, currency),
+      value: isRestricted('invoices')
+        ? '—'
+        : invoicesComplete
+        ? formatMoney(outstandingBalanceTotal, currency)
+        : `${formatMoney(outstandingBalanceTotal, currency)}+`,
       sub: isRestricted('invoices')
         ? 'Restricted for your role'
-        : `${outstandingInvoicesList.length} invoice${outstandingInvoicesList.length === 1 ? '' : 's'} unpaid`,
+        : invoicesComplete
+        ? `${outstandingInvoicesList.length} invoice${outstandingInvoicesList.length === 1 ? '' : 's'} unpaid`
+        : `${outstandingInvoicesList.length}+ unpaid (${aggHint})`,
       icon: Receipt,
       tab: 'invoices',
       toneClass: 'gd-stat-amber',
@@ -610,10 +677,16 @@ export function AdminOverviewPanel({
     },
     {
       label: 'Verified Payments',
-      value: isRestricted('payments') ? '—' : formatMoney(verifiedPaymentsTotalInRange, currency),
+      value: isRestricted('payments')
+        ? '—'
+        : paymentsComplete
+        ? formatMoney(verifiedPaymentsTotalInRange, currency)
+        : `${formatMoney(verifiedPaymentsTotalInRange, currency)}+`,
       sub: isRestricted('payments')
         ? 'Restricted for your role'
-        : `${formatMoney(verifiedPaymentsAllTimeTotal, currency)} all-time`,
+        : paymentsComplete
+        ? `${formatMoney(verifiedPaymentsAllTimeTotal, currency)} all-time`
+        : `${formatMoney(verifiedPaymentsAllTimeTotal, currency)}+ loaded (${aggHint})`,
       icon: Wallet,
       tab: 'payments',
       toneClass: 'gd-stat-mint',

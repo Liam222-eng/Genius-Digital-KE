@@ -16,7 +16,13 @@ import {
 import { auth, db, handleFirestoreError, OperationType } from './firebase';
 import { createAdminQuoteRecord, logAudit, submitContactEnquiry } from './repository';
 import { notifySubmissionInBackground } from './notifications';
-import { createClientRecord, createPortalProject, uploadPortalFile } from './portalRepository';
+import {
+  createClientRecord,
+  createPortalProject,
+  fetchAllClientsForLookupDetailed,
+  uploadPortalFile,
+} from './portalRepository';
+import { findDuplicateClient, formatCustomerCreationPermissionError } from './customersUtils';
 import { makeReferenceId } from './format';
 import type {
   ClientRecord,
@@ -900,6 +906,7 @@ export async function convertCyberRequestToProject(
   options: {
     expectedCompletionDate?: string;
     startDate?: string;
+    existingClientsComplete?: boolean;
   },
 ): Promise<{ project: PortalProjectRecord; accessUrl: string; clientId: string }> {
   if (req.requiresAuthorization && (!req.authorizationApproved || !(req.assessmentScope || '').trim())) {
@@ -911,20 +918,42 @@ export async function convertCyberRequestToProject(
     throw new Error(`This request is already linked to project ${req.linkedProjectId}.`);
   }
 
-  // Reuse existing client record by clientId or email — never duplicate customers!
-  const emailLower = req.clientEmail.trim().toLowerCase();
-  let client =
-    (req.clientId && existingClients.find((c) => c.id === req.clientId)) ||
-    existingClients.find((c) => c.email.trim().toLowerCase() === emailLower);
+  // Verify against the full customer list when caller only holds a partial page — never duplicate!
+  let pool = existingClients;
+  if (!options.existingClientsComplete) {
+    const lookup = await fetchAllClientsForLookupDetailed();
+    if (!lookup.isComplete && !lookup.forbidden) {
+      throw new Error(
+        lookup.error ||
+          'Could not verify all existing customer records before converting this request. Retry when your connection is stable.',
+      );
+    }
+    if (!lookup.forbidden) {
+      pool = lookup.clients;
+    }
+  }
+
+  const matchedById = req.clientId ? pool.find((c) => c.id === req.clientId) : undefined;
+  const matchedDup = findDuplicateClient(pool, {
+    email: req.clientEmail,
+    phone: req.clientPhone,
+  });
+  let client = matchedById || matchedDup?.client;
 
   if (!client) {
-    client = await createClientRecord({
-      fullName: req.clientName,
-      businessName: req.organisation,
-      email: req.clientEmail,
-      phone: req.clientPhone,
-      notes: `Created via Cyber Service Request ${req.referenceId}.`,
-    });
+    try {
+      client = await createClientRecord({
+        fullName: req.clientName,
+        businessName: req.organisation,
+        email: req.clientEmail,
+        phone: req.clientPhone,
+        notes: `Created via Cyber Service Request ${req.referenceId}.`,
+      });
+    } catch (err) {
+      const permMsg = formatCustomerCreationPermissionError(err, 'cyber service conversion');
+      if (permMsg) throw new Error(permMsg);
+      throw err;
+    }
   }
 
   const descriptionParts = [

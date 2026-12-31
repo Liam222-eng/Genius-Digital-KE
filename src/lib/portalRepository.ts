@@ -7,12 +7,15 @@ import {
   limit,
   orderBy,
   query,
+  runTransaction,
   serverTimestamp,
   setDoc,
+  startAfter,
   Timestamp,
   updateDoc,
   where,
   writeBatch,
+  type DocumentSnapshot,
 } from 'firebase/firestore';
 import type {
   ClientRecord,
@@ -54,8 +57,50 @@ import {
 } from './portalToken';
 import { resolveCurrentAdminAccess, type AdminReadAccess } from './adminAccess';
 import { logAudit } from './repository';
+import {
+  appendMetaActivity,
+  buildMergedClientNote,
+  decodeClientNotesEnvelope,
+  encodeClientNotesEnvelopeStrict,
+  findDuplicateClient,
+  formatCustomerCreationPermissionError,
+  generateCustomerCode,
+  getClientNotesRemainingCapacity,
+  hydrateClientRecord,
+  validateCustomerMetadataLimits,
+} from './customersUtils';
+import {
+  isValidDocumentSnapshotCursor,
+  mergeRecordsDeduped,
+  paginateAllPages,
+} from './paginationUtils';
+import type { CustomerProfileMeta, CustomerStatus } from '../types/models';
+
+export const CLIENTS_PAGE_SIZE = 150;
+export const PROJECTS_PAGE_SIZE = 150;
+export const CROSS_PROJECT_AGG_SCAN_LIMIT = 60;
+const CROSS_PROJECT_AGG_BATCH_SIZE = 15;
+export type ClientsPageCursor = DocumentSnapshot | null;
+export type ProjectsPageCursor = DocumentSnapshot | null;
 
 const MAX_INLINE_FILE_BYTES = 600 * 1024; // 600 KB (base64 safely under Firestore 1 MiB doc cap)
+
+async function logClientAuditNonFatal(
+  action: string,
+  entityId: string,
+  summary: string,
+  onAuditWarning?: (message: string) => void,
+): Promise<string | undefined> {
+  try {
+    await logAudit(action, 'client', entityId, summary);
+    return undefined;
+  } catch (auditErr) {
+    const msg = 'Customer record was saved, but the audit log entry could not be recorded.';
+    console.warn(`${msg} (${action}, clients/${entityId}):`, auditErr);
+    onAuditWarning?.(msg);
+    return msg;
+  }
+}
 
 function tsToIso(val: unknown): string | undefined {
   if (val instanceof Timestamp) return val.toDate().toISOString();
@@ -299,64 +344,379 @@ export async function fetchPortalFileInlineContent(
 // 2. ADMIN PORTAL MANAGEMENT (Verified Firebase Admin Auth Required)
 // =========================================================================
 
-export async function fetchAdminPortalOverview(
-  accessOverride?: AdminReadAccess,
-): Promise<{
+function mapClientDoc(d: DocumentSnapshot): ClientRecord {
+  const data = d.data() as ClientRecord;
+  return hydrateClientRecord({
+    ...data,
+    id: d.id,
+    createdAt: tsToIso(data.createdAt),
+    updatedAt: tsToIso(data.updatedAt),
+  });
+}
+
+function mapProjectDoc(d: DocumentSnapshot): PortalProjectRecord {
+  const data = d.data() as PortalProjectRecord;
+  return {
+    ...data,
+    id: d.id,
+    tokenCreatedAt: tsToIso(data.tokenCreatedAt),
+    lastTokenRotatedAt: tsToIso(data.lastTokenRotatedAt),
+    createdAt: tsToIso(data.createdAt),
+    updatedAt: tsToIso(data.updatedAt),
+  };
+}
+
+export interface AdminPortalOverviewResult {
   clients: ClientRecord[];
   projects: PortalProjectRecord[];
+  clientsHasMore: boolean;
+  clientsNextCursor: ClientsPageCursor;
+  clientsComplete: boolean;
+  projectsHasMore: boolean;
+  projectsNextCursor: ProjectsPageCursor;
+  projectsComplete: boolean;
+  clientsError?: string;
+  projectsError?: string;
   unavailableModules: string[];
-}> {
+}
+
+export async function fetchAdminPortalOverview(
+  accessOverride?: AdminReadAccess,
+  options?: {
+    loadAllProjects?: boolean;
+    loadAllClients?: boolean;
+    clientsPageSize?: number;
+    projectsPageSize?: number;
+  },
+): Promise<AdminPortalOverviewResult> {
   const access = accessOverride ?? (await resolveCurrentAdminAccess());
   const unavailableModules: string[] = [];
+  const loadAllProjects = options?.loadAllProjects ?? true;
+  const loadAllClients = options?.loadAllClients ?? false;
+  const clientsPageSize = Math.max(
+    1,
+    Math.min(CLIENTS_PAGE_SIZE, options?.clientsPageSize ?? CLIENTS_PAGE_SIZE),
+  );
+  const projectsPageSize = Math.max(
+    1,
+    Math.min(PROJECTS_PAGE_SIZE, options?.projectsPageSize ?? PROJECTS_PAGE_SIZE),
+  );
 
   if (!access.canReadClients) unavailableModules.push('clients');
   if (!access.canReadProjects) unavailableModules.push('projects');
 
   if (!access.canReadClients && !access.canReadProjects) {
-    return { clients: [], projects: [], unavailableModules };
+    return {
+      clients: [],
+      projects: [],
+      clientsHasMore: false,
+      clientsNextCursor: null,
+      clientsComplete: false,
+      projectsHasMore: false,
+      projectsNextCursor: null,
+      projectsComplete: false,
+      unavailableModules,
+    };
   }
 
   const [clientsRes, projectsRes] = await Promise.allSettled([
     access.canReadClients
-      ? getDocs(query(collection(db, 'clients'), orderBy('createdAt', 'desc'), limit(150)))
+      ? loadAllClients
+        ? fetchAllClientsForLookupDetailed(access, { pageSize: clientsPageSize })
+        : fetchClientsPage({ pageSize: clientsPageSize, accessOverride: access })
       : Promise.resolve(null),
     access.canReadProjects
-      ? getDocs(query(collection(db, 'projects'), orderBy('createdAt', 'desc'), limit(150)))
+      ? loadAllProjects
+        ? fetchAllProjectsForLookupDetailed(access, { pageSize: projectsPageSize })
+        : fetchProjectsPage({ pageSize: projectsPageSize, accessOverride: access })
       : Promise.resolve(null),
   ]);
 
+  let clients: ClientRecord[] = [];
+  let clientsHasMore = false;
+  let clientsNextCursor: ClientsPageCursor = null;
+  let clientsComplete = false;
+  let clientsError: string | undefined;
+
   if (clientsRes.status === 'rejected') {
     unavailableModules.push('clients');
+    clientsError =
+      clientsRes.reason instanceof Error
+        ? clientsRes.reason.message
+        : 'Could not load customer records.';
     console.warn('Portal overview read skipped for clients:', clientsRes.reason);
+  } else if (clientsRes.value) {
+    if ('isComplete' in clientsRes.value) {
+      clients = clientsRes.value.clients;
+      clientsComplete = clientsRes.value.isComplete;
+      clientsHasMore = !clientsRes.value.isComplete && !clientsRes.value.forbidden;
+      clientsError = clientsRes.value.error;
+      if (clientsRes.value.forbidden) {
+        unavailableModules.push('clients');
+      }
+    } else {
+      clients = clientsRes.value.clients;
+      clientsHasMore = clientsRes.value.hasMore;
+      clientsNextCursor = clientsRes.value.nextCursor;
+      clientsComplete = !clientsRes.value.hasMore && !clientsRes.value.forbidden;
+      if (clientsRes.value.forbidden) {
+        unavailableModules.push('clients');
+      }
+    }
   }
+
+  let projects: PortalProjectRecord[] = [];
+  let projectsHasMore = false;
+  let projectsNextCursor: ProjectsPageCursor = null;
+  let projectsComplete = false;
+  let projectsError: string | undefined;
+
   if (projectsRes.status === 'rejected') {
     unavailableModules.push('projects');
+    projectsError =
+      projectsRes.reason instanceof Error
+        ? projectsRes.reason.message
+        : 'Could not load project records.';
     console.warn('Portal overview read skipped for projects:', projectsRes.reason);
+  } else if (projectsRes.value) {
+    if ('isComplete' in projectsRes.value) {
+      projects = projectsRes.value.projects;
+      projectsComplete = projectsRes.value.isComplete;
+      projectsHasMore = !projectsRes.value.isComplete && !projectsRes.value.forbidden;
+      projectsError = projectsRes.value.error;
+      if (projectsRes.value.forbidden) {
+        unavailableModules.push('projects');
+      }
+    } else {
+      projects = projectsRes.value.projects;
+      projectsHasMore = projectsRes.value.hasMore;
+      projectsNextCursor = projectsRes.value.nextCursor;
+      projectsComplete = !projectsRes.value.hasMore && !projectsRes.value.forbidden;
+      if (projectsRes.value.forbidden) {
+        unavailableModules.push('projects');
+      }
+    }
   }
 
-  const clientsSnap = clientsRes.status === 'fulfilled' ? clientsRes.value : null;
-  const projectsSnap = projectsRes.status === 'fulfilled' ? projectsRes.value : null;
-
   return {
-    clients: clientsSnap
-      ? clientsSnap.docs.map((d) => ({
-          ...(d.data() as ClientRecord),
-          id: d.id,
-          createdAt: tsToIso(d.data().createdAt),
-          updatedAt: tsToIso(d.data().updatedAt),
-        }))
-      : [],
-    projects: projectsSnap
-      ? projectsSnap.docs.map((d) => ({
-          ...(d.data() as PortalProjectRecord),
-          id: d.id,
-          tokenCreatedAt: tsToIso(d.data().tokenCreatedAt),
-          lastTokenRotatedAt: tsToIso(d.data().lastTokenRotatedAt),
-          createdAt: tsToIso(d.data().createdAt),
-          updatedAt: tsToIso(d.data().updatedAt),
-        }))
-      : [],
+    clients,
+    projects,
+    clientsHasMore,
+    clientsNextCursor,
+    clientsComplete,
+    projectsHasMore,
+    projectsNextCursor,
+    projectsComplete,
+    clientsError,
+    projectsError,
     unavailableModules,
+  };
+}
+
+/**
+ * Fetches a single deterministic cursor-based page of customer records.
+ * Uses only the built-in single-field descending index on `createdAt` with a
+ * DocumentSnapshot cursor (which Firestore implicitly tie-breaks by document path DESC,
+ * avoiding any undeployed composite index requirement) and strictly enforces
+ * `access.canReadClients` before querying Firestore.
+ */
+export async function fetchClientsPage(params?: {
+  pageSize?: number;
+  cursor?: ClientsPageCursor;
+  accessOverride?: AdminReadAccess;
+}): Promise<{
+  clients: ClientRecord[];
+  hasMore: boolean;
+  nextCursor: ClientsPageCursor;
+  forbidden?: boolean;
+}> {
+  const access = params?.accessOverride ?? (await resolveCurrentAdminAccess());
+  if (!access.canReadClients) {
+    return { clients: [], hasMore: false, nextCursor: null, forbidden: true };
+  }
+  if (params?.cursor !== undefined && params?.cursor !== null && !isValidDocumentSnapshotCursor(params.cursor)) {
+    throw new Error('Invalid customer pagination cursor. Refresh the customer list and try again.');
+  }
+  const pageSize = Math.max(1, Math.min(CLIENTS_PAGE_SIZE, params?.pageSize ?? CLIENTS_PAGE_SIZE));
+  try {
+    const q = params?.cursor
+      ? query(
+          collection(db, 'clients'),
+          orderBy('createdAt', 'desc'),
+          startAfter(params.cursor),
+          limit(pageSize + 1),
+        )
+      : query(collection(db, 'clients'), orderBy('createdAt', 'desc'), limit(pageSize + 1));
+    const snap = await getDocs(q);
+    const hasMore = snap.docs.length > pageSize;
+    const docs = hasMore ? snap.docs.slice(0, pageSize) : snap.docs;
+    return {
+      clients: docs.map((d) => mapClientDoc(d)),
+      hasMore,
+      nextCursor: hasMore && docs.length > 0 ? docs[docs.length - 1] : null,
+    };
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, 'clients');
+  }
+}
+
+/**
+ * Fetches a single deterministic cursor-based page of project records.
+ * Uses only the built-in single-field descending index on `createdAt` with a
+ * DocumentSnapshot cursor (implicit __name__ DESC tie-breaker; zero composite index required)
+ * and strictly enforces `access.canReadProjects`.
+ */
+export async function fetchProjectsPage(params?: {
+  pageSize?: number;
+  cursor?: ProjectsPageCursor;
+  accessOverride?: AdminReadAccess;
+}): Promise<{
+  projects: PortalProjectRecord[];
+  hasMore: boolean;
+  nextCursor: ProjectsPageCursor;
+  forbidden?: boolean;
+}> {
+  const access = params?.accessOverride ?? (await resolveCurrentAdminAccess());
+  if (!access.canReadProjects) {
+    return { projects: [], hasMore: false, nextCursor: null, forbidden: true };
+  }
+  if (params?.cursor !== undefined && params?.cursor !== null && !isValidDocumentSnapshotCursor(params.cursor)) {
+    throw new Error('Invalid project pagination cursor. Refresh the project list and try again.');
+  }
+  const pageSize = Math.max(1, Math.min(PROJECTS_PAGE_SIZE, params?.pageSize ?? PROJECTS_PAGE_SIZE));
+  try {
+    const q = params?.cursor
+      ? query(
+          collection(db, 'projects'),
+          orderBy('createdAt', 'desc'),
+          startAfter(params.cursor),
+          limit(pageSize + 1),
+        )
+      : query(collection(db, 'projects'), orderBy('createdAt', 'desc'), limit(pageSize + 1));
+    const snap = await getDocs(q);
+    const hasMore = snap.docs.length > pageSize;
+    const docs = hasMore ? snap.docs.slice(0, pageSize) : snap.docs;
+    return {
+      projects: docs.map((d) => mapProjectDoc(d)),
+      hasMore,
+      nextCursor: hasMore && docs.length > 0 ? docs[docs.length - 1] : null,
+    };
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, 'projects');
+  }
+}
+
+/**
+ * Walks all accessible customer pages without an arbitrary 10-page / 1,500-record ceiling.
+ * Always reports exact completeness (`isComplete`, `forbidden`, `error`) so callers never
+ * mistake an incomplete scan for the full database.
+ */
+export async function fetchAllClientsForLookupDetailed(
+  accessOverride?: AdminReadAccess,
+  options?: { pageSize?: number },
+): Promise<{
+  clients: ClientRecord[];
+  isComplete: boolean;
+  pagesLoaded: number;
+  forbidden: boolean;
+  error?: string;
+}> {
+  const access = accessOverride ?? (await resolveCurrentAdminAccess());
+  if (!access.canReadClients) {
+    return {
+      clients: [],
+      isComplete: false,
+      pagesLoaded: 0,
+      forbidden: true,
+      error: 'Permission denied while reading customer records.',
+    };
+  }
+  const pageSize = Math.max(1, Math.min(CLIENTS_PAGE_SIZE, options?.pageSize ?? CLIENTS_PAGE_SIZE));
+  const result = await paginateAllPages<ClientRecord, DocumentSnapshot>({
+    fetchPage: async (cursor) => {
+      const page = await fetchClientsPage({ pageSize, cursor, accessOverride: access });
+      return {
+        items: page.clients,
+        hasMore: page.hasMore,
+        nextCursor: page.nextCursor,
+        forbidden: page.forbidden,
+      };
+    },
+    getCursorKey: (snap) => snap.id,
+  });
+  return {
+    clients: result.items,
+    isComplete: result.isComplete,
+    pagesLoaded: result.pagesLoaded,
+    forbidden: result.forbidden,
+    error: result.error,
+  };
+}
+
+/**
+ * Loads all accessible customers for duplicate detection during conversions.
+ * Throws if pagination fails partway through so incomplete results are never
+ * silently treated as complete (which could create duplicate customer records).
+ */
+export async function fetchAllClientsForLookup(
+  accessOverride?: AdminReadAccess,
+): Promise<ClientRecord[]> {
+  const result = await fetchAllClientsForLookupDetailed(accessOverride);
+  if (result.forbidden) {
+    return [];
+  }
+  if (!result.isComplete) {
+    throw new Error(
+      result.error ||
+        'Could not finish checking existing customer records. Retry before creating a new customer.',
+    );
+  }
+  return result.clients;
+}
+
+/**
+ * Walks all accessible project pages without the old fixed 150-project limit.
+ * Always reports exact completeness (`isComplete`, `forbidden`, `error`).
+ */
+export async function fetchAllProjectsForLookupDetailed(
+  accessOverride?: AdminReadAccess,
+  options?: { pageSize?: number },
+): Promise<{
+  projects: PortalProjectRecord[];
+  isComplete: boolean;
+  pagesLoaded: number;
+  forbidden: boolean;
+  error?: string;
+}> {
+  const access = accessOverride ?? (await resolveCurrentAdminAccess());
+  if (!access.canReadProjects) {
+    return {
+      projects: [],
+      isComplete: false,
+      pagesLoaded: 0,
+      forbidden: true,
+      error: 'Permission denied while reading project records.',
+    };
+  }
+  const pageSize = Math.max(1, Math.min(PROJECTS_PAGE_SIZE, options?.pageSize ?? PROJECTS_PAGE_SIZE));
+  const result = await paginateAllPages<PortalProjectRecord, DocumentSnapshot>({
+    fetchPage: async (cursor) => {
+      const page = await fetchProjectsPage({ pageSize, cursor, accessOverride: access });
+      return {
+        items: page.projects,
+        hasMore: page.hasMore,
+        nextCursor: page.nextCursor,
+        forbidden: page.forbidden,
+      };
+    },
+    getCursorKey: (snap) => snap.id,
+  });
+  return {
+    projects: result.items,
+    isComplete: result.isComplete,
+    pagesLoaded: result.pagesLoaded,
+    forbidden: result.forbidden,
+    error: result.error,
   };
 }
 
@@ -448,8 +808,44 @@ export async function createClientRecord(input: {
   email: string;
   phone?: string;
   notes?: string;
+  meta?: Omit<CustomerProfileMeta, 'activities'>;
+  actorName?: string;
+  onAuditWarning?: (message: string) => void;
 }): Promise<ClientRecord> {
   const id = makeShortEntityId('cli');
+  const nowIso = new Date().toISOString();
+  const actor = input.actorName || auth.currentUser?.displayName || auth.currentUser?.email || 'Admin';
+  const meta: CustomerProfileMeta = {
+    customerCode: input.meta?.customerCode || generateCustomerCode(),
+    customerType: input.meta?.customerType || (input.businessName?.trim() ? 'Business' : 'Individual'),
+    status: input.meta?.status || 'Active',
+    registeredDate: input.meta?.registeredDate || nowIso.slice(0, 10),
+    source: input.meta?.source || 'Direct',
+    altPhone: input.meta?.altPhone,
+    address: input.meta?.address,
+    city: input.meta?.city,
+    country: input.meta?.country,
+    registrationNumber: input.meta?.registrationNumber,
+    industry: input.meta?.industry,
+    website: input.meta?.website,
+    assignedAdminUid: input.meta?.assignedAdminUid,
+    assignedAdminName: input.meta?.assignedAdminName,
+    activities: appendMetaActivity(
+      [],
+      'created',
+      `Registered (${metaSourceLabel(input.meta?.source)})`,
+      actor,
+    ),
+  };
+  const metaErr = validateCustomerMetadataLimits(meta);
+  if (metaErr) {
+    throw new Error(metaErr);
+  }
+  const encodedResult = encodeClientNotesEnvelopeStrict(meta, input.notes);
+  if (!encodedResult.ok) {
+    throw new Error(encodedResult.error);
+  }
+  const encodedNotes = encodedResult.value;
   try {
     const data = cleanOptional({
       id,
@@ -457,24 +853,34 @@ export async function createClientRecord(input: {
       businessName: input.businessName?.trim().slice(0, 140) || undefined,
       email: input.email.trim().slice(0, 160),
       phone: input.phone?.trim().slice(0, 40) || undefined,
-      notes: input.notes?.trim().slice(0, 1500) || undefined,
+      notes: encodedNotes || undefined,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
     await setDoc(doc(db, 'clients', id), data);
-    await logAudit('create_client', 'client', id, `Created client "${input.fullName.trim()}".`);
-    return {
-      id,
-      fullName: input.fullName.trim(),
-      businessName: input.businessName?.trim() || undefined,
-      email: input.email.trim(),
-      phone: input.phone?.trim() || undefined,
-      notes: input.notes?.trim() || undefined,
-      createdAt: new Date().toISOString(),
-    };
   } catch (err) {
     handleFirestoreError(err, OperationType.CREATE, `clients/${id}`);
   }
+  await logClientAuditNonFatal(
+    'create_client',
+    id,
+    `Created client "${input.fullName.trim()}".`,
+    input.onAuditWarning,
+  );
+  return hydrateClientRecord({
+    id,
+    fullName: input.fullName.trim(),
+    businessName: input.businessName?.trim() || undefined,
+    email: input.email.trim(),
+    phone: input.phone?.trim() || undefined,
+    notes: encodedNotes || undefined,
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  });
+}
+
+function metaSourceLabel(source?: string): string {
+  return source && source.trim() ? source.trim() : 'Direct';
 }
 
 export async function createPortalProject(input: {
@@ -605,17 +1011,49 @@ export async function createPortalProject(input: {
   }
 }
 
-export async function convertQuoteToPortalProject(quote: QuoteRecord): Promise<{
+export async function convertQuoteToPortalProject(
+  quote: QuoteRecord,
+  existingClients?: ClientRecord[],
+  existingClientsComplete = false,
+): Promise<{
   project: PortalProjectRecord;
   accessUrl: string;
 }> {
-  const client = await createClientRecord({
-    fullName: quote.fullName,
-    businessName: quote.organisation,
-    email: quote.email,
-    phone: quote.phone,
-    notes: `Converted from quote request ${quote.referenceId}`,
-  });
+  let pool: ClientRecord[];
+  if (existingClients && existingClientsComplete) {
+    pool = existingClients;
+  } else {
+    const lookup = await fetchAllClientsForLookupDetailed();
+    if (!lookup.isComplete && !lookup.forbidden) {
+      throw new Error(
+        lookup.error ||
+          'Could not verify all existing customer records before converting this quotation. Retry when your connection is stable.',
+      );
+    }
+    pool = lookup.forbidden ? existingClients || [] : lookup.clients;
+  }
+  const existingMatch = findDuplicateClient(pool, { email: quote.email, phone: quote.phone });
+  let client = existingMatch?.client;
+  if (!client) {
+    try {
+      client = await createClientRecord({
+        fullName: quote.fullName,
+        businessName: quote.organisation,
+        email: quote.email,
+        phone: quote.phone,
+        notes: `Converted from quote request ${quote.referenceId}`,
+        meta: {
+          customerType: quote.organisation?.trim() ? 'Business' : 'Individual',
+          source: 'Website',
+          status: 'Active',
+        },
+      });
+    } catch (err) {
+      const permMsg = formatCustomerCreationPermissionError(err, 'quotation conversion');
+      if (permMsg) throw new Error(permMsg);
+      throw err;
+    }
+  }
 
   const issueDate = new Date().toISOString().slice(0, 10);
   const expiry = new Date(Date.now() + (quote.validityDays || 30) * 86_400_000).toISOString().slice(0, 10);
@@ -1336,33 +1774,242 @@ export async function updateClientRecord(
     email: string;
     phone?: string;
     notes?: string;
+    rawExistingNotes?: string;
+    expectedUpdatedAt?: string;
+    meta?: Partial<CustomerProfileMeta>;
+    activityLabel?: string;
+    actorName?: string;
+    onAuditWarning?: (message: string) => void;
   },
 ): Promise<void> {
+  const actor = input.actorName || auth.currentUser?.displayName || auth.currentUser?.email || 'Admin';
+  if (input.meta) {
+    const metaErr = validateCustomerMetadataLimits(input.meta);
+    if (metaErr) throw new Error(metaErr);
+  }
+  const ref = doc(db, 'clients', id);
   try {
-    await updateDoc(
-      doc(db, 'clients', id),
-      cleanOptional({
-        fullName: input.fullName.trim().slice(0, 120),
-        businessName: input.businessName?.trim().slice(0, 140) || '',
-        email: input.email.trim().slice(0, 160),
-        phone: input.phone?.trim().slice(0, 40) || '',
-        notes: input.notes?.trim().slice(0, 1500) || '',
-        updatedAt: serverTimestamp(),
-      }),
-    );
-    await logAudit('update_client', 'client', id, `Updated customer "${input.fullName.trim()}".`);
+    await runTransaction(db, async (tx) => {
+      const snap = await tx.get(ref);
+      if (!snap.exists()) {
+        throw new Error('This customer record no longer exists. Refresh the directory and try again.');
+      }
+      const serverData = snap.data() as ClientRecord;
+      const serverUpdatedAt = tsToIso(serverData.updatedAt);
+      if (
+        input.expectedUpdatedAt &&
+        serverUpdatedAt &&
+        serverUpdatedAt !== input.expectedUpdatedAt
+      ) {
+        throw new Error(
+          'This customer record was updated by another administrator while you were editing. Reload the latest profile and try again.',
+        );
+      }
+
+      let finalNotes = input.notes?.trim() ?? '';
+      if (input.meta || input.rawExistingNotes !== undefined || typeof serverData.notes === 'string') {
+        const existing = decodeClientNotesEnvelope(serverData.notes ?? input.rawExistingNotes);
+        const mergedMeta: CustomerProfileMeta = {
+          ...existing.meta,
+          ...(input.meta || {}),
+          activities: appendMetaActivity(
+            existing.meta.activities,
+            'updated',
+            input.activityLabel || 'Customer details updated',
+            actor,
+          ),
+        };
+        const plain = input.notes !== undefined ? input.notes : existing.plainNotes;
+        const encoded = encodeClientNotesEnvelopeStrict(mergedMeta, plain);
+        if (!encoded.ok) {
+          throw new Error(encoded.error);
+        }
+        finalNotes = encoded.value;
+      } else if (finalNotes.length > 1500) {
+        throw new Error('Notes exceed the 1,500-character customer record limit. Shorten the notes and try again.');
+      }
+
+      tx.update(
+        ref,
+        cleanOptional({
+          fullName: input.fullName.trim().slice(0, 120),
+          businessName: input.businessName?.trim().slice(0, 140) || '',
+          email: input.email.trim().slice(0, 160),
+          phone: input.phone?.trim().slice(0, 40) || '',
+          notes: finalNotes,
+          updatedAt: serverTimestamp(),
+        }),
+      );
+    });
   } catch (err) {
+    if (
+      err instanceof Error &&
+      (err.message.includes('another administrator') ||
+        err.message.includes('no longer exists') ||
+        err.message.includes('storage limit') ||
+        err.message.includes('capacity') ||
+        err.message.includes('characters or fewer') ||
+        err.message.includes('serialized safely'))
+    ) {
+      throw err;
+    }
     handleFirestoreError(err, OperationType.UPDATE, `clients/${id}`);
   }
+  await logClientAuditNonFatal(
+    'update_client',
+    id,
+    `Updated customer "${input.fullName.trim()}".`,
+    input.onAuditWarning,
+  );
 }
 
-export async function deleteClientRecord(id: string, fullName: string): Promise<void> {
+export async function changeClientStatus(
+  client: ClientRecord,
+  newStatus: CustomerStatus,
+  actorName?: string,
+  onAuditWarning?: (message: string) => void,
+): Promise<void> {
+  const actor = actorName || auth.currentUser?.displayName || auth.currentUser?.email || 'Admin';
+  const ref = doc(db, 'clients', client.id);
+  let oldStatus: string = client.status || 'Active';
+  try {
+    await runTransaction(db, async (tx) => {
+      const snap = await tx.get(ref);
+      if (!snap.exists()) {
+        throw new Error('This customer record no longer exists. Refresh the directory and try again.');
+      }
+      const serverData = snap.data() as ClientRecord;
+      const existing = decodeClientNotesEnvelope(serverData.notes);
+      oldStatus = existing.meta.status || client.status || 'Active';
+      const inferredType = serverData.businessName?.trim() ? 'Business' : 'Individual';
+      const mergedMeta: CustomerProfileMeta = {
+        ...existing.meta,
+        customerType: existing.meta.customerType || client.customerType || inferredType,
+        customerCode: existing.meta.customerCode || client.customerCode,
+        status: newStatus,
+        activities: appendMetaActivity(
+          existing.meta.activities,
+          'status',
+          `Status: ${oldStatus} -> ${newStatus}`,
+          actor,
+        ),
+      };
+      const encoded = encodeClientNotesEnvelopeStrict(mergedMeta, existing.plainNotes);
+      if (!encoded.ok) {
+        throw new Error(encoded.error);
+      }
+      tx.update(ref, {
+        notes: encoded.value,
+        updatedAt: serverTimestamp(),
+      });
+    });
+  } catch (err) {
+    if (
+      err instanceof Error &&
+      (err.message.includes('no longer exists') ||
+        err.message.includes('storage limit') ||
+        err.message.includes('capacity') ||
+        err.message.includes('serialized safely'))
+    ) {
+      throw err;
+    }
+    handleFirestoreError(err, OperationType.UPDATE, `clients/${client.id}`);
+  }
+  await logClientAuditNonFatal(
+    newStatus === 'Archived' ? 'archive_client' : 'status_client',
+    client.id,
+    `Changed status of "${client.fullName}" from ${oldStatus} to ${newStatus}.`,
+    onAuditWarning,
+  );
+}
+
+export async function addClientInternalNote(
+  client: ClientRecord,
+  noteText: string,
+  actorName?: string,
+  onAuditWarning?: (message: string) => void,
+): Promise<void> {
+  const clean = noteText.trim();
+  if (!clean) return;
+  const actor = actorName || auth.currentUser?.displayName || auth.currentUser?.email || 'Admin';
+  const ref = doc(db, 'clients', client.id);
+  try {
+    await runTransaction(db, async (tx) => {
+      const snap = await tx.get(ref);
+      if (!snap.exists()) {
+        throw new Error('This customer record no longer exists. Refresh the directory and try again.');
+      }
+      const serverData = snap.data() as ClientRecord;
+      const existing = decodeClientNotesEnvelope(serverData.notes);
+      const inferredType = serverData.businessName?.trim() ? 'Business' : 'Individual';
+      const baseMeta: CustomerProfileMeta = {
+        ...existing.meta,
+        customerType: existing.meta.customerType || client.customerType || inferredType,
+        customerCode: existing.meta.customerCode || client.customerCode,
+        status: existing.meta.status || client.status || 'Active',
+      };
+      const mergedPlain = buildMergedClientNote(existing.plainNotes, clean, actor);
+      const mergedMeta: CustomerProfileMeta = {
+        ...baseMeta,
+        activities: appendMetaActivity(
+          existing.meta.activities,
+          'note',
+          `Note: ${clean.slice(0, 70)}`,
+          actor,
+        ),
+      };
+      const encoded = encodeClientNotesEnvelopeStrict(mergedMeta, mergedPlain);
+      if (!encoded.ok) {
+        const remaining = getClientNotesRemainingCapacity(baseMeta, existing.plainNotes);
+        throw new Error(
+          remaining <= 0
+            ? 'This customer record has no remaining note capacity (1,500-character limit reached). Shorten or consolidate existing notes before adding a new one.'
+            : `This note cannot fit without truncating text. Approximately ${remaining} characters remain (including the date/author prefix). Shorten the note or consolidate older notes first.`,
+        );
+      }
+      tx.update(ref, {
+        notes: encoded.value,
+        updatedAt: serverTimestamp(),
+      });
+    });
+  } catch (err) {
+    if (
+      err instanceof Error &&
+      (err.message.includes('no longer exists') ||
+        err.message.includes('remaining note capacity') ||
+        err.message.includes('cannot fit without truncating') ||
+        err.message.includes('storage limit') ||
+        err.message.includes('capacity') ||
+        err.message.includes('serialized safely'))
+    ) {
+      throw err;
+    }
+    handleFirestoreError(err, OperationType.UPDATE, `clients/${client.id}`);
+  }
+  await logClientAuditNonFatal(
+    'note_client',
+    client.id,
+    `Added internal note to "${client.fullName}".`,
+    onAuditWarning,
+  );
+}
+
+export async function deleteClientRecord(
+  id: string,
+  fullName: string,
+  onAuditWarning?: (message: string) => void,
+): Promise<void> {
   try {
     await deleteDoc(doc(db, 'clients', id));
-    await logAudit('delete_client', 'client', id, `Deleted customer "${fullName}".`);
   } catch (err) {
     handleFirestoreError(err, OperationType.DELETE, `clients/${id}`);
   }
+  await logClientAuditNonFatal(
+    'delete_client',
+    id,
+    `Deleted customer "${fullName}".`,
+    onAuditWarning,
+  );
 }
 
 export async function updatePortalVisibility(
@@ -1444,19 +2091,42 @@ export async function updatePortalInvoice(
 export async function fetchCrossProjectAdminAggregates(
   projects: PortalProjectRecord[],
   accessOverride?: AdminReadAccess,
+  options?: { maxProjects?: number },
 ): Promise<{
   invoices: CrossProjectInvoiceItem[];
   payments: CrossProjectPaymentItem[];
   files: CrossProjectFileItem[];
   messages: CrossProjectMessageItem[];
+  invoicesComplete: boolean;
+  paymentsComplete: boolean;
+  filesComplete: boolean;
+  messagesComplete: boolean;
+  projectsScanned: number;
+  projectsTotal: number;
+  truncatedByProjectLimit: boolean;
 }> {
   const invoices: CrossProjectInvoiceItem[] = [];
   const payments: CrossProjectPaymentItem[] = [];
   const files: CrossProjectFileItem[] = [];
   const messages: CrossProjectMessageItem[] = [];
 
-  if (projects.length === 0) {
-    return { invoices, payments, files, messages };
+  const maxProjects = Math.max(1, options?.maxProjects ?? CROSS_PROJECT_AGG_SCAN_LIMIT);
+  const projectsTotal = projects.length;
+
+  if (projectsTotal === 0) {
+    return {
+      invoices,
+      payments,
+      files,
+      messages,
+      invoicesComplete: true,
+      paymentsComplete: true,
+      filesComplete: true,
+      messagesComplete: true,
+      projectsScanned: 0,
+      projectsTotal: 0,
+      truncatedByProjectLimit: false,
+    };
   }
 
   const access = accessOverride ?? (await resolveCurrentAdminAccess());
@@ -1467,97 +2137,150 @@ export async function fetchCrossProjectAdminAggregates(
       !access.canReadFiles &&
       !access.canReadMessages)
   ) {
-    return { invoices, payments, files, messages };
+    return {
+      invoices,
+      payments,
+      files,
+      messages,
+      invoicesComplete: false,
+      paymentsComplete: false,
+      filesComplete: false,
+      messagesComplete: false,
+      projectsScanned: 0,
+      projectsTotal,
+      truncatedByProjectLimit: false,
+    };
   }
 
-  await Promise.allSettled(
-    projects.slice(0, 60).map(async (project) => {
-      const base = `portalSpaces/${project.currentSpaceHash}`;
-      const [invRes, payRes, filRes, msgRes] = await Promise.allSettled([
-        access.canReadInvoices
-          ? getDocs(query(collection(db, base, 'invoices'), limit(50)))
-          : Promise.resolve(null),
-        access.canReadPayments
-          ? getDocs(query(collection(db, base, 'payments'), limit(100)))
-          : Promise.resolve(null),
-        access.canReadFiles
-          ? getDocs(query(collection(db, base, 'files'), limit(80)))
-          : Promise.resolve(null),
-        access.canReadMessages
-          ? getDocs(query(collection(db, base, 'messages'), limit(100)))
-          : Promise.resolve(null),
-      ]);
+  const scanProjects = projects.slice(0, maxProjects);
+  const truncatedByProjectLimit = projectsTotal > scanProjects.length;
+  let invoicesComplete = access.canReadInvoices && !truncatedByProjectLimit;
+  let paymentsComplete = access.canReadPayments && !truncatedByProjectLimit;
+  let filesComplete = access.canReadFiles && !truncatedByProjectLimit;
+  let messagesComplete = access.canReadMessages && !truncatedByProjectLimit;
 
-      if (invRes.status === 'fulfilled' && invRes.value) {
-        invRes.value.docs.forEach((d) => {
-          invoices.push({
-            projectId: project.id,
-            projectRef: project.projectRef,
-            projectTitle: project.title,
-            spaceHash: project.currentSpaceHash,
-            invoice: {
-              ...(d.data() as PortalInvoiceRecord),
-              id: d.id,
-              createdAt: tsToIso(d.data().createdAt),
-              updatedAt: tsToIso(d.data().updatedAt),
-            },
+  const INV_LIMIT = 50;
+  const PAY_LIMIT = 100;
+  const FILE_LIMIT = 80;
+  const MSG_LIMIT = 100;
+
+  for (let i = 0; i < scanProjects.length; i += CROSS_PROJECT_AGG_BATCH_SIZE) {
+    const batch = scanProjects.slice(i, i + CROSS_PROJECT_AGG_BATCH_SIZE);
+    await Promise.allSettled(
+      batch.map(async (project) => {
+        const base = `portalSpaces/${project.currentSpaceHash}`;
+        const [invRes, payRes, filRes, msgRes] = await Promise.allSettled([
+          access.canReadInvoices
+            ? getDocs(query(collection(db, base, 'invoices'), limit(INV_LIMIT)))
+            : Promise.resolve(null),
+          access.canReadPayments
+            ? getDocs(query(collection(db, base, 'payments'), limit(PAY_LIMIT)))
+            : Promise.resolve(null),
+          access.canReadFiles
+            ? getDocs(query(collection(db, base, 'files'), limit(FILE_LIMIT)))
+            : Promise.resolve(null),
+          access.canReadMessages
+            ? getDocs(query(collection(db, base, 'messages'), limit(MSG_LIMIT)))
+            : Promise.resolve(null),
+        ]);
+
+        if (invRes.status === 'rejected') {
+          invoicesComplete = false;
+        } else if (invRes.value) {
+          if (invRes.value.docs.length >= INV_LIMIT) invoicesComplete = false;
+          invRes.value.docs.forEach((d) => {
+            invoices.push({
+              projectId: project.id,
+              projectRef: project.projectRef,
+              projectTitle: project.title,
+              spaceHash: project.currentSpaceHash,
+              invoice: {
+                ...(d.data() as PortalInvoiceRecord),
+                id: d.id,
+                createdAt: tsToIso(d.data().createdAt),
+                updatedAt: tsToIso(d.data().updatedAt),
+              },
+            });
           });
-        });
-      }
-      if (payRes.status === 'fulfilled' && payRes.value) {
-        payRes.value.docs.forEach((d) => {
-          payments.push({
-            projectId: project.id,
-            projectRef: project.projectRef,
-            projectTitle: project.title,
-            spaceHash: project.currentSpaceHash,
-            payment: {
-              ...(d.data() as PortalPaymentRecord),
-              id: d.id,
-              createdAt: tsToIso(d.data().createdAt),
-            },
+        }
+        if (payRes.status === 'rejected') {
+          paymentsComplete = false;
+        } else if (payRes.value) {
+          if (payRes.value.docs.length >= PAY_LIMIT) paymentsComplete = false;
+          payRes.value.docs.forEach((d) => {
+            payments.push({
+              projectId: project.id,
+              projectRef: project.projectRef,
+              projectTitle: project.title,
+              spaceHash: project.currentSpaceHash,
+              payment: {
+                ...(d.data() as PortalPaymentRecord),
+                id: d.id,
+                createdAt: tsToIso(d.data().createdAt),
+              },
+            });
           });
-        });
-      }
-      if (filRes.status === 'fulfilled' && filRes.value) {
-        filRes.value.docs.forEach((d) => {
-          files.push({
-            projectId: project.id,
-            projectRef: project.projectRef,
-            projectTitle: project.title,
-            spaceHash: project.currentSpaceHash,
-            file: {
-              ...(d.data() as PortalFileRecord),
-              id: d.id,
-              createdAt: tsToIso(d.data().createdAt),
-              updatedAt: tsToIso(d.data().updatedAt),
-            },
+        }
+        if (filRes.status === 'rejected') {
+          filesComplete = false;
+        } else if (filRes.value) {
+          if (filRes.value.docs.length >= FILE_LIMIT) filesComplete = false;
+          filRes.value.docs.forEach((d) => {
+            files.push({
+              projectId: project.id,
+              projectRef: project.projectRef,
+              projectTitle: project.title,
+              spaceHash: project.currentSpaceHash,
+              file: {
+                ...(d.data() as PortalFileRecord),
+                id: d.id,
+                createdAt: tsToIso(d.data().createdAt),
+                updatedAt: tsToIso(d.data().updatedAt),
+              },
+            });
           });
-        });
-      }
-      if (msgRes.status === 'fulfilled' && msgRes.value) {
-        msgRes.value.docs.forEach((d) => {
-          messages.push({
-            projectId: project.id,
-            projectRef: project.projectRef,
-            projectTitle: project.title,
-            clientName: project.clientName,
-            spaceHash: project.currentSpaceHash,
-            message: {
-              ...(d.data() as PortalMessageRecord),
-              id: d.id,
-              createdAt: tsToIso(d.data().createdAt),
-            },
+        }
+        if (msgRes.status === 'rejected') {
+          messagesComplete = false;
+        } else if (msgRes.value) {
+          if (msgRes.value.docs.length >= MSG_LIMIT) messagesComplete = false;
+          msgRes.value.docs.forEach((d) => {
+            messages.push({
+              projectId: project.id,
+              projectRef: project.projectRef,
+              projectTitle: project.title,
+              clientName: project.clientName,
+              spaceHash: project.currentSpaceHash,
+              message: {
+                ...(d.data() as PortalMessageRecord),
+                id: d.id,
+                createdAt: tsToIso(d.data().createdAt),
+              },
+            });
           });
-        });
-      }
-    }),
-  );
+        }
+      }),
+    );
+  }
 
   invoices.sort((a, b) => (b.invoice.createdAt || '').localeCompare(a.invoice.createdAt || ''));
   payments.sort((a, b) => (b.payment.createdAt || '').localeCompare(a.payment.createdAt || ''));
   files.sort((a, b) => (b.file.createdAt || '').localeCompare(a.file.createdAt || ''));
   messages.sort((a, b) => (b.message.createdAt || '').localeCompare(a.message.createdAt || ''));
 
-  return { invoices, payments, files, messages };
+  return {
+    invoices,
+    payments,
+    files,
+    messages,
+    invoicesComplete,
+    paymentsComplete,
+    filesComplete,
+    messagesComplete,
+    projectsScanned: scanProjects.length,
+    projectsTotal,
+    truncatedByProjectLimit,
+  };
 }
+
+export { mergeRecordsDeduped };

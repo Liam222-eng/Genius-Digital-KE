@@ -132,9 +132,26 @@ import { buildQuoteLineFromPackage, formatPackagePriceDisplay, getEffectivePrici
 import { BrandMark } from '../components/BrandMark';
 import {
   convertQuoteToPortalProject,
+  createClientRecord,
   fetchAdminPortalOverview,
+  fetchAllClientsForLookupDetailed,
+  fetchClientsPage,
   fetchCrossProjectAdminAggregates,
+  fetchProjectsPage,
+  type ClientsPageCursor,
+  type ProjectsPageCursor,
 } from '../lib/portalRepository';
+import {
+  deriveDisplayCustomerCode,
+  findDuplicateClient,
+  formatCustomerCreationPermissionError,
+  mergeClientsDeduped,
+} from '../lib/customersUtils';
+import {
+  DEFAULT_COMPLETE_PORTAL_STATE,
+  mergeRecordsDeduped,
+  type PortalCompletenessState,
+} from '../lib/paginationUtils';
 
 type AdminTab =
   | 'overview'
@@ -322,7 +339,16 @@ export function AdminPage({
   const [auditLogs, setAuditLogs] = useState<AuditLogRecord[]>([]);
   const [admins, setAdmins] = useState<AdminMemberRecord[]>([]);
   const [clients, setClients] = useState<ClientRecord[]>([]);
+  const [clientsHasMore, setClientsHasMore] = useState(false);
+  const [clientsNextCursor, setClientsNextCursor] = useState<ClientsPageCursor>(null);
+  const [loadingMoreClients, setLoadingMoreClients] = useState(false);
   const [projects, setProjects] = useState<PortalProjectRecord[]>([]);
+  const [projectsHasMore, setProjectsHasMore] = useState(false);
+  const [projectsNextCursor, setProjectsNextCursor] = useState<ProjectsPageCursor>(null);
+  const [loadingMoreProjects, setLoadingMoreProjects] = useState(false);
+  const [portalCompleteness, setPortalCompleteness] = useState<PortalCompletenessState>(
+    DEFAULT_COMPLETE_PORTAL_STATE,
+  );
   const [crossInvoices, setCrossInvoices] = useState<CrossProjectInvoiceItem[]>([]);
   const [crossPayments, setCrossPayments] = useState<CrossProjectPaymentItem[]>([]);
   const [crossFiles, setCrossFiles] = useState<CrossProjectFileItem[]>([]);
@@ -548,7 +574,12 @@ export function AdminPage({
         setAuditLogs([]);
         setAdmins([]);
         setClients([]);
+        setClientsHasMore(false);
+        setClientsNextCursor(null);
         setProjects([]);
+        setProjectsHasMore(false);
+        setProjectsNextCursor(null);
+        setPortalCompleteness(DEFAULT_COMPLETE_PORTAL_STATE);
         setAnalyticsEvents([]);
         setCrossInvoices([]);
         setCrossPayments([]);
@@ -566,8 +597,12 @@ export function AdminPage({
 
       const failures: string[] = [];
 
+      let quotesComplete = true;
+      let enquiriesComplete = true;
       if (dataRes.status === 'fulfilled') {
         const data = dataRes.value;
+        quotesComplete = !data.quotesHasMore;
+        enquiriesComplete = !data.enquiriesHasMore;
         setSettingsExists(data.settingsExists);
         setSettings(data.settings);
         setServices(data.services);
@@ -581,19 +616,48 @@ export function AdminPage({
         setAdmins(data.admins);
       } else {
         failures.push('dashboard');
+        quotesComplete = false;
+        enquiriesComplete = false;
         console.warn('Could not load dashboard core data:', dataRes.reason);
       }
 
       let loadedProjects: PortalProjectRecord[] = [];
+      let nextCompleteness: PortalCompletenessState = {
+        ...DEFAULT_COMPLETE_PORTAL_STATE,
+        quotesComplete,
+        enquiriesComplete,
+      };
       if (portalRes.status === 'fulfilled') {
         const portalOverview = portalRes.value;
         loadedProjects = portalOverview.projects;
         setClients(portalOverview.clients);
+        setClientsHasMore(portalOverview.clientsHasMore);
+        setClientsNextCursor(portalOverview.clientsNextCursor);
         setProjects(portalOverview.projects);
+        setProjectsHasMore(portalOverview.projectsHasMore);
+        setProjectsNextCursor(portalOverview.projectsNextCursor);
+        nextCompleteness = {
+          ...nextCompleteness,
+          clientsComplete: portalOverview.clientsComplete,
+          projectsComplete: portalOverview.projectsComplete,
+          clientsError: portalOverview.clientsError,
+          projectsError: portalOverview.projectsError,
+        };
       } else {
         failures.push('portal');
         setClients([]);
+        setClientsHasMore(false);
+        setClientsNextCursor(null);
         setProjects([]);
+        setProjectsHasMore(false);
+        setProjectsNextCursor(null);
+        nextCompleteness = {
+          ...nextCompleteness,
+          clientsComplete: false,
+          projectsComplete: false,
+          clientsError: 'Could not load customer records.',
+          projectsError: 'Could not load project records.',
+        };
         console.warn('Could not load portal overview:', portalRes.reason);
       }
 
@@ -626,12 +690,29 @@ export function AdminPage({
           setCrossPayments(aggs.payments);
           setCrossFiles(aggs.files);
           setCrossMessages(aggs.messages);
+          nextCompleteness = {
+            ...nextCompleteness,
+            invoicesComplete: aggs.invoicesComplete,
+            paymentsComplete: aggs.paymentsComplete,
+            filesComplete: aggs.filesComplete,
+            messagesComplete: aggs.messagesComplete,
+            aggregatesProjectsScanned: aggs.projectsScanned,
+            aggregatesProjectsTotal: aggs.projectsTotal,
+            aggregatesTruncated: aggs.truncatedByProjectLimit,
+          };
         } catch (aggErr) {
           console.warn('Could not load cross-project aggregates:', aggErr);
           setCrossInvoices([]);
           setCrossPayments([]);
           setCrossFiles([]);
           setCrossMessages([]);
+          nextCompleteness = {
+            ...nextCompleteness,
+            invoicesComplete: false,
+            paymentsComplete: false,
+            filesComplete: false,
+            messagesComplete: false,
+          };
         }
       } else {
         setCrossInvoices([]);
@@ -639,6 +720,7 @@ export function AdminPage({
         setCrossFiles([]);
         setCrossMessages([]);
       }
+      setPortalCompleteness(nextCompleteness);
 
       if (failures.length === 4) {
         const message = 'Could not load dashboard data. Verify your admin permissions and connection, then retry.';
@@ -2523,6 +2605,7 @@ export function AdminPage({
                     'analytics',
                     'settings',
                   ].filter((mod) => !canAccessModule(mod as AdminTab))}
+                  completeness={portalCompleteness}
                   onRefresh={() => loadData(true)}
                   onSeed={handleSeed}
                   onJumpTab={(next) => setTab(next as AdminTab)}
@@ -2599,7 +2682,45 @@ export function AdminPage({
                   quotes={quotes}
                   projects={projects}
                   invoices={crossInvoices}
+                  payments={crossPayments}
                   files={crossFiles}
+                  messages={crossMessages}
+                  auditLogs={auditLogs}
+                  admins={admins}
+                  settings={settings || DEFAULT_SITE_SETTINGS}
+                  currentUserUid={user?.uid || ''}
+                  currentUserName={currentMember?.displayName || user?.email || 'Admin'}
+                  canManageCustomers={canAccessModule('customers')}
+                  clientsHasMore={clientsHasMore}
+                  loadingMoreClients={loadingMoreClients}
+                  projectsComplete={portalCompleteness.projectsComplete}
+                  invoicesComplete={portalCompleteness.invoicesComplete}
+                  onLoadMoreClients={async () => {
+                    if (!clientsNextCursor || loadingMoreClients) return;
+                    setLoadingMoreClients(true);
+                    try {
+                      const nextPage = await fetchClientsPage({ cursor: clientsNextCursor });
+                      if (nextPage.forbidden) {
+                        notify('You do not have permission to load additional customer records.');
+                        return;
+                      }
+                      setClients((prev) => mergeClientsDeduped(prev, nextPage.clients));
+                      setClientsHasMore(nextPage.hasMore);
+                      setClientsNextCursor(nextPage.nextCursor);
+                      setPortalCompleteness((prev) => ({
+                        ...prev,
+                        clientsComplete: !nextPage.hasMore,
+                      }));
+                    } catch (err) {
+                      notify(
+                        err instanceof Error
+                          ? err.message
+                          : 'Could not load more customer records.',
+                      );
+                    } finally {
+                      setLoadingMoreClients(false);
+                    }
+                  }}
                   initialOpenAdd={customersOpenAdd}
                   onClearInitialAdd={() => setCustomersOpenAdd(false)}
                   onReload={loadData}
@@ -2643,32 +2764,104 @@ export function AdminPage({
                         No matching contact enquiries found.
                       </p>
                     ) : (
-                      filteredEnquiries.map((enq) => (
-                        <EnquiryRowPanel
-                          key={enq.id}
-                          enquiry={enq}
-                          admins={admins}
-                          initialExpanded={focusedEnquiryId === enq.id}
-                          onClearInitialExpand={() => {
-                            if (focusedEnquiryId === enq.id) setFocusedEnquiryId(null);
-                          }}
-                          onReload={() => loadData(true)}
-                          onNotify={notify}
-                          onConvertToQuote={() => {
-                            setNewQuotePrefill({
-                              fullName: enq.fullName,
-                              email: enq.email,
-                              phone: enq.phone || '',
-                              projectTitle: enq.subject,
-                              description: enq.message,
-                              sourceEnquiryId: enq.id,
-                              sourceEnquiryRef: enq.referenceId,
-                            });
-                            setShowNewQuoteBuilder(true);
-                            setTab('quotes');
-                          }}
-                        />
-                      ))
+                      filteredEnquiries.map((enq) => {
+                        const matchedCustomer = findDuplicateClient(clients, {
+                          email: enq.email,
+                          phone: enq.phone,
+                        })?.client;
+                        const canManageCust = canAccessModule('customers');
+                        return (
+                          <EnquiryRowPanel
+                            key={enq.id}
+                            enquiry={enq}
+                            admins={admins}
+                            initialExpanded={focusedEnquiryId === enq.id}
+                            onClearInitialExpand={() => {
+                              if (focusedEnquiryId === enq.id) setFocusedEnquiryId(null);
+                            }}
+                            onReload={() => loadData(true)}
+                            onNotify={notify}
+                            matchedCustomer={matchedCustomer}
+                            canManageCustomers={canManageCust}
+                            onViewCustomer={
+                              canManageCust ? () => setTab('customers') : undefined
+                            }
+                            onConvertToCustomer={
+                              canManageCust
+                                ? async () => {
+                                    let lookupPool = clients;
+                                    if (!portalCompleteness.clientsComplete) {
+                                      const lookup = await fetchAllClientsForLookupDetailed();
+                                      if (!lookup.isComplete && !lookup.forbidden) {
+                                        notify(
+                                          lookup.error ||
+                                            'Could not verify all existing customers before converting this enquiry. Please retry.',
+                                        );
+                                        return;
+                                      }
+                                      if (!lookup.forbidden) lookupPool = lookup.clients;
+                                    }
+                                    const existing = findDuplicateClient(lookupPool, {
+                                      email: enq.email,
+                                      phone: enq.phone,
+                                    })?.client;
+                                    if (existing) {
+                                      notify(
+                                        `Customer already exists: ${existing.fullName} (${deriveDisplayCustomerCode(existing)}).`,
+                                      );
+                                      setTab('customers');
+                                      return;
+                                    }
+                                    let auditWarning: string | undefined;
+                                    const created = await createClientRecord({
+                                      fullName: enq.fullName,
+                                      email: enq.email,
+                                      phone: enq.phone || undefined,
+                                      notes: `Converted from website enquiry ${enq.referenceId}: ${enq.subject}`.slice(
+                                        0,
+                                        900,
+                                      ),
+                                      meta: {
+                                        customerType: 'Individual',
+                                        status: 'Active',
+                                        source: 'Website',
+                                        registeredDate: new Date().toISOString().slice(0, 10),
+                                      },
+                                      actorName:
+                                        currentMember?.displayName || user?.email || 'Admin',
+                                      onAuditWarning: (msg) => {
+                                        auditWarning = msg;
+                                      },
+                                    });
+                                    await addEnquiryHistoryEntry(
+                                      enq.id,
+                                      'note',
+                                      `Converted enquiry to customer record ${deriveDisplayCustomerCode(created)}.`,
+                                    ).catch(() => undefined);
+                                    await loadData(true);
+                                    notify(
+                                      auditWarning ||
+                                        `Registered customer ${created.fullName} (${deriveDisplayCustomerCode(created)}).`,
+                                    );
+                                  }
+                                : undefined
+                            }
+                            onConvertToQuote={() => {
+                              setNewQuotePrefill({
+                                fullName: enq.fullName,
+                                email: enq.email,
+                                phone: enq.phone || '',
+                                projectTitle: enq.subject,
+                                description: enq.message,
+                                sourceEnquiryId: enq.id,
+                                sourceEnquiryRef: enq.referenceId,
+                              });
+                              setShowNewQuoteBuilder(true);
+                              setTab('quotes');
+                            }}
+                          />
+                        );
+                      })
                     )}
                   </div>
                 </div>
@@ -2753,15 +2946,32 @@ export function AdminPage({
                         notify(`Updated quotation ${editingQuote.referenceId}.`);
                       }}
                       onCreatePortal={async () => {
-                        const res = await convertQuoteToPortalProject(editingQuote);
-                        setEditingQuote(null);
-                        setPortalInitialLink({
-                          projectRef: res.project.projectRef,
-                          url: res.accessUrl,
-                        });
-                        await loadData(true);
-                        setTab('projects');
-                        notify(`Created Project ${res.project.projectRef} from ${editingQuote.referenceId}.`);
+                        try {
+                          const res = await convertQuoteToPortalProject(
+                            editingQuote,
+                            clients,
+                            portalCompleteness.clientsComplete,
+                          );
+                          setEditingQuote(null);
+                          setPortalInitialLink({
+                            projectRef: res.project.projectRef,
+                            url: res.accessUrl,
+                          });
+                          await loadData(true);
+                          setTab('projects');
+                          notify(`Created Project ${res.project.projectRef} from ${editingQuote.referenceId}.`);
+                        } catch (err) {
+                          const permMsg = formatCustomerCreationPermissionError(
+                            err,
+                            'quotation conversion',
+                          );
+                          notify(
+                            permMsg ||
+                              (err instanceof Error
+                                ? err.message
+                                : 'Could not create client portal project from this quotation.'),
+                          );
+                        }
                       }}
                     />
                   )}
@@ -2835,6 +3045,39 @@ export function AdminPage({
                 <AdminPortalPanel
                   settings={settings}
                   onNotify={notify}
+                  initialClients={clients}
+                  initialProjects={projects}
+                  clientsComplete={portalCompleteness.clientsComplete}
+                  projectsComplete={portalCompleteness.projectsComplete}
+                  projectsHasMore={projectsHasMore}
+                  loadingMoreProjects={loadingMoreProjects}
+                  onLoadMoreProjects={async () => {
+                    if (!projectsNextCursor || loadingMoreProjects) return;
+                    setLoadingMoreProjects(true);
+                    try {
+                      const nextPage = await fetchProjectsPage({ cursor: projectsNextCursor });
+                      if (nextPage.forbidden) {
+                        notify('You do not have permission to load additional project records.');
+                        return;
+                      }
+                      setProjects((prev) => mergeRecordsDeduped(prev, nextPage.projects));
+                      setProjectsHasMore(nextPage.hasMore);
+                      setProjectsNextCursor(nextPage.nextCursor);
+                      setPortalCompleteness((prev) => ({
+                        ...prev,
+                        projectsComplete: !nextPage.hasMore,
+                      }));
+                    } catch (err) {
+                      notify(
+                        err instanceof Error
+                          ? err.message
+                          : 'Could not load more project records.',
+                      );
+                    } finally {
+                      setLoadingMoreProjects(false);
+                    }
+                  }}
+                  onReloadPortal={() => loadData(true)}
                   initialIssuedLink={portalInitialLink}
                   onClearInitialLink={() => setPortalInitialLink(null)}
                   initialOpenCreate={projectsOpenCreate}
@@ -2982,6 +3225,7 @@ export function AdminPage({
                 <AdminCyberServicesModule
                   settings={settings}
                   clients={clients}
+                  clientsComplete={portalCompleteness.clientsComplete}
                   projects={projects}
                   admins={admins}
                   auditLogs={auditLogs}
@@ -3282,6 +3526,10 @@ function EnquiryRowPanel({
   onReload,
   onNotify,
   onConvertToQuote,
+  matchedCustomer,
+  canManageCustomers,
+  onViewCustomer,
+  onConvertToCustomer,
 }: {
   enquiry: EnquiryRecord;
   admins: AdminMemberRecord[];
@@ -3290,10 +3538,15 @@ function EnquiryRowPanel({
   onReload: () => Promise<void>;
   onNotify: (msg: string) => void;
   onConvertToQuote: () => void;
+  matchedCustomer?: ClientRecord | null;
+  canManageCustomers?: boolean;
+  onViewCustomer?: () => void;
+  onConvertToCustomer?: () => Promise<void>;
 }) {
   const [expanded, setExpanded] = useState(Boolean(initialExpanded));
   const [notes, setNotes] = useState(enquiry.adminNotes || '');
   const [savingNotes, setSavingNotes] = useState(false);
+  const [convertingCustomer, setConvertingCustomer] = useState(false);
   const [history, setHistory] = useState<EnquiryHistoryEntry[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyKind, setHistoryKind] = useState<EnquiryHistoryKind>('note');
@@ -3444,6 +3697,40 @@ function EnquiryRowPanel({
           >
             Convert to Quotation
           </button>
+          {canManageCustomers && matchedCustomer && onViewCustomer && (
+            <button
+              type="button"
+              onClick={onViewCustomer}
+              className="px-3 py-1.5 rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] font-semibold cursor-pointer"
+            >
+              View Customer ({deriveDisplayCustomerCode(matchedCustomer)})
+            </button>
+          )}
+          {canManageCustomers && !matchedCustomer && onConvertToCustomer && (
+            <button
+              type="button"
+              disabled={convertingCustomer}
+              onClick={async () => {
+                setConvertingCustomer(true);
+                try {
+                  await onConvertToCustomer();
+                } catch (err) {
+                  const permMsg = formatCustomerCreationPermissionError(err, 'enquiry conversion');
+                  onNotify(
+                    permMsg ||
+                      (err instanceof Error
+                        ? `Could not register customer: ${err.message}`
+                        : 'Could not register customer.'),
+                  );
+                } finally {
+                  setConvertingCustomer(false);
+                }
+              }}
+              className="px-3 py-1.5 rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] font-semibold cursor-pointer disabled:opacity-60"
+            >
+              {convertingCustomer ? 'Converting...' : 'Convert to Customer'}
+            </button>
+          )}
           <a
             href={buildMailtoUrl(enquiry.email, `Re: ${enquiry.subject} (${enquiry.referenceId})`, '')}
             className="font-medium text-[#008975] dark:text-[#00F6C5] underline underline-offset-2"

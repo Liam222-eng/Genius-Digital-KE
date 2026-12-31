@@ -169,6 +169,7 @@ function draftFromItem(item: CyberServiceCatalogItem): CatalogDraft {
 export interface AdminCyberServicesModuleProps {
   settings: SiteSettings;
   clients: ClientRecord[];
+  clientsComplete?: boolean;
   projects: PortalProjectRecord[];
   admins: AdminMemberRecord[];
   auditLogs: AuditLogRecord[];
@@ -183,6 +184,7 @@ export interface AdminCyberServicesModuleProps {
 export function AdminCyberServicesModule({
   settings,
   clients,
+  clientsComplete = false,
   projects,
   admins,
   auditLogs,
@@ -714,6 +716,7 @@ export function AdminCyberServicesModule({
       const res = await convertCyberRequestToProject(selectedReq, clients, {
         startDate: projStartDate || undefined,
         expectedCompletionDate: projExpectedDate || undefined,
+        existingClientsComplete: clientsComplete,
       });
       setCreatedPortalUrl(res.accessUrl);
       setProjectModalOpen(false);
