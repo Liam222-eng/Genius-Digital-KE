@@ -657,7 +657,7 @@ export function evaluateAdminModuleAccess(params: {
   if (!params.emailVerified) return false;
   if (params.isOwnerEmail) return true;
   if (!params.member || params.member.active === false) return false;
-  return getEffectiveMemberPermissions(params.member).includes(params.moduleKey);
+  return ALL_ADMIN_MODULE_KEYS.includes(params.moduleKey);
 }
 
 export function resolveMemberAccessSummary(
@@ -690,32 +690,32 @@ export const ADMIN_ROLE_OPTIONS: ReadonlyArray<{
   {
     value: 'super_admin',
     label: 'Super Administrator',
-    description: `${SUPER_ADMIN_ACCESS_LABEL}. Unrestricted access including admin accounts, roles, and permissions.`,
+    description: `${SUPER_ADMIN_ACCESS_LABEL}. Full website and business module editing access (admin account and role management reserved for Permanent Owner).`,
   },
   {
     value: 'admin',
     label: 'Administrator',
-    description: 'Access strictly limited to assigned modules (cannot manage admin accounts or roles).',
+    description: 'Full website and business module editing access (cannot manage admin accounts, roles, or critical security settings).',
   },
   {
     value: 'content_manager',
     label: 'Content Manager',
-    description: 'Restricted to assigned content modules (website info, homepage, services, portfolio, pricing, blog, and media).',
+    description: 'Full website and business module editing access (cannot manage admin accounts, roles, or critical security settings).',
   },
   {
     value: 'editor',
     label: 'Editor',
-    description: 'Access strictly limited to assigned modules.',
+    description: 'Full website and business module editing access (cannot manage admin accounts, roles, or critical security settings).',
   },
   {
     value: 'staff',
     label: 'Staff',
-    description: 'Legacy restricted role limited to assigned modules.',
+    description: 'Full website and business module editing access (cannot manage admin accounts, roles, or critical security settings).',
   },
   {
     value: 'owner',
     label: 'Owner',
-    description: `${SUPER_ADMIN_ACCESS_LABEL}. Legacy super administrator role with unrestricted access.`,
+    description: `${PERMANENT_OWNER_ACCESS_LABEL}. Exclusive owner-level control over administrator accounts, roles, and security configuration.`,
   },
 ];
 
@@ -731,10 +731,10 @@ export const ADMIN_ROLE_LABELS: Record<AdminRole, string> = {
 export const ADMIN_DEFAULT_PERMISSIONS_BY_ROLE: Record<AdminRole, string[]> = {
   super_admin: ALL_ADMIN_MODULE_KEYS,
   owner: ALL_ADMIN_MODULE_KEYS,
-  admin: ALL_ADMIN_MODULE_KEYS.filter((key) => key !== 'settings'),
-  content_manager: ['overview', 'homepage', 'services', 'media', 'portfolio', 'pricing', 'blog', 'websiteInfo'],
-  editor: ['overview', 'homepage', 'services', 'media', 'portfolio', 'blog'],
-  staff: ['overview', 'enquiries', 'quotes', 'cyberServices'],
+  admin: ALL_ADMIN_MODULE_KEYS,
+  content_manager: ALL_ADMIN_MODULE_KEYS,
+  editor: ALL_ADMIN_MODULE_KEYS,
+  staff: ALL_ADMIN_MODULE_KEYS,
 };
 
 export interface AdminMemberRecord {

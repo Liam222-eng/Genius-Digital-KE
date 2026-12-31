@@ -321,10 +321,39 @@ async function main() {
         member: { active: true, role: 'staff', permissions: ['projects', 'quotes'] },
         moduleKey: 'customers',
       }),
+      true,
+    );
+    assert.equal(
+      evaluateAdminModuleAccess({
+        emailVerified: true,
+        isOwnerEmail: false,
+        member: { active: true, role: 'editor', permissions: ['blog'] },
+        moduleKey: 'settings',
+      }),
+      true,
+    );
+    assert.equal(
+      evaluateAdminModuleAccess({
+        emailVerified: true,
+        isOwnerEmail: false,
+        member: { active: false, role: 'admin', permissions: ['customers'] },
+        moduleKey: 'customers',
+      }),
       false,
     );
 
-    const projectsOnly = buildAdminReadAccess({
+    const ownerAccess = buildAdminReadAccess({
+      uid: 'o1',
+      email: 'bonfacenyakundi222@gmail.com',
+      emailVerified: true,
+      member: null,
+    });
+    assert.equal(ownerAccess.isOwner, true);
+    assert.equal(ownerAccess.canListAdmins, true);
+    assert.equal(ownerAccess.canReadSettings, true);
+    assert.equal(ownerAccess.canReadClients, true);
+
+    const staffAdmin = buildAdminReadAccess({
       uid: 'p1',
       email: 'pm@example.co.ke',
       emailVerified: true,
@@ -338,10 +367,12 @@ async function main() {
         permissions: ['projects'],
       },
     });
-    assert.equal(projectsOnly.canReadClients, true);
-    assert.equal(projectsOnly.permissions.includes('customers'), false);
+    assert.equal(staffAdmin.canReadClients, true);
+    assert.equal(staffAdmin.canReadSettings, true);
+    assert.equal(staffAdmin.canReadAuditLogs, true);
+    assert.equal(staffAdmin.canListAdmins, false);
 
-    const blogOnly = buildAdminReadAccess({
+    const blogEditor = buildAdminReadAccess({
       uid: 'b1',
       email: 'editor@example.co.ke',
       emailVerified: true,
@@ -355,7 +386,28 @@ async function main() {
         permissions: ['blog'],
       },
     });
-    assert.equal(blogOnly.canReadClients, false);
+    assert.equal(blogEditor.canReadClients, true);
+    assert.equal(blogEditor.canReadSettings, true);
+    assert.equal(blogEditor.canListAdmins, false);
+
+    const inactiveAdmin = buildAdminReadAccess({
+      uid: 'i1',
+      email: 'inactive@example.co.ke',
+      emailVerified: true,
+      member: {
+        id: 'i1',
+        uid: 'i1',
+        email: 'inactive@example.co.ke',
+        displayName: 'Inactive Admin',
+        active: false,
+        role: 'admin',
+        permissions: ['settings', 'customers'],
+      },
+    });
+    assert.equal(inactiveAdmin.isAdmin, false);
+    assert.equal(inactiveAdmin.canReadClients, false);
+    assert.equal(inactiveAdmin.canReadSettings, false);
+    assert.equal(inactiveAdmin.canListAdmins, false);
 
     const clientPermErr = new Error(JSON.stringify({ error: 'Missing or insufficient permissions.', path: 'clients/cli_123' }));
     for (const ctx of [

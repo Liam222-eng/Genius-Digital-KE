@@ -65,23 +65,15 @@ service cloud.firestore {
     }
 
     function hasAnyModule(moduleKeys) {
-      return isPermanentOwner() || isSuperAdmin() || (
-        hasActiveAdminRecord() &&
-        'permissions' in get(adminDocPath()).data &&
-        get(adminDocPath()).data.permissions is list &&
-        get(adminDocPath()).data.permissions.hasAny(moduleKeys)
-      );
+      return isAdmin() && moduleKeys is list;
     }
 
     function canManageSettings() {
-      return isPermanentOwner() || hasAnyModule(['settings', 'homepage', 'starter']);
+      return isAdmin();
     }
 
     function canBrowseMediaLibrary() {
-      return hasAnyModule([
-        'media', 'starter', 'homepage', 'services', 'portfolio',
-        'pricing', 'blog', 'websiteInfo', 'cyberServices', 'settings'
-      ]);
+      return isAdmin();
     }
 
     // =========================================================================
@@ -1721,8 +1713,8 @@ service cloud.firestore {
 
     // --- Audit Logs (Append-only; never editable or deletable) ---
     match /auditLogs/{logId} {
-      allow get: if isValidId(logId) && (isSuperAdmin() || hasAnyModule(['settings']));
-      allow list: if isSuperAdmin() || hasAnyModule(['settings']);
+      allow get: if isValidId(logId) && isAdmin();
+      allow list: if isAdmin();
       allow create: if isValidId(logId) &&
         isVerified() &&
         isValidAuditLog(incoming()) &&
@@ -1731,19 +1723,19 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
-    // --- Administrator Accounts & Roles (Module: settings / Super Admin) ---
+    // --- Administrator Accounts & Roles (Permanent Owner only for management) ---
     match /admins/{adminUid} {
-      // Ordinary admins may only read their own membership document.
+      // Non-owner admins may only read their own membership document.
       allow get: if isValidId(adminUid) && (
-        isSuperAdmin() ||
+        isPermanentOwner() ||
         (isVerified() && request.auth.uid == adminUid)
       );
-      allow list: if isSuperAdmin();
+      allow list: if isPermanentOwner();
       allow create: if isValidId(adminUid) &&
         isValidAdminMember(incoming()) &&
         incoming().uid == adminUid &&
         incoming().createdAt == request.time &&
-        isSuperAdmin() &&
+        isPermanentOwner() &&
         (
           (!isProtectedOwnerDoc(incoming()) && incoming().role != 'owner') ||
           (isPermanentOwner() && incoming().role in ['owner', 'super_admin'] && incoming().get('active', true) == true)
@@ -1752,12 +1744,12 @@ service cloud.firestore {
         isValidAdminMember(incoming()) &&
         incoming().uid == existing().uid &&
         incoming().createdAt == existing().createdAt &&
-        isSuperAdmin() &&
+        isPermanentOwner() &&
         incoming().diff(existing()).affectedKeys().hasOnly([
           'displayName', 'role', 'permissions', 'active', 'updatedAt'
         ]) &&
         (!('updatedAt' in incoming()) || incoming().updatedAt == request.time) &&
-        // Non-owner super admins can never grant 'owner' or touch permanent owner docs.
+        // Non-owner accounts can never grant 'owner' or touch permanent owner docs.
         (
           (!isProtectedOwnerDoc(existing()) && !isProtectedOwnerDoc(incoming()) && incoming().role != 'owner') ||
           (isPermanentOwner() && incoming().role in ['owner', 'super_admin'] && incoming().get('active', true) == true)
@@ -1769,7 +1761,7 @@ service cloud.firestore {
           !(incoming().role in ['super_admin', 'owner'])
         ));
       allow delete: if isValidId(adminUid) &&
-        isSuperAdmin() &&
+        isPermanentOwner() &&
         adminUid != request.auth.uid &&
         !isProtectedOwnerDoc(existing());
     }

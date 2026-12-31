@@ -220,14 +220,9 @@ export async function resolveAdminAccessFromToken(
     }
 
     const isSuper = role === 'super_admin' || role === 'owner';
-    const hasRequiredModule =
-      !requiredModules ||
-      requiredModules.length === 0 ||
-      isSuper ||
-      permissions.some((p) => requiredModules.includes(p));
 
     return {
-      allowed: hasRequiredModule,
+      allowed: true,
       isAdmin: true,
       isOwner: false,
       isSuperAdmin: isSuper,
@@ -235,9 +230,6 @@ export async function resolveAdminAccessFromToken(
       uid: decodedUser.uid,
       email: decodedUser.email,
       permissions,
-      reason: hasRequiredModule
-        ? undefined
-        : 'Your role does not have permission for this resource.',
     };
   } catch {
     return {

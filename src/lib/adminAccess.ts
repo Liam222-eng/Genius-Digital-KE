@@ -153,10 +153,8 @@ export function buildAdminReadAccess(params: {
       ? params.member.permissions.filter((p): p is string => typeof p === 'string')
       : [];
 
-  const hasAnyModule = (moduleKeys: readonly string[]): boolean => {
-    if (!isAdmin) return false;
-    if (isOwner || isSuperAdmin) return true;
-    return permissions.some((p) => moduleKeys.includes(p));
+  const hasAnyModule = (_moduleKeys: readonly string[]): boolean => {
+    return isAdmin;
   };
 
   return {
@@ -171,20 +169,20 @@ export function buildAdminReadAccess(params: {
     hasAnyModule,
     canReadAdminCatalog: isAdmin,
     canReadSettings: isAdmin,
-    canReadQuotes: hasAnyModule(ADMIN_READ_MODULES.quotes),
-    canReadEnquiries: hasAnyModule(ADMIN_READ_MODULES.enquiries),
-    canReadCyberRequests: hasAnyModule(ADMIN_READ_MODULES.cyberRequests),
-    canReadChatHandoffs: hasAnyModule(ADMIN_READ_MODULES.chatHandoffs),
-    canReadAuditLogs: isSuperAdmin || hasAnyModule(['settings']),
-    canListAdmins: isSuperAdmin,
-    canReadAnalytics: hasAnyModule(ADMIN_READ_MODULES.analyticsEvents),
-    canReadMediaAssets: hasAnyModule(ADMIN_READ_MODULES.mediaAssets),
-    canReadClients: hasAnyModule(ADMIN_READ_MODULES.clients),
-    canReadProjects: hasAnyModule(ADMIN_READ_MODULES.projects),
-    canReadInvoices: hasAnyModule(ADMIN_READ_MODULES.invoices),
-    canReadPayments: hasAnyModule(ADMIN_READ_MODULES.payments),
-    canReadFiles: hasAnyModule(ADMIN_READ_MODULES.files),
-    canReadMessages: hasAnyModule(ADMIN_READ_MODULES.messages),
+    canReadQuotes: isAdmin,
+    canReadEnquiries: isAdmin,
+    canReadCyberRequests: isAdmin,
+    canReadChatHandoffs: isAdmin,
+    canReadAuditLogs: isAdmin,
+    canListAdmins: isOwner,
+    canReadAnalytics: isAdmin,
+    canReadMediaAssets: isAdmin,
+    canReadClients: isAdmin,
+    canReadProjects: isAdmin,
+    canReadInvoices: isAdmin,
+    canReadPayments: isAdmin,
+    canReadFiles: isAdmin,
+    canReadMessages: isAdmin,
   };
 }
 

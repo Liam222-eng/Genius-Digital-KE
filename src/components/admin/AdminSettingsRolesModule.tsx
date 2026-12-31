@@ -1512,7 +1512,7 @@ export function AdminSettingsRolesModule({
               viewMode="accounts"
               auditLogs={safeAuditLogs}
               admins={safeAdmins}
-              isOwner={isSuperAdmin}
+              isOwner={isPermanentOwner}
               currentUserUid={currentUserUid}
               onReload={onReloadDashboard}
               onNotify={onNotify}
