@@ -2041,16 +2041,23 @@ export function SettingsAdminPanel({
   const [saveError, setSaveError] = useState('');
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
+  const [dirtyKeys, setDirtyKeys] = useState<Set<keyof SiteSettings>>(() => new Set());
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   useEffect(() => {
     if (!dirty) {
       setForm(settings);
+      setDirtyKeys(new Set());
     }
   }, [settings, dirty]);
 
   const updateField = <K extends keyof SiteSettings>(key: K, value: SiteSettings[K]) => {
     setDirty(true);
+    setDirtyKeys((prev) => {
+      const next = new Set(prev);
+      next.add(key);
+      return next;
+    });
     setSaveError('');
     setSavedAt(null);
     setFieldErrors((prev) => {
@@ -2065,6 +2072,7 @@ export function SettingsAdminPanel({
   const handleCancel = () => {
     setForm(settings);
     setDirty(false);
+    setDirtyKeys(new Set());
     setSaveError('');
     setFieldErrors({});
     setSavedAt(null);
@@ -2158,9 +2166,17 @@ export function SettingsAdminPanel({
         instagramUrl,
         youtubeUrl,
       };
-      await saveSiteSettings(normalizedForm);
+      if (dirtyKeys.size === 0) {
+        onNotify('No unsaved changes to save.');
+        setSaving(false);
+        return;
+      }
+      await saveSiteSettings(normalizedForm, 'General Settings', {
+        changedKeys: Array.from(dirtyKeys),
+      });
       setForm(normalizedForm);
       setDirty(false);
+      setDirtyKeys(new Set());
       setFieldErrors({});
       await onReload();
       setSavedAt(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
@@ -2359,6 +2375,7 @@ export function SettingsAdminPanel({
               maxLength={32}
               value={form.whatsappDisplay}
               onChange={(e) => updateField('whatsappDisplay', e.target.value)}
+              placeholder="+254 790 774 787"
               className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
             />
             {fieldErrors.whatsappDisplay && <span className="block text-[11px] text-red-700 dark:text-red-300">{fieldErrors.whatsappDisplay}</span>}
@@ -2387,7 +2404,7 @@ export function SettingsAdminPanel({
               maxLength={32}
               value={form.phoneDisplay || ''}
               onChange={(e) => updateField('phoneDisplay', e.target.value)}
-              placeholder="+254 7XX XXX XXX"
+              placeholder="+254790774787"
               className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
             />
           </label>
@@ -2420,7 +2437,7 @@ export function SettingsAdminPanel({
               maxLength={200}
               value={form.workingHours || ''}
               onChange={(e) => updateField('workingHours', e.target.value)}
-              placeholder="e.g. Mon – Fri: 8:00 AM – 6:00 PM EAT"
+              placeholder="Mon–Sat, 8:00 AM – 6:00 PM EAT"
               className="w-full px-3 py-2 text-sm bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] rounded-lg"
             />
           </label>

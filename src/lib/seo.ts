@@ -335,6 +335,12 @@ export function buildSiteJsonLd(settings?: SiteSettings | null): Record<string, 
     },
   };
 
+  const email = settings?.email?.trim() || '';
+  const hasValidEmail = Boolean(email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email));
+  if (hasValidEmail) {
+    organization.email = email;
+  }
+
   if (settings?.whatsappDigits && /^\d{9,15}$/.test(settings.whatsappDigits.replace(/\D/g, ''))) {
     const cleanDigits = settings.whatsappDigits.replace(/\D/g, '');
     organization.telephone = `+${cleanDigits}`;
@@ -343,15 +349,21 @@ export function buildSiteJsonLd(settings?: SiteSettings | null): Record<string, 
         '@type': 'ContactPoint',
         contactType: 'customer service',
         telephone: `+${cleanDigits}`,
+        ...(hasValidEmail ? { email } : {}),
         areaServed: 'KE',
         availableLanguage: ['en'],
       },
     ];
-  }
-
-  const email = settings?.email?.trim() || '';
-  if (email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    organization.email = email;
+  } else if (hasValidEmail) {
+    organization.contactPoint = [
+      {
+        '@type': 'ContactPoint',
+        contactType: 'customer service',
+        email,
+        areaServed: 'KE',
+        availableLanguage: ['en'],
+      },
+    ];
   }
 
   const sameAs = collectVerifiedSameAs(settings);

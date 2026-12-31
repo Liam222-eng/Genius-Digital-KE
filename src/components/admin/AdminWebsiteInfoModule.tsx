@@ -44,6 +44,7 @@ import {
   setTeamMemberVisibility,
   unpublishWebsiteInfo,
 } from '../../lib/websiteInfoRepository';
+import { formatFirestoreErrorMessage } from '../../lib/firebase';
 import { saveSiteSettings } from '../../lib/repository';
 import {
   computeWebsiteInfoMetrics,
@@ -107,6 +108,7 @@ export function AdminWebsiteInfoModule({
   const [settingsDraft, setSettingsDraft] = useState<SiteSettings>({ ...settings });
   const [dirtyContent, setDirtyContent] = useState(false);
   const [dirtySettings, setDirtySettings] = useState(false);
+  const [dirtySettingsKeys, setDirtySettingsKeys] = useState<Set<keyof SiteSettings>>(() => new Set());
 
   // Team state
   const [team, setTeam] = useState<TeamMemberRecord[]>([]);
@@ -154,6 +156,7 @@ export function AdminWebsiteInfoModule({
   useEffect(() => {
     setSettingsDraft({ ...settings });
     setDirtySettings(false);
+    setDirtySettingsKeys(new Set());
   }, [settings]);
 
   const loadModule = useCallback(async () => {
@@ -230,6 +233,11 @@ export function AdminWebsiteInfoModule({
   const updateSettingsField = <K extends keyof SiteSettings>(key: K, value: SiteSettings[K]) => {
     setSettingsDraft((prev) => ({ ...prev, [key]: value }));
     setDirtySettings(true);
+    setDirtySettingsKeys((prev) => {
+      const next = new Set(prev);
+      next.add(key);
+      return next;
+    });
   };
 
   // ---- Save Draft / Publish / Unpublish ----
@@ -277,14 +285,21 @@ export function AdminWebsiteInfoModule({
 
   const handleSaveGlobalSettings = async (label: string) => {
     if (!canEditGlobalSettings) return;
+    if (dirtySettingsKeys.size === 0) {
+      onNotify('No unsaved changes to save.');
+      return;
+    }
     setSaving(true);
     try {
-      await saveSiteSettings(settingsDraft, label);
+      await saveSiteSettings(settingsDraft, label, {
+        changedKeys: Array.from(dirtySettingsKeys),
+      });
       setDirtySettings(false);
+      setDirtySettingsKeys(new Set());
       await onReloadAll();
       onNotify(`Saved ${label} to settings/site.`);
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : `Could not save ${label}.`);
+      onNotify(formatFirestoreErrorMessage(err, `Could not save ${label}.`));
     } finally {
       setSaving(false);
     }
@@ -1141,7 +1156,7 @@ export function AdminWebsiteInfoModule({
                   disabled={!canEditGlobalSettings}
                   value={settingsDraft.workingHours || ''}
                   onChange={(e) => updateSettingsField('workingHours', e.target.value)}
-                  placeholder="e.g. Mon–Fri, 8:30 AM – 5:30 PM EAT"
+                  placeholder="Mon–Sat, 8:00 AM – 6:00 PM EAT"
                   className="w-full px-3 py-2 text-xs rounded-lg bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] text-[#091929] dark:text-[#F4F7FA] disabled:opacity-60"
                 />
               </label>

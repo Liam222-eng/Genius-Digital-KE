@@ -215,6 +215,7 @@ export function AdminSettingsRolesModule({
     ...settings,
   }));
   const [dirty, setDirty] = useState(false);
+  const [dirtyKeys, setDirtyKeys] = useState<Set<keyof SiteSettings>>(() => new Set());
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
   const [lastSavedAt, setLastSavedAt] = useState<string>('');
@@ -228,11 +229,17 @@ export function AdminSettingsRolesModule({
         ...DEFAULT_SITE_SETTINGS,
         ...settings,
       });
+      setDirtyKeys(new Set());
     }
   }, [settings, dirty]);
 
   const updateField = <K extends keyof SiteSettings>(key: K, value: SiteSettings[K]) => {
     setDirty(true);
+    setDirtyKeys((prev) => {
+      const next = new Set(prev);
+      next.add(key);
+      return next;
+    });
     setSaveError('');
     setForm((prev) => ({ ...prev, [key]: value }));
   };
@@ -297,14 +304,21 @@ export function AdminSettingsRolesModule({
   const handleSave = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     setSaveError('');
+    if (dirtyKeys.size === 0) {
+      onNotify('No unsaved changes to save.');
+      return;
+    }
     setSaving(true);
     try {
       const sectionMeta = NAV_ITEMS.find((n) => n.id === activeSection);
       const contextLabel = sectionMeta
         ? sectionMeta.label.replace(/^\d+\.\s*/, '')
         : 'Site Settings';
-      await saveSiteSettings(form, contextLabel);
+      await saveSiteSettings(form, contextLabel, {
+        changedKeys: Array.from(dirtyKeys),
+      });
       setDirty(false);
+      setDirtyKeys(new Set());
       setLastSavedAt(new Date().toISOString());
       await onReloadAll();
       onNotify(`${contextLabel} saved to settings/site.`);
@@ -326,6 +340,7 @@ export function AdminSettingsRolesModule({
       ...settings,
     });
     setDirty(false);
+    setDirtyKeys(new Set());
     setSaveError('');
   };
 
@@ -816,7 +831,7 @@ export function AdminSettingsRolesModule({
                         maxLength={32}
                         value={form.whatsappDisplay}
                         onChange={(e) => updateField('whatsappDisplay', e.target.value)}
-                        placeholder="+254790774787"
+                        placeholder="+254 790 774 787"
                         className={inputClass}
                       />
                     </Field>

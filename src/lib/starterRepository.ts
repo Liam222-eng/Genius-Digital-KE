@@ -293,8 +293,30 @@ export function getFaqDiffState(live: FaqItem | undefined, def: FaqItem): Starte
   return differs ? 'customized' : 'default';
 }
 
+const ALLOWED_SETTINGS_KEYS: ReadonlySet<string> = new Set([
+  'businessName', 'tradingName', 'country', 'operatingInfo',
+  'siteUrl', 'defaultLanguage', 'defaultTimezone', 'siteVisibility',
+  'location', 'email', 'phoneDisplay', 'altPhoneDisplay',
+  'physicalAddress', 'googleMapsUrl', 'workingHours', 'contactPageIntro',
+  'whatsappDisplay', 'whatsappDigits',
+  'tagline', 'aboutOverview', 'missionStatement', 'footerNote', 'currency', 'taxRatePct',
+  'quoteValidityDays', 'quoteTerms', 'documentPrefix', 'tiktokUrl', 'xUrl',
+  'instagramUrl', 'linkedinUrl', 'facebookUrl', 'youtubeUrl', 'otherSocialLinks',
+  'privacyRetentionDays', 'showPricingPublic', 'heroEyebrow', 'heroHeadline',
+  'heroDescription', 'heroPrimaryCta', 'heroPrimaryCtaRoute', 'heroSecondaryCta',
+  'heroSecondaryCtaRoute', 'heroBgImageUrl', 'heroLaptopImageUrl', 'heroPhoneImageUrl',
+  'promoBannerActive', 'promoBannerText', 'promoBannerCtaLabel', 'promoBannerCtaRoute',
+  'servicesSectionHeading', 'servicesSectionDesc', 'portfolioSectionHeading',
+  'portfolioSectionDesc', 'processSectionHeading', 'ctaHeading', 'ctaDescription',
+  'homeSections', 'navLabels', 'metaTitle', 'metaDescription', 'metaKeywords',
+  'ogImageUrl', 'googleSiteVerification', 'googleAnalyticsId', 'robotsIndexing',
+  'enquiryNotificationEmail', 'emailSenderName', 'enquiryNotificationsEnabled',
+  'logoUrl', 'footerLogoUrl', 'faviconUrl', 'defaultTheme', 'brandAccentColor',
+  'maintenanceMode', 'maintenanceMessage', 'updatedAt',
+]);
+
 function buildSettingsPayload(raw: SiteSettings): Record<string, unknown> {
-  return cleanOptional({
+  const merged = cleanOptional({
     ...DEFAULT_SITE_SETTINGS,
     ...raw,
     businessName: (raw.businessName || DEFAULT_SITE_SETTINGS.businessName).trim().slice(0, 100),
@@ -313,6 +335,13 @@ function buildSettingsPayload(raw: SiteSettings): Record<string, unknown> {
     facebookUrl: normalizeSocialUrl('facebook', raw.facebookUrl),
     updatedAt: serverTimestamp(),
   });
+  const allowed: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(merged)) {
+    if (ALLOWED_SETTINGS_KEYS.has(k)) {
+      allowed[k] = v;
+    }
+  }
+  return allowed;
 }
 
 function sanitizeServicePayload(svc: ServiceItem): Record<string, unknown> {

@@ -2,6 +2,7 @@ import {
   addDoc,
   collection,
   deleteDoc,
+  deleteField,
   doc,
   getDoc,
   getDocs,
@@ -68,6 +69,9 @@ function validateOptionalUrl(raw: string | undefined, label: string): string | u
   if (!value) return undefined;
   if (!isValidSafeUrl(value)) {
     throw new Error(`${label} must start with https://, http://, or /`);
+  }
+  if (/[\r\n]/.test(value) || (/^https?:\/\//i.test(value) && /\s/.test(value))) {
+    throw new Error(`${label} must not contain spaces or line breaks.`);
   }
   if (value.length > MAX_SAFE_URL_LEN) {
     throw new Error(`${label} is too long (maximum ${MAX_SAFE_URL_LEN} characters).`);
@@ -856,9 +860,19 @@ export async function publishSelectedStarterContent(options: {
 
 // --- Admin Mutations ---
 
+export interface SaveSiteSettingsOptions {
+  /**
+   * When provided, sends only the specified edited keys (+ updatedAt) via updateDoc
+   * so untouched production fields are never overwritten with defaults and edits to
+   * existing fields remain compatible with older deployed hasOnly() rulesets.
+   */
+  changedKeys?: ReadonlyArray<keyof SiteSettings>;
+}
+
 export async function saveSiteSettings(
   settings: SiteSettings,
   auditContext?: string,
+  options?: SaveSiteSettingsOptions,
 ): Promise<void> {
   const validateSocialField = (
     platform: 'tiktok' | 'facebook' | 'x' | 'linkedin' | 'instagram' | 'youtube',
@@ -909,9 +923,9 @@ export async function saveSiteSettings(
     throw new Error('Google Maps URL must be 500 characters or fewer.');
   }
   const cleanMapsExternal =
-    cleanMapsUrl && /^https?:\/\//i.test(cleanMapsUrl) ? cleanMapsUrl : undefined;
+    cleanMapsUrl && /^https?:\/\/[^\s]+$/i.test(cleanMapsUrl) ? cleanMapsUrl : undefined;
   if (cleanMapsUrl && !cleanMapsExternal) {
-    throw new Error('Google Maps URL must start with https:// or http://');
+    throw new Error('Google Maps URL must start with https:// or http:// and contain no spaces.');
   }
 
   const cleanNotificationEmailRaw = (settings.enquiryNotificationEmail || '').trim().slice(0, 160);
@@ -972,7 +986,7 @@ export async function saveSiteSettings(
       ? settings.defaultTheme
       : undefined;
 
-  const data = cleanOptional({
+  const rawFields: Record<string, unknown> = {
     businessName: cleanBusinessName,
     tradingName: settings.tradingName?.trim().slice(0, 100) || undefined,
     country: settings.country?.trim().slice(0, 80) || undefined,
@@ -1072,10 +1086,51 @@ export async function saveSiteSettings(
     maintenanceMode: settings.maintenanceMode !== undefined ? Boolean(settings.maintenanceMode) : undefined,
     maintenanceMessage: settings.maintenanceMessage?.trim().slice(0, 400) || undefined,
     updatedAt: serverTimestamp(),
-  });
+  };
 
+  // Force-refresh ID token claims so stale sessions never send outdated email_verified state.
+  const activeUser = auth.currentUser;
+  if (activeUser) {
+    try {
+      const tokenResult = await activeUser.getIdTokenResult(true);
+      if (tokenResult.claims.email_verified !== true) {
+        throw new Error(
+          'Your Google sign-in token does not include a verified email claim. Sign out, sign back in with your verified Google account, and try saving again.',
+        );
+      }
+    } catch (tokenErr) {
+      if (tokenErr instanceof Error && tokenErr.message.includes('verified email claim')) {
+        throw tokenErr;
+      }
+      // Transient refresh failure: let Firestore evaluate and return the authoritative error.
+    }
+  }
+
+  const requestedKeys = options?.changedKeys
+    ? Array.from(new Set(options.changedKeys.filter((k) => k in rawFields && k !== 'updatedAt')))
+    : null;
+
+  const settingsRef = doc(db, 'settings', 'site');
   try {
-    await setDoc(doc(db, 'settings', 'site'), data);
+    if (requestedKeys && requestedKeys.length > 0) {
+      const patch: Record<string, unknown> = { updatedAt: serverTimestamp() };
+      for (const key of requestedKeys) {
+        const val = rawFields[key];
+        patch[key] = val === undefined ? deleteField() : val;
+      }
+      try {
+        await updateDoc(settingsRef, patch);
+      } catch (updateErr) {
+        const code = (updateErr as { code?: unknown })?.code;
+        if (code === 'not-found') {
+          await setDoc(settingsRef, cleanOptional(rawFields));
+        } else {
+          throw updateErr;
+        }
+      }
+    } else {
+      await setDoc(settingsRef, cleanOptional(rawFields));
+    }
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, 'settings/site');
   }
