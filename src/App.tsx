@@ -26,8 +26,14 @@ import {
 } from './lib/websiteInfoRepository';
 import { readPublicCache, writePublicCache } from './lib/publicCache';
 import { trackPageView } from './lib/analytics';
-import { buildCanonicalUrl, buildRoutePath, resolveLocation } from './lib/routing';
+import { buildRoutePath, resolveLocation } from './lib/routing';
 import { buildServiceSocialMetadata } from './lib/share';
+import {
+  buildRouteJsonLd,
+  buildSiteJsonLd,
+  DEFAULT_OG_IMAGE_URL,
+  resolveRouteSeoMeta,
+} from './lib/seo';
 import type {
   BlogPostRecord,
   FaqItem,
@@ -655,37 +661,8 @@ export default function App() {
     };
   }, [syncVersion, initialState.route]);
 
-  // Keep existing document title, canonical, meta, OG, and Twitter tags synced without duplicating nodes
+  // Keep document title, canonical, robots, meta, OG, Twitter, and JSON-LD synced per route without duplicating nodes
   useEffect(() => {
-    if (route === 'admin' || route === 'admin-login') {
-      document.title = 'Admin Portal — Genius Digital';
-      return;
-    }
-    if (!settings) return;
-    if (route === 'not-found') {
-      document.title = `Page Not Found — ${settings.businessName}`;
-      return;
-    }
-    const seo = route === 'home' ? homepageConfig?.seo : undefined;
-    const pageInfoSeo =
-      websiteInfo?.status === 'published'
-        ? route === 'about'
-          ? websiteInfo.seo.about
-          : route === 'contact'
-            ? websiteInfo.seo.contact
-            : undefined
-        : undefined;
-    const title = pageInfoSeo?.seoTitle?.trim() || seo?.seoTitle || settings.metaTitle;
-    const description =
-      pageInfoSeo?.metaDescription?.trim() || seo?.metaDescription || settings.metaDescription;
-    if (title) document.title = title;
-
-    const setMeta = (selector: string, content: string | undefined) => {
-      if (!content) return;
-      const el = document.querySelector(selector);
-      if (el) el.setAttribute('content', content);
-    };
-
     const upsertMeta = (attr: 'name' | 'property', key: string, content: string | undefined) => {
       if (!content) return;
       let el = document.querySelector(`meta[${attr}="${key}"]`);
@@ -697,12 +674,48 @@ export default function App() {
       el.setAttribute('content', content);
     };
 
+    const setCanonical = (href: string | null) => {
+      const existing = document.querySelector('link[rel="canonical"]');
+      if (!href) {
+        if (existing) existing.remove();
+        return;
+      }
+      if (existing) {
+        existing.setAttribute('href', href);
+      } else {
+        const canonical = document.createElement('link');
+        canonical.setAttribute('rel', 'canonical');
+        canonical.setAttribute('href', href);
+        document.head.appendChild(canonical);
+      }
+    };
+
+    const setJsonLd = (id: string, payload: Record<string, unknown> | null) => {
+      const existing = document.getElementById(id);
+      if (!payload) {
+        if (existing) existing.remove();
+        return;
+      }
+      const script = existing || document.createElement('script');
+      script.id = id;
+      script.setAttribute('type', 'application/ld+json');
+      script.textContent = JSON.stringify(payload).replace(/</g, '\\u003c');
+      if (!existing) document.head.appendChild(script);
+    };
+
     const activeService =
       route === 'services' && serviceSlug
         ? services.find(
             (s) => (s.slug || s.id).toLowerCase() === serviceSlug.trim().toLowerCase(),
           ) || null
         : null;
+    const activePost =
+      route === 'blog' && blogSlug
+        ? blogPosts.find(
+            (p) => (p.slug || p.id).toLowerCase() === blogSlug.trim().toLowerCase(),
+          ) || null
+        : null;
+
     const serviceSocial = activeService
       ? buildServiceSocialMetadata({
           id: activeService.id,
@@ -719,62 +732,126 @@ export default function App() {
         })
       : null;
 
-    setMeta('meta[name="description"]', serviceSocial?.description || description);
-    upsertMeta('name', 'keywords', settings.metaKeywords?.trim() || undefined);
-    upsertMeta('name', 'robots', pageInfoSeo?.robotsIndexing || settings.robotsIndexing || undefined);
-    upsertMeta('name', 'google-site-verification', settings.googleSiteVerification?.trim() || undefined);
-    setMeta('meta[property="og:title"]', serviceSocial?.title || seo?.ogTitle || title);
-    setMeta('meta[property="og:description"]', serviceSocial?.description || seo?.ogDescription || description);
-    setMeta('meta[name="twitter:title"]', serviceSocial?.title || seo?.ogTitle || title);
-    setMeta('meta[name="twitter:description"]', serviceSocial?.description || seo?.ogDescription || description);
-    if (serviceSocial?.title) document.title = serviceSocial.title;
+    const pageInfoSeo =
+      websiteInfo?.status === 'published'
+        ? route === 'about'
+          ? websiteInfo.seo.about
+          : route === 'contact'
+            ? websiteInfo.seo.contact
+            : undefined
+        : undefined;
+    const homeSeo = route === 'home' ? homepageConfig?.seo : undefined;
 
-    const routeCanonical = buildCanonicalUrl(route, {
-      serviceSlug: route === 'services' ? serviceSlug : '',
-      blogSlug: route === 'blog' ? blogSlug : '',
-      cyberSlug: route === 'cyber-services' ? cyberSlug : '',
+    const routeSeo = resolveRouteSeoMeta({
+      route,
+      serviceSlug,
+      blogSlug,
+      cyberSlug,
+      activePost,
+      pageOverride:
+        route === 'home'
+          ? {
+              seoTitle: homeSeo?.seoTitle || settings?.metaTitle,
+              metaDescription: homeSeo?.metaDescription || settings?.metaDescription,
+              canonicalUrl: homeSeo?.canonicalUrl,
+            }
+          : pageInfoSeo
+            ? {
+                seoTitle: pageInfoSeo.seoTitle,
+                metaDescription: pageInfoSeo.metaDescription,
+                robotsIndexing: pageInfoSeo.robotsIndexing,
+                canonicalUrl: pageInfoSeo.canonicalUrl,
+              }
+            : undefined,
+      robotsDefault: settings?.robotsIndexing || 'index, follow',
     });
-    const finalCanonical =
-      serviceSocial?.canonicalUrl ||
-      (pageInfoSeo?.canonicalUrl && /^https:\/\//i.test(pageInfoSeo.canonicalUrl)
-        ? pageInfoSeo.canonicalUrl
-        : route === 'home' && seo?.canonicalUrl && /^https:\/\//i.test(seo.canonicalUrl)
-          ? seo.canonicalUrl
-          : routeCanonical);
-    if (finalCanonical) {
-      let canonical = document.querySelector('link[rel="canonical"]');
-      if (!canonical) {
-        canonical = document.createElement('link');
-        canonical.setAttribute('rel', 'canonical');
-        document.head.appendChild(canonical);
-      }
-      canonical.setAttribute('href', finalCanonical);
-      setMeta('meta[property="og:url"]', finalCanonical);
+
+    const finalTitle = serviceSocial?.title || routeSeo.title;
+    const finalDescription = serviceSocial?.description || routeSeo.description;
+    const finalOgTitle = serviceSocial?.title || (route === 'home' ? homeSeo?.ogTitle : undefined) || routeSeo.ogTitle;
+    const finalOgDescription =
+      serviceSocial?.description || (route === 'home' ? homeSeo?.ogDescription : undefined) || routeSeo.ogDescription;
+    const finalCanonical = serviceSocial?.canonicalUrl || routeSeo.canonicalUrl;
+    const finalAlt = serviceSocial
+      ? `${activeService!.title} — Genius Digital service preview`
+      : routeSeo.imageAlt;
+
+    document.title = finalTitle;
+    upsertMeta('name', 'description', finalDescription);
+    upsertMeta('name', 'robots', routeSeo.robots);
+    if (settings?.metaKeywords?.trim()) {
+      upsertMeta('name', 'keywords', settings.metaKeywords.trim());
+    }
+    if (settings?.googleSiteVerification?.trim()) {
+      upsertMeta('name', 'google-site-verification', settings.googleSiteVerification.trim());
     }
 
+    setCanonical(finalCanonical);
+
+    upsertMeta('property', 'og:type', routeSeo.ogType);
+    upsertMeta('property', 'og:title', finalOgTitle);
+    upsertMeta('property', 'og:description', finalOgDescription);
+    upsertMeta('property', 'og:site_name', 'Genius Digital');
+    upsertMeta('property', 'og:locale', 'en_KE');
+    if (finalCanonical) upsertMeta('property', 'og:url', finalCanonical);
+    upsertMeta('property', 'og:image:alt', finalAlt);
+
+    upsertMeta('name', 'twitter:card', 'summary_large_image');
+    upsertMeta('name', 'twitter:title', finalOgTitle);
+    upsertMeta('name', 'twitter:description', finalOgDescription);
+    upsertMeta('name', 'twitter:image:alt', finalAlt);
+
+    const postImage =
+      activePost?.featuredImageUrl && /^https:\/\//i.test(activePost.featuredImageUrl)
+        ? activePost.featuredImageUrl
+        : undefined;
     const effectiveOgImage =
       serviceSocial?.ogImageUrl ||
+      postImage ||
       (pageInfoSeo?.ogImageUrl && /^https?:\/\//i.test(pageInfoSeo.ogImageUrl) ? pageInfoSeo.ogImageUrl : undefined) ||
-      (seo?.ogImageUrl && /^https:\/\//i.test(seo.ogImageUrl) ? seo.ogImageUrl : undefined) ||
-      (settings.ogImageUrl && /^https?:\/\//i.test(settings.ogImageUrl) ? settings.ogImageUrl : undefined);
-    if (effectiveOgImage) {
-      setMeta('meta[property="og:image"]', effectiveOgImage);
-    }
+      (homeSeo?.ogImageUrl && /^https:\/\//i.test(homeSeo.ogImageUrl) ? homeSeo.ogImageUrl : undefined) ||
+      (settings?.ogImageUrl && /^https?:\/\//i.test(settings.ogImageUrl) ? settings.ogImageUrl : undefined) ||
+      DEFAULT_OG_IMAGE_URL;
+    upsertMeta('property', 'og:image', effectiveOgImage);
+
     const effectiveTwitterImage =
       serviceSocial?.ogImageUrl ||
-      (seo?.twitterImageUrl && /^https:\/\//i.test(seo.twitterImageUrl) ? seo.twitterImageUrl : undefined) ||
+      postImage ||
+      (homeSeo?.twitterImageUrl && /^https:\/\//i.test(homeSeo.twitterImageUrl) ? homeSeo.twitterImageUrl : undefined) ||
       effectiveOgImage;
-    if (effectiveTwitterImage) {
-      setMeta('meta[name="twitter:image"]', effectiveTwitterImage);
-    }
-    if (settings.faviconUrl && (/^https?:\/\//i.test(settings.faviconUrl) || settings.faviconUrl.startsWith('/'))) {
-      const iconEl = document.querySelector('link[rel="icon"]');
-      if (iconEl) iconEl.setAttribute('href', settings.faviconUrl);
-      const appleIconEl = document.querySelector('link[rel="apple-touch-icon"]');
-      if (appleIconEl) appleIconEl.setAttribute('href', settings.faviconUrl);
+    upsertMeta('name', 'twitter:image', effectiveTwitterImage);
+
+    // Only override static multi-size favicons if admin explicitly configured a distinct custom favicon URL
+    const customFavicon = settings?.faviconUrl?.trim() || '';
+    const isDefaultFavicon =
+      !customFavicon ||
+      customFavicon === '/favicon.png' ||
+      customFavicon === '/favicon.ico' ||
+      customFavicon.includes('GENIUS_FAVICON_c3a108c1.png');
+    if (!isDefaultFavicon && (/^https:\/\//i.test(customFavicon) || customFavicon.startsWith('/'))) {
+      let overrideLink = document.getElementById('gd-custom-favicon') as HTMLLinkElement | null;
+      if (!overrideLink) {
+        overrideLink = document.createElement('link');
+        overrideLink.id = 'gd-custom-favicon';
+        overrideLink.rel = 'icon';
+        document.head.appendChild(overrideLink);
+      }
+      overrideLink.href = customFavicon;
     }
 
-    const gaId = settings.googleAnalyticsId?.trim().toUpperCase() || '';
+    // Keep global Organization + WebSite JSON-LD synced with verified live settings
+    setJsonLd('gd-site-jsonld', buildSiteJsonLd(settings));
+
+    // Sync route-level BreadcrumbList / BlogPosting JSON-LD (server injects Service JSON-LD on /services/:slug)
+    const routeJsonLd = buildRouteJsonLd({
+      route,
+      canonicalUrl: finalCanonical,
+      breadcrumbName: activeService ? undefined : routeSeo.breadcrumbName,
+      activePost,
+    });
+    setJsonLd('gd-route-jsonld', routeJsonLd);
+
+    const gaId = settings?.googleAnalyticsId?.trim().toUpperCase() || '';
     if (/^G-[A-Z0-9]{6,15}$/.test(gaId) && !document.getElementById('gd-ga4-script')) {
       const script = document.createElement('script');
       script.id = 'gd-ga4-script';
@@ -792,6 +869,7 @@ export default function App() {
     blogSlug,
     cyberSlug,
     services,
+    blogPosts,
     settings,
     homepageConfig,
     websiteInfo,

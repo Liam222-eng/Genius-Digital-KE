@@ -3,7 +3,7 @@ import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
 import { createApiApp } from './server/api.mjs';
-import { renderServiceOgHtml } from './server/service-og.mjs';
+import { renderServiceOgHtml, renderSitemapXml } from './server/service-og.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -17,6 +17,19 @@ async function startServer() {
   app.use('/api', (_req, res, next) => {
     res.setHeader('Cache-Control', 'no-store, private');
     next();
+  });
+
+  app.get('/sitemap.xml', async (_req, res, next) => {
+    try {
+      const xml = await renderSitemapXml();
+      res
+        .status(200)
+        .setHeader('Content-Type', 'application/xml; charset=utf-8')
+        .setHeader('Cache-Control', 'public, max-age=3600, must-revalidate')
+        .send(xml);
+    } catch (err) {
+      next(err);
+    }
   });
 
   if (!isProduction) {

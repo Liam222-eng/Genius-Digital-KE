@@ -1219,7 +1219,7 @@ export const STARTER_BRAND_COLORS: Array<{ name: string; hex: string; role: stri
 export const STARTER_BRAND_ASSETS = {
   logoPath: '/assets/aistudio/Genius_Digital_Brand_Logo_1b5039c6.png',
   ogImagePath: '/og-image.png',
-  faviconPath: '/assets/aistudio/GENIUS_FAVICON_c3a108c1.png',
+  faviconPath: '/favicon.png',
   websiteUrl: 'https://www.geniusdigital.co.ke/',
 } as const;
 
@@ -1636,15 +1636,19 @@ export function buildHomepageConfigFromSettings(
       bgImageUrl: '',
     },
     seo: {
-      seoTitle: settings.metaTitle || 'Genius Digital — Creative, Tech & Digital Solutions in Kenya',
+      seoTitle:
+        settings.metaTitle ||
+        'Genius Digital | Digital Solutions, Software Development & Creative Design',
       metaDescription:
         settings.metaDescription ||
-        'Genius Digital provides web development, graphic design, data solutions, and online cyber services in Nairobi, Kenya.',
+        'Genius Digital delivers powerful digital solutions, innovative software development, professional creative design, branding and reliable online business services.',
       canonicalUrl: 'https://www.geniusdigital.co.ke/',
-      ogTitle: settings.metaTitle || 'Genius Digital — Creative, Tech & Digital Solutions in Kenya',
+      ogTitle:
+        settings.metaTitle ||
+        'Genius Digital | Digital Solutions, Software Development & Creative Design',
       ogDescription:
         settings.metaDescription ||
-        'Genius Digital provides web development, graphic design, data solutions, and online cyber services in Nairobi, Kenya.',
+        'Genius Digital delivers powerful digital solutions, innovative software development, professional creative design, branding and reliable online business services.',
       ogImageUrl: 'https://www.geniusdigital.co.ke/og-image.png',
       twitterImageUrl: 'https://www.geniusdigital.co.ke/og-image.png',
     },

@@ -185,9 +185,8 @@ export function formatFirestoreErrorMessage(
       emailVerified: activeUser?.emailVerified,
     });
     if (isVerifiedOwner) {
-      return opPath
-        ? `Firestore rejected "${opPath}" for verified owner ${activeUser?.email || ''}. Your local firestore.rules likely have not been deployed to project "${firebaseConfig.projectId}" (database "${firebaseConfig.firestoreDatabaseId}") yet. Run "firebase deploy --only firestore:rules" from an authorized Firebase CLI account and try again.`
-        : `Firestore rejected this request for verified owner ${activeUser?.email || ''}. Your local firestore.rules likely have not been deployed to project "${firebaseConfig.projectId}" yet. Run "firebase deploy --only firestore:rules" and try again.`;
+      const target = opPath ? `"${opPath}"` : 'this request';
+      return `Firestore rejected ${target} for verified owner ${activeUser?.email || ''}: ${parsedError} This usually means a field value failed a security validation rule or the latest rules have not finished propagating to database "${firebaseConfig.firestoreDatabaseId}". Check your edited fields and try saving again.`;
     }
     return opPath
       ? `Permission denied for "${opPath}". Ensure you are signed in with an active verified account that has permission for this action.`

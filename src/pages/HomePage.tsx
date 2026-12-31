@@ -221,7 +221,7 @@ export function HomePage({
                 <figure className="w-full overflow-hidden rounded-2xl border border-[#091929]/10 bg-[#091929] shadow-[0_24px_56px_-22px_rgba(9,25,41,0.28)] ring-1 ring-[#091929]/5 aspect-[1672/941]">
                   <CmsImage
                     src={HERO_STUDIO_IMAGE}
-                    alt={`${businessName} hero showcase`}
+                    alt="Genius Digital — digital solutions, software development and creative design showcase"
                     priority
                     className="w-full h-full object-cover object-center select-none block"
                   />
@@ -443,7 +443,6 @@ export function HomePage({
 
   const hero = config.hero;
   const heroAnim = hero.animation;
-  const headlineParts = (hero.headline || '').split('.').map((p) => p.trim()).filter(Boolean);
   const bgOpacity = Math.max(0, Math.min(0.9, heroAnim.bgOverlayOpacity ?? 0.2));
 
   const renderSection = (sec: HomepageSectionConfig) => {
@@ -456,15 +455,23 @@ export function HomePage({
             className="gd-dark-surface bg-[#091929] border-b border-[#16404A] px-5 py-2.5 text-center text-xs sm:text-sm text-white"
           >
             <span>{config.promoBanner.text}</span>
-            {config.promoBanner.ctaLabel.trim() && (
-              <button
-                type="button"
-                onClick={() => onNavigate(safeRoute(config.promoBanner.ctaRoute, 'quote'))}
-                className="ml-2.5 font-semibold text-[#00F6C5] underline underline-offset-4 hover:text-[#00BFA5] cursor-pointer"
-              >
-                {config.promoBanner.ctaLabel}
-              </button>
-            )}
+            {config.promoBanner.ctaLabel.trim() && (() => {
+              const promoRoute = safeRoute(config.promoBanner.ctaRoute, 'quote');
+              return (
+                <a
+                  href={buildRoutePath(promoRoute)}
+                  onClick={(e) => {
+                    if (isPlainLeftClick(e)) {
+                      e.preventDefault();
+                      onNavigate(promoRoute);
+                    }
+                  }}
+                  className="ml-2.5 font-semibold text-[#00F6C5] underline underline-offset-4 hover:text-[#00BFA5] cursor-pointer"
+                >
+                  {config.promoBanner.ctaLabel}
+                </a>
+              );
+            })()}
           </div>
         );
       }
@@ -509,44 +516,55 @@ export function HomePage({
                   )}
 
                   <h1
-                    className="font-display text-[#091929] font-bold tracking-[-0.034em] leading-[1.03]"
-                    style={{ fontSize: 'clamp(2.45rem, 4.35vw, 3.9rem)' }}
+                    className="font-display text-[#091929] font-bold tracking-[-0.032em] leading-[1.06]"
+                    style={{ fontSize: 'clamp(2.05rem, 3.6vw, 3.2rem)' }}
                   >
-                    {headlineParts.length >= 3 ? (
-                      <>
-                        {headlineParts[0]}.{' '}
-                        <span className="gd-mint-text-glow">{headlineParts[1]}.</span>{' '}
-                        {headlineParts.slice(2).join('. ')}.
-                      </>
-                    ) : (
-                      hero.headline
-                    )}
+                    Genius Digital –{' '}
+                    <span className="gd-mint-text-glow">Digital Solutions</span>, Software
+                    Development &amp; Creative Design
                   </h1>
 
                   <p className="text-base sm:text-[17.5px] text-[#334155] font-normal leading-[1.68] max-w-[34rem]">
-                    {hero.description}
+                    {hero.description ||
+                      'Genius Digital delivers powerful digital solutions, innovative software development, website development, creative graphic design, branding, and reliable online business services across Kenya.'}
                   </p>
 
                   <div className="flex flex-wrap items-center gap-3.5 pt-2">
-                    {hero.primaryCtaText && (
-                      <button
-                        type="button"
-                        onClick={() => onNavigate(safeRoute(hero.primaryCtaRoute, 'portfolio'))}
-                        className="group inline-flex items-center gap-2 px-7 py-3.5 text-[15px] gd-btn-primary whitespace-nowrap shrink-0 cursor-pointer"
-                      >
-                        {hero.primaryCtaText}
-                        <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
-                      </button>
-                    )}
-                    {hero.secondaryCtaText && (
-                      <button
-                        type="button"
-                        onClick={() => onNavigate(safeRoute(hero.secondaryCtaRoute, 'quote'))}
-                        className="inline-flex items-center gap-2 px-7 py-3.5 text-[15px] gd-btn-secondary whitespace-nowrap shrink-0 cursor-pointer"
-                      >
-                        {hero.secondaryCtaText}
-                      </button>
-                    )}
+                    {hero.primaryCtaText && (() => {
+                      const primaryRoute = safeRoute(hero.primaryCtaRoute, 'portfolio');
+                      return (
+                        <a
+                          href={buildRoutePath(primaryRoute)}
+                          onClick={(e) => {
+                            if (isPlainLeftClick(e)) {
+                              e.preventDefault();
+                              onNavigate(primaryRoute);
+                            }
+                          }}
+                          className="group inline-flex items-center gap-2 px-7 py-3.5 text-[15px] gd-btn-primary whitespace-nowrap shrink-0 cursor-pointer"
+                        >
+                          {hero.primaryCtaText}
+                          <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
+                        </a>
+                      );
+                    })()}
+                    {hero.secondaryCtaText && (() => {
+                      const secondaryRoute = safeRoute(hero.secondaryCtaRoute, 'quote');
+                      return (
+                        <a
+                          href={buildRoutePath(secondaryRoute)}
+                          onClick={(e) => {
+                            if (isPlainLeftClick(e)) {
+                              e.preventDefault();
+                              onNavigate(secondaryRoute);
+                            }
+                          }}
+                          className="inline-flex items-center gap-2 px-7 py-3.5 text-[15px] gd-btn-secondary whitespace-nowrap shrink-0 cursor-pointer"
+                        >
+                          {hero.secondaryCtaText}
+                        </a>
+                      );
+                    })()}
                   </div>
 
                   {hero.locationNote && (
@@ -573,7 +591,7 @@ export function HomePage({
                             {desktopHeroImg && (
                               <CmsImage
                                 src={desktopHeroImg}
-                                alt={`${businessName} hero showcase`}
+                                alt="Genius Digital — digital solutions, software development and creative design showcase"
                                 priority
                                 className={`w-full h-full object-cover object-center select-none ${
                                   mobileHeroImg && mobileHeroImg !== desktopHeroImg ? 'hidden md:block' : 'block'
@@ -583,7 +601,7 @@ export function HomePage({
                             {mobileHeroImg && mobileHeroImg !== desktopHeroImg && (
                               <CmsImage
                                 src={mobileHeroImg}
-                                alt={`${businessName} hero showcase`}
+                                alt="Genius Digital — digital solutions, software development and creative design showcase"
                                 priority
                                 className="w-full h-full object-cover object-center select-none md:hidden"
                               />
@@ -615,25 +633,30 @@ export function HomePage({
                   {floatingCards.map((card) => {
                     const Icon = card.icon;
                     return (
-                      <button
+                      <a
                         key={card.key}
-                        type="button"
-                        onClick={() => onOpenServicesCategory(card.category)}
+                        href={buildRoutePath('services')}
+                        onClick={(e) => {
+                          if (isPlainLeftClick(e)) {
+                            e.preventDefault();
+                            onOpenServicesCategory(card.category);
+                          }
+                        }}
                         className="group gd-dark-surface text-left gd-glass-card rounded-2xl p-5 flex items-start gap-4 cursor-pointer gd-card-hover focus-visible:outline-2 focus-visible:outline-[#00BFA5]"
                       >
                         <div className="w-11 h-11 rounded-xl bg-[#00F6C5]/14 border border-[#00F6C5]/30 flex items-center justify-center shrink-0 group-hover:bg-[#00F6C5]/22 transition-colors">
                           <Icon className="w-5 h-5 text-[#00F6C5]" aria-hidden="true" />
                         </div>
                         <div className="min-w-0 space-y-1">
-                          <p className="text-sm font-semibold text-white group-hover:text-[#00F6C5] transition-colors flex items-center gap-1">
+                          <h3 className="text-sm font-semibold text-white group-hover:text-[#00F6C5] transition-colors flex items-center gap-1">
                             <span className="truncate">{card.title}</span>
                             <ArrowUpRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 text-[#00F6C5] transition-opacity shrink-0" />
-                          </p>
+                          </h3>
                           <p className="text-xs text-[#AABBC7] leading-relaxed line-clamp-2">
                             {card.description}
                           </p>
                         </div>
-                      </button>
+                      </a>
                     );
                   })}
                 </div>
@@ -679,18 +702,26 @@ export function HomePage({
                         (websiteInfo?.status === 'published' ? websiteInfo.companyProfile.mission : '')}
                     </p>
                   )}
-                  {config.about.ctaText && (
-                    <div className="pt-2">
-                      <button
-                        type="button"
-                        onClick={() => onNavigate(safeRoute(config.about.ctaRoute, 'about'))}
-                        className="inline-flex items-center gap-2 px-5 py-2.5 text-sm gd-btn-secondary cursor-pointer"
-                      >
-                        {config.about.ctaText}
-                        <ArrowRight className="w-4 h-4" />
-                      </button>
-                    </div>
-                  )}
+                  {config.about.ctaText && (() => {
+                    const aboutRoute = safeRoute(config.about.ctaRoute, 'about');
+                    return (
+                      <div className="pt-2">
+                        <a
+                          href={buildRoutePath(aboutRoute)}
+                          onClick={(e) => {
+                            if (isPlainLeftClick(e)) {
+                              e.preventDefault();
+                              onNavigate(aboutRoute);
+                            }
+                          }}
+                          className="inline-flex items-center gap-2 px-5 py-2.5 text-sm gd-btn-secondary cursor-pointer"
+                        >
+                          {config.about.ctaText}
+                          <ArrowRight className="w-4 h-4" />
+                        </a>
+                      </div>
+                    );
+                  })()}
                 </div>
                 {config.about.imageUrl && isValidSafeUrl(config.about.imageUrl) && (
                   <div className="lg:col-span-5">
@@ -759,14 +790,19 @@ export function HomePage({
                       `Explore ${publishedServices.length} structured services across software engineering, brand design, data & digital growth, and online cyber assistance.`}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('services')}
+                <a
+                  href={buildRoutePath('services')}
+                  onClick={(e) => {
+                    if (isPlainLeftClick(e)) {
+                      e.preventDefault();
+                      onNavigate('services');
+                    }
+                  }}
                   className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#008975] hover:text-[#091929] transition-colors whitespace-nowrap shrink-0 cursor-pointer underline underline-offset-4"
                 >
                   View all {publishedServices.length} services
                   <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
-                </button>
+                </a>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -915,14 +951,19 @@ export function HomePage({
                       'Concept showcases preview layout direction, design craft, and real deliverables across web, brand, and digital systems.'}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('portfolio')}
+                <a
+                  href={buildRoutePath('portfolio')}
+                  onClick={(e) => {
+                    if (isPlainLeftClick(e)) {
+                      e.preventDefault();
+                      onNavigate('portfolio');
+                    }
+                  }}
                   className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#008975] hover:text-[#091929] transition-colors whitespace-nowrap shrink-0 cursor-pointer underline underline-offset-4"
                 >
                   Browse portfolio
                   <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
-                </button>
+                </a>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
@@ -1115,17 +1156,24 @@ export function HomePage({
                     </p>
                   )}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('blog')}
+                <a
+                  href={buildRoutePath('blog')}
+                  onClick={(e) => {
+                    if (isPlainLeftClick(e)) {
+                      e.preventDefault();
+                      onNavigate('blog');
+                    }
+                  }}
                   className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#008975] hover:text-[#091929] cursor-pointer underline underline-offset-4 whitespace-nowrap shrink-0 transition-colors"
                 >
                   Read all articles
                   <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
-                </button>
+                </a>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {featuredBlogs.map((post) => (
+                {featuredBlogs.map((post) => {
+                  const postHref = buildRoutePath('blog', { blogSlug: post.slug || post.id });
+                  return (
                   <article
                     key={post.id}
                     onClick={() => onNavigate('blog')}
@@ -1140,7 +1188,7 @@ export function HomePage({
                       <div className="space-y-2">
                         <p className="text-xs text-[#00F6C5]">{post.category}</p>
                         <h3 className="text-lg font-semibold text-white group-hover:text-[#00F6C5] transition-colors">
-                          {post.title}
+                          <a href={postHref}>{post.title}</a>
                         </h3>
                         <p className="text-sm text-[#AABBC7] leading-relaxed line-clamp-3">
                           {post.excerpt}
@@ -1151,7 +1199,8 @@ export function HomePage({
                       </p>
                     </div>
                   </article>
-                ))}
+                  );
+                })}
               </div>
             </div>
           </section>
@@ -1177,15 +1226,23 @@ export function HomePage({
                   </p>
                 </div>
                 <div className="relative z-10 lg:col-span-5 flex flex-wrap lg:justify-end gap-3">
-                  {config.cta.primaryButtonText && (
-                    <button
-                      type="button"
-                      onClick={() => onNavigate(safeRoute(config.cta.primaryButtonRoute, 'quote'))}
-                      className="px-6 py-3 text-sm gd-btn-primary whitespace-nowrap shrink-0 cursor-pointer"
-                    >
-                      {config.cta.primaryButtonText}
-                    </button>
-                  )}
+                  {config.cta.primaryButtonText && (() => {
+                    const ctaRoute = safeRoute(config.cta.primaryButtonRoute, 'quote');
+                    return (
+                      <a
+                        href={buildRoutePath(ctaRoute)}
+                        onClick={(e) => {
+                          if (isPlainLeftClick(e)) {
+                            e.preventDefault();
+                            onNavigate(ctaRoute);
+                          }
+                        }}
+                        className="px-6 py-3 text-sm gd-btn-primary whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        {config.cta.primaryButtonText}
+                      </a>
+                    );
+                  })()}
                   {config.cta.showWhatsAppButton && settings?.whatsappDigits && (
                     <a
                       href={buildWhatsAppUrl(
@@ -1219,8 +1276,123 @@ export function HomePage({
     !hasRenderedTestimonials &&
     (!rawTestimonialsSec || (rawTestimonialsSec.status === 'draft' && !rawTestimonialsSec.enabled));
 
+  const capabilitiesSection = (
+    <section
+      key="gd-core-capabilities"
+      aria-labelledby="gd-capabilities-heading"
+      className="py-16 sm:py-20 bg-white border-b border-[#DCE5EE]"
+    >
+      <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-10">
+        <div className="max-w-3xl space-y-3">
+          <p className="gd-eyebrow">What Genius Digital Does</p>
+          <h2
+            id="gd-capabilities-heading"
+            className="font-display text-3xl sm:text-[2.35rem] font-bold tracking-[-0.028em] leading-[1.1] text-[#091929]"
+          >
+            Digital Solutions, Software Development &amp; Creative Design in Kenya
+          </h2>
+          <p className="text-[15.5px] text-[#334155] leading-relaxed">
+            Genius Digital (<span className="font-medium text-[#091929]">geniusdigital.co.ke</span>) is
+            based in Nairobi, Kenya, helping individuals, startups, SMEs, churches, and organisations
+            plan, build, and maintain practical digital systems, brand identities, and online business
+            services.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="rounded-2xl border border-[#DCE5EE] bg-[#F4F7FA]/75 p-6 space-y-2">
+            <h3 className="font-display text-lg font-semibold text-[#091929]">Digital Solutions</h3>
+            <p className="text-sm text-[#475569] leading-relaxed">
+              End-to-end digital business services, workflow digitization, data analysis, reporting
+              dashboards, and practical online solutions tailored to day-to-day operations.
+            </p>
+          </div>
+          <div className="rounded-2xl border border-[#DCE5EE] bg-[#F4F7FA]/75 p-6 space-y-2">
+            <h3 className="font-display text-lg font-semibold text-[#091929]">Software Development</h3>
+            <p className="text-sm text-[#475569] leading-relaxed">
+              Custom web applications, internal business systems, portals, and reliable technical builds
+              designed for clarity, security, and maintainability.
+            </p>
+          </div>
+          <div className="rounded-2xl border border-[#DCE5EE] bg-[#F4F7FA]/75 p-6 space-y-2">
+            <h3 className="font-display text-lg font-semibold text-[#091929]">Website Development</h3>
+            <p className="text-sm text-[#475569] leading-relaxed">
+              Responsive company websites, e-commerce storefronts, landing pages, UI/UX design, search
+              readiness, and ongoing website support.
+            </p>
+          </div>
+          <div className="rounded-2xl border border-[#DCE5EE] bg-[#F4F7FA]/75 p-6 space-y-2">
+            <h3 className="font-display text-lg font-semibold text-[#091929]">Creative Design and Branding</h3>
+            <p className="text-sm text-[#475569] leading-relaxed">
+              Professional graphic design, logos, brand identity systems, social media visuals, flyers,
+              posters, and cohesive business presentation materials.
+            </p>
+          </div>
+          <div className="rounded-2xl border border-[#DCE5EE] bg-[#F4F7FA]/75 p-6 space-y-2">
+            <h3 className="font-display text-lg font-semibold text-[#091929]">
+              Online Cyber &amp; Government Services
+            </h3>
+            <p className="text-sm text-[#475569] leading-relaxed">
+              Guided administrative and online portal assistance in Kenya with transparent checklists and
+              status tracking.{' '}
+              <a
+                href={buildRoutePath('cyber-services')}
+                onClick={(e) => {
+                  if (isPlainLeftClick(e)) {
+                    e.preventDefault();
+                    onNavigate('cyber-services');
+                  }
+                }}
+                className="font-semibold text-[#008975] underline underline-offset-4 hover:text-[#091929]"
+              >
+                Explore cyber services
+              </a>
+              .
+            </p>
+          </div>
+          <div className="rounded-2xl border border-[#DCE5EE] bg-[#F4F7FA]/75 p-6 space-y-2">
+            <h3 className="font-display text-lg font-semibold text-[#091929]">
+              Contact and Business Inquiries
+            </h3>
+            <p className="text-sm text-[#475569] leading-relaxed">
+              Discuss your project scope, request an itemised KES estimate, or speak with our team
+              directly.{' '}
+              <a
+                href={buildRoutePath('contact')}
+                onClick={(e) => {
+                  if (isPlainLeftClick(e)) {
+                    e.preventDefault();
+                    onNavigate('contact');
+                  }
+                }}
+                className="font-semibold text-[#008975] underline underline-offset-4 hover:text-[#091929]"
+              >
+                Contact Genius Digital
+              </a>{' '}
+              or{' '}
+              <a
+                href={buildRoutePath('quote')}
+                onClick={(e) => {
+                  if (isPlainLeftClick(e)) {
+                    e.preventDefault();
+                    onNavigate('quote');
+                  }
+                }}
+                className="font-semibold text-[#008975] underline underline-offset-4 hover:text-[#091929]"
+              >
+                request a quote
+              </a>
+              .
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+
   const rendered: React.ReactNode[] = [];
   let injected = false;
+  let injectedCapabilities = false;
   for (const sec of orderedSections) {
     if (shouldInjectDefaultCarousel && !injected && sec.type === 'cta') {
       rendered.push(
@@ -1236,6 +1408,13 @@ export function HomePage({
       injected = true;
     }
     rendered.push(renderSection(sec));
+    if (!injectedCapabilities && sec.type === 'hero') {
+      rendered.push(capabilitiesSection);
+      injectedCapabilities = true;
+    }
+  }
+  if (!injectedCapabilities) {
+    rendered.unshift(capabilitiesSection);
   }
   if (shouldInjectDefaultCarousel && !injected) {
     rendered.push(

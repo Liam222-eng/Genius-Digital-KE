@@ -346,8 +346,9 @@ export function injectServiceMetadata(baseHtml, service) {
     serviceType: service.category || service.title,
     provider: {
       '@type': 'Organization',
+      '@id': `${CANONICAL_ORIGIN}/#organization`,
       name: 'Genius Digital',
-      url: CANONICAL_ORIGIN,
+      url: `${CANONICAL_ORIGIN}/`,
     },
     areaServed: 'Kenya',
   }).replace(/</g, '\\u003c');
@@ -404,6 +405,7 @@ const CORE_SITEMAP_ROUTES = [
   { path: '/', changefreq: 'weekly', priority: '1.0' },
   { path: '/about', changefreq: 'monthly', priority: '0.8' },
   { path: '/services', changefreq: 'weekly', priority: '0.9' },
+  { path: '/cyber-services', changefreq: 'weekly', priority: '0.8' },
   { path: '/portfolio', changefreq: 'weekly', priority: '0.9' },
   { path: '/pricing', changefreq: 'weekly', priority: '0.8' },
   { path: '/blog', changefreq: 'weekly', priority: '0.8' },
@@ -506,6 +508,42 @@ export async function getSitemapEntries() {
       const rawUpdated = f.updatedAt?.timestampValue || doc.updateTime || '';
       const lastmod = rawUpdated ? String(rawUpdated).slice(0, 10) : null;
       addEntry(`${CANONICAL_ORIGIN}/cyber-services/${encodeURIComponent(slug)}`, 'weekly', '0.8', lastmod);
+    }
+  }
+
+  // Fetch all published blog posts
+  const blogRows = await fetchJsonWithTimeout(
+    `${FIRESTORE_BASE}:runQuery`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        structuredQuery: {
+          from: [{ collectionId: 'blogPosts' }],
+          where: {
+            fieldFilter: {
+              field: { fieldPath: 'published' },
+              op: 'EQUAL',
+              value: { booleanValue: true },
+            },
+          },
+          limit: 200,
+        },
+      }),
+    },
+    2500,
+  );
+
+  if (Array.isArray(blogRows)) {
+    for (const row of blogRows) {
+      const doc = row?.document;
+      if (!doc?.fields) continue;
+      const f = doc.fields;
+      const slug = normalizeSlug(f.slug?.stringValue || doc.name.split('/').pop());
+      if (!slug || !/^[a-z0-9_-]{1,128}$/i.test(slug)) continue;
+      const rawUpdated = f.updatedAt?.timestampValue || f.publishedAt?.stringValue || doc.updateTime || '';
+      const lastmod = /^\d{4}-\d{2}-\d{2}/.test(String(rawUpdated)) ? String(rawUpdated).slice(0, 10) : null;
+      addEntry(`${CANONICAL_ORIGIN}/blog/${encodeURIComponent(slug)}`, 'monthly', '0.7', lastmod);
     }
   }
 

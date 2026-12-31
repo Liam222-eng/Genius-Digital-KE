@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useModalBehavior } from '../lib/useModalBehavior';
 import { ArrowRight, BookOpen, Calendar, Search, User, X } from 'lucide-react';
@@ -84,21 +84,6 @@ export function BlogPage({
       return okCat && okQ;
     });
   }, [posts, category, search]);
-
-  useEffect(() => {
-    if (!activePost) return undefined;
-    const prevTitle = document.title;
-    const metaDesc = document.querySelector('meta[name="description"]');
-    const prevDesc = metaDesc?.getAttribute('content') || '';
-    document.title = activePost.seoTitle || `${activePost.title} | ${settings.businessName}`;
-    if (metaDesc && (activePost.seoDescription || activePost.excerpt)) {
-      metaDesc.setAttribute('content', activePost.seoDescription || activePost.excerpt);
-    }
-    return () => {
-      document.title = prevTitle;
-      if (metaDesc) metaDesc.setAttribute('content', prevDesc);
-    };
-  }, [activePost, settings.businessName]);
 
   return (
     <div className="pb-16">

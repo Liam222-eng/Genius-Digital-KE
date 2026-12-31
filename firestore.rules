@@ -128,11 +128,9 @@ service cloud.firestore {
     }
 
     function isSafeUrlOrEmpty(val, maxLen) {
-      return val is string && val.size() <= maxLen && (
-        val == '' ||
-        val.matches('^([hH][tT][tT][pP][sS]?)://.*') ||
-        val.matches('^/.*')
-      );
+      return val is string &&
+        val.size() <= maxLen &&
+        (val == '' || val.matches('^(([hH][tT][tT][pP][sS]?)://.*|/.*)$'));
     }
 
     function isOptionalSafeUrl(data, key, maxLen) {
@@ -223,6 +221,84 @@ service cloud.firestore {
       );
     }
 
+    function isValidSiteSettingsIdentity(data) {
+      return isOptionalString(data, 'tradingName', 100) &&
+        isOptionalString(data, 'country', 80) &&
+        isOptionalString(data, 'operatingInfo', 400) &&
+        (!('siteUrl' in data) || isHttpOrHttpsUrl(data.siteUrl, 300)) &&
+        isOptionalString(data, 'defaultLanguage', 20) &&
+        isOptionalString(data, 'defaultTimezone', 60) &&
+        data.get('siteVisibility', 'public') in ['public', 'private', 'maintenance'] &&
+        isOptionalString(data, 'phoneDisplay', 32) &&
+        isOptionalString(data, 'altPhoneDisplay', 32) &&
+        isOptionalString(data, 'physicalAddress', 240) &&
+        isOptionalSafeUrl(data, 'googleMapsUrl', 500) &&
+        isOptionalString(data, 'workingHours', 200) &&
+        isOptionalString(data, 'contactPageIntro', 400) &&
+        isOptionalString(data, 'tagline', 220) &&
+        isOptionalString(data, 'aboutOverview', 2000) &&
+        isOptionalString(data, 'missionStatement', 800) &&
+        isOptionalString(data, 'footerNote', 400) &&
+        isOptionalString(data, 'documentPrefix', 16) &&
+        isOptionalSafeUrl(data, 'tiktokUrl', 500) &&
+        isOptionalSafeUrl(data, 'xUrl', 500) &&
+        isOptionalSafeUrl(data, 'instagramUrl', 500) &&
+        isOptionalSafeUrl(data, 'linkedinUrl', 500) &&
+        isOptionalSafeUrl(data, 'facebookUrl', 500) &&
+        isOptionalSafeUrl(data, 'youtubeUrl', 500) &&
+        isValidOtherSocialLinksList(data) &&
+        data.get('privacyRetentionDays', 365) is number &&
+        data.get('privacyRetentionDays', 365) >= 7 &&
+        data.get('privacyRetentionDays', 365) <= 3650 &&
+        data.get('showPricingPublic', true) is bool;
+    }
+
+    function isValidSiteSettingsHeroAndSections(data) {
+      return isOptionalString(data, 'heroEyebrow', 120) &&
+        isOptionalString(data, 'heroHeadline', 180) &&
+        isOptionalString(data, 'heroDescription', 600) &&
+        isOptionalString(data, 'heroPrimaryCta', 60) &&
+        isOptionalString(data, 'heroPrimaryCtaRoute', 40) &&
+        isOptionalString(data, 'heroSecondaryCta', 60) &&
+        isOptionalString(data, 'heroSecondaryCtaRoute', 40) &&
+        isOptionalSafeUrl(data, 'heroBgImageUrl', 1000) &&
+        isOptionalSafeUrl(data, 'heroLaptopImageUrl', 1000) &&
+        isOptionalSafeUrl(data, 'heroPhoneImageUrl', 1000) &&
+        data.get('promoBannerActive', false) is bool &&
+        isOptionalString(data, 'promoBannerText', 240) &&
+        isOptionalString(data, 'promoBannerCtaLabel', 60) &&
+        isOptionalString(data, 'promoBannerCtaRoute', 40) &&
+        isOptionalString(data, 'servicesSectionHeading', 160) &&
+        isOptionalString(data, 'servicesSectionDesc', 400) &&
+        isOptionalString(data, 'portfolioSectionHeading', 160) &&
+        isOptionalString(data, 'portfolioSectionDesc', 400) &&
+        isOptionalString(data, 'processSectionHeading', 160) &&
+        isOptionalString(data, 'ctaHeading', 180) &&
+        isOptionalString(data, 'ctaDescription', 400) &&
+        isValidHomeSectionsMap(data) &&
+        isValidNavLabelsMap(data);
+    }
+
+    function isValidSiteSettingsSeoAndBrand(data) {
+      return isOptionalString(data, 'metaTitle', 120) &&
+        isOptionalString(data, 'metaDescription', 300) &&
+        isOptionalString(data, 'metaKeywords', 400) &&
+        isOptionalSafeUrl(data, 'ogImageUrl', 1000) &&
+        isOptionalString(data, 'googleSiteVerification', 120) &&
+        (!('googleAnalyticsId' in data) || (data.googleAnalyticsId is string && data.googleAnalyticsId.matches('^G-[A-Z0-9]{6,15}$'))) &&
+        data.get('robotsIndexing', 'index, follow') in ['index, follow', 'noindex, nofollow', 'noindex, follow'] &&
+        (!('enquiryNotificationEmail' in data) || isValidEmail(data.enquiryNotificationEmail)) &&
+        isOptionalString(data, 'emailSenderName', 80) &&
+        data.get('enquiryNotificationsEnabled', true) is bool &&
+        isOptionalSafeUrl(data, 'logoUrl', 1000) &&
+        isOptionalSafeUrl(data, 'footerLogoUrl', 1000) &&
+        isOptionalSafeUrl(data, 'faviconUrl', 1000) &&
+        data.get('defaultTheme', 'light') in ['light', 'dark'] &&
+        (!('brandAccentColor' in data) || (data.brandAccentColor is string && data.brandAccentColor.matches('^#[0-9A-Fa-f]{6}$'))) &&
+        data.get('maintenanceMode', false) is bool &&
+        isOptionalString(data, 'maintenanceMessage', 400);
+    }
+
     function isValidSiteSettings(data) {
       return data.keys().hasAll([
           'businessName', 'location', 'email', 'whatsappDisplay', 'whatsappDigits',
@@ -250,82 +326,18 @@ service cloud.firestore {
           'maintenanceMode', 'maintenanceMessage', 'updatedAt'
         ]) &&
         data.businessName is string && data.businessName.size() >= 2 && data.businessName.size() <= 100 &&
-        isOptionalString(data, 'tradingName', 100) &&
-        isOptionalString(data, 'country', 80) &&
-        isOptionalString(data, 'operatingInfo', 400) &&
-        (!('siteUrl' in data) || isHttpOrHttpsUrl(data.siteUrl, 300)) &&
-        isOptionalString(data, 'defaultLanguage', 20) &&
-        isOptionalString(data, 'defaultTimezone', 60) &&
-        (!('siteVisibility' in data) || data.siteVisibility in ['public', 'private', 'maintenance']) &&
         data.location is string && data.location.size() >= 2 && data.location.size() <= 140 &&
         isValidEmail(data.email) &&
-        isOptionalString(data, 'phoneDisplay', 32) &&
-        isOptionalString(data, 'altPhoneDisplay', 32) &&
-        isOptionalString(data, 'physicalAddress', 240) &&
-        isOptionalSafeUrl(data, 'googleMapsUrl', 500) &&
-        isOptionalString(data, 'workingHours', 200) &&
-        isOptionalString(data, 'contactPageIntro', 400) &&
         data.whatsappDisplay is string && data.whatsappDisplay.size() >= 6 && data.whatsappDisplay.size() <= 32 &&
         data.whatsappDigits is string && data.whatsappDigits.size() >= 6 && data.whatsappDigits.size() <= 20 && data.whatsappDigits.matches('^[0-9]+$') &&
-        isOptionalString(data, 'tagline', 220) &&
-        isOptionalString(data, 'aboutOverview', 2000) &&
-        isOptionalString(data, 'missionStatement', 800) &&
-        isOptionalString(data, 'footerNote', 400) &&
         data.currency == 'KES' &&
         data.taxRatePct is number && data.taxRatePct >= 0 && data.taxRatePct <= 35 &&
         data.quoteValidityDays is number && data.quoteValidityDays >= 1 && data.quoteValidityDays <= 180 &&
         data.quoteTerms is string && data.quoteTerms.size() <= 2500 &&
-        isOptionalString(data, 'documentPrefix', 16) &&
-        isOptionalSafeUrl(data, 'tiktokUrl', 500) &&
-        isOptionalSafeUrl(data, 'xUrl', 500) &&
-        isOptionalSafeUrl(data, 'instagramUrl', 500) &&
-        isOptionalSafeUrl(data, 'linkedinUrl', 500) &&
-        isOptionalSafeUrl(data, 'facebookUrl', 500) &&
-        isOptionalSafeUrl(data, 'youtubeUrl', 500) &&
-        isValidOtherSocialLinksList(data) &&
-        (!('privacyRetentionDays' in data) || (data.privacyRetentionDays is number && data.privacyRetentionDays >= 7 && data.privacyRetentionDays <= 3650)) &&
-        (!('showPricingPublic' in data) || data.showPricingPublic is bool) &&
-        isOptionalString(data, 'heroEyebrow', 120) &&
-        isOptionalString(data, 'heroHeadline', 180) &&
-        isOptionalString(data, 'heroDescription', 600) &&
-        isOptionalString(data, 'heroPrimaryCta', 60) &&
-        isOptionalString(data, 'heroPrimaryCtaRoute', 40) &&
-        isOptionalString(data, 'heroSecondaryCta', 60) &&
-        isOptionalString(data, 'heroSecondaryCtaRoute', 40) &&
-        isOptionalSafeUrl(data, 'heroBgImageUrl', 1000) &&
-        isOptionalSafeUrl(data, 'heroLaptopImageUrl', 1000) &&
-        isOptionalSafeUrl(data, 'heroPhoneImageUrl', 1000) &&
-        (!('promoBannerActive' in data) || data.promoBannerActive is bool) &&
-        isOptionalString(data, 'promoBannerText', 240) &&
-        isOptionalString(data, 'promoBannerCtaLabel', 60) &&
-        isOptionalString(data, 'promoBannerCtaRoute', 40) &&
-        isOptionalString(data, 'servicesSectionHeading', 160) &&
-        isOptionalString(data, 'servicesSectionDesc', 400) &&
-        isOptionalString(data, 'portfolioSectionHeading', 160) &&
-        isOptionalString(data, 'portfolioSectionDesc', 400) &&
-        isOptionalString(data, 'processSectionHeading', 160) &&
-        isOptionalString(data, 'ctaHeading', 180) &&
-        isOptionalString(data, 'ctaDescription', 400) &&
-        isValidHomeSectionsMap(data) &&
-        isValidNavLabelsMap(data) &&
-        isOptionalString(data, 'metaTitle', 120) &&
-        isOptionalString(data, 'metaDescription', 300) &&
-        isOptionalString(data, 'metaKeywords', 400) &&
-        isOptionalSafeUrl(data, 'ogImageUrl', 1000) &&
-        isOptionalString(data, 'googleSiteVerification', 120) &&
-        (!('googleAnalyticsId' in data) || (data.googleAnalyticsId is string && data.googleAnalyticsId.matches('^G-[A-Z0-9]{6,15}$'))) &&
-        (!('robotsIndexing' in data) || data.robotsIndexing in ['index, follow', 'noindex, nofollow', 'noindex, follow']) &&
-        (!('enquiryNotificationEmail' in data) || isValidEmail(data.enquiryNotificationEmail)) &&
-        isOptionalString(data, 'emailSenderName', 80) &&
-        (!('enquiryNotificationsEnabled' in data) || data.enquiryNotificationsEnabled is bool) &&
-        isOptionalSafeUrl(data, 'logoUrl', 1000) &&
-        isOptionalSafeUrl(data, 'footerLogoUrl', 1000) &&
-        isOptionalSafeUrl(data, 'faviconUrl', 1000) &&
-        (!('defaultTheme' in data) || data.defaultTheme in ['light', 'dark']) &&
-        (!('brandAccentColor' in data) || (data.brandAccentColor is string && data.brandAccentColor.matches('^#[0-9A-Fa-f]{6}$'))) &&
-        (!('maintenanceMode' in data) || data.maintenanceMode is bool) &&
-        isOptionalString(data, 'maintenanceMessage', 400) &&
-        data.updatedAt is timestamp;
+        data.updatedAt is timestamp &&
+        isValidSiteSettingsIdentity(data) &&
+        isValidSiteSettingsHeroAndSections(data) &&
+        isValidSiteSettingsSeoAndBrand(data);
     }
 
     // --- services & serviceCategories ---
@@ -1370,37 +1382,14 @@ service cloud.firestore {
     match /settings/{settingId} {
       allow get: if isValidId(settingId) && settingId == 'site';
       allow list: if false;
-      allow create: if isValidId(settingId) &&
-        settingId == 'site' &&
-        isValidSiteSettings(incoming()) &&
-        incoming().updatedAt == request.time &&
-        canManageSettings();
-      allow update: if isValidId(settingId) &&
-        settingId == 'site' &&
-        isValidSiteSettings(incoming()) &&
-        incoming().updatedAt == request.time &&
+      allow create: if settingId == 'site' &&
         canManageSettings() &&
-        incoming().diff(existing()).affectedKeys().hasOnly([
-          'businessName', 'tradingName', 'country', 'operatingInfo',
-          'siteUrl', 'defaultLanguage', 'defaultTimezone', 'siteVisibility',
-          'location', 'email', 'phoneDisplay', 'altPhoneDisplay',
-          'physicalAddress', 'googleMapsUrl', 'workingHours', 'contactPageIntro',
-          'whatsappDisplay', 'whatsappDigits',
-          'tagline', 'aboutOverview', 'missionStatement', 'footerNote', 'currency', 'taxRatePct',
-          'quoteValidityDays', 'quoteTerms', 'documentPrefix', 'tiktokUrl', 'xUrl',
-          'instagramUrl', 'linkedinUrl', 'facebookUrl', 'youtubeUrl', 'otherSocialLinks',
-          'privacyRetentionDays', 'showPricingPublic', 'heroEyebrow', 'heroHeadline',
-          'heroDescription', 'heroPrimaryCta', 'heroPrimaryCtaRoute', 'heroSecondaryCta',
-          'heroSecondaryCtaRoute', 'heroBgImageUrl', 'heroLaptopImageUrl', 'heroPhoneImageUrl',
-          'promoBannerActive', 'promoBannerText', 'promoBannerCtaLabel', 'promoBannerCtaRoute',
-          'servicesSectionHeading', 'servicesSectionDesc', 'portfolioSectionHeading',
-          'portfolioSectionDesc', 'processSectionHeading', 'ctaHeading', 'ctaDescription',
-          'homeSections', 'navLabels', 'metaTitle', 'metaDescription', 'metaKeywords',
-          'ogImageUrl', 'googleSiteVerification', 'googleAnalyticsId', 'robotsIndexing',
-          'enquiryNotificationEmail', 'emailSenderName', 'enquiryNotificationsEnabled',
-          'logoUrl', 'footerLogoUrl', 'faviconUrl', 'defaultTheme', 'brandAccentColor',
-          'maintenanceMode', 'maintenanceMessage', 'updatedAt'
-        ]);
+        incoming().updatedAt == request.time &&
+        isValidSiteSettings(incoming());
+      allow update: if settingId == 'site' &&
+        canManageSettings() &&
+        incoming().updatedAt == request.time &&
+        isValidSiteSettings(incoming());
       allow delete: if false;
     }
 
