@@ -79,6 +79,10 @@ import {
 import { formatDate, formatDateTime, formatKes } from '../../lib/format';
 import { MediaPickerModal } from './AdminCmsPanels';
 import { AdminCyberRequestsPanel } from './AdminBusinessPanels';
+import {
+  DEFENSIVE_CYBER_SERVICE_TEMPLATES,
+  findMatchingMediaImageUrl,
+} from '../../data/defensiveCyberServices';
 
 type SubTab = 'dashboard' | 'catalog' | 'requests' | 'reports' | 'assistance';
 
@@ -212,6 +216,11 @@ export function AdminCyberServicesModule({
   const [catalogFormError, setCatalogFormError] = useState<string | null>(null);
   const [mediaPickerOpen, setMediaPickerOpen] = useState(false);
   const [deletingService, setDeletingService] = useState<CyberServiceCatalogItem | null>(null);
+  const [loadingStarterDrafts, setLoadingStarterDrafts] = useState(false);
+  const [starterFeedback, setStarterFeedback] = useState<{
+    type: 'success' | 'error';
+    message: string;
+  } | null>(null);
 
   // Requests filters & detail drawer
   const [reqSearch, setReqSearch] = useState('');
@@ -496,6 +505,76 @@ export function AdminCyberServicesModule({
     } catch (err) {
       onNotify(err instanceof Error ? err.message : 'Could not delete cyber service.');
     }
+  };
+
+  const missingDefensiveDrafts = useMemo(() => {
+    const existingSlugs = new Set(services.map((s) => s.slug.trim().toLowerCase()));
+    return DEFENSIVE_CYBER_SERVICE_TEMPLATES.filter(
+      (tpl) => !existingSlugs.has(tpl.slug.toLowerCase()),
+    );
+  }, [services]);
+
+  const handleLoadDefensiveDrafts = async () => {
+    if (loadingStarterDrafts) return;
+    if (missingDefensiveDrafts.length === 0) {
+      const msg = 'All 10 defensive cybersecurity offerings already exist in the catalogue.';
+      setStarterFeedback({ type: 'success', message: msg });
+      onNotify(msg);
+      return;
+    }
+
+    setLoadingStarterDrafts(true);
+    setStarterFeedback(null);
+    const runningList = [...services];
+    let createdCount = 0;
+    const failedTitles: string[] = [];
+
+    for (const tpl of missingDefensiveDrafts) {
+      try {
+        const matchedImage = findMatchingMediaImageUrl(tpl, mediaAssets);
+        const saved = await saveCyberServiceItem(
+          {
+            title: tpl.title,
+            slug: tpl.slug,
+            category: tpl.category,
+            shortDescription: tpl.shortDescription,
+            fullDescription: tpl.fullDescription,
+            imageUrl: matchedImage,
+            features: [...tpl.features],
+            clientRequirements: [...tpl.clientRequirements],
+            pricingVisibility: 'quote',
+            requiresAuthorization: tpl.requiresAuthorization,
+            featured: false,
+            publicationStatus: 'draft',
+            seoTitle: tpl.seoTitle,
+            seoDescription: tpl.seoDescription,
+          },
+          runningList,
+        );
+        runningList.push(saved);
+        createdCount += 1;
+      } catch (err) {
+        console.error(`Could not create defensive draft "${tpl.title}":`, err);
+        failedTitles.push(tpl.title);
+      }
+    }
+
+    const skippedCount = DEFENSIVE_CYBER_SERVICE_TEMPLATES.length - missingDefensiveDrafts.length;
+    await loadModuleData();
+    setLoadingStarterDrafts(false);
+
+    if (failedTitles.length > 0) {
+      const msg = `Created ${createdCount} draft(s) (${skippedCount} already existed). Failed for: ${failedTitles.join(', ')}.`;
+      setStarterFeedback({ type: 'error', message: msg });
+      onNotify(msg);
+      return;
+    }
+
+    const msg = `Created ${createdCount} defensive cybersecurity draft offering(s)${
+      skippedCount > 0 ? ` (${skippedCount} already existed)` : ''
+    } with Request a Quote pricing. Review and publish each individually when ready.`;
+    setStarterFeedback({ type: 'success', message: msg });
+    onNotify(msg);
   };
 
   // ---- Request Handlers ----
@@ -991,23 +1070,72 @@ export function AdminCyberServicesModule({
                 <option key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</option>
               ))}
             </select>
+            {missingDefensiveDrafts.length > 0 && (
+              <button
+                type="button"
+                onClick={() => void handleLoadDefensiveDrafts()}
+                disabled={loadingStarterDrafts || loading}
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-[#008975]/40 dark:border-[#00F6C5]/40 bg-[#008975]/10 dark:bg-[#00F6C5]/10 text-[#007564] dark:text-[#00F6C5] hover:bg-[#008975]/20 dark:hover:bg-[#00F6C5]/20 disabled:opacity-50 cursor-pointer"
+              >
+                <FolderPlus className="w-3.5 h-3.5" />
+                {loadingStarterDrafts
+                  ? 'Saving Defensive Drafts…'
+                  : `Load Defensive Drafts (${missingDefensiveDrafts.length})`}
+              </button>
+            )}
           </div>
+
+          {starterFeedback && (
+            <div
+              role="status"
+              className={`rounded-xl border px-4 py-3 text-xs flex items-start justify-between gap-3 ${
+                starterFeedback.type === 'error'
+                  ? 'border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-200'
+                  : 'border-[#008975]/35 dark:border-[#00F6C5]/35 bg-[#008975]/10 dark:bg-[#00F6C5]/10 text-[#091929] dark:text-[#F4F7FA]'
+              }`}
+            >
+              <span>{starterFeedback.message}</span>
+              <button
+                type="button"
+                onClick={() => setStarterFeedback(null)}
+                aria-label="Dismiss status message"
+                className="shrink-0 opacity-70 hover:opacity-100 cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
 
           {visibleServices.length === 0 ? (
             <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl p-10 text-center space-y-3">
               <ShieldCheck className="w-8 h-8 text-[#008975] dark:text-[#00F6C5]/60 mx-auto" />
               <p className="text-sm font-medium text-[#091929] dark:text-[#F4F7FA]">No cyber services found</p>
-              <p className="text-xs text-[#475569] dark:text-[#AABBC7]">
-                Create your first defensive cybersecurity service listing to publish it on /cyber-services.
+              <p className="text-xs text-[#475569] dark:text-[#AABBC7] max-w-md mx-auto">
+                Create a defensive cybersecurity offering manually, or load the 10 prepared defensive service drafts (saved as Draft with Request a Quote pricing so you can review and publish each individually).
               </p>
-              <button
-                type="button"
-                onClick={openCreateService}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg gd-admin-btn-primary cursor-pointer"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                Add Cyber Service
-              </button>
+              <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                {missingDefensiveDrafts.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => void handleLoadDefensiveDrafts()}
+                    disabled={loadingStarterDrafts || loading}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg border border-[#008975]/40 dark:border-[#00F6C5]/40 bg-[#008975]/10 dark:bg-[#00F6C5]/10 text-[#007564] dark:text-[#00F6C5] hover:bg-[#008975]/20 dark:hover:bg-[#00F6C5]/20 disabled:opacity-50 cursor-pointer"
+                  >
+                    <FolderPlus className="w-3.5 h-3.5" />
+                    {loadingStarterDrafts
+                      ? 'Saving Defensive Drafts…'
+                      : `Load ${missingDefensiveDrafts.length} Defensive Drafts`}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={openCreateService}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg gd-admin-btn-primary cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  Add Cyber Service
+                </button>
+              </div>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">

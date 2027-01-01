@@ -974,9 +974,9 @@ export function CyberServicesPage({
                             requiresAuthorization: svc.requiresAuthorization,
                           })
                         }
-                        className="flex-1 px-3.5 py-2 text-xs gd-btn-primary cursor-pointer"
+                        className="flex-1 px-3.5 py-2 text-xs gd-btn-primary cursor-pointer whitespace-nowrap"
                       >
-                        Request Consultation
+                        Request a Consultation
                       </button>
                     </div>
                   </div>
