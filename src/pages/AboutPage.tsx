@@ -7,6 +7,7 @@ import type {
   WebsiteInfoContentRecord,
 } from '../types/models';
 import { isValidSafeUrl } from '../lib/format';
+import { OFFICIAL_BUSINESS_DESCRIPTION } from '../lib/seo';
 import { filterPublicCompanyDocuments, filterPublicTeamMembers } from '../lib/websiteInfoUtils';
 import { BrandedMedia } from '../components/BrandedMedia';
 
@@ -71,7 +72,13 @@ export function AboutPage({
   const profile = cmsActive ? websiteInfo?.companyProfile : undefined;
 
   const heading = about?.heading?.trim() || '';
-  const heroIntro = about?.heroIntro?.trim() || profile?.fullOverview?.trim() || settings.aboutOverview;
+  const rawAboutOverview = settings.aboutOverview?.trim() || '';
+  const normalizedFallbackOverview =
+    rawAboutOverview && !rawAboutOverview.includes('creative and digital solutions studio')
+      ? rawAboutOverview
+      : OFFICIAL_BUSINESS_DESCRIPTION;
+  const heroIntro =
+    about?.heroIntro?.trim() || profile?.fullOverview?.trim() || normalizedFallbackOverview;
   const companyStory = about?.companyStory?.trim() || '';
   const whoWeAre = about?.whoWeAre?.trim() || '';
   const whatWeDo = about?.whatWeDo?.trim() || '';
@@ -127,10 +134,15 @@ export function AboutPage({
             <p className="text-[16px] text-[#334155] leading-[1.68] whitespace-pre-line">{heroIntro}</p>
             {!whoWeAre && (
               <p className="text-base text-[#475569] leading-relaxed">
-                Based in {settings.location}
+                Serving clients across {settings.location}
                 {settings.country ? `, ${settings.country}` : ''}
                 {profile?.yearEstablished ? ` · Established ${profile.yearEstablished}` : ''}
-                {profile?.industry ? ` · ${profile.industry}` : ''}.
+                {profile?.industry ? ` · ${profile.industry}` : ''}. Our capabilities span
+                website design and development, front-end, back-end and full-stack software
+                development, UI/UX design, graphic design, logo design and brand identity, digital
+                marketing, data analysis, IT support and technical assistance, business systems,
+                API integration, database design, website maintenance, cybersecurity services, and
+                independent assistance with online government applications.
               </p>
             )}
           </div>
@@ -281,13 +293,15 @@ export function AboutPage({
                       />
                     </div>
                   ) : (
-                    <div className="aspect-[4/3] bg-[#091929]/70 flex items-center justify-center text-[#00F6C5] text-2xl font-semibold border-b border-white/12">
-                      {member.name
-                        .split(' ')
-                        .filter(Boolean)
-                        .slice(0, 2)
-                        .map((p) => p[0]?.toUpperCase())
-                        .join('')}
+                    <div className="aspect-[4/3] gd-glass-media-fallback flex items-center justify-center text-[#00F6C5] font-display text-2xl font-semibold tracking-wide border-b border-white/12">
+                      <span className="relative z-10">
+                        {member.name
+                          .split(' ')
+                          .filter(Boolean)
+                          .slice(0, 2)
+                          .map((p) => p[0]?.toUpperCase())
+                          .join('')}
+                      </span>
                     </div>
                   )}
                   <div className="p-6 space-y-2 flex-1">

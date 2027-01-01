@@ -10,6 +10,8 @@ export const LIVE_SESSION_TIMEOUT_MS = 180_000; // 3 minutes inactivity expires 
 const MAX_STORED_EVENTS = 25_000;
 const PAGE_VIEW_DEDUPE_MS = 30_000;
 const SERVICE_VIEW_DEDUPE_MS = 45_000;
+const BUTTON_CLICK_DEDUPE_MS = 15_000;
+const MAX_SEEN_VISITORS = 50_000;
 const CLIENT_TS_MAX_SKEW_MS = 5 * 60_000; // Reject replayed/future client timestamps beyond +-5 min
 const FLUSH_DEBOUNCE_MS = 1_500;
 
@@ -81,6 +83,31 @@ export function sanitizeUtmTag(raw) {
     .replace(/[^a-z0-9._\-+]/g, '')
     .slice(0, 60);
   return clean || undefined;
+}
+
+export function sanitizeActionLabel(raw) {
+  const clean = String(raw || '')
+    .replace(/[\r\n\t\0]+/g, ' ')
+    .replace(/\s{2,}/g, ' ')
+    .trim()
+    .slice(0, 80);
+  return clean || undefined;
+}
+
+export function sanitizeActionTargetUrl(raw) {
+  const trimmed = String(raw || '').trim();
+  if (!trimmed) return undefined;
+  if (trimmed.startsWith('/')) {
+    return normalizePublicPath(trimmed) || undefined;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return undefined;
+    // Strip query string and hash so phone messages, emails, or tokens are never persisted
+    return `${parsed.protocol}//${parsed.hostname}${parsed.pathname}`.slice(0, 180);
+  } catch {
+    return undefined;
+  }
 }
 
 /**
@@ -155,6 +182,23 @@ export function detectDeviceFromUaAndHint(userAgent, deviceHint) {
   return 'Desktop';
 }
 
+export function detectBrowserFromUa(userAgent, browserHint) {
+  const ua = String(userAgent || '');
+  if (/SamsungBrowser\//i.test(ua)) return 'Samsung Internet';
+  if (/EdgA?\/|EdgiOS\/|Edge\//i.test(ua)) return 'Edge';
+  if (/OPR\/|Opera\//i.test(ua)) return 'Opera';
+  if (/Firefox\/|FxiOS\//i.test(ua)) return 'Firefox';
+  if (/CriOS\/|Chrome\//i.test(ua) && !/Chromium/i.test(ua)) return 'Chrome';
+  if (/Safari\//i.test(ua) && !/Chrome\/|CriOS\/|Chromium|Android/i.test(ua)) return 'Safari';
+  if (
+    typeof browserHint === 'string' &&
+    ['Chrome', 'Safari', 'Firefox', 'Edge', 'Opera', 'Samsung Internet', 'Other'].includes(browserHint)
+  ) {
+    return browserHint;
+  }
+  return 'Other';
+}
+
 export function createAnalyticsStore({ persistentFile = true } = {}) {
   /** @type {Array<Record<string, unknown>>} */
   let events = [];
@@ -164,6 +208,8 @@ export function createAnalyticsStore({ persistentFile = true } = {}) {
   const dedupeCache = new Map();
   /** @type {Map<string, number[]>} */
   const rateBuckets = new Map();
+  /** @type {Map<string, string>} visitorId -> earliest sessionId seen */
+  const visitorFirstSession = new Map();
 
   // Ephemeral daily-rotating secret for hashing IPs strictly for in-memory rate limiting.
   // Raw IP addresses are NEVER persisted or logged.
@@ -206,6 +252,13 @@ export function createAnalyticsStore({ persistentFile = true } = {}) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed)) {
           events = parsed.slice(-MAX_STORED_EVENTS);
+          for (const ev of events) {
+            const vid = typeof ev?.visitorId === 'string' ? ev.visitorId : '';
+            const sid = typeof ev?.sessionId === 'string' ? ev.sessionId : '';
+            if (vid && sid && !visitorFirstSession.has(vid)) {
+              visitorFirstSession.set(vid, sid);
+            }
+          }
         }
       }
     } catch {
@@ -263,6 +316,8 @@ export function createAnalyticsStore({ persistentFile = true } = {}) {
     rawLandingPath,
     serviceId,
     serviceTitle,
+    actionLabel,
+    targetUrl,
     visitorId,
     sessionId,
     rawReferrer,
@@ -270,6 +325,8 @@ export function createAnalyticsStore({ persistentFile = true } = {}) {
     utmMedium,
     utmCampaign,
     deviceHint,
+    browserHint,
+    isReturningHint,
     clientTimestamp,
     userAgent,
     requestHost,
@@ -327,14 +384,25 @@ export function createAnalyticsStore({ persistentFile = true } = {}) {
       return { ok: false, status: 429, error: 'Rate limit exceeded.' };
     }
 
-    // 7. Authoritative server-side attribution & device classification
+    // 7. Authoritative server-side attribution, device, browser & new/returning classification
     const referrerHost = extractReferrerHost(rawReferrer, requestHost);
     const cleanUtmSource = sanitizeUtmTag(utmSource);
     const cleanUtmMedium = sanitizeUtmTag(utmMedium);
     const cleanUtmCampaign = sanitizeUtmTag(utmCampaign);
     const device = detectDeviceFromUaAndHint(userAgent, deviceHint);
+    const browser = detectBrowserFromUa(userAgent, browserHint);
 
     const existingLive = liveSessions.get(sessionId);
+    const knownFirstSession = visitorFirstSession.get(visitorId);
+    let visitorType = 'new';
+    if (knownFirstSession && knownFirstSession !== sessionId) {
+      visitorType = 'returning';
+    } else if (!knownFirstSession && isReturningHint === true) {
+      visitorType = 'returning';
+    } else if (existingLive && (existingLive.visitorType === 'new' || existingLive.visitorType === 'returning')) {
+      visitorType = String(existingLive.visitorType);
+    }
+
     const source =
       existingLive && existingLive.source && !referrerHost && !cleanUtmSource && !cleanUtmMedium && !cleanUtmCampaign
         ? String(existingLive.source)
@@ -353,6 +421,8 @@ export function createAnalyticsStore({ persistentFile = true } = {}) {
       landingPath: existingLive ? existingLive.landingPath : landingClean,
       source,
       device,
+      browser,
+      visitorType,
       referrerHost: existingLive && existingLive.referrerHost ? existingLive.referrerHost : referrerHost,
       utmSource: cleanUtmSource || (existingLive ? existingLive.utmSource : undefined),
       utmMedium: cleanUtmMedium || (existingLive ? existingLive.utmMedium : undefined),
@@ -370,13 +440,30 @@ export function createAnalyticsStore({ persistentFile = true } = {}) {
     const cleanServiceId = type === 'service_view' ? String(serviceId || '').trim().slice(0, 80) : '';
     const cleanServiceTitle =
       type === 'service_view' ? String(serviceTitle || '').trim().slice(0, 120) : '';
+    const isButtonClick = type === 'quote_click' || type === 'whatsapp_click';
+    const cleanActionLabel = isButtonClick ? sanitizeActionLabel(actionLabel) : undefined;
+    const cleanTargetUrl = isButtonClick ? sanitizeActionTargetUrl(targetUrl) : undefined;
+
     const dedupeKey = `${sessionId}:${type}:${pathClean}:${cleanServiceId}`;
-    const ttlMs = type === 'service_view' ? SERVICE_VIEW_DEDUPE_MS : PAGE_VIEW_DEDUPE_MS;
+    const ttlMs =
+      type === 'service_view'
+        ? SERVICE_VIEW_DEDUPE_MS
+        : isButtonClick
+          ? BUTTON_CLICK_DEDUPE_MS
+          : PAGE_VIEW_DEDUPE_MS;
     const existingExp = dedupeCache.get(dedupeKey);
     if (existingExp && nowMs < existingExp) {
       return { ok: true, ignored: true, reason: 'duplicate' };
     }
     dedupeCache.set(dedupeKey, nowMs + ttlMs);
+
+    if (!visitorFirstSession.has(visitorId)) {
+      if (visitorFirstSession.size >= MAX_SEEN_VISITORS) {
+        const oldestKey = visitorFirstSession.keys().next().value;
+        if (oldestKey) visitorFirstSession.delete(oldestKey);
+      }
+      visitorFirstSession.set(visitorId, sessionId);
+    }
 
     const serverDate = new Date(nowMs);
     const event = {
@@ -386,10 +473,14 @@ export function createAnalyticsStore({ persistentFile = true } = {}) {
       landingPath: existingLive ? existingLive.landingPath : landingClean,
       ...(cleanServiceId ? { serviceId: cleanServiceId } : {}),
       ...(cleanServiceTitle ? { serviceTitle: cleanServiceTitle } : {}),
+      ...(cleanActionLabel ? { actionLabel: cleanActionLabel } : {}),
+      ...(cleanTargetUrl ? { targetUrl: cleanTargetUrl } : {}),
       visitorId,
       sessionId,
       source,
       device,
+      browser,
+      visitorType,
       ...(referrerHost ? { referrerHost } : {}),
       ...(cleanUtmSource ? { utmSource: cleanUtmSource } : {}),
       ...(cleanUtmMedium ? { utmMedium: cleanUtmMedium } : {}),
@@ -404,7 +495,21 @@ export function createAnalyticsStore({ persistentFile = true } = {}) {
     }
     scheduleFlush();
 
-    return { ok: true, ignored: false, action: 'recorded', eventId: event.id, source };
+    return {
+      ok: true,
+      ignored: false,
+      action: 'recorded',
+      eventId: event.id,
+      type,
+      path: pathClean,
+      source,
+      device,
+      browser,
+      visitorType,
+      createdAt: event.createdAt,
+      ...(cleanActionLabel ? { actionLabel: cleanActionLabel } : {}),
+      ...(cleanTargetUrl ? { targetUrl: cleanTargetUrl } : {}),
+    };
   }
 
   function getLiveSnapshot(nowMs = Date.now()) {
@@ -417,6 +522,8 @@ export function createAnalyticsStore({ persistentFile = true } = {}) {
         landingPath: s.landingPath,
         source: s.source,
         device: s.device,
+        browser: s.browser || 'Other',
+        visitorType: s.visitorType === 'returning' ? 'returning' : 'new',
         referrerHost: s.referrerHost || '',
         startedAt: new Date(Number(s.startedAtMs)).toISOString(),
         lastSeenAt: new Date(Number(s.lastSeenMs)).toISOString(),
@@ -442,6 +549,88 @@ export function createAnalyticsStore({ persistentFile = true } = {}) {
       .reverse();
   }
 
+  function getDailySummary(targetDateKey = getUtcDateKey()) {
+    const safeDateKey = /^\d{4}-\d{2}-\d{2}$/.test(String(targetDateKey || ''))
+      ? String(targetDateKey)
+      : getUtcDateKey();
+
+    const dayEvents = events.filter((ev) => String(ev.dateKey || '') === safeDateKey);
+    const pageViews = dayEvents.filter((ev) => ev.type === 'page_view');
+    const serviceViews = dayEvents.filter((ev) => ev.type === 'service_view');
+    const quoteClicks = dayEvents.filter((ev) => ev.type === 'quote_click');
+    const whatsappClicks = dayEvents.filter((ev) => ev.type === 'whatsapp_click');
+
+    const uniqueVisitorMap = new Map();
+    const uniqueSessions = new Set();
+    const pageMap = new Map();
+    const serviceMap = new Map();
+    const sourceMap = new Map();
+    const deviceMap = new Map();
+    const browserMap = new Map();
+
+    for (const ev of pageViews) {
+      const vid = String(ev.visitorId || '');
+      if (vid) {
+        const existingType = uniqueVisitorMap.get(vid);
+        if (!existingType || ev.visitorType === 'returning') {
+          uniqueVisitorMap.set(vid, ev.visitorType === 'returning' ? 'returning' : 'new');
+        }
+      }
+      const sid = String(ev.sessionId || `${vid}:${safeDateKey}`);
+      if (sid) uniqueSessions.add(sid);
+
+      const pagePath = String(ev.path || '/');
+      pageMap.set(pagePath, (pageMap.get(pagePath) || 0) + 1);
+
+      const srcLabel = ev.source === 'Search' ? 'Organic Search' : String(ev.source || 'Direct');
+      sourceMap.set(srcLabel, (sourceMap.get(srcLabel) || 0) + 1);
+
+      const devLabel = String(ev.device || 'Desktop');
+      deviceMap.set(devLabel, (deviceMap.get(devLabel) || 0) + 1);
+
+      const browserLabel = String(ev.browser || 'Other');
+      browserMap.set(browserLabel, (browserMap.get(browserLabel) || 0) + 1);
+    }
+
+    for (const ev of serviceViews) {
+      const label = String(ev.serviceTitle || ev.serviceId || 'Service');
+      serviceMap.set(label, (serviceMap.get(label) || 0) + 1);
+    }
+
+    let newVisitors = 0;
+    let returningVisitors = 0;
+    for (const vType of uniqueVisitorMap.values()) {
+      if (vType === 'returning') returningVisitors += 1;
+      else newVisitors += 1;
+    }
+
+    const toSortedList = (map, maxItems = 10) =>
+      Array.from(map.entries())
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, maxItems)
+        .map(([label, count]) => ({ label, count }));
+
+    return {
+      dateKey: safeDateKey,
+      totalVisits: pageViews.length,
+      uniqueVisitors: uniqueVisitorMap.size,
+      uniqueSessions: uniqueSessions.size,
+      newVisitors,
+      returningVisitors,
+      serviceViews: serviceViews.length,
+      topPages: toSortedList(pageMap, 10),
+      topServices: toSortedList(serviceMap, 8),
+      trafficSources: toSortedList(sourceMap, 8),
+      deviceCategories: toSortedList(deviceMap, 6),
+      browserCategories: toSortedList(browserMap, 8),
+      buttonClicks: {
+        quoteClick: quoteClicks.length,
+        whatsappClick: whatsappClicks.length,
+        total: quoteClicks.length + whatsappClicks.length,
+      },
+    };
+  }
+
   function getStorageMode() {
     return canUseDisk ? 'server_file' : 'memory_ephemeral';
   }
@@ -450,6 +639,7 @@ export function createAnalyticsStore({ persistentFile = true } = {}) {
     ingestEvent,
     getLiveSnapshot,
     getEvents,
+    getDailySummary,
     getStorageMode,
   };
 }

@@ -2,6 +2,7 @@ import React from 'react';
 import type { SiteSettings } from '../types/models';
 import { OFFICIAL_LOGO_WHITE_URL } from './BrandMark';
 import { StaticNetworkWatermark } from './StaticNetworkWatermark';
+import { resolvePublicContactEmails } from '../lib/format';
 
 interface DocumentLetterheadProps {
   title: string;
@@ -80,7 +81,12 @@ export function DocumentLetterhead({
       <div className="relative border-t border-[#CBDCE2] bg-[#F3F8FA] px-6 sm:px-8 py-3 text-[11px] text-[#4E6472] flex flex-wrap items-center justify-between gap-2">
         <span className="font-medium text-[#091929]">{settings.businessName || 'Genius Digital'}</span>
         <span>
-          {settings.location} · {settings.email} · WhatsApp {settings.whatsappDisplay}
+          {(() => {
+            const { primary, additional } = resolvePublicContactEmails(settings.email);
+            return `${settings.location} · ${primary}${
+              additional && additional.toLowerCase() !== primary.toLowerCase() ? ` · ${additional}` : ''
+            } · WhatsApp ${settings.whatsappDisplay}`;
+          })()}
         </span>
       </div>
     </div>

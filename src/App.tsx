@@ -27,6 +27,7 @@ import {
 import { readPublicCache, writePublicCache } from './lib/publicCache';
 import { trackPageView } from './lib/analytics';
 import { buildRoutePath, resolveLocation } from './lib/routing';
+import { resolveOfficialPublicEmail } from './lib/format';
 import { buildServiceSocialMetadata } from './lib/share';
 import {
   buildRouteJsonLd,
@@ -383,7 +384,11 @@ export default function App() {
         (snap) => {
           if (snap.exists()) {
             const d = snap.data() as SiteSettings;
-            const nextSettings: SiteSettings = { ...d, updatedAt: snapTsToIso(d.updatedAt) };
+            const nextSettings: SiteSettings = {
+              ...d,
+              email: resolveOfficialPublicEmail(d.email),
+              updatedAt: snapTsToIso(d.updatedAt),
+            };
             setSettings(nextSettings);
             writePublicCache({ settings: nextSettings });
             setCatalogError(false);
@@ -741,6 +746,26 @@ export default function App() {
             : undefined
         : undefined;
     const homeSeo = route === 'home' ? homepageConfig?.seo : undefined;
+    const rawHomeTitle = (homeSeo?.seoTitle || settings?.metaTitle || '').trim();
+    const rawHomeDesc = (homeSeo?.metaDescription || settings?.metaDescription || '').trim();
+    const rawHomeOgTitle = (homeSeo?.ogTitle || '').trim();
+    const rawHomeOgDesc = (homeSeo?.ogDescription || '').trim();
+
+    const LEGACY_HOME_TITLE =
+      'Genius Digital | Digital Solutions, Software Development & Creative Design';
+    const LEGACY_HOME_DESCS = new Set([
+      'Digital Solutions, Software Development, Creative Design, Data Solutions, and independent Online Cyber & Government application assistance in Nairobi, Kenya.',
+      'Genius Digital delivers powerful digital solutions, innovative software development, professional creative design, branding and reliable online business services.',
+    ]);
+
+    const effectiveHomeTitle =
+      rawHomeTitle && rawHomeTitle !== LEGACY_HOME_TITLE ? rawHomeTitle : undefined;
+    const effectiveHomeDesc =
+      rawHomeDesc && !LEGACY_HOME_DESCS.has(rawHomeDesc) ? rawHomeDesc : undefined;
+    const effectiveHomeOgTitle =
+      rawHomeOgTitle && rawHomeOgTitle !== LEGACY_HOME_TITLE ? rawHomeOgTitle : undefined;
+    const effectiveHomeOgDesc =
+      rawHomeOgDesc && !LEGACY_HOME_DESCS.has(rawHomeOgDesc) ? rawHomeOgDesc : undefined;
 
     const routeSeo = resolveRouteSeoMeta({
       route,
@@ -751,8 +776,8 @@ export default function App() {
       pageOverride:
         route === 'home'
           ? {
-              seoTitle: homeSeo?.seoTitle || settings?.metaTitle,
-              metaDescription: homeSeo?.metaDescription || settings?.metaDescription,
+              seoTitle: effectiveHomeTitle,
+              metaDescription: effectiveHomeDesc,
               canonicalUrl: homeSeo?.canonicalUrl,
             }
           : pageInfoSeo
@@ -768,9 +793,12 @@ export default function App() {
 
     const finalTitle = serviceSocial?.title || routeSeo.title;
     const finalDescription = serviceSocial?.description || routeSeo.description;
-    const finalOgTitle = serviceSocial?.title || (route === 'home' ? homeSeo?.ogTitle : undefined) || routeSeo.ogTitle;
+    const finalOgTitle =
+      serviceSocial?.title || (route === 'home' ? effectiveHomeOgTitle : undefined) || routeSeo.ogTitle;
     const finalOgDescription =
-      serviceSocial?.description || (route === 'home' ? homeSeo?.ogDescription : undefined) || routeSeo.ogDescription;
+      serviceSocial?.description ||
+      (route === 'home' ? effectiveHomeOgDesc : undefined) ||
+      routeSeo.ogDescription;
     const finalCanonical = serviceSocial?.canonicalUrl || routeSeo.canonicalUrl;
     const finalAlt = serviceSocial
       ? `${activeService!.title} — Genius Digital service preview`

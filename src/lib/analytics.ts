@@ -10,12 +10,14 @@ import {
 import type {
   AnalyticsDevice,
   AnalyticsEventRecord,
+  DailyVisitorSummary,
   LiveVisitorSnapshot,
 } from '../types/models';
 import { resolveCurrentAdminAccess, type AdminReadAccess } from './adminAccess';
 import { auth, db } from './firebase';
 
 const VISITOR_KEY = 'gd_analytics_vid_v2';
+const VISITOR_FIRST_SESSION_KEY = 'gd_analytics_first_sid_v2';
 const SESSION_KEY = 'gd_analytics_sid_v2';
 const SESSION_LAST_KEY = 'gd_analytics_sid_last_v2';
 const LANDING_KEY = 'gd_analytics_landing_v2';
@@ -160,6 +162,54 @@ function detectDevice(): AnalyticsDevice {
   return 'Desktop';
 }
 
+type BrowserCategory =
+  | 'Chrome'
+  | 'Safari'
+  | 'Firefox'
+  | 'Edge'
+  | 'Opera'
+  | 'Samsung Internet'
+  | 'Other';
+
+function detectBrowser(): BrowserCategory {
+  const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
+  if (/SamsungBrowser\//i.test(ua)) return 'Samsung Internet';
+  if (/EdgA?\/|EdgiOS\/|Edge\//i.test(ua)) return 'Edge';
+  if (/OPR\/|Opera\//i.test(ua)) return 'Opera';
+  if (/Firefox\/|FxiOS\//i.test(ua)) return 'Firefox';
+  if (/CriOS\/|Chrome\//i.test(ua) && !/Chromium/i.test(ua)) return 'Chrome';
+  if (/Safari\//i.test(ua) && !/Chrome\/|CriOS\/|Chromium|Android/i.test(ua)) return 'Safari';
+  return 'Other';
+}
+
+function getIsReturningVisitor(sessionId: string): boolean {
+  try {
+    const firstSession = window.localStorage.getItem(VISITOR_FIRST_SESSION_KEY);
+    if (!firstSession) {
+      window.localStorage.setItem(VISITOR_FIRST_SESSION_KEY, sessionId);
+      return false;
+    }
+    return firstSession !== sessionId;
+  } catch {
+    return false;
+  }
+}
+
+function sanitizeClientTargetUrl(raw: string): string | undefined {
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+  if (trimmed.startsWith('/')) {
+    return trimmed.split('?')[0].split('#')[0].slice(0, 120) || undefined;
+  }
+  try {
+    const parsed = new URL(trimmed, window.location.origin);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return undefined;
+    return `${parsed.protocol}//${parsed.hostname}${parsed.pathname}`.slice(0, 180);
+  } catch {
+    return undefined;
+  }
+}
+
 function readUtmParams(): {
   utmSource?: string;
   utmMedium?: string;
@@ -260,6 +310,52 @@ function handlePageHide(): void {
   sendLeaveBeacon();
 }
 
+function handleImportantButtonClick(event: MouseEvent): void {
+  if (isPrivacyOptedOut() || isExcludedAdminVisitor()) return;
+  const target = event.target as HTMLElement | null;
+  if (!target || typeof target.closest !== 'function') return;
+
+  const clickable = target.closest('a, button') as HTMLAnchorElement | HTMLButtonElement | null;
+  if (!clickable) return;
+
+  const explicitTrack = clickable.getAttribute('data-track');
+  const href = clickable.tagName === 'A' ? clickable.getAttribute('href') || '' : '';
+  const textLabel = (
+    clickable.getAttribute('aria-label') ||
+    clickable.textContent ||
+    ''
+  )
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 80);
+
+  const isWhatsAppHref =
+    /(?:^|\/\/|\.)(?:wa\.me|api\.whatsapp\.com|whatsapp\.com)(?:\/|$|\?)/i.test(href);
+  const isWhatsAppButton =
+    explicitTrack === 'whatsapp-click' || isWhatsAppHref;
+
+  if (isWhatsAppButton) {
+    trackButtonClick('whatsapp_click', {
+      actionLabel: textLabel || 'WhatsApp Contact',
+      targetUrl: href || undefined,
+    });
+    return;
+  }
+
+  const isQuoteHref = /^\/quote(?:$|\?|#)/i.test(href);
+  const isQuoteText =
+    /^(?:request a quote|get a quote|start a quote|request quote|quote now)\b/i.test(textLabel);
+  const isQuoteButton =
+    explicitTrack === 'quote-click' || isQuoteHref || isQuoteText;
+
+  if (isQuoteButton) {
+    trackButtonClick('quote_click', {
+      actionLabel: textLabel || 'Request a Quote',
+      targetUrl: href || '/quote',
+    });
+  }
+}
+
 export function startAnalyticsPresence(): void {
   if (typeof window === 'undefined') return;
   if (isPrivacyOptedOut() || isExcludedAdminVisitor()) {
@@ -270,6 +366,7 @@ export function startAnalyticsPresence(): void {
 
   if (!listenersAttached) {
     document.addEventListener('visibilitychange', handleVisibilityChange);
+    document.addEventListener('click', handleImportantButtonClick, true);
     window.addEventListener('pagehide', handlePageHide);
     listenersAttached = true;
   }
@@ -287,6 +384,7 @@ export function stopAnalyticsPresence(): void {
   }
   if (listenersAttached && typeof window !== 'undefined') {
     document.removeEventListener('visibilitychange', handleVisibilityChange);
+    document.removeEventListener('click', handleImportantButtonClick, true);
     window.removeEventListener('pagehide', handlePageHide);
     listenersAttached = false;
   }
@@ -341,6 +439,8 @@ export function trackPageView(route: string): void {
     referrer: typeof document !== 'undefined' ? document.referrer : '',
     ...utm,
     device: detectDevice(),
+    browser: detectBrowser(),
+    isReturning: getIsReturningVisitor(sessionId),
   });
 }
 
@@ -366,7 +466,43 @@ export function trackServiceView(serviceId: string, serviceTitle: string): void 
     referrer: typeof document !== 'undefined' ? document.referrer : '',
     ...utm,
     device: detectDevice(),
+    browser: detectBrowser(),
+    isReturning: getIsReturningVisitor(sessionId),
   });
+}
+
+export function trackButtonClick(
+  type: 'quote_click' | 'whatsapp_click',
+  options?: { path?: string; actionLabel?: string; targetUrl?: string },
+): void {
+  if (typeof window === 'undefined') return;
+  if (isPrivacyOptedOut() || isExcludedAdminVisitor()) return;
+
+  const path = options?.path ? normalizeRouteToPath(options.path) || lastTrackedPath : lastTrackedPath;
+  if (shouldSkipDuplicate(`btn:${type}:${path}`, 15_000)) return;
+
+  const { sessionId, landingPath } = getOrCreateSession(path);
+  const utm = readUtmParams();
+  const safeTarget = options?.targetUrl ? sanitizeClientTargetUrl(options.targetUrl) : undefined;
+  const cleanLabel = options?.actionLabel ? options.actionLabel.trim().slice(0, 80) : undefined;
+
+  postAnalyticsEvent(
+    {
+      type,
+      path,
+      landingPath,
+      ...(cleanLabel ? { actionLabel: cleanLabel } : {}),
+      ...(safeTarget ? { targetUrl: safeTarget } : {}),
+      visitorId: getVisitorId(),
+      sessionId,
+      referrer: typeof document !== 'undefined' ? document.referrer : '',
+      ...utm,
+      device: detectDevice(),
+      browser: detectBrowser(),
+      isReturning: getIsReturningVisitor(sessionId),
+    },
+    type === 'whatsapp_click',
+  );
 }
 
 function tsToIso(val: unknown): string | undefined {
@@ -391,6 +527,8 @@ export interface AnalyticsSummaryBundle {
   events: AnalyticsEventRecord[];
   live: LiveVisitorSnapshot | null;
   storageMode: 'server_file' | 'memory_ephemeral' | 'firestore_only';
+  emailConfigured?: boolean;
+  notificationRecipients?: string[];
 }
 
 async function fetchServerAnalyticsSummary(days: number): Promise<AnalyticsSummaryBundle | null> {
@@ -409,6 +547,10 @@ async function fetchServerAnalyticsSummary(days: number): Promise<AnalyticsSumma
       events: Array.isArray(data.events) ? (data.events as AnalyticsEventRecord[]) : [],
       live: (data.live as LiveVisitorSnapshot) || null,
       storageMode: data.storageMode === 'server_file' ? 'server_file' : 'memory_ephemeral',
+      emailConfigured: typeof data.emailConfigured === 'boolean' ? data.emailConfigured : undefined,
+      notificationRecipients: Array.isArray(data.notificationRecipients)
+        ? (data.notificationRecipients as string[])
+        : undefined,
     };
   } catch {
     return null;
@@ -480,6 +622,8 @@ export async function fetchAnalyticsBundle(
       events: mergeEvents(serverBundle.events, firestoreEvents),
       live: serverBundle.live,
       storageMode: serverBundle.storageMode,
+      emailConfigured: serverBundle.emailConfigured,
+      notificationRecipients: serverBundle.notificationRecipients,
     };
   }
 
@@ -523,6 +667,53 @@ export async function fetchLiveVisitors(
       ...(data.live as LiveVisitorSnapshot),
       storageMode: data.storageMode,
     };
+  } catch {
+    return null;
+  }
+}
+
+export interface DailyVisitorReportResponse {
+  ok: boolean;
+  dateKey: string;
+  summary: DailyVisitorSummary;
+  email: {
+    configured: boolean;
+    sent: boolean;
+    skipped: boolean;
+    reason?: string;
+    code?: string;
+    recipientCount: number;
+    recipientsMasked?: string[];
+  };
+  notificationRecipients?: string[];
+}
+
+export async function requestDailyVisitorReport(options?: {
+  dateKey?: string;
+  dryRun?: boolean;
+  force?: boolean;
+}): Promise<DailyVisitorReportResponse | null> {
+  const headers = await getBearerAuthHeaders();
+  if (!headers) return null;
+  const dryRun = options?.dryRun !== false;
+  try {
+    const res = await fetch('/api/analytics/daily-report', {
+      method: 'POST',
+      headers: {
+        ...headers,
+        'Content-Type': 'application/json',
+      },
+      credentials: 'same-origin',
+      body: JSON.stringify({
+        ...(options?.dateKey ? { date: options.dateKey } : {}),
+        dryRun,
+        force: Boolean(options?.force),
+      }),
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (!data?.summary) return null;
+    return data as DailyVisitorReportResponse;
   } catch {
     return null;
   }

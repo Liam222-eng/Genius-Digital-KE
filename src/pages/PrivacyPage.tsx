@@ -1,12 +1,15 @@
 import React from 'react';
 import type { SiteSettings } from '../types/models';
-import { buildMailtoUrl, buildWhatsAppUrl } from '../lib/format';
+import { buildMailtoUrl, buildWhatsAppUrl, resolvePublicContactEmails } from '../lib/format';
 
 interface PrivacyPageProps {
   settings: SiteSettings;
 }
 
 export function PrivacyPage({ settings }: PrivacyPageProps) {
+  const { primary: primaryEmail, additional: additionalEmail } = resolvePublicContactEmails(
+    settings.email,
+  );
   return (
     <div className="pb-16">
       <section className="gd-ambient-hero border-b border-[#DCE5EE]">
@@ -57,11 +60,23 @@ export function PrivacyPage({ settings }: PrivacyPageProps) {
             <p>
               To request access to, correction of, or deletion of personal data you have submitted to {settings.businessName}, please email{' '}
               <a
-                href={buildMailtoUrl(settings.email, 'Privacy & Data Request — Genius Digital', '')}
+                href={buildMailtoUrl(primaryEmail, 'Privacy & Data Request — Genius Digital', '')}
                 className="text-[#00F6C5] hover:text-white font-medium underline underline-offset-2 break-all"
               >
-                {settings.email}
-              </a>{' '}
+                {primaryEmail}
+              </a>
+              {additionalEmail && additionalEmail.toLowerCase() !== primaryEmail.toLowerCase() && (
+                <>
+                  {' '}
+                  or{' '}
+                  <a
+                    href={buildMailtoUrl(additionalEmail, 'Privacy & Data Request — Genius Digital', '')}
+                    className="text-[#00F6C5] hover:text-white font-medium underline underline-offset-2 break-all"
+                  >
+                    {additionalEmail}
+                  </a>
+                </>
+              )}{' '}
               or message us on WhatsApp at{' '}
               <a
                 href={buildWhatsAppUrl(

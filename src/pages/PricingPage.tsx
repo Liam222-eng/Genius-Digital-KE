@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { ArrowRight, Check, Columns2, Minus, Sparkles, Star } from 'lucide-react';
+import { ArrowRight, Check, Columns2, Minus, Star } from 'lucide-react';
 import type { PageRoute, PricingPackageRecord, ServiceItem, SiteSettings } from '../types/models';
 import { formatKes } from '../lib/format';
 import {
@@ -116,10 +116,8 @@ export function PricingPage({
                 return (
                   <div
                     key={pkg.id}
-                    className={`gd-dark-surface gd-glass-card gd-card-hover rounded-2xl p-6 flex flex-col justify-between gap-6 ${
-                      pkg.featured || pkg.popular
-                        ? '!border-[#00F6C5]/55 ring-1 ring-[#00F6C5]/30'
-                        : ''
+                    className={`gd-dark-surface gd-glass-card gd-card-hover p-6 flex flex-col justify-between gap-6 ${
+                      pkg.featured || pkg.popular ? 'gd-glass-card-featured' : ''
                     }`}
                   >
                     <div className="space-y-4">
@@ -127,25 +125,24 @@ export function PricingPage({
                         <img
                           src={pkg.imageUrl}
                           alt={pkg.name}
-                          className="w-full h-40 object-cover rounded-xl border border-[#16404A] bg-[#0F2532]"
+                          className="w-full h-40 object-cover rounded-xl border border-white/12 bg-[#0F2532]"
                         />
                       )}
 
                       <div className="flex items-start justify-between gap-2">
                         <div className="space-y-1">
-                          <div className="flex flex-wrap items-center gap-1.5">
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                             <p className="text-xs font-semibold uppercase tracking-wide text-[#00F6C5]">
                               {pkg.serviceTitle || pkg.category}
                             </p>
                             {pkg.popular && (
-                              <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#00F6C5] text-[#091929]">
-                                <Sparkles className="w-2.5 h-2.5" />
-                                Popular
+                              <span className="text-[11px] font-semibold text-white">
+                                · Popular
                               </span>
                             )}
                             {pkg.customLabel && (
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold border border-[#00F6C5]/40 text-[#00F6C5]">
-                                {pkg.customLabel}
+                              <span className="text-[11px] font-medium text-[#AABBC7]">
+                                · {pkg.customLabel}
                               </span>
                             )}
                           </div>
@@ -183,7 +180,7 @@ export function PricingPage({
                       </p>
 
                       {featureItems.length > 0 && (
-                        <ul className="space-y-2 pt-3 border-t border-[#16404A] text-sm">
+                        <ul className="space-y-2 pt-3 border-t border-white/12 text-sm">
                           {featureItems.map((feat, idx) => (
                             <li
                               key={`${feat.text}-${idx}`}
@@ -256,7 +253,7 @@ export function PricingPage({
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse text-sm">
                     <thead>
-                      <tr className="border-b border-[#16404A] bg-[#0F2532]/70">
+                      <tr className="border-b border-white/12 bg-white/[0.03]">
                         <th className="py-3.5 px-5 text-xs font-semibold text-[#AABBC7] min-w-[210px]">
                           Deliverable
                         </th>

@@ -140,8 +140,45 @@ export function buildWhatsAppUrl(digits: string, text: string): string {
   return `https://wa.me/${cleanDigits}?text=${encodeURIComponent(text)}`;
 }
 
-export function buildMailtoUrl(email: string, subject: string, body: string): string {
-  return `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+export function buildMailtoUrl(email: string, subject = '', body = ''): string {
+  const cleanEmail = email.trim();
+  const params: string[] = [];
+  if (subject) params.push(`subject=${encodeURIComponent(subject)}`);
+  if (body) params.push(`body=${encodeURIComponent(body)}`);
+  return params.length > 0 ? `mailto:${cleanEmail}?${params.join('&')}` : `mailto:${cleanEmail}`;
+}
+
+export const OFFICIAL_PUBLIC_EMAIL = 'info@geniusdigital.co.ke';
+export const ADDITIONAL_PUBLIC_EMAIL = 'geniusdigitalcreatives@gmail.com';
+
+const DEPRECATED_PRIMARY_EMAILS = new Set([
+  'geniusdigital@gmail.com',
+  'geniusdigitalcreatives@gmail.com',
+]);
+
+export function resolveOfficialPublicEmail(raw?: string | null): string {
+  const trimmed = (raw || '').trim();
+  if (!trimmed || DEPRECATED_PRIMARY_EMAILS.has(trimmed.toLowerCase())) {
+    return OFFICIAL_PUBLIC_EMAIL;
+  }
+  return trimmed;
+}
+
+export function resolvePublicContactEmails(raw?: string | null): {
+  primary: string;
+  additional: string;
+} {
+  const trimmed = (raw || '').trim();
+  const isValid = Boolean(trimmed && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed));
+  const lower = trimmed.toLowerCase();
+  const additional =
+    isValid && lower !== OFFICIAL_PUBLIC_EMAIL.toLowerCase() && lower !== 'geniusdigital@gmail.com'
+      ? trimmed
+      : ADDITIONAL_PUBLIC_EMAIL;
+  return {
+    primary: OFFICIAL_PUBLIC_EMAIL,
+    additional,
+  };
 }
 
 export function computeQuoteTotals(

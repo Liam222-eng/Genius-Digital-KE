@@ -4,7 +4,7 @@ import crypto from 'crypto';
 import { GoogleGenAI } from '@google/genai';
 import { z } from 'zod';
 import { fetchPublicMediaOgImage, renderServiceOgHtml, renderSitemapXml } from './service-og.mjs';
-import { createAnalyticsStore } from './analytics-store.mjs';
+import { createAnalyticsStore, getUtcDateKey } from './analytics-store.mjs';
 import {
   checkAdminAnalyticsAccess,
   extractBearerToken,
@@ -21,9 +21,11 @@ import {
 } from './redis-store.mjs';
 import {
   createResendMailer,
+  DEFAULT_BUSINESS_NOTIFICATION_RECIPIENTS,
   isResendConfigured,
   isValidEmailAddress,
   maskEmailAddress,
+  resolveNotificationRecipients,
 } from './email.mjs';
 import { createOtpStore } from './otp-store.mjs';
 
@@ -1376,9 +1378,17 @@ export function createApiApp(options = {}) {
       const readBool = (key) =>
         typeof fields[key]?.booleanValue === 'boolean' ? fields[key].booleanValue : undefined;
 
+      const rawEmail = readStr('email');
+      const normalizedEmail =
+        !rawEmail ||
+        rawEmail.toLowerCase() === 'geniusdigital@gmail.com' ||
+        rawEmail.toLowerCase() === 'geniusdigitalcreatives@gmail.com'
+          ? 'info@geniusdigital.co.ke'
+          : rawEmail;
+
       const parsed = {
         businessName: readStr('businessName') || 'Genius Digital',
-        email: readStr('email'),
+        email: normalizedEmail,
         enquiryNotificationEmail: readStr('enquiryNotificationEmail'),
         emailSenderName: readStr('emailSenderName'),
         enquiryNotificationsEnabled: readBool('enquiryNotificationsEnabled'),
@@ -1438,6 +1448,88 @@ export function createApiApp(options = {}) {
     authorizationConfirmed: z.boolean().optional(),
   });
 
+  const localInteractionAlertDedupe = new Map();
+  const localDailyReportDedupe = new Map();
+  const INTERACTION_ALERT_COOLDOWN_MS = 5 * 60_000; // 5-min cooldown per session+button
+  const DAILY_REPORT_DEDUPE_TTL_MS = 48 * 60 * 60_000;
+
+  function resolveBusinessRecipients(siteSettings) {
+    const extras = [];
+    if (isValidEmailAddress(siteSettings?.enquiryNotificationEmail)) {
+      extras.push(siteSettings.enquiryNotificationEmail);
+    }
+    if (isValidEmailAddress(siteSettings?.email)) {
+      extras.push(siteSettings.email);
+    }
+    return resolveNotificationRecipients(DEFAULT_BUSINESS_NOTIFICATION_RECIPIENTS, extras);
+  }
+
+  function isValidCronRequest(req) {
+    const configuredSecret = String(options.cronSecret ?? process.env.CRON_SECRET ?? '').trim();
+    if (!configuredSecret) return false;
+    const token = extractBearerToken(req);
+    if (!token || token.length !== configuredSecret.length) return false;
+    try {
+      return crypto.timingSafeEqual(Buffer.from(token), Buffer.from(configuredSecret));
+    } catch {
+      return false;
+    }
+  }
+
+  async function claimInteractionAlertDedupe(sessionId, type) {
+    const bucketKey = `${sessionId}:${type}`;
+    const redisKey = `gd:notify:click:${bucketKey}`;
+    if (redisConfigured && typeof redisClient?.exec === 'function') {
+      try {
+        const res = await redisClient.exec(['SET', redisKey, '1', 'NX', 'EX', 300]);
+        return res === 'OK';
+      } catch {
+        // Fall through to bounded in-memory dedupe
+      }
+    }
+    const now = nowFn();
+    for (const [k, exp] of localInteractionAlertDedupe.entries()) {
+      if (exp <= now) localInteractionAlertDedupe.delete(k);
+    }
+    if (localInteractionAlertDedupe.size > 5_000) localInteractionAlertDedupe.clear();
+    if (localInteractionAlertDedupe.has(bucketKey)) return false;
+    localInteractionAlertDedupe.set(bucketKey, now + INTERACTION_ALERT_COOLDOWN_MS);
+    return true;
+  }
+
+  async function claimDailyReportDedupe(dateKey) {
+    const redisKey = `gd:notify:daily_report:${dateKey}`;
+    if (redisConfigured && typeof redisClient?.exec === 'function') {
+      try {
+        const res = await redisClient.exec(['SET', redisKey, '1', 'NX', 'EX', 172_800]);
+        return res === 'OK';
+      } catch {
+        // Fall through to bounded in-memory dedupe
+      }
+    }
+    const now = nowFn();
+    for (const [k, exp] of localDailyReportDedupe.entries()) {
+      if (exp <= now) localDailyReportDedupe.delete(k);
+    }
+    if (localDailyReportDedupe.has(dateKey)) return false;
+    localDailyReportDedupe.set(dateKey, now + DAILY_REPORT_DEDUPE_TTL_MS);
+    return true;
+  }
+
+  function resolvePortalBaseUrl(req) {
+    const rawHost = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
+    const hostOnly = rawHost.split(':')[0].toLowerCase();
+    const isAllowedHost =
+      hostOnly === 'geniusdigital.co.ke' ||
+      hostOnly.endsWith('.geniusdigital.co.ke') ||
+      hostOnly === 'localhost' ||
+      hostOnly === '127.0.0.1';
+    const proto = String(req.headers['x-forwarded-proto'] || 'https').split(',')[0].trim();
+    return isAllowedHost
+      ? `${proto === 'http' ? 'http' : 'https'}://${rawHost}`
+      : 'https://www.geniusdigital.co.ke';
+  }
+
   app.post('/api/notifications/submission', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store, private');
     if (!hasValidCsrfGuard(req)) {
@@ -1480,12 +1572,8 @@ export function createApiApp(options = {}) {
       return;
     }
 
-    const recipient = isValidEmailAddress(siteSettings?.enquiryNotificationEmail)
-      ? siteSettings.enquiryNotificationEmail
-      : isValidEmailAddress(siteSettings?.email)
-        ? siteSettings.email
-        : '';
-    if (!recipient) {
+    const recipients = resolveBusinessRecipients(siteSettings);
+    if (recipients.length === 0) {
       res.status(200).json({ ok: false, sent: false, skipped: true, reason: 'no-recipient-configured' });
       return;
     }
@@ -1525,26 +1613,16 @@ export function createApiApp(options = {}) {
       { label: 'Documents Note', value: d.documentsNote },
     ];
 
-    const rawHost = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
-    const hostOnly = rawHost.split(':')[0].toLowerCase();
-    const isAllowedHost =
-      hostOnly === 'geniusdigital.co.ke' ||
-      hostOnly.endsWith('.geniusdigital.co.ke') ||
-      hostOnly === 'localhost' ||
-      hostOnly === '127.0.0.1';
-    const proto = String(req.headers['x-forwarded-proto'] || 'https').split(',')[0].trim();
     const tabMap = {
       enquiry: 'enquiries',
       quote: 'quotes',
       cyber: 'cyber',
       cyber_service: 'cyber',
     };
-    const portalUrl = isAllowedHost
-      ? `${proto === 'http' ? 'http' : 'https'}://${rawHost}/admin/${tabMap[d.type]}`
-      : `https://www.geniusdigital.co.ke/admin/${tabMap[d.type]}`;
+    const portalUrl = `${resolvePortalBaseUrl(req)}/admin/${tabMap[d.type]}`;
 
     const result = await mailer.sendNotificationEmail({
-      to: recipient,
+      to: recipients,
       replyTo: d.email && isValidEmailAddress(d.email) ? d.email : undefined,
       senderName,
       type: d.type,
@@ -1555,11 +1633,20 @@ export function createApiApp(options = {}) {
     });
 
     if (!result.ok) {
-      res.status(200).json({ ok: false, sent: false, code: result.code || 'email-delivery-failed' });
+      res.status(200).json({
+        ok: false,
+        sent: false,
+        code: result.code || 'email-delivery-failed',
+        recipientCount: recipients.length,
+      });
       return;
     }
 
-    res.status(200).json({ ok: true, sent: true });
+    res.status(200).json({
+      ok: true,
+      sent: true,
+      recipientCount: recipients.length,
+    });
   });
 
   app.post('/api/chat', async (req, res) => {
@@ -2047,15 +2134,17 @@ ${faqsText || 'No FAQs supplied.'}`;
   });
 
   // --- First-Party Website Analytics Ingestion & Protected Admin Endpoints ---
-  const analyticsStore = createAnalyticsStore({ persistentFile: !isVercel });
+  const analyticsStore = options.analyticsStore || createAnalyticsStore({ persistentFile: !isVercel });
 
   const analyticsCollectSchema = z
     .object({
-      type: z.enum(['page_view', 'service_view', 'heartbeat', 'leave']),
+      type: z.enum(['page_view', 'service_view', 'quote_click', 'whatsapp_click', 'heartbeat', 'leave']),
       path: z.string().trim().min(1).max(120),
       landingPath: z.string().trim().min(1).max(120).optional(),
       serviceId: z.string().trim().max(80).optional(),
       serviceTitle: z.string().trim().max(120).optional(),
+      actionLabel: z.string().trim().max(80).optional(),
+      targetUrl: z.string().trim().max(240).optional(),
       visitorId: z
         .string()
         .trim()
@@ -2069,6 +2158,10 @@ ${faqsText || 'No FAQs supplied.'}`;
       utmMedium: z.string().trim().max(80).optional(),
       utmCampaign: z.string().trim().max(80).optional(),
       device: z.enum(['Mobile', 'Tablet', 'Desktop']).optional(),
+      browser: z
+        .enum(['Chrome', 'Safari', 'Firefox', 'Edge', 'Opera', 'Samsung Internet', 'Other'])
+        .optional(),
+      isReturning: z.boolean().optional(),
       clientTimestamp: z.union([z.number().finite(), z.string().max(40)]).optional(),
       isAdmin: z.boolean().optional(),
     })
@@ -2095,6 +2188,47 @@ ${faqsText || 'No FAQs supplied.'}`;
     } catch {
       return false;
     }
+  }
+
+  async function dispatchInteractionAlert(req, payload, recorded) {
+    if (!emailConfigured || typeof mailer.sendNotificationEmail !== 'function') return;
+    const isFresh = await claimInteractionAlertDedupe(payload.sessionId, payload.type);
+    if (!isFresh) return;
+
+    const siteSettings = await loadPublicEmailSettings();
+    if (siteSettings?.enquiryNotificationsEnabled === false) return;
+
+    const recipients = resolveBusinessRecipients(siteSettings);
+    if (recipients.length === 0) return;
+
+    const eventLabel =
+      payload.type === 'whatsapp_click'
+        ? 'WhatsApp Contact Button Clicked'
+        : 'Request a Quote Button Clicked';
+    const refId = `CLICK-${payload.type === 'whatsapp_click' ? 'WA' : 'QT'}-${String(recorded.eventId || '')
+      .replace(/[^A-Za-z0-9]/g, '')
+      .slice(-8)
+      .toUpperCase()}`;
+
+    await mailer.sendNotificationEmail({
+      to: recipients,
+      senderName: siteSettings?.emailSenderName || siteSettings?.businessName || 'Genius Digital',
+      type: payload.type,
+      referenceId: refId,
+      rows: [
+        { label: 'Event Type', value: eventLabel },
+        { label: 'Timestamp (UTC)', value: recorded.createdAt || new Date().toISOString() },
+        { label: 'Page Visited', value: recorded.path || payload.path },
+        { label: 'Button Label', value: recorded.actionLabel || payload.actionLabel },
+        { label: 'Traffic Source', value: recorded.source === 'Search' ? 'Organic Search' : recorded.source },
+        { label: 'Device Category', value: recorded.device },
+        { label: 'Browser Category', value: recorded.browser },
+        { label: 'Visitor Type', value: recorded.visitorType === 'returning' ? 'Returning Visitor' : 'New Visitor' },
+        ...(recorded.targetUrl ? [{ label: 'Target Link', value: recorded.targetUrl, isUrl: true }] : []),
+      ],
+      message: '',
+      portalUrl: `${resolvePortalBaseUrl(req)}/admin/analytics`,
+    });
   }
 
   app.post(
@@ -2151,6 +2285,8 @@ ${faqsText || 'No FAQs supplied.'}`;
         rawLandingPath: payload.landingPath,
         serviceId: payload.serviceId,
         serviceTitle: payload.serviceTitle,
+        actionLabel: payload.actionLabel,
+        targetUrl: payload.targetUrl,
         visitorId: payload.visitorId,
         sessionId: payload.sessionId,
         rawReferrer: payload.referrer,
@@ -2158,6 +2294,8 @@ ${faqsText || 'No FAQs supplied.'}`;
         utmMedium: payload.utmMedium,
         utmCampaign: payload.utmCampaign,
         deviceHint: payload.device,
+        browserHint: payload.browser,
+        isReturningHint: payload.isReturning,
         clientTimestamp: payload.clientTimestamp,
         userAgent: req.headers['user-agent'] || '',
         requestHost,
@@ -2168,6 +2306,16 @@ ${faqsText || 'No FAQs supplied.'}`;
       if (!result.ok) {
         res.status(result.status || 400).json({ ok: false, error: result.error });
         return;
+      }
+
+      // Trigger non-blocking immediate alert email for key button clicks (Quote / WhatsApp)
+      if (
+        result.action === 'recorded' &&
+        (payload.type === 'quote_click' || payload.type === 'whatsapp_click')
+      ) {
+        void dispatchInteractionAlert(req, payload, result).catch(() => {
+          // Best-effort alert; delivery errors are safely logged in server/email.mjs
+        });
       }
 
       res.status(202).json(result);
@@ -2182,7 +2330,7 @@ ${faqsText || 'No FAQs supplied.'}`;
       return null;
     }
     try {
-      const decoded = await verifyFirebaseIdToken(idToken);
+      const decoded = await verifyIdTokenFn(idToken);
       if (!decoded) {
         res.status(401).json({ ok: false, error: 'Invalid or expired authentication token.' });
         return null;
@@ -2220,8 +2368,119 @@ ${faqsText || 'No FAQs supplied.'}`;
       events: analyticsStore.getEvents(days),
       live: analyticsStore.getLiveSnapshot(),
       storageMode: analyticsStore.getStorageMode(),
+      emailConfigured,
+      notificationRecipients: DEFAULT_BUSINESS_NOTIFICATION_RECIPIENTS,
     });
   });
+
+  async function handleDailyReport(req, res) {
+    res.setHeader('Cache-Control', 'no-store, private');
+    const isCronAuth = isValidCronRequest(req);
+    if (!isCronAuth) {
+      const access = await requireAnalyticsAdmin(req, res);
+      if (!access) return;
+    }
+
+    const input = req.method === 'POST' ? { ...(req.query || {}), ...(req.body || {}) } : req.query || {};
+    const requestedDate = typeof input.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(input.date)
+      ? input.date
+      : (() => {
+          // Scheduled cron defaults to yesterday UTC (completed day); admin preview defaults to today UTC
+          const d = new Date(nowFn());
+          if (isCronAuth) d.setUTCDate(d.getUTCDate() - 1);
+          return getUtcDateKey(d);
+        })();
+
+    const dryRun =
+      input.dryRun === '1' || input.dryRun === 'true' || input.dryRun === true;
+    const force =
+      !isCronAuth && (input.force === '1' || input.force === 'true' || input.force === true);
+
+    const summary = analyticsStore.getDailySummary(requestedDate);
+    const siteSettings = await loadPublicEmailSettings();
+    const recipients = resolveBusinessRecipients(siteSettings);
+
+    if (dryRun) {
+      res.json({
+        ok: true,
+        dateKey: requestedDate,
+        summary,
+        email: {
+          configured: emailConfigured,
+          sent: false,
+          skipped: true,
+          reason: 'dry_run',
+          recipientCount: recipients.length,
+        },
+        notificationRecipients: recipients,
+      });
+      return;
+    }
+
+    if (!emailConfigured || typeof mailer.sendDailyVisitorReportEmail !== 'function') {
+      res.json({
+        ok: false,
+        dateKey: requestedDate,
+        summary,
+        email: {
+          configured: false,
+          sent: false,
+          skipped: true,
+          reason: 'email-not-configured',
+          recipientCount: recipients.length,
+        },
+        notificationRecipients: recipients,
+      });
+      return;
+    }
+
+    if (!force) {
+      const isFresh = await claimDailyReportDedupe(requestedDate);
+      if (!isFresh) {
+        res.json({
+          ok: true,
+          dateKey: requestedDate,
+          summary,
+          email: {
+            configured: true,
+            sent: false,
+            skipped: true,
+            reason: 'already-sent-for-date',
+            recipientCount: recipients.length,
+          },
+          notificationRecipients: recipients,
+        });
+        return;
+      }
+    }
+
+    const sendResult = await mailer.sendDailyVisitorReportEmail({
+      to: recipients,
+      senderName: siteSettings?.emailSenderName || siteSettings?.businessName || 'Genius Digital',
+      summary,
+      portalUrl: `${resolvePortalBaseUrl(req)}/admin/analytics`,
+    });
+
+    res.json({
+      ok: Boolean(sendResult.ok),
+      dateKey: requestedDate,
+      summary,
+      email: {
+        configured: true,
+        sent: Boolean(sendResult.ok),
+        skipped: false,
+        ...(sendResult.code ? { code: sendResult.code } : {}),
+        recipientCount: recipients.length,
+        ...(Array.isArray(sendResult.recipientsMasked)
+          ? { recipientsMasked: sendResult.recipientsMasked }
+          : {}),
+      },
+      notificationRecipients: recipients,
+    });
+  }
+
+  app.get('/api/analytics/daily-report', handleDailyReport);
+  app.post('/api/analytics/daily-report', handleDailyReport);
 
   return app;
 }

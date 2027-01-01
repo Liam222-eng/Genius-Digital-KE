@@ -59,7 +59,7 @@ import {
   resolveCurrentAdminAccess,
   type AdminReadAccess,
 } from './adminAccess';
-import { isValidSafeUrl, normalizeSocialUrl } from './format';
+import { isValidSafeUrl, normalizeSocialUrl, resolveOfficialPublicEmail } from './format';
 import { notifySubmissionInBackground } from './notifications';
 
 const MAX_SAFE_URL_LEN = 1000;
@@ -161,6 +161,7 @@ export async function fetchPublicCatalog(): Promise<{
       const d = settingsSnap.data();
       settings = {
         ...(d as SiteSettings),
+        email: resolveOfficialPublicEmail((d as SiteSettings).email),
         updatedAt: tsToIso(d.updatedAt),
       };
       loadedFromDb = true;

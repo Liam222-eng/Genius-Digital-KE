@@ -9,11 +9,15 @@ import {
   FileText,
   KeyRound,
   Link2,
+  Mail,
+  MousePointerClick,
   Plus,
   RefreshCw,
+  Send,
   ShieldAlert,
   Trash2,
 } from 'lucide-react';
+import { requestDailyVisitorReport, type DailyVisitorReportResponse } from '../../lib/analytics';
 import { formatFirestoreErrorMessage } from '../../lib/firebase';
 import {
   CYBER_REQUEST_STATUSES,
@@ -1016,6 +1020,8 @@ export function AdminAnalyticsPanel({
   analyticsEvents = [],
   liveVisitors = null,
   analyticsStorageMode,
+  emailConfigured,
+  notificationRecipients = ['info@geniusdigital.co.ke', 'geniusdigitalcreatives@gmail.com'],
 }: {
   clients: ClientRecord[];
   enquiries: EnquiryRecord[];
@@ -1027,8 +1033,13 @@ export function AdminAnalyticsPanel({
   analyticsEvents?: AnalyticsEventRecord[];
   liveVisitors?: LiveVisitorSnapshot | null;
   analyticsStorageMode?: 'server_file' | 'memory_ephemeral' | 'firestore_only';
+  emailConfigured?: boolean;
+  notificationRecipients?: string[];
 }) {
   const [rangeDays, setRangeDays] = useState<7 | 30 | 90>(30);
+  const [reportBusy, setReportBusy] = useState<'preview' | 'send' | null>(null);
+  const [reportResult, setReportResult] = useState<DailyVisitorReportResponse | null>(null);
+  const [reportMessage, setReportMessage] = useState('');
 
   const todayDateKey = useMemo(() => {
     const d = new Date();
@@ -1053,7 +1064,38 @@ export function AdminAnalyticsPanel({
   );
   const pageViews = useMemo(() => scopedEvents.filter((e) => e.type === 'page_view'), [scopedEvents]);
   const serviceViews = useMemo(() => scopedEvents.filter((e) => e.type === 'service_view'), [scopedEvents]);
+  const quoteClickEvents = useMemo(() => scopedEvents.filter((e) => e.type === 'quote_click'), [scopedEvents]);
+  const whatsappClickEvents = useMemo(() => scopedEvents.filter((e) => e.type === 'whatsapp_click'), [scopedEvents]);
+  const buttonClickEvents = useMemo(
+    () => scopedEvents.filter((e) => e.type === 'quote_click' || e.type === 'whatsapp_click'),
+    [scopedEvents],
+  );
+  const todayPageViews = useMemo(
+    () => analyticsEvents.filter((e) => e.type === 'page_view' && e.dateKey === todayDateKey),
+    [analyticsEvents, todayDateKey],
+  );
+  const todayUniqueVisitors = useMemo(
+    () => new Set(todayPageViews.map((e) => e.visitorId)).size,
+    [todayPageViews],
+  );
   const uniqueVisitors = useMemo(() => new Set(pageViews.map((e) => e.visitorId)).size, [pageViews]);
+
+  const visitorTypeCounts = useMemo(() => {
+    const byVisitor = new Map<string, 'new' | 'returning'>();
+    pageViews.forEach((e) => {
+      const existing = byVisitor.get(e.visitorId);
+      if (!existing || e.visitorType === 'returning') {
+        byVisitor.set(e.visitorId, e.visitorType === 'returning' ? 'returning' : 'new');
+      }
+    });
+    let newCount = 0;
+    let returningCount = 0;
+    byVisitor.forEach((v) => {
+      if (v === 'returning') returningCount += 1;
+      else newCount += 1;
+    });
+    return { newCount, returningCount };
+  }, [pageViews]);
 
   const topPages = useMemo(() => {
     const map = new Map<string, number>();
@@ -1082,10 +1124,69 @@ export function AdminAnalyticsPanel({
     return Array.from(map.entries()).sort((a, b) => b[1] - a[1]);
   }, [pageViews]);
 
+  const browsers = useMemo(() => {
+    const map = new Map<string, number>();
+    pageViews.forEach((e) => map.set(e.browser || 'Other', (map.get(e.browser || 'Other') || 0) + 1));
+    return Array.from(map.entries()).sort((a, b) => b[1] - a[1]);
+  }, [pageViews]);
+
   const uniqueSessions = useMemo(
     () => new Set(pageViews.map((e) => e.sessionId || `${e.visitorId}:${e.dateKey}`)).size,
     [pageViews],
   );
+
+  const totalSubmissionsInRange = useMemo(() => {
+    const cutoffMs = Date.parse(`${cutoffDateKey}T00:00:00.000Z`);
+    const inRange = (iso?: string) => {
+      if (!iso) return false;
+      const ms = Date.parse(iso);
+      return Number.isFinite(ms) && ms >= cutoffMs;
+    };
+    return {
+      enquiries: enquiries.filter((item) => inRange(item.createdAt)).length,
+      quotes: quotes.filter((item) => inRange(item.createdAt)).length,
+      cyber: cyberRequests.filter((item) => inRange(item.createdAt)).length,
+    };
+  }, [cutoffDateKey, enquiries, quotes, cyberRequests]);
+
+  const totalLeadSubmissions =
+    totalSubmissionsInRange.enquiries +
+    totalSubmissionsInRange.quotes +
+    totalSubmissionsInRange.cyber;
+  const enquiryConversionPct =
+    uniqueVisitors > 0 ? Math.min(100, Math.round((totalLeadSubmissions / uniqueVisitors) * 100)) : 0;
+
+  async function handleDailyReportAction(mode: 'preview' | 'send') {
+    setReportBusy(mode);
+    setReportMessage('');
+    try {
+      const result = await requestDailyVisitorReport({
+        dateKey: todayDateKey,
+        dryRun: mode === 'preview',
+        force: mode === 'send',
+      });
+      if (!result) {
+        setReportMessage('Could not reach the reporting service. Verify your admin session and try again.');
+        return;
+      }
+      setReportResult(result);
+      if (mode === 'preview') {
+        setReportMessage(`Loaded live summary for ${result.dateKey} UTC.`);
+      } else if (result.email.sent) {
+        setReportMessage(
+          `Daily visitor report sent to ${result.email.recipientCount} recipient${result.email.recipientCount === 1 ? '' : 's'}.`,
+        );
+      } else if (!result.email.configured) {
+        setReportMessage(
+          'Email delivery is not configured on the backend yet. Set RESEND_API_KEY and OTP_FROM_EMAIL in Vercel to enable automated emails.',
+        );
+      } else {
+        setReportMessage('Email delivery failed. Check server logs safely for status details.');
+      }
+    } finally {
+      setReportBusy(null);
+    }
+  }
 
   const quoteValueTotal = quotes.reduce((s, q) => s + (q.totalKes || 0), 0);
   const acceptedQuotesCount = quotes.filter((q) => q.status === 'Accepted').length;
@@ -1147,19 +1248,22 @@ export function AdminAnalyticsPanel({
             onClick={() =>
               downloadCsv(
                 `genius-digital-traffic-${rangeDays}d.csv`,
-                ['Date', 'Type', 'Path', 'LandingPath', 'Service', 'Source', 'ReferrerHost', 'UTMSource', 'UTMMedium', 'UTMCampaign', 'Device', 'VisitorID', 'SessionID'],
+                ['Date', 'Type', 'Path', 'LandingPath', 'Service', 'ActionLabel', 'Source', 'ReferrerHost', 'UTMSource', 'UTMMedium', 'UTMCampaign', 'Device', 'Browser', 'VisitorType', 'VisitorID', 'SessionID'],
                 scopedEvents.map((e) => [
                   e.dateKey,
                   e.type,
                   e.path,
                   e.landingPath || '',
                   e.serviceTitle || '',
+                  e.actionLabel || '',
                   e.source === 'Search' ? 'Organic Search' : e.source,
                   e.referrerHost || '',
                   e.utmSource || '',
                   e.utmMedium || '',
                   e.utmCampaign || '',
                   e.device,
+                  e.browser || 'Other',
+                  e.visitorType || 'new',
                   e.visitorId,
                   e.sessionId || '',
                 ]),
@@ -1194,7 +1298,7 @@ export function AdminAnalyticsPanel({
       </div>
 
       {/* Real Traffic & Conversion KPIs */}
-      <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-4">
         <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl p-4 space-y-1">
           <p className="text-xs text-[#475569] dark:text-[#AABBC7]">Live Visitors</p>
           <p className="text-2xl font-semibold text-[#008975] dark:text-[#00F6C5] tabular-nums">
@@ -1203,6 +1307,11 @@ export function AdminAnalyticsPanel({
           <p className="text-[10px] text-[#64748B] dark:text-[#AABBC7]">
             {liveVisitors ? `${liveVisitors.activeSessions} active session${liveVisitors.activeSessions === 1 ? '' : 's'}` : 'Offline'}
           </p>
+        </div>
+        <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl p-4 space-y-1">
+          <p className="text-xs text-[#475569] dark:text-[#AABBC7]">Today&apos;s Visits</p>
+          <p className="text-2xl font-semibold text-[#008975] dark:text-[#00F6C5] tabular-nums">{todayPageViews.length}</p>
+          <p className="text-[10px] text-[#64748B] dark:text-[#AABBC7]">{todayUniqueVisitors} unique today</p>
         </div>
         <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl p-4 space-y-1">
           <p className="text-xs text-[#475569] dark:text-[#AABBC7]">Page Views ({rangeDays}d)</p>
@@ -1214,20 +1323,34 @@ export function AdminAnalyticsPanel({
           <p className="text-[10px] text-[#64748B] dark:text-[#AABBC7]">{uniqueSessions} sessions</p>
         </div>
         <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl p-4 space-y-1">
-          <p className="text-xs text-[#475569] dark:text-[#AABBC7]">Quote Conversion</p>
-          <p className="text-2xl font-semibold text-[#008975] dark:text-[#00F6C5] tabular-nums">{conversionRatePct}%</p>
+          <p className="text-xs text-[#475569] dark:text-[#AABBC7]">Button Clicks</p>
+          <p className="text-2xl font-semibold text-[#008975] dark:text-[#00F6C5] tabular-nums">{buttonClickEvents.length}</p>
+          <p className="text-[10px] text-[#64748B] dark:text-[#AABBC7]">{quoteClickEvents.length} Quote · {whatsappClickEvents.length} WA</p>
         </div>
         <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl p-4 space-y-1">
-          <p className="text-xs text-[#475569] dark:text-[#AABBC7]">Total Quote Value</p>
-          <p className="text-lg font-semibold text-[#091929] dark:text-[#F4F7FA] tabular-nums">{formatKes(quoteValueTotal)}</p>
+          <p className="text-xs text-[#475569] dark:text-[#AABBC7]">Enquiry Conversion</p>
+          <p className="text-2xl font-semibold text-[#008975] dark:text-[#00F6C5] tabular-nums">{enquiryConversionPct}%</p>
+          <p className="text-[10px] text-[#64748B] dark:text-[#AABBC7]">{totalLeadSubmissions} submissions ({rangeDays}d)</p>
+        </div>
+        <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl p-4 space-y-1">
+          <p className="text-xs text-[#475569] dark:text-[#AABBC7]">Quote Conversion</p>
+          <p className="text-2xl font-semibold text-[#008975] dark:text-[#00F6C5] tabular-nums">{conversionRatePct}%</p>
         </div>
         <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl p-4 space-y-1">
           <p className="text-xs text-[#475569] dark:text-[#AABBC7]">Verified Revenue</p>
           <p className="text-lg font-semibold text-[#008975] dark:text-[#00F6C5] tabular-nums">{formatKes(verifiedRevenue)}</p>
         </div>
-        <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl p-4 space-y-1">
-          <p className="text-xs text-[#475569] dark:text-[#AABBC7]">Outstanding Invoices</p>
-          <p className="text-lg font-semibold text-[#091929] dark:text-[#F4F7FA] tabular-nums">{formatKes(outstandingTotal)}</p>
+      </div>
+
+      {/* Revenue & Quote Summary Row */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl px-5 py-3.5 flex items-center justify-between">
+          <span className="text-xs text-[#475569] dark:text-[#AABBC7]">Total Quote Value</span>
+          <span className="text-base font-semibold text-[#091929] dark:text-[#F4F7FA] tabular-nums">{formatKes(quoteValueTotal)}</span>
+        </div>
+        <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl px-5 py-3.5 flex items-center justify-between">
+          <span className="text-xs text-[#475569] dark:text-[#AABBC7]">Outstanding Invoices</span>
+          <span className="text-base font-semibold text-[#091929] dark:text-[#F4F7FA] tabular-nums">{formatKes(outstandingTotal)}</span>
         </div>
       </div>
 
@@ -1376,6 +1499,174 @@ export function AdminAnalyticsPanel({
             </div>
           )}
         </div>
+      </div>
+
+      {/* Website Activity: Button Clicks, Browser Categories, New vs Returning & Conversions */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl p-6 space-y-3">
+          <div className="flex items-center gap-2">
+            <MousePointerClick className="w-4 h-4 text-[#008975] dark:text-[#00F6C5]" />
+            <h3 className="text-sm font-semibold text-[#091929] dark:text-[#F4F7FA]">Important Button Clicks &amp; Conversions</h3>
+          </div>
+          <div className="space-y-2 text-xs">
+            <div className="flex justify-between border-b border-[#DCE5EE]/60 dark:border-[#16404A]/60 pb-1.5">
+              <span className="text-[#475569] dark:text-[#AABBC7]">Request a Quote clicks</span>
+              <span className="font-semibold text-[#008975] dark:text-[#00F6C5] tabular-nums">{quoteClickEvents.length}</span>
+            </div>
+            <div className="flex justify-between border-b border-[#DCE5EE]/60 dark:border-[#16404A]/60 pb-1.5">
+              <span className="text-[#475569] dark:text-[#AABBC7]">WhatsApp contact clicks</span>
+              <span className="font-semibold text-[#008975] dark:text-[#00F6C5] tabular-nums">{whatsappClickEvents.length}</span>
+            </div>
+            <div className="flex justify-between border-b border-[#DCE5EE]/60 dark:border-[#16404A]/60 pb-1.5">
+              <span className="text-[#475569] dark:text-[#AABBC7]">Contact enquiries ({rangeDays}d)</span>
+              <span className="font-semibold text-[#091929] dark:text-[#F4F7FA] tabular-nums">{totalSubmissionsInRange.enquiries}</span>
+            </div>
+            <div className="flex justify-between border-b border-[#DCE5EE]/60 dark:border-[#16404A]/60 pb-1.5">
+              <span className="text-[#475569] dark:text-[#AABBC7]">Quotation requests ({rangeDays}d)</span>
+              <span className="font-semibold text-[#091929] dark:text-[#F4F7FA] tabular-nums">{totalSubmissionsInRange.quotes}</span>
+            </div>
+            <div className="flex justify-between pb-1">
+              <span className="text-[#475569] dark:text-[#AABBC7]">Cyber services requests ({rangeDays}d)</span>
+              <span className="font-semibold text-[#091929] dark:text-[#F4F7FA] tabular-nums">{totalSubmissionsInRange.cyber}</span>
+            </div>
+          </div>
+          {buttonClickEvents.length > 0 && (
+            <div className="pt-2 border-t border-[#DCE5EE] dark:border-[#16404A] space-y-1.5">
+              <p className="text-[11px] font-medium text-[#64748B] dark:text-[#AABBC7]">Recent Tracked Clicks</p>
+              {buttonClickEvents.slice(0, 5).map((ev) => (
+                <div key={ev.id} className="flex items-center justify-between gap-2 text-[11px]">
+                  <span className="text-[#091929] dark:text-[#F4F7FA] truncate">
+                    {ev.type === 'whatsapp_click' ? 'WhatsApp' : 'Quote'} · <span className="font-mono text-[#475569] dark:text-[#AABBC7]">{ev.path}</span>
+                  </span>
+                  <span className="text-[#64748B] dark:text-[#AABBC7] tabular-nums shrink-0">{ev.dateKey}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl p-6 space-y-3">
+          <h3 className="text-sm font-semibold text-[#091929] dark:text-[#F4F7FA]">Browser Categories</h3>
+          {browsers.length === 0 ? (
+            <p className="text-xs text-[#475569] dark:text-[#AABBC7]">No browser data recorded yet.</p>
+          ) : (
+            <div className="space-y-2">
+              {browsers.map(([browser, count]) => (
+                <div key={browser} className="flex justify-between text-xs border-b border-[#DCE5EE]/60 dark:border-[#16404A]/60 pb-1.5">
+                  <span className="text-[#091929] dark:text-[#F4F7FA]">{browser}</span>
+                  <span className="text-[#008975] dark:text-[#00BFA5] tabular-nums">
+                    {count} ({Math.round((count / Math.max(1, pageViews.length)) * 100)}%)
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl p-6 space-y-3">
+          <h3 className="text-sm font-semibold text-[#091929] dark:text-[#F4F7FA]">New vs Returning Visitors</h3>
+          {uniqueVisitors === 0 ? (
+            <p className="text-xs text-[#475569] dark:text-[#AABBC7]">No visitor history recorded yet.</p>
+          ) : (
+            <div className="space-y-3">
+              <div className="space-y-1">
+                <div className="flex justify-between text-xs">
+                  <span className="text-[#091929] dark:text-[#F4F7FA]">New Visitors</span>
+                  <span className="text-[#008975] dark:text-[#00F6C5] tabular-nums">
+                    {visitorTypeCounts.newCount} ({Math.round((visitorTypeCounts.newCount / Math.max(1, uniqueVisitors)) * 100)}%)
+                  </span>
+                </div>
+                <div className="h-2 rounded-full bg-[#F4F7FA] dark:bg-[#091929] overflow-hidden">
+                  <div className="h-full bg-[#008975] dark:bg-[#00F6C5]" style={{ width: `${(visitorTypeCounts.newCount / Math.max(1, uniqueVisitors)) * 100}%` }} />
+                </div>
+              </div>
+              <div className="space-y-1">
+                <div className="flex justify-between text-xs">
+                  <span className="text-[#091929] dark:text-[#F4F7FA]">Returning Visitors</span>
+                  <span className="text-[#008975] dark:text-[#00BFA5] tabular-nums">
+                    {visitorTypeCounts.returningCount} ({Math.round((visitorTypeCounts.returningCount / Math.max(1, uniqueVisitors)) * 100)}%)
+                  </span>
+                </div>
+                <div className="h-2 rounded-full bg-[#F4F7FA] dark:bg-[#091929] overflow-hidden">
+                  <div className="h-full bg-[#00BFA5]" style={{ width: `${(visitorTypeCounts.returningCount / Math.max(1, uniqueVisitors)) * 100}%` }} />
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Daily Visitor Report & Email Alert Status */}
+      <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl p-6 space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <Mail className="w-4 h-4 text-[#008975] dark:text-[#00F6C5]" />
+              <h3 className="text-sm font-semibold text-[#091929] dark:text-[#F4F7FA]">Daily Visitor Report &amp; Email Alerts</h3>
+            </div>
+            <p className="text-xs text-[#475569] dark:text-[#AABBC7]">
+              Recipients: {notificationRecipients.join(', ')}
+            </p>
+            <p className="text-[11px] text-[#64748B] dark:text-[#AABBC7]">
+              {emailConfigured === true
+                ? 'Backend email delivery is ready. Immediate alerts fire for enquiries, quote requests, cyber requests, Request a Quote clicks, and WhatsApp clicks.'
+                : emailConfigured === false
+                  ? 'Backend email delivery is awaiting RESEND_API_KEY and OTP_FROM_EMAIL configuration on the server. Tracking and live dashboards remain active.'
+                  : 'Checking email delivery status…'}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={reportBusy !== null}
+              onClick={() => void handleDailyReportAction('preview')}
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs gd-btn-secondary cursor-pointer disabled:opacity-50"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${reportBusy === 'preview' ? 'animate-spin' : ''}`} /> Preview Today&apos;s Report
+            </button>
+            <button
+              type="button"
+              disabled={reportBusy !== null}
+              onClick={() => void handleDailyReportAction('send')}
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs gd-admin-btn-primary rounded-lg cursor-pointer disabled:opacity-50"
+            >
+              <Send className="w-3.5 h-3.5" /> Send Report Now
+            </button>
+          </div>
+        </div>
+
+        {reportMessage && (
+          <p className="text-xs text-[#091929] dark:text-[#F4F7FA] bg-[#F4F7FA] dark:bg-[#091929] border border-[#DCE5EE] dark:border-[#16404A] rounded-lg px-3 py-2">
+            {reportMessage}
+          </p>
+        )}
+
+        {reportResult && (
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+            <div className="rounded-xl border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] p-3">
+              <p className="text-[11px] text-[#64748B] dark:text-[#AABBC7]">Report Date</p>
+              <p className="text-sm font-semibold text-[#091929] dark:text-[#F4F7FA] font-mono">{reportResult.summary.dateKey}</p>
+            </div>
+            <div className="rounded-xl border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] p-3">
+              <p className="text-[11px] text-[#64748B] dark:text-[#AABBC7]">Visits / Unique</p>
+              <p className="text-sm font-semibold text-[#008975] dark:text-[#00F6C5] tabular-nums">
+                {reportResult.summary.totalVisits} / {reportResult.summary.uniqueVisitors}
+              </p>
+            </div>
+            <div className="rounded-xl border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] p-3">
+              <p className="text-[11px] text-[#64748B] dark:text-[#AABBC7]">New / Returning</p>
+              <p className="text-sm font-semibold text-[#091929] dark:text-[#F4F7FA] tabular-nums">
+                {reportResult.summary.newVisitors} / {reportResult.summary.returningVisitors}
+              </p>
+            </div>
+            <div className="rounded-xl border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] p-3">
+              <p className="text-[11px] text-[#64748B] dark:text-[#AABBC7]">Quote / WhatsApp Clicks</p>
+              <p className="text-sm font-semibold text-[#008975] dark:text-[#00F6C5] tabular-nums">
+                {reportResult.summary.buttonClicks.quoteClick} / {reportResult.summary.buttonClicks.whatsappClick}
+              </p>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Business Pipeline Breakdowns */}

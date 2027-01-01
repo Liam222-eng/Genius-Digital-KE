@@ -63,11 +63,12 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   whatsappDisplay: '+254 790 774 787',
   whatsappDigits: '254790774787',
   workingHours: 'Mon–Sat, 8:00 AM – 6:00 PM EAT',
-  tagline: 'Clear design, dependable websites, and practical digital systems for growing brands.',
+  tagline:
+    'Digital solutions and technology company providing website design and development, software development, IT support, UI/UX design, graphic design, branding, digital marketing, data analysis, business systems, and cybersecurity services.',
   aboutOverview:
-    'Genius Digital is a Nairobi-based creative and digital solutions studio serving individuals, startups, small and medium-sized businesses, churches, and organisations. We focus on thoughtful design, clean engineering, and clear communication from initial brief to handover.',
+    'Genius Digital is a digital solutions and technology company providing website design and development, software development, IT support, UI/UX design, graphic design, branding, digital marketing, data analysis, business systems, and cybersecurity services. We help individuals, startups, businesses, churches and organizations build their digital presence, improve operations and solve technology challenges.',
   missionStatement:
-    'To give businesses and community organisations practical, well-crafted digital tools, compelling visual identities, and reliable online business services that explain their work clearly and move operations forward.',
+    'To help individuals, startups, businesses, churches and organizations build their digital presence, improve operations and solve technology challenges through dependable software, IT support, creative design, and practical digital solutions.',
   currency: 'KES',
   taxRatePct: 0,
   quoteValidityDays: 30,
@@ -79,29 +80,30 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   linkedinUrl: '',
   facebookUrl: '',
   privacyRetentionDays: 365,
-  heroEyebrow: 'CREATIVE · STRATEGIC · IMPACTFUL',
-  heroHeadline: 'Digital Solutions. Creative Thinking. Business Growth.',
+  heroEyebrow: 'DIGITAL SOLUTIONS · TECHNOLOGY · CREATIVE DESIGN',
+  heroHeadline: 'Digital Solutions, Software Development, IT Support & Creative Design.',
   heroDescription:
-    'We build powerful digital experiences, develop innovative software, create compelling visual identities and provide reliable online business services that help individuals and organisations move forward.',
+    'Genius Digital is a digital solutions and technology company providing website design and development, software development, IT support, UI/UX design, graphic design, branding, digital marketing, data analysis, business systems, and cybersecurity services. We help individuals, startups, businesses, churches and organizations build their digital presence, improve operations and solve technology challenges.',
   heroPrimaryCta: 'Explore Our Work',
   heroPrimaryCtaRoute: 'portfolio',
   heroSecondaryCta: 'Get a Quote',
   heroSecondaryCtaRoute: 'quote',
   footerNote:
-    'Genius Digital — Nairobi, Kenya. Creative design, dependable web development, data solutions, and independent online application assistance.',
+    'Genius Digital — Website design & development, software development, IT support, UI/UX design, graphic design, branding, digital marketing, data analysis, business systems, cybersecurity services, and independent online government application assistance.',
   servicesSectionHeading: 'Capabilities & Services',
   servicesSectionDesc:
-    'Four focused divisions built to help individuals, startups, SMEs, churches, and organisations move forward online.',
+    'Four focused divisions built to help individuals, startups, businesses, churches, and organizations build their digital presence, improve operations, and solve technology challenges.',
   portfolioSectionHeading: 'Selected Work & Concepts',
   portfolioSectionDesc:
     'Preview our layout architecture, visual identity direction, and UI studies. Concept entries are clearly labelled until replaced with approved client projects.',
   processSectionHeading: 'How We Work',
   ctaHeading: 'Have a project or online request in mind?',
   ctaDescription:
-    'Share your goals to receive a clear scope, working estimate, and practical next steps from our Nairobi studio.',
-  metaTitle: 'Genius Digital | Digital Solutions, Software Development & Creative Design',
+    'Share your goals to receive a clear scope, working estimate, and practical next steps from our team.',
+  metaTitle:
+    'Genius Digital | Digital Solutions, Software Development, IT Support & Creative Design',
   metaDescription:
-    'Digital Solutions, Software Development, Creative Design, Data Solutions, and independent Online Cyber & Government application assistance in Nairobi, Kenya.',
+    'Genius Digital provides website design and development, software development, IT support, UI/UX design, graphic design, branding, digital marketing, data analysis and cybersecurity services.',
 };
 
 const CAT_TECH = 'Software Development and Technology';
@@ -1164,7 +1166,7 @@ export const DEFAULT_FAQS: FaqItem[] = [
     id: 'faq-contact',
     question: 'How can I contact Genius Digital directly?',
     answer:
-      'Genius Digital is based in Nairobi, Kenya. You can reach us on WhatsApp at +254 790 774 787 or by email at info@geniusdigital.co.ke, or submit a message through the Contact page.',
+      'You can reach Genius Digital on WhatsApp or phone at +254 790 774 787, by primary email at info@geniusdigital.co.ke, or via our additional business email at geniusdigitalcreatives@gmail.com. You can also submit a message through the Contact page.',
     category: 'Contact',
     keywords: ['contact', 'whatsapp', 'email', 'location', 'nairobi', 'phone', 'reach'],
     sortOrder: 6,
@@ -1639,17 +1641,17 @@ export function buildHomepageConfigFromSettings(
     seo: {
       seoTitle:
         settings.metaTitle ||
-        'Genius Digital | Digital Solutions, Software Development & Creative Design',
+        'Genius Digital | Digital Solutions, Software Development, IT Support & Creative Design',
       metaDescription:
         settings.metaDescription ||
-        'Genius Digital delivers powerful digital solutions, innovative software development, professional creative design, branding and reliable online business services.',
+        'Genius Digital provides website design and development, software development, IT support, UI/UX design, graphic design, branding, digital marketing, data analysis and cybersecurity services.',
       canonicalUrl: 'https://www.geniusdigital.co.ke/',
       ogTitle:
         settings.metaTitle ||
-        'Genius Digital | Digital Solutions, Software Development & Creative Design',
+        'Genius Digital | Digital Solutions, Software Development, IT Support & Creative Design',
       ogDescription:
         settings.metaDescription ||
-        'Genius Digital delivers powerful digital solutions, innovative software development, professional creative design, branding and reliable online business services.',
+        'Genius Digital provides website design and development, software development, IT support, UI/UX design, graphic design, branding, digital marketing, data analysis and cybersecurity services.',
       ogImageUrl: 'https://www.geniusdigital.co.ke/og-image.png',
       twitterImageUrl: 'https://www.geniusdigital.co.ke/og-image.png',
     },

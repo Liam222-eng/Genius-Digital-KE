@@ -792,10 +792,10 @@ export function ServicesPage({
             className="font-display font-bold tracking-[-0.032em] leading-[1.05] text-[#091929] max-w-4xl"
             style={{ fontSize: 'clamp(2.25rem, 4vw, 3.5rem)' }}
           >
-            Four service divisions for <span className="gd-mint-text-glow">digital growth</span> and everyday online tasks
+            Digital solutions, software, <span className="gd-mint-text-glow">IT support</span> &amp; creative design
           </h1>
           <p className="text-[16px] text-[#334155] leading-[1.68] max-w-3xl">
-            Browse all {publishedServices.length} services by category or search directly below. View full deliverables, discuss your project requirements, request a tailored quotation, or submit an online cyber assistance request.
+            Browse all {publishedServices.length} services across website design and development, front-end, back-end and full-stack software development, UI/UX and graphic design, branding, digital marketing, data analysis, IT support, business systems, API integration, database design, website maintenance, cybersecurity services, and independent assistance with online government applications.
           </p>
         </div>
       </section>
@@ -1254,7 +1254,7 @@ export function ServicesPage({
               </div>
 
               {relatedServices.length > 0 && (
-                <div className="pt-5 border-t border-[#16404A] space-y-3">
+                <div className="pt-5 border-t border-white/12 space-y-3">
                   <h3 className="text-xs font-semibold text-[#00F6C5] uppercase tracking-wider">
                     Related Services
                   </h3>
@@ -1264,7 +1264,7 @@ export function ServicesPage({
                         key={rel.id}
                         type="button"
                         onClick={() => openServiceDetails(rel)}
-                        className="text-left p-3.5 rounded-xl bg-[#091929]/70 border border-[#16404A] hover:border-[#00F6C5]/60 transition-colors cursor-pointer"
+                        className="text-left p-4 gd-glass-soft gd-card-hover cursor-pointer"
                       >
                         <p className="text-sm font-semibold text-[#F4F7FA]">{rel.title}</p>
                         <p className="text-xs text-[#00F6C5] mt-1 inline-flex items-center gap-1">

@@ -499,15 +499,19 @@ export type AnalyticsDevice = (typeof ANALYTICS_DEVICES)[number];
 
 export interface AnalyticsEventRecord {
   id: string;
-  type: 'page_view' | 'service_view';
+  type: 'page_view' | 'service_view' | 'quote_click' | 'whatsapp_click';
   path: string;
   landingPath?: string;
   serviceId?: string;
   serviceTitle?: string;
+  actionLabel?: string;
+  targetUrl?: string;
   visitorId: string;
   sessionId?: string;
   source: AnalyticsSource;
   device: AnalyticsDevice;
+  browser?: string;
+  visitorType?: 'new' | 'returning';
   referrerHost?: string;
   utmSource?: string;
   utmMedium?: string;
@@ -522,6 +526,8 @@ export interface LiveVisitorSession {
   landingPath: string;
   source: AnalyticsSource;
   device: AnalyticsDevice;
+  browser?: string;
+  visitorType?: 'new' | 'returning';
   referrerHost?: string;
   startedAt: string;
   lastSeenAt: string;
@@ -534,6 +540,26 @@ export interface LiveVisitorSnapshot {
   sessions: LiveVisitorSession[];
   asOf: string;
   storageMode?: 'server_file' | 'memory_ephemeral';
+}
+
+export interface DailyVisitorSummary {
+  dateKey: string;
+  totalVisits: number;
+  uniqueVisitors: number;
+  uniqueSessions: number;
+  newVisitors: number;
+  returningVisitors: number;
+  serviceViews: number;
+  topPages: Array<{ label: string; count: number }>;
+  topServices: Array<{ label: string; count: number }>;
+  trafficSources: Array<{ label: string; count: number }>;
+  deviceCategories: Array<{ label: string; count: number }>;
+  browserCategories: Array<{ label: string; count: number }>;
+  buttonClicks: {
+    quoteClick: number;
+    whatsappClick: number;
+    total: number;
+  };
 }
 
 export interface CyberServiceRequestRecord {

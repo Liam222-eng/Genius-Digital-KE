@@ -2,11 +2,7 @@ import React from 'react';
 import {
   ArrowRight,
   ArrowUpRight,
-  Code2,
-  LineChart,
-  Palette,
   Share2,
-  ShieldCheck,
 } from 'lucide-react';
 import type {
   BlogPostRecord,
@@ -25,7 +21,13 @@ import {
   getServiceImage,
   HERO_STUDIO_IMAGE,
 } from '../data/defaults';
-import { buildWhatsAppUrl, isValidSafeUrl } from '../lib/format';
+import {
+  buildMailtoUrl,
+  buildWhatsAppUrl,
+  isValidSafeUrl,
+  resolvePublicContactEmails,
+} from '../lib/format';
+import { OFFICIAL_BUSINESS_DESCRIPTION } from '../lib/seo';
 import { getProjectDisplayImage, isPortfolioPubliclyVisible } from '../lib/portfolioRepository';
 import { BrandedMedia } from '../components/BrandedMedia';
 import { CmsImage } from '../components/CmsImage';
@@ -72,13 +74,6 @@ function safeRoute(route: string | undefined, fallback: PageRoute): PageRoute {
   const cleaned = (route || '').trim().toLowerCase();
   return VALID_NAV_ROUTES.has(cleaned) ? (cleaned as PageRoute) : fallback;
 }
-
-const CATEGORY_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
-  'Software Development and Technology': Code2,
-  'Creative and Brand Design': Palette,
-  'Data and Digital Solutions': LineChart,
-  'Online Cyber and Government Services': ShieldCheck,
-};
 
 const SHORT_CATEGORY_TITLES: Record<string, string> = {
   'Software Development and Technology': 'Software & Tech',
@@ -230,30 +225,32 @@ export function HomePage({
             </div>
 
             <div className="mt-10 lg:mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 relative z-20">
-              {SERVICE_CATEGORIES.map((cat) => {
-                const Icon = CATEGORY_ICONS[cat] || Code2;
-                return (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => onOpenServicesCategory(cat)}
-                    className="group gd-dark-surface text-left gd-glass-card rounded-2xl p-5 flex items-start gap-4 cursor-pointer gd-card-hover focus-visible:outline-2 focus-visible:outline-[#00BFA5]"
-                  >
-                    <div className="w-11 h-11 rounded-xl bg-[#00F6C5]/14 border border-[#00F6C5]/30 flex items-center justify-center shrink-0 group-hover:bg-[#00F6C5]/22 transition-colors">
-                      <Icon className="w-5 h-5 text-[#00F6C5]" aria-hidden="true" />
-                    </div>
-                    <div className="min-w-0 space-y-1">
-                      <p className="text-sm font-semibold text-white group-hover:text-[#00F6C5] transition-colors flex items-center gap-1">
-                        <span className="truncate">{SHORT_CATEGORY_TITLES[cat] || cat}</span>
-                        <ArrowUpRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 text-[#00F6C5] transition-opacity shrink-0" />
-                      </p>
-                      <p className="text-xs text-[#AABBC7] leading-relaxed line-clamp-2">
-                        {CATEGORY_DESCRIPTIONS[cat] || ''}
-                      </p>
-                    </div>
-                  </button>
-                );
-              })}
+              {SERVICE_CATEGORIES.map((cat, idx) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => onOpenServicesCategory(cat)}
+                  className="group gd-dark-surface text-left gd-glass-card gd-card-hover p-5 sm:p-6 flex flex-col justify-between gap-3 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#00BFA5]"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-[11px] font-medium tracking-[0.14em] text-[#00F6C5] tabular-nums">
+                      0{idx + 1}
+                    </span>
+                    <ArrowUpRight
+                      className="w-4 h-4 text-[#00F6C5]/75 group-hover:text-[#00F6C5] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0"
+                      aria-hidden="true"
+                    />
+                  </div>
+                  <div className="min-w-0 space-y-1.5">
+                    <p className="font-display text-[15px] font-semibold text-white group-hover:text-[#00F6C5] transition-colors truncate">
+                      {SHORT_CATEGORY_TITLES[cat] || cat}
+                    </p>
+                    <p className="text-xs text-[#AABBC7] leading-relaxed line-clamp-2">
+                      {CATEGORY_DESCRIPTIONS[cat] || ''}
+                    </p>
+                  </div>
+                </button>
+              ))}
             </div>
           </div>
         </section>
@@ -322,7 +319,6 @@ export function HomePage({
           subtitle: svc.title,
           description: svc.shortSummary,
           category: svc.category,
-          icon: CATEGORY_ICONS[svc.category] || Code2,
         }))
       : SERVICE_CATEGORIES.map((cat) => ({
           key: cat,
@@ -330,7 +326,6 @@ export function HomePage({
           subtitle: cat,
           description: CATEGORY_DESCRIPTIONS[cat] || '',
           category: cat,
-          icon: CATEGORY_ICONS[cat] || Code2,
         }));
 
   // Ordered featured services preview
@@ -521,12 +516,14 @@ export function HomePage({
                   >
                     Genius Digital –{' '}
                     <span className="gd-mint-text-glow">Digital Solutions</span>, Software
-                    Development &amp; Creative Design
+                    Development, IT Support &amp; Creative Design
                   </h1>
 
                   <p className="text-base sm:text-[17.5px] text-[#334155] font-normal leading-[1.68] max-w-[34rem]">
-                    {hero.description ||
-                      'Genius Digital delivers powerful digital solutions, innovative software development, website development, creative graphic design, branding, and reliable online business services across Kenya.'}
+                    {hero.description &&
+                    !hero.description.includes('online business services that help individuals')
+                      ? hero.description
+                      : OFFICIAL_BUSINESS_DESCRIPTION}
                   </p>
 
                   <div className="flex flex-wrap items-center gap-3.5 pt-2">
@@ -630,35 +627,37 @@ export function HomePage({
               {/* Four Midnight Ocean Service Cards Near Bottom of Hero */}
               {hero.showHeroCards && (
                 <div className="mt-10 lg:mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 relative z-20">
-                  {floatingCards.map((card) => {
-                    const Icon = card.icon;
-                    return (
-                      <a
-                        key={card.key}
-                        href={buildRoutePath('services')}
-                        onClick={(e) => {
-                          if (isPlainLeftClick(e)) {
-                            e.preventDefault();
-                            onOpenServicesCategory(card.category);
-                          }
-                        }}
-                        className="group gd-dark-surface text-left gd-glass-card rounded-2xl p-5 flex items-start gap-4 cursor-pointer gd-card-hover focus-visible:outline-2 focus-visible:outline-[#00BFA5]"
-                      >
-                        <div className="w-11 h-11 rounded-xl bg-[#00F6C5]/14 border border-[#00F6C5]/30 flex items-center justify-center shrink-0 group-hover:bg-[#00F6C5]/22 transition-colors">
-                          <Icon className="w-5 h-5 text-[#00F6C5]" aria-hidden="true" />
-                        </div>
-                        <div className="min-w-0 space-y-1">
-                          <h3 className="text-sm font-semibold text-white group-hover:text-[#00F6C5] transition-colors flex items-center gap-1">
-                            <span className="truncate">{card.title}</span>
-                            <ArrowUpRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 text-[#00F6C5] transition-opacity shrink-0" />
-                          </h3>
-                          <p className="text-xs text-[#AABBC7] leading-relaxed line-clamp-2">
-                            {card.description}
-                          </p>
-                        </div>
-                      </a>
-                    );
-                  })}
+                  {floatingCards.map((card, idx) => (
+                    <a
+                      key={card.key}
+                      href={buildRoutePath('services')}
+                      onClick={(e) => {
+                        if (isPlainLeftClick(e)) {
+                          e.preventDefault();
+                          onOpenServicesCategory(card.category);
+                        }
+                      }}
+                      className="group gd-dark-surface text-left gd-glass-card gd-card-hover p-5 sm:p-6 flex flex-col justify-between gap-3 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#00BFA5]"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-[11px] font-medium tracking-[0.14em] text-[#00F6C5] tabular-nums">
+                          0{idx + 1}
+                        </span>
+                        <ArrowUpRight
+                          className="w-4 h-4 text-[#00F6C5]/75 group-hover:text-[#00F6C5] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0"
+                          aria-hidden="true"
+                        />
+                      </div>
+                      <div className="min-w-0 space-y-1.5">
+                        <h3 className="font-display text-[15px] font-semibold text-white group-hover:text-[#00F6C5] transition-colors truncate">
+                          {card.title}
+                        </h3>
+                        <p className="text-xs text-[#AABBC7] leading-relaxed line-clamp-2">
+                          {card.description}
+                        </p>
+                      </div>
+                    </a>
+                  ))}
                 </div>
               )}
 
@@ -1276,6 +1275,10 @@ export function HomePage({
     !hasRenderedTestimonials &&
     (!rawTestimonialsSec || (rawTestimonialsSec.status === 'draft' && !rawTestimonialsSec.enabled));
 
+  const { primary: primaryEmail, additional: additionalEmail } = resolvePublicContactEmails(
+    settings?.email,
+  );
+
   const capabilitiesSection = (
     <section
       key="gd-core-capabilities"
@@ -1289,52 +1292,66 @@ export function HomePage({
             id="gd-capabilities-heading"
             className="font-display text-3xl sm:text-[2.35rem] font-bold tracking-[-0.028em] leading-[1.1] text-[#091929]"
           >
-            Digital Solutions, Software Development &amp; Creative Design in Kenya
+            Digital Solutions, Software Development, IT Support &amp; Creative Design
           </h2>
           <p className="text-[15.5px] text-[#334155] leading-relaxed">
-            Genius Digital (<span className="font-medium text-[#091929]">geniusdigital.co.ke</span>) is
-            based in Nairobi, Kenya, helping individuals, startups, SMEs, churches, and organisations
-            plan, build, and maintain practical digital systems, brand identities, and online business
-            services.
+            {OFFICIAL_BUSINESS_DESCRIPTION}
           </p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          <div className="rounded-2xl border border-[#DCE5EE] bg-[#F4F7FA]/75 p-6 space-y-2">
-            <h3 className="font-display text-lg font-semibold text-[#091929]">Digital Solutions</h3>
-            <p className="text-sm text-[#475569] leading-relaxed">
-              End-to-end digital business services, workflow digitization, data analysis, reporting
-              dashboards, and practical online solutions tailored to day-to-day operations.
-            </p>
-          </div>
-          <div className="rounded-2xl border border-[#DCE5EE] bg-[#F4F7FA]/75 p-6 space-y-2">
-            <h3 className="font-display text-lg font-semibold text-[#091929]">Software Development</h3>
-            <p className="text-sm text-[#475569] leading-relaxed">
-              Custom web applications, internal business systems, portals, and reliable technical builds
-              designed for clarity, security, and maintainability.
-            </p>
-          </div>
-          <div className="rounded-2xl border border-[#DCE5EE] bg-[#F4F7FA]/75 p-6 space-y-2">
-            <h3 className="font-display text-lg font-semibold text-[#091929]">Website Development</h3>
-            <p className="text-sm text-[#475569] leading-relaxed">
-              Responsive company websites, e-commerce storefronts, landing pages, UI/UX design, search
-              readiness, and ongoing website support.
-            </p>
-          </div>
-          <div className="rounded-2xl border border-[#DCE5EE] bg-[#F4F7FA]/75 p-6 space-y-2">
-            <h3 className="font-display text-lg font-semibold text-[#091929]">Creative Design and Branding</h3>
-            <p className="text-sm text-[#475569] leading-relaxed">
-              Professional graphic design, logos, brand identity systems, social media visuals, flyers,
-              posters, and cohesive business presentation materials.
-            </p>
-          </div>
-          <div className="rounded-2xl border border-[#DCE5EE] bg-[#F4F7FA]/75 p-6 space-y-2">
-            <h3 className="font-display text-lg font-semibold text-[#091929]">
-              Online Cyber &amp; Government Services
+          <div className="gd-dark-surface gd-glass-card gd-card-hover p-6 space-y-2.5 flex flex-col">
+            <h3 className="font-display text-lg font-semibold text-white">
+              Website Design &amp; Development
             </h3>
-            <p className="text-sm text-[#475569] leading-relaxed">
-              Guided administrative and online portal assistance in Kenya with transparent checklists and
-              status tracking.{' '}
+            <p className="text-sm text-[#AABBC7] leading-relaxed">
+              Website Design and Development, Front-end Development, Back-end Development, and
+              Website Maintenance and Support for businesses, startups, churches, and organizations.
+            </p>
+          </div>
+          <div className="gd-dark-surface gd-glass-card gd-card-hover p-6 space-y-2.5 flex flex-col">
+            <h3 className="font-display text-lg font-semibold text-white">
+              Software &amp; Business Systems
+            </h3>
+            <p className="text-sm text-[#AABBC7] leading-relaxed">
+              Full-stack Software Development, Business Systems and Digital Solutions, API
+              Integration, and Database Design built for reliable everyday operations.
+            </p>
+          </div>
+          <div className="gd-dark-surface gd-glass-card gd-card-hover p-6 space-y-2.5 flex flex-col">
+            <h3 className="font-display text-lg font-semibold text-white">
+              IT Support &amp; Cybersecurity Services
+            </h3>
+            <p className="text-sm text-[#AABBC7] leading-relaxed">
+              IT Support and Technical Assistance, Website Maintenance and Support, and
+              Cybersecurity Services to help safeguard websites, accounts, and digital operations.
+            </p>
+          </div>
+          <div className="gd-dark-surface gd-glass-card gd-card-hover p-6 space-y-2.5 flex flex-col">
+            <h3 className="font-display text-lg font-semibold text-white">
+              UI/UX, Graphic Design &amp; Branding
+            </h3>
+            <p className="text-sm text-[#AABBC7] leading-relaxed">
+              UI/UX Design, Graphic Design, and Logo Design and Brand Identity systems that present
+              your organization clearly across web, mobile, and print.
+            </p>
+          </div>
+          <div className="gd-dark-surface gd-glass-card gd-card-hover p-6 space-y-2.5 flex flex-col">
+            <h3 className="font-display text-lg font-semibold text-white">
+              Digital Marketing &amp; Data Analysis
+            </h3>
+            <p className="text-sm text-[#AABBC7] leading-relaxed">
+              Digital Marketing and Data Analysis services including reporting dashboards,
+              performance insights, and workflow digitization to support informed decisions.
+            </p>
+          </div>
+          <div className="gd-dark-surface gd-glass-card gd-card-hover p-6 space-y-2.5 flex flex-col">
+            <h3 className="font-display text-lg font-semibold text-white">
+              Online Assistance &amp; Direct Contact
+            </h3>
+            <p className="text-sm text-[#AABBC7] leading-relaxed">
+              Independent assistance with online government applications (not an official government
+              service provider).{' '}
               <a
                 href={buildRoutePath('cyber-services')}
                 onClick={(e) => {
@@ -1343,46 +1360,32 @@ export function HomePage({
                     onNavigate('cyber-services');
                   }
                 }}
-                className="font-semibold text-[#008975] underline underline-offset-4 hover:text-[#091929]"
+                className="font-semibold text-[#00F6C5] underline underline-offset-4 hover:text-white transition-colors"
               >
                 Explore cyber services
               </a>
               .
             </p>
-          </div>
-          <div className="rounded-2xl border border-[#DCE5EE] bg-[#F4F7FA]/75 p-6 space-y-2">
-            <h3 className="font-display text-lg font-semibold text-[#091929]">
-              Contact and Business Inquiries
-            </h3>
-            <p className="text-sm text-[#475569] leading-relaxed">
-              Discuss your project scope, request an itemised KES estimate, or speak with our team
-              directly.{' '}
+            <p className="text-xs text-[#AABBC7] leading-relaxed pt-1 mt-auto">
+              Email:{' '}
               <a
-                href={buildRoutePath('contact')}
-                onClick={(e) => {
-                  if (isPlainLeftClick(e)) {
-                    e.preventDefault();
-                    onNavigate('contact');
-                  }
-                }}
-                className="font-semibold text-[#008975] underline underline-offset-4 hover:text-[#091929]"
+                href={buildMailtoUrl(primaryEmail, 'Enquiry — Genius Digital', '')}
+                className="font-semibold text-white underline underline-offset-2 hover:text-[#00F6C5] transition-colors break-all"
               >
-                Contact Genius Digital
-              </a>{' '}
-              or{' '}
-              <a
-                href={buildRoutePath('quote')}
-                onClick={(e) => {
-                  if (isPlainLeftClick(e)) {
-                    e.preventDefault();
-                    onNavigate('quote');
-                  }
-                }}
-                className="font-semibold text-[#008975] underline underline-offset-4 hover:text-[#091929]"
-              >
-                request a quote
+                {primaryEmail}
               </a>
-              .
+              {additionalEmail && additionalEmail.toLowerCase() !== primaryEmail.toLowerCase() && (
+                <>
+                  {' '}
+                  ·{' '}
+                  <a
+                    href={buildMailtoUrl(additionalEmail, 'Business Enquiry — Genius Digital', '')}
+                    className="text-[#AABBC7] underline underline-offset-2 hover:text-[#00F6C5] transition-colors break-all"
+                  >
+                    {additionalEmail}
+                  </a>
+                </>
+              )}
             </p>
           </div>
         </div>

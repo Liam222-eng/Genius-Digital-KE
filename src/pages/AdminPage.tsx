@@ -358,6 +358,11 @@ export function AdminPage({
   const [analyticsStorageMode, setAnalyticsStorageMode] = useState<
     'server_file' | 'memory_ephemeral' | 'firestore_only'
   >('firestore_only');
+  const [analyticsEmailConfigured, setAnalyticsEmailConfigured] = useState<boolean | undefined>(undefined);
+  const [analyticsNotificationRecipients, setAnalyticsNotificationRecipients] = useState<string[]>([
+    'info@geniusdigital.co.ke',
+    'geniusdigitalcreatives@gmail.com',
+  ]);
   const [freshLinks, setFreshLinks] = useState<Record<string, string>>({});
 
   // Quote & Enquiry filtering & editing
@@ -678,6 +683,10 @@ export function AdminPage({
         setAnalyticsEvents(eventsRes.value.events);
         setLiveVisitors(eventsRes.value.live);
         setAnalyticsStorageMode(eventsRes.value.storageMode);
+        setAnalyticsEmailConfigured(eventsRes.value.emailConfigured);
+        if (eventsRes.value.notificationRecipients?.length) {
+          setAnalyticsNotificationRecipients(eventsRes.value.notificationRecipients);
+        }
       } else {
         setAnalyticsEvents([]);
         setLiveVisitors(null);
@@ -3253,6 +3262,8 @@ export function AdminPage({
                   analyticsEvents={analyticsEvents}
                   liveVisitors={liveVisitors}
                   analyticsStorageMode={analyticsStorageMode}
+                  emailConfigured={analyticsEmailConfigured}
+                  notificationRecipients={analyticsNotificationRecipients}
                 />
               )}
 

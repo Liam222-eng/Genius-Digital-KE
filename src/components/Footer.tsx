@@ -1,6 +1,13 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Check, Copy, Mail } from 'lucide-react';
 import type { PageRoute, SiteSettings, WebsiteInfoContentRecord } from '../types/models';
-import { buildMailtoUrl, buildTelUrl, buildWhatsAppUrl, isValidSafeUrl } from '../lib/format';
+import {
+  buildMailtoUrl,
+  buildTelUrl,
+  buildWhatsAppUrl,
+  isValidSafeUrl,
+  resolveOfficialPublicEmail,
+} from '../lib/format';
 import { buildRoutePath, isPlainLeftClick } from '../lib/routing';
 import { BrandMark } from './BrandMark';
 import { SocialLinksBar } from './SocialLinksBar';
@@ -23,6 +30,42 @@ export function Footer({
 }: FooterProps) {
   const year = new Date().getFullYear();
   const businessName = settings?.businessName || 'Genius Digital';
+  const primaryEmail = resolveOfficialPublicEmail(settings?.email);
+  const [emailStatus, setEmailStatus] = useState<'idle' | 'opening' | 'copied'>('idle');
+  const statusTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (statusTimerRef.current) window.clearTimeout(statusTimerRef.current);
+    };
+  }, []);
+
+  const flashEmailStatus = (next: 'opening' | 'copied') => {
+    setEmailStatus(next);
+    if (statusTimerRef.current) window.clearTimeout(statusTimerRef.current);
+    statusTimerRef.current = window.setTimeout(() => setEmailStatus('idle'), 2600);
+  };
+
+  const handleCopyEmail = async () => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(primaryEmail);
+      } else {
+        const input = document.createElement('textarea');
+        input.value = primaryEmail;
+        input.setAttribute('readonly', 'true');
+        input.style.position = 'fixed';
+        input.style.opacity = '0';
+        document.body.appendChild(input);
+        input.select();
+        document.execCommand('copy');
+        document.body.removeChild(input);
+      }
+      flashEmailStatus('copied');
+    } catch {
+      flashEmailStatus('opening');
+    }
+  };
 
   const handleLinkClick = (e: React.MouseEvent<HTMLAnchorElement>, route: PageRoute) => {
     if (isPlainLeftClick(e)) {
@@ -48,7 +91,7 @@ export function Footer({
             <p className="text-sm text-[#AABBC7] leading-relaxed max-w-sm">
               {(websiteInfo?.status === 'published' && websiteInfo.companyProfile.shortIntro?.trim()) ||
                 settings?.tagline ||
-                'Creative and digital solutions for individuals, startups, SMEs, churches, and organisations across Nairobi and Kenya.'}
+                'Digital solutions and technology company providing website design and development, software development, IT support, UI/UX design, graphic design, branding, digital marketing, data analysis, business systems, and cybersecurity services.'}
             </p>
             <p className="text-xs text-[#00F6C5] font-medium">
               {settings?.physicalAddress ? `${settings.physicalAddress} · ` : ''}
@@ -91,12 +134,48 @@ export function Footer({
               <>
                 <ul className="space-y-2.5 text-sm text-[#AABBC7]">
                   <li>
-                    <a
-                      href={buildMailtoUrl(settings.email, 'Project Enquiry — Genius Digital', '')}
-                      className="hover:text-[#00F6C5] transition-colors break-all"
-                    >
-                      {settings.email}
-                    </a>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <a
+                        href={buildMailtoUrl(
+                          primaryEmail,
+                          'Project Enquiry — Genius Digital',
+                          '',
+                        )}
+                        onClick={() => flashEmailStatus('opening')}
+                        aria-label={`Send an email to ${primaryEmail}`}
+                        className="group inline-flex items-center gap-2 font-medium text-white hover:text-[#00F6C5] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00F6C5] rounded-sm transition-all cursor-pointer underline decoration-white/25 underline-offset-4 hover:decoration-[#00F6C5] break-all"
+                      >
+                        <Mail
+                          className="w-4 h-4 shrink-0 text-[#00F6C5] transition-transform duration-150 group-hover:scale-110"
+                          aria-hidden="true"
+                        />
+                        <span>{primaryEmail}</span>
+                      </a>
+                      <button
+                        type="button"
+                        onClick={handleCopyEmail}
+                        title={`Copy ${primaryEmail}`}
+                        aria-label={`Copy ${primaryEmail}`}
+                        className="inline-flex items-center justify-center w-7 h-7 rounded-md border border-white/15 bg-white/5 text-[#AABBC7] hover:text-[#00F6C5] hover:border-[#00F6C5]/45 hover:bg-[#00F6C5]/10 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00F6C5] transition-all cursor-pointer shrink-0"
+                      >
+                        {emailStatus === 'copied' ? (
+                          <Check className="w-3.5 h-3.5 text-[#00F6C5]" aria-hidden="true" />
+                        ) : (
+                          <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                        )}
+                      </button>
+                    </div>
+                    {emailStatus !== 'idle' && (
+                      <p
+                        role="status"
+                        aria-live="polite"
+                        className="mt-1 text-xs text-[#00F6C5]"
+                      >
+                        {emailStatus === 'copied'
+                          ? 'Email address copied.'
+                          : 'Opening your email app…'}
+                      </p>
+                    )}
                   </li>
                   <li>
                     <a

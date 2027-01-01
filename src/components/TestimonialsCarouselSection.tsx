@@ -7,7 +7,6 @@ import {
   Pause,
   Play,
   Quote,
-  Sparkles,
 } from 'lucide-react';
 import type {
   HomepageTestimonialItem,
@@ -314,7 +313,7 @@ export function TestimonialsCarouselSection({
                         </blockquote>
                       </div>
 
-                      <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-6 border-t border-[#16404A]">
+                      <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-6 border-t border-white/12">
                         <div className="flex items-center gap-3.5">
                           {slide.testimonial.imageUrl && isValidSafeUrl(slide.testimonial.imageUrl) ? (
                             <CmsImage
@@ -324,7 +323,7 @@ export function TestimonialsCarouselSection({
                             />
                           ) : (
                             <div
-                              className="w-12 h-12 rounded-full bg-[#091929] border border-[#16404A] text-[#00F6C5] font-semibold flex items-center justify-center shrink-0 text-sm"
+                              className="w-12 h-12 rounded-full bg-white/[0.06] border border-white/15 text-[#00F6C5] font-semibold flex items-center justify-center shrink-0 text-sm"
                               aria-hidden="true"
                             >
                               {slide.testimonial.clientName
@@ -360,7 +359,7 @@ export function TestimonialsCarouselSection({
                     </article>
                   ) : (
                     <article className="grid grid-cols-1 md:grid-cols-12 min-h-[300px] sm:min-h-[340px]">
-                      <div className="md:col-span-5 bg-[#091929] border-b md:border-b-0 md:border-r border-[#16404A] overflow-hidden">
+                      <div className="md:col-span-5 bg-[#091929] border-b md:border-b-0 md:border-r border-white/12 overflow-hidden">
                         <BrandedMedia
                           src={getProjectDisplayImage(slide.project)}
                           alt={slide.project.title}
@@ -373,8 +372,7 @@ export function TestimonialsCarouselSection({
                       <div className="md:col-span-7 p-6 sm:p-8 lg:p-10 flex flex-col justify-between gap-5">
                         <div className="space-y-3">
                           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-                            <span className="inline-flex items-center gap-1.5 font-semibold text-[#00F6C5]">
-                              <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span className="font-semibold text-[#00F6C5]">
                               {slide.project.isSample
                                 ? 'Sample Showcase'
                                 : slide.project.results?.trim()
@@ -396,7 +394,7 @@ export function TestimonialsCarouselSection({
                           </h3>
 
                           {slide.project.results?.trim() ? (
-                            <div className="rounded-xl bg-[#0F2532] border border-[#00F6C5]/30 p-4 space-y-1">
+                            <div className="gd-glass-soft border-[#00F6C5]/28 p-4 space-y-1">
                               <p className="text-[11px] font-semibold text-[#00F6C5]">Verified Outcome</p>
                               <p className="text-sm text-white leading-relaxed">
                                 {slide.project.results.trim()}
@@ -415,20 +413,13 @@ export function TestimonialsCarouselSection({
                           )}
 
                           {slide.project.technologiesUsed && slide.project.technologiesUsed.length > 0 && (
-                            <div className="flex flex-wrap gap-1.5 pt-1">
-                              {slide.project.technologiesUsed.slice(0, 4).map((tech) => (
-                                <span
-                                  key={tech}
-                                  className="px-2 py-0.5 text-[11px] rounded bg-[#0F2532] border border-[#16404A] text-[#AABBC7]"
-                                >
-                                  {tech}
-                                </span>
-                              ))}
-                            </div>
+                            <p className="text-[11px] text-[#AABBC7]/90 pt-1">
+                              {slide.project.technologiesUsed.slice(0, 4).join(' · ')}
+                            </p>
                           )}
                         </div>
 
-                        <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-[#16404A]">
+                        <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-white/12">
                           <span className="text-xs text-[#AABBC7] truncate max-w-[60%]">
                             {slide.project.deliverablesLabel ||
                               (slide.project.servicesProvided && slide.project.servicesProvided.length > 0

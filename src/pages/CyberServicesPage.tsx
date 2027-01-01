@@ -419,10 +419,15 @@ export function CyberServicesPage({
                     className="w-full h-64 md:h-72 object-cover rounded-2xl border border-[#091929]/10 shadow-xl shadow-[#091929]/15"
                   />
                 ) : (
-                  <div className="w-full h-56 gd-glass-card flex flex-col items-center justify-center gap-3 text-center p-6">
-                    <ShieldCheck className="w-12 h-12 text-[#00F6C5]" />
-                    <p className="text-xs text-[#CBD5E1]">
-                      Defensive, permission-first cybersecurity service by {settings.businessName}.
+                  <div className="w-full h-56 gd-glass-card flex flex-col items-start justify-end gap-2 text-left p-7">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#00F6C5]">
+                      {activeService.category}
+                    </p>
+                    <p className="font-display text-2xl font-bold text-white leading-tight">
+                      {settings.businessName}
+                    </p>
+                    <p className="text-xs text-[#AABBC7] leading-relaxed">
+                      Defensive, permission-first cybersecurity service.
                     </p>
                   </div>
                 )}
@@ -861,8 +866,7 @@ export function CyberServicesPage({
 
         {!loading && !error && services.length === 0 && (
           <div className="gd-glass-card p-10 text-center space-y-4 max-w-2xl mx-auto">
-            <ShieldCheck className="w-10 h-10 text-[#00F6C5] mx-auto" />
-            <h2 className="text-xl font-semibold text-white">Cybersecurity service listings are being finalized</h2>
+            <h2 className="font-display text-xl font-semibold text-white">Cybersecurity service listings are being finalized</h2>
             <p className="text-sm text-[#CBD5E1] leading-relaxed">
               No public cybersecurity packages are published yet. You can still reach our team directly for an authorized website security consultation or hardening enquiry.
             </p>
@@ -910,16 +914,18 @@ export function CyberServicesPage({
                       <img src={svc.imageUrl} alt={svc.title} className="w-full h-full object-cover" />
                     </div>
                   ) : (
-                    <div className="h-32 bg-[#091929]/70 border-b border-white/10 flex items-center justify-center">
-                      <ShieldCheck className="w-10 h-10 text-[#00F6C5]/80" />
+                    <div className="h-32 gd-glass-media-fallback border-b border-white/10 px-6 flex items-end pb-4">
+                      <span className="relative z-10 font-display text-sm font-semibold tracking-wide text-white/85">
+                        {svc.category}
+                      </span>
                     </div>
                   )}
                   <div className="p-6 flex-1 flex flex-col gap-3">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[11px] font-semibold text-[#00F6C5]">{svc.category}</span>
                       {svc.featured && (
-                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-[#00F6C5]/15 border border-[#00F6C5]/35 text-[#00F6C5]">
-                          Featured
+                        <span className="text-[11px] font-semibold text-[#00F6C5]">
+                          · Featured
                         </span>
                       )}
                     </div>

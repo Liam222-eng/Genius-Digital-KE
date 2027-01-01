@@ -378,7 +378,7 @@ export function ProjectDetailModal({
                     {narrativeSections.map((sec) => (
                       <div
                         key={sec.label}
-                        className="rounded-xl bg-[#091929]/70 border border-[#16404A] p-4 space-y-1.5"
+                        className="gd-glass-soft p-4 space-y-1.5"
                       >
                         <h4 className="text-xs font-semibold text-[#00F6C5]">{sec.label}</h4>
                         <p className="text-xs text-[#AABBC7] leading-relaxed whitespace-pre-line">

@@ -1,17 +1,21 @@
 import type { BlogPostRecord, PageRoute, SiteSettings } from '../types/models';
 import { CANONICAL_SITE_ORIGIN, buildCanonicalUrl } from './routing';
 
+import { resolvePublicContactEmails } from './format';
+
 export const BRAND_NAME = 'Genius Digital';
+export const OFFICIAL_BUSINESS_DESCRIPTION =
+  'Genius Digital is a digital solutions and technology company providing website design and development, software development, IT support, UI/UX design, graphic design, branding, digital marketing, data analysis, business systems, and cybersecurity services. We help individuals, startups, businesses, churches and organizations build their digital presence, improve operations and solve technology challenges.';
 export const HOME_SEO_TITLE =
-  'Genius Digital | Digital Solutions, Software Development & Creative Design';
+  'Genius Digital | Digital Solutions, Software Development, IT Support & Creative Design';
 export const HOME_SEO_DESCRIPTION =
-  'Genius Digital delivers powerful digital solutions, innovative software development, professional creative design, branding and reliable online business services.';
+  'Genius Digital provides website design and development, software development, IT support, UI/UX design, graphic design, branding, digital marketing, data analysis and cybersecurity services.';
 export const ORGANIZATION_ID = `${CANONICAL_SITE_ORIGIN}/#organization`;
 export const WEBSITE_ID = `${CANONICAL_SITE_ORIGIN}/#website`;
 export const OFFICIAL_LOGO_URL = `${CANONICAL_SITE_ORIGIN}/assets/aistudio/genius-logo-dark.png`;
 export const DEFAULT_OG_IMAGE_URL = `${CANONICAL_SITE_ORIGIN}/og-image.png`;
 export const DEFAULT_OG_IMAGE_ALT =
-  'Genius Digital — Digital Solutions, Software Development & Creative Design';
+  'Genius Digital — Digital Solutions, Software Development, IT Support & Creative Design';
 
 export interface RouteSeoMeta {
   title: string;
@@ -38,53 +42,50 @@ const STATIC_ROUTE_SEO: Record<
     imageAlt: DEFAULT_OG_IMAGE_ALT,
   },
   about: {
-    title: 'About Genius Digital | Digital Solutions, Software & Design Studio',
-    description:
-      'Learn about Genius Digital, a Nairobi-based studio delivering digital solutions, software development, website development, creative design, branding, and online business services across Kenya.',
-    ogTitle: 'About Genius Digital | Digital Solutions, Software & Design Studio',
-    ogDescription:
-      'Learn how Genius Digital delivers software development, websites, creative design, branding, and digital business services in Kenya.',
+    title: 'About Genius Digital | Digital Solutions, Software, IT Support & Design',
+    description: OFFICIAL_BUSINESS_DESCRIPTION,
+    ogTitle: 'About Genius Digital | Digital Solutions, Software, IT Support & Design',
+    ogDescription: HOME_SEO_DESCRIPTION,
     ogType: 'website',
-    imageAlt: 'About Genius Digital — digital solutions, software development and creative design',
+    imageAlt: 'About Genius Digital — digital solutions, software development, IT support and creative design',
     breadcrumbName: 'About',
   },
   services: {
-    title: 'Services | Software Development, Design & Digital Solutions — Genius Digital',
+    title: 'Services | Software, Web Development, IT Support, Design & Cybersecurity — Genius Digital',
     description:
-      'Explore Genius Digital services across software development, website development, creative graphic design, branding, data analysis, digital solutions, and online cyber assistance.',
+      'Explore Genius Digital services including website design and development, front-end, back-end and full-stack software development, UI/UX design, graphic design, branding, digital marketing, data analysis, IT support, business systems, API integration, database design, cybersecurity services, and independent online government application assistance.',
     ogTitle: 'Services | Genius Digital',
-    ogDescription:
-      'Structured software development, website design, creative branding, data solutions, and online business services by Genius Digital.',
+    ogDescription: HOME_SEO_DESCRIPTION,
     ogType: 'website',
-    imageAlt: 'Genius Digital services — software, web development, branding and digital solutions',
+    imageAlt: 'Genius Digital services — software, web development, IT support, branding and cybersecurity',
     breadcrumbName: 'Services',
   },
   'cyber-services': {
-    title: 'Online Cyber & Government Assistance Services | Genius Digital',
+    title: 'Online Cyber & Independent Government Application Assistance | Genius Digital',
     description:
-      'Get guided online cyber and government portal assistance services in Kenya through Genius Digital, with clear document checklists, status tracking, and transparent administrative fees.',
-    ogTitle: 'Online Cyber & Government Assistance | Genius Digital',
+      'Independent administrative and online government application assistance in Kenya through Genius Digital, alongside our core software development, web design, IT support, creative design, and cybersecurity services. Genius Digital is not an official government service provider.',
+    ogTitle: 'Online Cyber & Application Assistance | Genius Digital',
     ogDescription:
-      'Reliable guided online cyber and administrative assistance services in Kenya from Genius Digital.',
+      'Independent guided assistance with online government applications and administrative portal tasks in Kenya from Genius Digital.',
     ogType: 'website',
-    imageAlt: 'Genius Digital online cyber and government assistance services',
+    imageAlt: 'Genius Digital independent online cyber and government application assistance',
     breadcrumbName: 'Cyber Services',
   },
   portfolio: {
-    title: 'Portfolio | Websites, Branding & Software Projects — Genius Digital',
+    title: 'Portfolio | Websites, Software, UI/UX & Branding Projects — Genius Digital',
     description:
-      'Browse Genius Digital portfolio showcases featuring website design, software systems, brand identity, graphic design, and digital solution concepts built for businesses and organisations.',
+      'Browse Genius Digital portfolio showcases featuring website design and development, software systems, UI/UX design, logo design, brand identity, graphic design, and digital solutions.',
     ogTitle: 'Portfolio | Genius Digital',
     ogDescription:
-      'Selected website, software, branding, and creative design work from Genius Digital.',
+      'Selected website, software, UI/UX, branding, and creative design work from Genius Digital.',
     ogType: 'website',
-    imageAlt: 'Genius Digital portfolio of websites, software and brand design projects',
+    imageAlt: 'Genius Digital portfolio of websites, software, UI/UX and brand design projects',
     breadcrumbName: 'Portfolio',
   },
   pricing: {
     title: 'Pricing & Service Packages | Genius Digital',
     description:
-      'Review Genius Digital service pricing tiers and packages in KES for websites, software development, creative branding, and digital services, or build a custom project quotation online.',
+      'Review Genius Digital service pricing tiers and packages in KES for websites, software development, IT support, UI/UX design, creative branding, and digital solutions, or request a custom quotation online.',
     ogTitle: 'Pricing & Packages | Genius Digital',
     ogDescription:
       'Transparent KES pricing guides and customizable packages from Genius Digital.',
@@ -93,34 +94,34 @@ const STATIC_ROUTE_SEO: Record<
     breadcrumbName: 'Pricing',
   },
   blog: {
-    title: 'Blog & Digital Insights | Genius Digital',
+    title: 'Blog & Technology Insights | Genius Digital',
     description:
-      'Read practical guides and updates from Genius Digital on software development, website planning, creative graphic design, branding, data systems, and digital services in Kenya.',
-    ogTitle: 'Blog & Digital Insights | Genius Digital',
+      'Read practical guides and updates from Genius Digital on software development, website design, IT support, UI/UX design, graphic design, branding, digital marketing, data analysis, and cybersecurity.',
+    ogTitle: 'Blog & Technology Insights | Genius Digital',
     ogDescription:
-      'Practical guides on software development, branding, websites, and digital business services from Genius Digital.',
+      'Practical guides on software development, IT support, branding, websites, data analysis, and cybersecurity from Genius Digital.',
     ogType: 'website',
-    imageAlt: 'Genius Digital blog and digital insights',
+    imageAlt: 'Genius Digital blog and technology insights',
     breadcrumbName: 'Blog',
   },
   quote: {
     title: 'Request a Quote | Genius Digital',
     description:
-      'Build an itemised project quotation with Genius Digital for software development, website design, creative branding, data solutions, or online business services and receive an instant reference ID.',
+      'Build an itemised project quotation with Genius Digital for website design and development, software development, IT support, UI/UX design, branding, digital marketing, data analysis, business systems, or cybersecurity services.',
     ogTitle: 'Request a Quote | Genius Digital',
     ogDescription:
-      'Get a custom KES quotation for software, websites, branding, or digital solutions from Genius Digital.',
+      'Get a custom KES quotation for software, websites, IT support, branding, or digital solutions from Genius Digital.',
     ogType: 'website',
     imageAlt: 'Request a project quotation from Genius Digital',
     breadcrumbName: 'Request a Quote',
   },
   contact: {
-    title: 'Contact Genius Digital | Business Inquiries & Project Support',
+    title: 'Contact Genius Digital | Business Inquiries, IT Support & Projects',
     description:
-      'Contact Genius Digital for business inquiries, software development, website projects, creative design, branding, and online digital services in Nairobi, Kenya.',
+      'Contact Genius Digital via info@geniusdigital.co.ke, geniusdigitalcreatives@gmail.com, or WhatsApp +254 790 774 787 for website design, software development, IT support, branding, data analysis, and cybersecurity services.',
     ogTitle: 'Contact Genius Digital',
     ogDescription:
-      'Reach Genius Digital in Nairobi, Kenya for digital solutions, software development, creative design, and business inquiries.',
+      'Reach Genius Digital at info@geniusdigital.co.ke or geniusdigitalcreatives@gmail.com for digital solutions, software development, IT support, and creative design.',
     ogType: 'website',
     imageAlt: 'Contact Genius Digital for business inquiries and project support',
     breadcrumbName: 'Contact',
@@ -264,6 +265,36 @@ function collectVerifiedSameAs(settings?: SiteSettings | null): string[] {
  * using only verified details present in site settings.
  */
 export function buildSiteJsonLd(settings?: SiteSettings | null): Record<string, unknown> {
+  const { primary: primaryEmail, additional: additionalEmail } = resolvePublicContactEmails(
+    settings?.email,
+  );
+  const cleanDigits =
+    settings?.whatsappDigits && /^\d{9,15}$/.test(settings.whatsappDigits.replace(/\D/g, ''))
+      ? settings.whatsappDigits.replace(/\D/g, '')
+      : '254790774787';
+  const telephone = `+${cleanDigits}`;
+
+  const contactPoints: Array<Record<string, unknown>> = [
+    {
+      '@type': 'ContactPoint',
+      contactType: 'customer service',
+      telephone,
+      email: primaryEmail,
+      areaServed: 'KE',
+      availableLanguage: ['en'],
+    },
+  ];
+  if (additionalEmail && additionalEmail.toLowerCase() !== primaryEmail.toLowerCase()) {
+    contactPoints.push({
+      '@type': 'ContactPoint',
+      contactType: 'sales',
+      telephone,
+      email: additionalEmail,
+      areaServed: 'KE',
+      availableLanguage: ['en'],
+    });
+  }
+
   const organization: Record<string, unknown> = {
     '@type': 'Organization',
     '@id': ORGANIZATION_ID,
@@ -276,17 +307,14 @@ export function buildSiteJsonLd(settings?: SiteSettings | null): Record<string, 
       height: 220,
     },
     image: DEFAULT_OG_IMAGE_URL,
-    description:
-      'Digital solutions, software development, creative design and online business services.',
-    address: {
-      '@type': 'PostalAddress',
-      addressLocality: 'Nairobi',
-      addressCountry: 'KE',
-    },
+    description: OFFICIAL_BUSINESS_DESCRIPTION,
+    telephone,
+    email: primaryEmail,
     areaServed: {
       '@type': 'Country',
       name: 'Kenya',
     },
+    contactPoint: contactPoints,
     hasOfferCatalog: {
       '@type': 'OfferCatalog',
       name: 'Genius Digital Services',
@@ -295,76 +323,58 @@ export function buildSiteJsonLd(settings?: SiteSettings | null): Record<string, 
           '@type': 'Offer',
           itemOffered: {
             '@type': 'Service',
-            name: 'Software Development',
-            description: 'Custom web applications, business software systems, and technical digital solutions.',
+            name: 'Website Design and Development',
+            description:
+              'Responsive websites, web maintenance and support, front-end development, and back-end development.',
           },
         },
         {
           '@type': 'Offer',
           itemOffered: {
             '@type': 'Service',
-            name: 'Website Development',
-            description: 'Responsive business websites, e-commerce platforms, UI/UX design, and web maintenance.',
+            name: 'Full-stack Software Development and Business Systems',
+            description:
+              'Custom software development, business systems and digital solutions, API integration, and database design.',
           },
         },
         {
           '@type': 'Offer',
           itemOffered: {
             '@type': 'Service',
-            name: 'Creative Design and Branding',
-            description: 'Graphic design, brand identity systems, logos, social media creatives, and print materials.',
+            name: 'IT Support and Cybersecurity Services',
+            description:
+              'IT support, technical assistance, website maintenance and support, and cybersecurity services.',
           },
         },
         {
           '@type': 'Offer',
           itemOffered: {
             '@type': 'Service',
-            name: 'Data and Digital Solutions',
-            description: 'Data analysis, reporting dashboards, digital marketing support, and workflow digitization.',
+            name: 'UI/UX Design, Graphic Design and Branding',
+            description: 'UI/UX design, graphic design, logo design, and brand identity systems.',
           },
         },
         {
           '@type': 'Offer',
           itemOffered: {
             '@type': 'Service',
-            name: 'Online Cyber and Government Services',
-            description: 'Guided administrative and online portal assistance services for individuals and businesses in Kenya.',
+            name: 'Digital Marketing and Data Analysis',
+            description:
+              'Digital marketing, data analysis, reporting dashboards, and workflow digitization.',
+          },
+        },
+        {
+          '@type': 'Offer',
+          itemOffered: {
+            '@type': 'Service',
+            name: 'Independent Online Government Application Assistance',
+            description:
+              'Independent administrative assistance with online government applications in Kenya. Genius Digital is not an official government service provider.',
           },
         },
       ],
     },
   };
-
-  const email = settings?.email?.trim() || '';
-  const hasValidEmail = Boolean(email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email));
-  if (hasValidEmail) {
-    organization.email = email;
-  }
-
-  if (settings?.whatsappDigits && /^\d{9,15}$/.test(settings.whatsappDigits.replace(/\D/g, ''))) {
-    const cleanDigits = settings.whatsappDigits.replace(/\D/g, '');
-    organization.telephone = `+${cleanDigits}`;
-    organization.contactPoint = [
-      {
-        '@type': 'ContactPoint',
-        contactType: 'customer service',
-        telephone: `+${cleanDigits}`,
-        ...(hasValidEmail ? { email } : {}),
-        areaServed: 'KE',
-        availableLanguage: ['en'],
-      },
-    ];
-  } else if (hasValidEmail) {
-    organization.contactPoint = [
-      {
-        '@type': 'ContactPoint',
-        contactType: 'customer service',
-        email,
-        areaServed: 'KE',
-        availableLanguage: ['en'],
-      },
-    ];
-  }
 
   const sameAs = collectVerifiedSameAs(settings);
   if (sameAs.length > 0) {

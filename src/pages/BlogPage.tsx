@@ -1,7 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useModalBehavior } from '../lib/useModalBehavior';
-import { ArrowRight, BookOpen, Calendar, Search, User, X } from 'lucide-react';
+import { ArrowRight, Calendar, Search, User, X } from 'lucide-react';
 import type { BlogPostRecord, PageRoute, SiteSettings } from '../types/models';
 import { CmsImage } from '../components/CmsImage';
 import { buildRoutePath, isPlainLeftClick } from '../lib/routing';
@@ -153,9 +153,8 @@ export function BlogPage({
         )}
 
         {filtered.length === 0 ? (
-          <div className="rounded-2xl gd-glass-card p-14 text-center space-y-4">
-            <BookOpen className="w-9 h-9 text-[#00F6C5] mx-auto" />
-            <h2 className="text-lg font-bold text-white">No articles published yet</h2>
+          <div className="gd-glass-card p-14 text-center space-y-4">
+            <h2 className="font-display text-xl font-bold text-white">No articles published yet</h2>
             <p className="text-sm text-[#AABBC7] max-w-md mx-auto">
               New guides and studio updates will appear here as soon as they are published.
             </p>
@@ -186,12 +185,18 @@ export function BlogPage({
                     }}
                     className="flex flex-col flex-1"
                   >
-                    <div className="aspect-video bg-[#0F2532] overflow-hidden flex items-center justify-center">
+                    <div className="aspect-video gd-glass-media-fallback border-b border-white/10 overflow-hidden flex items-center justify-center">
                       <CmsImage
                         src={post.featuredImageUrl}
                         alt={post.title}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        fallback={<BookOpen className="w-8 h-8 text-[#00F6C5]/40" />}
+                        fallback={
+                          <div className="relative z-10 w-full h-full px-6 flex items-end pb-4">
+                            <span className="font-display text-sm font-semibold tracking-wide text-white/85">
+                              {post.category}
+                            </span>
+                          </div>
+                        }
                       />
                     </div>
                     <div className="p-5 flex-1 flex flex-col justify-between gap-4">

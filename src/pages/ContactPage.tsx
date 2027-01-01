@@ -1,7 +1,25 @@
-import React, { useState } from 'react';
-import { CheckCircle2, Clock, Download, ExternalLink, Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  Check,
+  CheckCircle2,
+  Clock,
+  Copy,
+  Download,
+  ExternalLink,
+  Mail,
+  MapPin,
+  MessageCircle,
+  Phone,
+} from 'lucide-react';
 import type { PageRoute, SiteSettings, WebsiteInfoContentRecord } from '../types/models';
-import { buildMailtoUrl, buildTelUrl, buildWhatsAppUrl, isValidSafeUrl, makeReferenceId } from '../lib/format';
+import {
+  buildMailtoUrl,
+  buildTelUrl,
+  buildWhatsAppUrl,
+  isValidSafeUrl,
+  makeReferenceId,
+  resolvePublicContactEmails,
+} from '../lib/format';
 import { submitContactEnquiry } from '../lib/repository';
 import { filterPublicCompanyDocuments } from '../lib/websiteInfoUtils';
 import { SocialLinksBar } from '../components/SocialLinksBar';
@@ -15,6 +33,9 @@ interface ContactPageProps {
 export function ContactPage({ settings, websiteInfo, onNavigate }: ContactPageProps) {
   const publicDocs =
     websiteInfo?.status === 'published' ? filterPublicCompanyDocuments(websiteInfo.documents) : [];
+  const { primary: primaryEmail, additional: additionalEmail } = resolvePublicContactEmails(
+    settings.email,
+  );
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -24,6 +45,44 @@ export function ContactPage({ settings, websiteInfo, onNavigate }: ContactPagePr
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [submittedRef, setSubmittedRef] = useState<string | null>(null);
+  const [emailFeedback, setEmailFeedback] = useState<{
+    target: 'primary' | 'additional';
+    mode: 'opening' | 'copied';
+  } | null>(null);
+  const feedbackTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (feedbackTimerRef.current) window.clearTimeout(feedbackTimerRef.current);
+    };
+  }, []);
+
+  const flashEmailFeedback = (target: 'primary' | 'additional', mode: 'opening' | 'copied') => {
+    setEmailFeedback({ target, mode });
+    if (feedbackTimerRef.current) window.clearTimeout(feedbackTimerRef.current);
+    feedbackTimerRef.current = window.setTimeout(() => setEmailFeedback(null), 2600);
+  };
+
+  const handleCopyEmail = async (value: string, target: 'primary' | 'additional') => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(value);
+      } else {
+        const input = document.createElement('textarea');
+        input.value = value;
+        input.setAttribute('readonly', 'true');
+        input.style.position = 'fixed';
+        input.style.opacity = '0';
+        document.body.appendChild(input);
+        input.select();
+        document.execCommand('copy');
+        document.body.removeChild(input);
+      }
+      flashEmailFeedback(target, 'copied');
+    } catch {
+      flashEmailFeedback(target, 'opening');
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -71,7 +130,7 @@ export function ContactPage({ settings, websiteInfo, onNavigate }: ContactPagePr
       setPrivacyAccepted(false);
     } catch {
       setErrorMsg(
-        `We could not save your enquiry right now. Please reach us directly at ${settings.email} or WhatsApp ${settings.whatsappDisplay}.`,
+        `We could not save your enquiry right now. Please reach us directly at ${primaryEmail} or ${additionalEmail}, or WhatsApp ${settings.whatsappDisplay}.`,
       );
     } finally {
       setSubmitting(false);
@@ -125,14 +184,75 @@ export function ContactPage({ settings, websiteInfo, onNavigate }: ContactPagePr
 
                 <div className="flex items-start gap-3.5">
                   <Mail className="w-5 h-5 text-[#00F6C5] shrink-0 mt-0.5" aria-hidden="true" />
-                  <div>
-                    <p className="text-xs text-[#00F6C5]">Email</p>
-                    <a
-                      href={buildMailtoUrl(settings.email, 'Enquiry — Genius Digital', '')}
-                      className="font-medium text-[#F4F7FA] hover:text-[#00F6C5] transition-colors break-all"
-                    >
-                      {settings.email}
-                    </a>
+                  <div className="space-y-2 min-w-0 flex-1">
+                    <div>
+                      <p className="text-xs text-[#00F6C5]">Primary Email</p>
+                      <div className="flex flex-wrap items-center gap-2 mt-0.5">
+                        <a
+                          href={buildMailtoUrl(primaryEmail, 'Enquiry — Genius Digital', '')}
+                          onClick={() => flashEmailFeedback('primary', 'opening')}
+                          aria-label={`Send an email to ${primaryEmail}`}
+                          className="inline-flex items-center font-medium text-[#F4F7FA] hover:text-[#00F6C5] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00F6C5] rounded-sm transition-all cursor-pointer underline decoration-white/25 underline-offset-4 hover:decoration-[#00F6C5] break-all"
+                        >
+                          {primaryEmail}
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() => handleCopyEmail(primaryEmail, 'primary')}
+                          title={`Copy ${primaryEmail}`}
+                          aria-label={`Copy ${primaryEmail}`}
+                          className="inline-flex items-center justify-center w-7 h-7 rounded-md border border-white/15 bg-white/5 text-[#AABBC7] hover:text-[#00F6C5] hover:border-[#00F6C5]/45 hover:bg-[#00F6C5]/10 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00F6C5] transition-all cursor-pointer shrink-0"
+                        >
+                          {emailFeedback?.target === 'primary' && emailFeedback.mode === 'copied' ? (
+                            <Check className="w-3.5 h-3.5 text-[#00F6C5]" aria-hidden="true" />
+                          ) : (
+                            <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                          )}
+                        </button>
+                      </div>
+                      {emailFeedback?.target === 'primary' && (
+                        <p role="status" aria-live="polite" className="mt-1 text-xs text-[#00F6C5]">
+                          {emailFeedback.mode === 'copied'
+                            ? 'Email address copied.'
+                            : 'Opening your email app…'}
+                        </p>
+                      )}
+                    </div>
+                    {additionalEmail && additionalEmail.toLowerCase() !== primaryEmail.toLowerCase() && (
+                      <div className="pt-1">
+                        <p className="text-[11px] text-[#AABBC7]">Additional Business Email</p>
+                        <div className="flex flex-wrap items-center gap-2 mt-0.5">
+                          <a
+                            href={buildMailtoUrl(additionalEmail, 'Business Enquiry — Genius Digital', '')}
+                            onClick={() => flashEmailFeedback('additional', 'opening')}
+                            aria-label={`Send an email to ${additionalEmail}`}
+                            className="inline-flex items-center text-xs text-[#CBD5E1] hover:text-[#00F6C5] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00F6C5] rounded-sm transition-all cursor-pointer underline decoration-white/20 underline-offset-4 hover:decoration-[#00F6C5] break-all"
+                          >
+                            {additionalEmail}
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() => handleCopyEmail(additionalEmail, 'additional')}
+                            title={`Copy ${additionalEmail}`}
+                            aria-label={`Copy ${additionalEmail}`}
+                            className="inline-flex items-center justify-center w-6 h-6 rounded-md border border-white/15 bg-white/5 text-[#AABBC7] hover:text-[#00F6C5] hover:border-[#00F6C5]/45 hover:bg-[#00F6C5]/10 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00F6C5] transition-all cursor-pointer shrink-0"
+                          >
+                            {emailFeedback?.target === 'additional' && emailFeedback.mode === 'copied' ? (
+                              <Check className="w-3 h-3 text-[#00F6C5]" aria-hidden="true" />
+                            ) : (
+                              <Copy className="w-3 h-3" aria-hidden="true" />
+                            )}
+                          </button>
+                        </div>
+                        {emailFeedback?.target === 'additional' && (
+                          <p role="status" aria-live="polite" className="mt-1 text-xs text-[#00F6C5]">
+                            {emailFeedback.mode === 'copied'
+                              ? 'Email address copied.'
+                              : 'Opening your email app…'}
+                          </p>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -214,13 +334,13 @@ export function ContactPage({ settings, websiteInfo, onNavigate }: ContactPagePr
                 )}
               </div>
 
-              <div className="pt-5 border-t border-[#16404A] space-y-3">
+              <div className="pt-5 border-t border-white/12 space-y-3">
                 <p className="text-xs font-medium text-[#00F6C5]">Connect on social media</p>
                 <SocialLinksBar settings={settings} showLabels />
               </div>
 
               {publicDocs.length > 0 && (
-                <div className="pt-5 border-t border-[#16404A] space-y-2.5">
+                <div className="pt-5 border-t border-white/12 space-y-2.5">
                   <p className="text-xs font-medium text-[#00F6C5]">Company Documents</p>
                   <div className="space-y-2">
                     {publicDocs.slice(0, 3).map((d) => (
@@ -239,7 +359,7 @@ export function ContactPage({ settings, websiteInfo, onNavigate }: ContactPagePr
                 </div>
               )}
 
-              <div className="pt-5 border-t border-[#16404A]">
+              <div className="pt-5 border-t border-white/12">
                 <button
                   type="button"
                   onClick={() => onNavigate('quote')}

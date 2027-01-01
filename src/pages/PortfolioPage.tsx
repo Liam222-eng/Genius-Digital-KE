@@ -158,7 +158,7 @@ export function PortfolioPage({
                       />
                     </h2>
                     <p className="text-sm text-[#AABBC7] leading-relaxed mt-2 flex-1">{item.summary}</p>
-                    <div className="mt-4 pt-3 border-t border-[#16404A] flex items-center justify-between gap-3">
+                    <div className="mt-4 pt-3 border-t border-white/12 flex items-center justify-between gap-3">
                       <span className="text-xs text-[#AABBC7]/85 truncate">
                         {item.deliverablesLabel ||
                           (item.servicesProvided && item.servicesProvided.length > 0
