@@ -35,6 +35,7 @@ import {
   type ServicePublicationStatus,
 } from '../../types/models';
 import { DEFAULT_SERVICES, getServiceImage } from '../../data/defaults';
+import { resolveCanonicalServiceCategory } from '../../lib/serviceCategoryOrder';
 import {
   formatDate,
   formatServicePriceLabel,
@@ -340,8 +341,12 @@ export function AdminServicesModule({
   const serviceCountByCategory = useMemo(() => {
     const map = new Map<string, number>();
     for (const svc of services) {
-      const key = svc.category.trim().toLowerCase();
-      map.set(key, (map.get(key) || 0) + 1);
+      const rawKey = svc.category.trim().toLowerCase();
+      map.set(rawKey, (map.get(rawKey) || 0) + 1);
+      const canonicalKey = resolveCanonicalServiceCategory(svc).trim().toLowerCase();
+      if (canonicalKey !== rawKey) {
+        map.set(canonicalKey, (map.get(canonicalKey) || 0) + 1);
+      }
     }
     return map;
   }, [services]);
@@ -919,7 +924,7 @@ export function AdminServicesModule({
       onNotify(
         added > 0
           ? `Initialized ${added} official service categories.`
-          : 'All 4 official service categories are already configured.',
+          : 'All 5 official service categories are already configured.',
       );
     } catch (err) {
       onNotify(err instanceof Error ? err.message : 'Failed to initialize categories.');
@@ -1666,7 +1671,7 @@ export function AdminServicesModule({
                   className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg border border-[#008975]/40 dark:border-[#00F6C5]/40 bg-[#008975]/10 dark:bg-[#00F6C5]/10 text-[#008975] dark:text-[#00F6C5] hover:bg-[#00F6C5]/20 disabled:opacity-60 cursor-pointer"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${initializingCats ? 'animate-spin' : ''}`} />
-                  {initializingCats ? 'Initializing...' : 'Initialize Official 4 Categories'}
+                  {initializingCats ? 'Initializing...' : 'Initialize Official 5 Categories'}
                 </button>
               )}
               <button
@@ -1694,7 +1699,7 @@ export function AdminServicesModule({
             <div className="rounded-2xl bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] p-10 text-center space-y-3">
               <p className="text-sm font-semibold text-[#091929] dark:text-[#F4F7FA]">No category records created yet</p>
               <p className="text-xs text-[#475569] dark:text-[#AABBC7] max-w-md mx-auto">
-                The public Services page currently falls back to the 4 official categories. Initialize them now to manage descriptions, cover images, ordering, and publication status.
+                The public Services page currently follows the 5 official ordered categories (starting with Online, Cyber &amp; Government Services). Initialize them now to manage descriptions, cover images, display order, and publication status.
               </p>
               <button
                 type="button"
@@ -1703,7 +1708,7 @@ export function AdminServicesModule({
                 className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg gd-admin-btn-primary cursor-pointer"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${initializingCats ? 'animate-spin' : ''}`} />
-                Initialize Official 4 Categories
+                Initialize Official 5 Categories
               </button>
             </div>
           ) : (

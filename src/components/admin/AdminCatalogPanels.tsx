@@ -402,10 +402,11 @@ export function ServicesAdminPanel({
   };
 
   const shortCategoryName = (cat: string) => {
-    if (cat === 'Software Development and Technology') return 'Software & Tech';
-    if (cat === 'Creative and Brand Design') return 'Creative & Brand';
-    if (cat === 'Data and Digital Solutions') return 'Data & Digital';
-    if (cat === 'Online Cyber and Government Services') return 'Cyber & Gov';
+    if (cat === 'Online, Cyber & Government Services' || cat === 'Online Cyber and Government Services') return 'Cyber & Gov';
+    if (cat === 'Software & Technology Services' || cat === 'Software Development and Technology') return 'Software & Tech';
+    if (cat === 'Creative & Digital Design Services' || cat === 'Creative and Brand Design') return 'Creative & Design';
+    if (cat === 'Digital Marketing & Business Growth Services') return 'Marketing & Growth';
+    if (cat === 'IT Support & Data Services' || cat === 'Data and Digital Solutions') return 'IT & Data';
     return cat;
   };
 

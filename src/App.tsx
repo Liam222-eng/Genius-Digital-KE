@@ -1160,6 +1160,7 @@ export default function App() {
                 <HomePage
                   settings={settings}
                   services={services}
+                  serviceCategories={serviceCategories}
                   portfolio={portfolio}
                   blogPosts={blogPosts}
                   homepageConfig={homepageConfig}
@@ -1303,6 +1304,7 @@ export default function App() {
                 <QuotePage
                   settings={settings}
                   services={services}
+                  serviceCategories={serviceCategories}
                   preselectedServiceId={preselectedServiceId}
                   preselectedPackage={preselectedPackage}
                   onClearPreselect={clearPreselect}

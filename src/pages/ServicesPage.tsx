@@ -19,7 +19,14 @@ import type {
   ServiceItem,
   SiteSettings,
 } from '../types/models';
-import { SERVICE_CATEGORIES } from '../types/models';
+import {
+  getOrderedServiceCategories,
+  getShortServiceCategoryLabel,
+  isCyberGovernmentCategory,
+  matchesServiceCategoryFilter,
+  normalizeServiceCategoryName,
+  resolveCanonicalServiceCategory,
+} from '../lib/serviceCategoryOrder';
 import { CATEGORY_DESCRIPTIONS, CYBER_SERVICES_DISCLAIMER, getServiceImage } from '../data/defaults';
 import { buildWhatsAppUrl, makeReferenceId } from '../lib/format';
 import { buildRoutePath, isPlainLeftClick } from '../lib/routing';
@@ -29,8 +36,6 @@ import { CmsImage } from '../components/CmsImage';
 import { ServiceShareModal } from '../components/ServiceShareModal';
 import { submitCyberRequest } from '../lib/repository';
 import { trackServiceView } from '../lib/analytics';
-
-const CYBER_CATEGORY = 'Online Cyber and Government Services';
 
 interface ServicesPageProps {
   settings: SiteSettings;
@@ -59,7 +64,9 @@ export function ServicesPage({
   onStartQuoteWithService,
   onNavigate,
 }: ServicesPageProps) {
-  const [selectedCategory, setSelectedCategory] = useState<string>(initialCategory || 'All');
+  const [selectedCategory, setSelectedCategory] = useState<string>(
+    initialCategory ? normalizeServiceCategoryName(initialCategory) : 'All',
+  );
   const [searchQuery, setSearchQuery] = useState('');
   const [localDetailService, setLocalDetailService] = useState<ServiceItem | null>(null);
   const [activeDetailImage, setActiveDetailImage] = useState<string>('');
@@ -124,7 +131,7 @@ export function ServicesPage({
 
   useEffect(() => {
     if (initialCategory) {
-      setSelectedCategory(initialCategory);
+      setSelectedCategory(normalizeServiceCategoryName(initialCategory));
       onClearInitialCategory?.();
     }
   }, [initialCategory, onClearInitialCategory]);
@@ -145,38 +152,26 @@ export function ServicesPage({
     for (const c of serviceCategories) {
       if (c.published && !c.archived) {
         map.set(c.name.trim().toLowerCase(), c);
+        map.set(normalizeServiceCategoryName(c.name).trim().toLowerCase(), c);
       }
     }
     return map;
   }, [serviceCategories]);
 
-  const orderedCategories = useMemo(() => {
-    const activeServiceCats = new Set(publishedServices.map((s) => s.category));
-    const managedPublished = serviceCategories
-      .filter((c) => c.published && !c.archived && activeServiceCats.has(c.name))
-      .sort((a, b) => a.sortOrder - b.sortOrder)
-      .map((c) => c.name);
-    if (managedPublished.length > 0) {
-      const covered = new Set(managedPublished);
-      const hiddenManaged = new Set(
-        serviceCategories.filter((c) => !c.published || c.archived).map((c) => c.name),
-      );
-      const extra = Array.from(activeServiceCats).filter(
-        (c) => !covered.has(c) && !hiddenManaged.has(c),
-      );
-      return [...managedPublished, ...extra];
-    }
-    const known = new Set<string>(SERVICE_CATEGORIES);
-    const extra = Array.from(activeServiceCats).filter((c) => !known.has(c));
-    return [...SERVICE_CATEGORIES.filter((c) => activeServiceCats.has(c)), ...extra];
-  }, [publishedServices, serviceCategories]);
+  const orderedCategories = useMemo(
+    () => getOrderedServiceCategories(publishedServices, serviceCategories),
+    [publishedServices, serviceCategories],
+  );
 
   const filtered = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return publishedServices.filter((svc) => {
-      if (selectedCategory !== 'All' && svc.category !== selectedCategory) return false;
+      if (selectedCategory !== 'All' && !matchesServiceCategoryFilter(svc, selectedCategory)) {
+        return false;
+      }
       if (!q) return true;
-      return `${svc.title} ${svc.category} ${svc.shortSummary} ${svc.description} ${svc.deliverables.join(' ')} ${(svc.tags || []).join(' ')}`
+      const canonicalCat = resolveCanonicalServiceCategory(svc);
+      return `${svc.title} ${svc.category} ${canonicalCat} ${svc.shortSummary} ${svc.description} ${svc.deliverables.join(' ')} ${(svc.tags || []).join(' ')}`
         .toLowerCase()
         .includes(q);
     });
@@ -185,16 +180,19 @@ export function ServicesPage({
   const grouped = useMemo(() => {
     const map = new Map<string, ServiceItem[]>();
     for (const svc of filtered) {
-      const list = map.get(svc.category) || [];
+      const groupKey = resolveCanonicalServiceCategory(svc);
+      const list = map.get(groupKey) || [];
       list.push(svc);
-      map.set(svc.category, list);
+      map.set(groupKey, list);
     }
-    return orderedCategories
-      .filter((c) => map.has(c))
-      .map((category) => ({
-        category,
-        items: map.get(category) || [],
-      }));
+    const keys = [...orderedCategories.filter((c) => map.has(c))];
+    for (const extraKey of map.keys()) {
+      if (!keys.includes(extraKey)) keys.push(extraKey);
+    }
+    return keys.map((category) => ({
+      category,
+      items: (map.get(category) || []).sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0)),
+    }));
   }, [filtered, orderedCategories]);
 
   const routeService = useMemo(() => {
@@ -273,8 +271,9 @@ export function ServicesPage({
   const relatedServices = useMemo(() => {
     const active = routeService || detailService;
     if (!active) return [];
+    const activeGroup = resolveCanonicalServiceCategory(active);
     return publishedServices
-      .filter((s) => s.category === active.category && s.id !== active.id)
+      .filter((s) => resolveCanonicalServiceCategory(s) === activeGroup && s.id !== active.id)
       .slice(0, 3);
   }, [routeService, detailService, publishedServices]);
 
@@ -377,7 +376,8 @@ export function ServicesPage({
       (u, idx, arr) => Boolean(u) && arr.indexOf(u) === idx,
     );
     const currentImg = activeDetailImage && images.includes(activeDetailImage) ? activeDetailImage : primary;
-    const isCyberSvc = routeService.category === CYBER_CATEGORY;
+    const isCyberSvc = isCyberGovernmentCategory(routeService.category);
+    const displayCategory = resolveCanonicalServiceCategory(routeService);
 
     return (
       <div className="pb-16">
@@ -401,7 +401,7 @@ export function ServicesPage({
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
               <div className="lg:col-span-6 space-y-5">
                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#008975]">
-                  {routeService.category}
+                  {displayCategory}
                 </p>
                 <h1
                   className="font-semibold tracking-tight leading-[1.08] text-[#091929]"
@@ -602,7 +602,7 @@ export function ServicesPage({
                 <p className="text-xs font-semibold uppercase tracking-wider text-[#008975]">
                   Related Services
                 </p>
-                <h2 className="text-2xl font-semibold text-[#091929]">Explore more in {routeService.category}</h2>
+                <h2 className="text-2xl font-semibold text-[#091929]">Explore more in {displayCategory}</h2>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
                 {relatedServices.map((rel) => {
@@ -821,16 +821,7 @@ export function ServicesPage({
           <div className="flex flex-wrap items-center gap-1.5 p-1.5 gd-glass-tabs">
             {['All', ...orderedCategories].map((cat) => {
               const active = selectedCategory === cat;
-              const shortLabel =
-                cat === 'Software Development and Technology'
-                  ? 'Software & Tech'
-                  : cat === 'Creative and Brand Design'
-                    ? 'Creative & Brand'
-                    : cat === 'Data and Digital Solutions'
-                      ? 'Data & Digital'
-                      : cat === 'Online Cyber and Government Services'
-                        ? 'Cyber & Gov Assistance'
-                        : cat;
+              const shortLabel = cat === 'All' ? 'All' : getShortServiceCategoryLabel(cat);
               return (
                 <button
                   key={cat}
@@ -867,28 +858,61 @@ export function ServicesPage({
           </div>
         ) : (
           <div className="space-y-16">
-            {grouped.map((group) => {
-              const isCyber = group.category === CYBER_CATEGORY;
+            {grouped.map((group, groupIdx) => {
+              const isCyber = isCyberGovernmentCategory(group.category);
+              const isFeaturedFirst = groupIdx === 0 && isCyber;
               const catMeta = categoryMetaMap.get(group.category.trim().toLowerCase());
               const catDescription = catMeta?.description || CATEGORY_DESCRIPTIONS[group.category];
               return (
-                <section key={group.category} className="space-y-6">
-                  <div className="border-b border-[#DCE5EE] pb-4 flex flex-col md:flex-row md:items-end justify-between gap-4">
-                    <div className="space-y-1.5 max-w-3xl">
-                      <p className="text-xs font-mono font-semibold tabular-nums text-[#008975]">
+                <section
+                  key={group.category}
+                  className={
+                    isFeaturedFirst
+                      ? 'rounded-3xl bg-[#091929] border border-[#16404A] p-6 sm:p-8 lg:p-10 space-y-6 shadow-[0_24px_56px_-28px_rgba(9,25,41,0.45)]'
+                      : 'space-y-6'
+                  }
+                >
+                  <div
+                    className={
+                      isFeaturedFirst
+                        ? 'border-b border-[#16404A] pb-5 flex flex-col md:flex-row md:items-end justify-between gap-4'
+                        : 'border-b border-[#DCE5EE] pb-4 flex flex-col md:flex-row md:items-end justify-between gap-4'
+                    }
+                  >
+                    <div className="space-y-2 max-w-3xl">
+                      <p
+                        className={`text-xs font-mono font-semibold tabular-nums uppercase tracking-[0.14em] ${
+                          isFeaturedFirst ? 'text-[#00F6C5]' : 'text-[#008975]'
+                        }`}
+                      >
+                        {isFeaturedFirst ? '01 · Primary Division · ' : ''}
                         {group.items.length} service{group.items.length === 1 ? '' : 's'}
                       </p>
-                      <h2 className="text-2xl sm:text-3xl font-semibold text-[#091929]">
+                      <h2
+                        className={`text-2xl sm:text-3xl font-semibold ${
+                          isFeaturedFirst ? 'text-white' : 'text-[#091929]'
+                        }`}
+                      >
                         {group.category}
                       </h2>
                       {catDescription && (
-                        <p className="text-sm text-[#475569] leading-relaxed">
+                        <p
+                          className={`text-sm leading-relaxed ${
+                            isFeaturedFirst ? 'text-[#AABBC7]' : 'text-[#475569]'
+                          }`}
+                        >
                           {catDescription}
                         </p>
                       )}
                     </div>
                     {catMeta?.imageUrl && (
-                      <div className="w-full md:w-40 h-20 rounded-xl overflow-hidden border border-[#DCE5EE] bg-[#F4F7FA] shrink-0">
+                      <div
+                        className={`w-full md:w-40 h-20 rounded-xl overflow-hidden border shrink-0 ${
+                          isFeaturedFirst
+                            ? 'border-[#16404A] bg-[#0F2532]'
+                            : 'border-[#DCE5EE] bg-[#F4F7FA]'
+                        }`}
+                      >
                         <CmsImage
                           src={catMeta.imageUrl}
                           alt={group.category}
@@ -898,13 +922,13 @@ export function ServicesPage({
                     )}
                   </div>
 
-                  {/* Required independent-assistance compliance notice for Cyber & Government Services */}
+                  {/* Required independent-assistance compliance notice for Online, Cyber & Government Services */}
                   {isCyber && (
                     <div className="gd-glass-soft border border-[#00F6C5]/30 rounded-2xl p-5 flex items-start gap-3.5">
                       <ShieldAlert className="w-5 h-5 text-[#00F6C5] shrink-0 mt-0.5" aria-hidden="true" />
                       <div className="space-y-1">
                         <p className="text-sm font-semibold text-white">
-                          Important Assistance Notice
+                          Independent Online Assistance Notice
                         </p>
                         <p className="text-xs sm:text-sm text-[#CBD5E1] leading-relaxed">
                           {CYBER_SERVICES_DISCLAIMER}
@@ -1157,7 +1181,7 @@ export function ServicesPage({
 
               <p className="text-sm text-[#AABBC7] leading-relaxed">{detailService.description}</p>
 
-              {detailService.category === CYBER_CATEGORY && (
+              {isCyberGovernmentCategory(detailService.category) && (
                 <div className="bg-[#091929]/70 border border-[#00BFA5]/40 rounded-xl p-4 text-xs text-[#AABBC7] leading-relaxed">
                   {CYBER_SERVICES_DISCLAIMER}
                 </div>
@@ -1214,7 +1238,7 @@ export function ServicesPage({
                     )}
                   </div>
                   <div className="space-y-2.5">
-                    {detailService.category === CYBER_CATEGORY ? (
+                    {isCyberGovernmentCategory(detailService.category) ? (
                       <button
                         type="button"
                         onClick={() => {

@@ -24,9 +24,20 @@ export const SERVICE_TECH_SOLUTIONS_IMAGE = '/src/assets/images/service_technolo
 export const BRIEF_DOCUMENT_URL = '/assets/aistudio/Genius_Digital_Full_Website_Project_Brief_754d116c.pdf';
 
 export const CYBER_SERVICES_DISCLAIMER =
-  'Genius Digital provides online application and administrative assistance services only. We are not a government agency, do not officially issue government documents, and cannot guarantee the approval of any government application. Only information strictly necessary for your requested assistance is collected and handled confidentially.';
+  'Genius Digital provides independent assistance with online applications and administrative processes only. We are not affiliated with any government agency, do not officially issue government documents, and cannot guarantee the approval of any application. Only information strictly necessary for your requested assistance is collected and handled confidentially.';
 
 export const CATEGORY_DESCRIPTIONS: Record<string, string> = {
+  'Online, Cyber & Government Services':
+    'Independent assistance with online applications, eCitizen, KRA, NTSA, business registration, and career documents.',
+  'Software & Technology Services':
+    'Custom software, responsive websites, APIs, databases, and reliable hosting engineered for business continuity.',
+  'Creative & Digital Design Services':
+    'Logos, brand systems, marketing collateral, digital illustrations, UI design, and crisp visual communication.',
+  'Digital Marketing & Business Growth Services':
+    'Practical digital marketing, social media management, search readiness, and growth-focused digital strategy.',
+  'IT Support & Data Services':
+    'Data analysis, cleaning, visual reporting, executive dashboards, and hands-on online business IT support.',
+  // Legacy category keys retained for backwards compatibility
   'Software Development and Technology':
     'Custom software, responsive websites, APIs, databases, and reliable hosting engineered for business continuity.',
   'Creative and Brand Design':
@@ -34,7 +45,7 @@ export const CATEGORY_DESCRIPTIONS: Record<string, string> = {
   'Data and Digital Solutions':
     'Data cleaning, visual reporting, executive dashboards, digital marketing, and strategic online business support.',
   'Online Cyber and Government Services':
-    'Practical online application and administrative assistance for Kenyan digital portals and career documents.',
+    'Independent assistance with online applications, eCitizen, KRA, NTSA, business registration, and career documents.',
 };
 
 export function getServiceImage(service: {
@@ -78,7 +89,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   xUrl: '',
   instagramUrl: '',
   linkedinUrl: '',
-  facebookUrl: '',
+  facebookUrl: 'https://www.facebook.com/share/1EqP9trHjK/',
   privacyRetentionDays: 365,
   heroEyebrow: 'DIGITAL SOLUTIONS · TECHNOLOGY · CREATIVE DESIGN',
   heroHeadline: 'Digital Solutions, Software Development, IT Support & Creative Design.',
@@ -92,7 +103,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
     'Genius Digital — Website design & development, software development, IT support, UI/UX design, graphic design, branding, digital marketing, data analysis, business systems, cybersecurity services, and independent online government application assistance.',
   servicesSectionHeading: 'Capabilities & Services',
   servicesSectionDesc:
-    'Four focused divisions built to help individuals, startups, businesses, churches, and organizations build their digital presence, improve operations, and solve technology challenges.',
+    'Five focused divisions built to help individuals, startups, businesses, churches, and organizations handle online processes, build their digital presence, improve operations, and solve technology challenges.',
   portfolioSectionHeading: 'Selected Work & Concepts',
   portfolioSectionDesc:
     'Preview our layout architecture, visual identity direction, and UI studies. Concept entries are clearly labelled until replaced with approved client projects.',
@@ -106,10 +117,11 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
     'Genius Digital provides website design and development, software development, IT support, UI/UX design, graphic design, branding, digital marketing, data analysis and cybersecurity services.',
 };
 
-const CAT_TECH = 'Software Development and Technology';
-const CAT_DESIGN = 'Creative and Brand Design';
-const CAT_DATA = 'Data and Digital Solutions';
-const CAT_CYBER = 'Online Cyber and Government Services';
+const CAT_TECH = 'Software & Technology Services';
+const CAT_DESIGN = 'Creative & Digital Design Services';
+const CAT_MARKETING = 'Digital Marketing & Business Growth Services';
+const CAT_DATA = 'IT Support & Data Services';
+const CAT_CYBER = 'Online, Cyber & Government Services';
 
 export const DEFAULT_SERVICES: ServiceItem[] = [
   // A. Software Development and Technology (13)
@@ -755,7 +767,7 @@ export const DEFAULT_SERVICES: ServiceItem[] = [
     id: 'digital-marketing',
     title: 'Digital Marketing',
     slug: 'digital-marketing',
-    category: CAT_DATA,
+    category: CAT_MARKETING,
     shortSummary: 'Campaign planning, content calendars, search readiness, and practical channel guidance.',
     description:
       'Structured online visibility support designed to help startups, SMEs, and organisations reach the right audience without guesswork.',
@@ -776,7 +788,7 @@ export const DEFAULT_SERVICES: ServiceItem[] = [
     id: 'social-media-management',
     title: 'Social Media Management',
     slug: 'social-media-management',
-    category: CAT_DATA,
+    category: CAT_MARKETING,
     shortSummary: 'Consistent content planning, captions, scheduling support, and community engagement guidance.',
     description:
       'Keep your business active and credible online with structured posting schedules aligned to campaigns and seasonal goals.',
@@ -797,7 +809,7 @@ export const DEFAULT_SERVICES: ServiceItem[] = [
     id: 'digital-strategy',
     title: 'Digital Strategy',
     slug: 'digital-strategy',
-    category: CAT_DATA,
+    category: CAT_MARKETING,
     shortSummary: 'Roadmaps aligning your website, brand, tools, and online marketing with measurable business goals.',
     description:
       'Clear, practical advisory sessions and action plans helping organisations prioritise the right digital investments first.',
@@ -1116,7 +1128,7 @@ export const DEFAULT_FAQS: FaqItem[] = [
     id: 'faq-services',
     question: 'What services does Genius Digital offer?',
     answer:
-      'Genius Digital delivers services across four categories: Software Development and Technology, Creative and Brand Design, Data and Digital Solutions, and Online Cyber and Government Services assistance for individuals, startups, SMEs, churches, and organisations.',
+      'Genius Digital delivers services across five categories: Online, Cyber & Government Services, Software & Technology Services, Creative & Digital Design Services, Digital Marketing & Business Growth Services, and IT Support & Data Services for individuals, startups, SMEs, churches, and organisations.',
     category: 'Services',
     keywords: ['services', 'offer', 'website', 'branding', 'design', 'marketing', 'data', 'cyber'],
     sortOrder: 1,
@@ -1238,6 +1250,7 @@ export function makeConfigurableStarterService(service: ServiceItem): ServiceIte
     quoteOnly: true,
     unitLabel: 'Custom quote',
     scopeNote:
+      service.category === 'Online, Cyber & Government Services' ||
       service.category === 'Online Cyber and Government Services'
         ? 'Configure your administrative assistance fee before publishing. Excludes statutory government fees paid directly by applicants.'
         : 'Configure pricing in Services or Starter Content before publishing.',

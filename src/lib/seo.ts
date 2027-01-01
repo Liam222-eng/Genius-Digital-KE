@@ -1,7 +1,7 @@
 import type { BlogPostRecord, PageRoute, SiteSettings } from '../types/models';
 import { CANONICAL_SITE_ORIGIN, buildCanonicalUrl } from './routing';
 
-import { resolvePublicContactEmails } from './format';
+import { OFFICIAL_FACEBOOK_URL, resolvePublicContactEmails } from './format';
 
 export const BRAND_NAME = 'Genius Digital';
 export const OFFICIAL_BUSINESS_DESCRIPTION =
@@ -270,7 +270,7 @@ function collectVerifiedSameAs(settings?: SiteSettings | null): string[] {
   if (!settings) return [];
   const raw = [
     settings.instagramUrl,
-    settings.facebookUrl,
+    settings.facebookUrl || OFFICIAL_FACEBOOK_URL,
     settings.linkedinUrl,
     settings.xUrl,
     settings.tiktokUrl,

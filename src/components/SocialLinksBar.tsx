@@ -5,6 +5,7 @@ import {
   buildWhatsAppUrl,
   isValidSafeUrl,
   normalizeSocialUrl,
+  OFFICIAL_FACEBOOK_URL,
   type SocialPlatform,
 } from '../lib/format';
 
@@ -77,7 +78,7 @@ export function getSocialLinks(settings: SiteSettings): SocialLinkEntry[] {
     {
       platform: 'facebook',
       label: 'Facebook',
-      url: normalizeSocialUrl('facebook', settings.facebookUrl),
+      url: normalizeSocialUrl('facebook', settings.facebookUrl || OFFICIAL_FACEBOOK_URL),
     },
     {
       platform: 'x',

@@ -150,6 +150,7 @@ export function buildMailtoUrl(email: string, subject = '', body = ''): string {
 
 export const OFFICIAL_PUBLIC_EMAIL = 'info@geniusdigital.co.ke';
 export const ADDITIONAL_PUBLIC_EMAIL = 'geniusdigitalcreatives@gmail.com';
+export const OFFICIAL_FACEBOOK_URL = 'https://www.facebook.com/share/1EqP9trHjK/';
 
 const DEPRECATED_PRIMARY_EMAILS = new Set([
   'geniusdigital@gmail.com',

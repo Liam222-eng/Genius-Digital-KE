@@ -1,14 +1,19 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, CheckCircle2, Download, Minus, Plus, Printer, Search, Trash2 } from 'lucide-react';
 import {
-  SERVICE_CATEGORIES,
   type PageRoute,
   type PricingPackageRecord,
   type QuoteRecord,
   type SelectedServiceLine,
+  type ServiceCategoryRecord,
   type ServiceItem,
   type SiteSettings,
 } from '../types/models';
+import {
+  getOrderedServiceCategories,
+  getShortServiceCategoryLabel,
+  matchesServiceCategoryFilter,
+} from '../lib/serviceCategoryOrder';
 import { formatPackageBillingInterval, formatPackagePriceDisplay } from '../lib/pricingRepository';
 import { getServiceImage } from '../data/defaults';
 import {
@@ -29,6 +34,7 @@ import { DocumentLetterhead } from '../components/DocumentLetterhead';
 interface QuotePageProps {
   settings: SiteSettings;
   services: ServiceItem[];
+  serviceCategories?: ServiceCategoryRecord[];
   preselectedServiceId: string | null;
   preselectedPackage?: PricingPackageRecord | null;
   onClearPreselect: () => void;
@@ -38,6 +44,7 @@ interface QuotePageProps {
 export function QuotePage({
   settings,
   services,
+  serviceCategories = [],
   preselectedServiceId,
   preselectedPackage,
   onClearPreselect,
@@ -66,20 +73,15 @@ export function QuotePage({
   const lastSubmittedHashRef = useRef<string | null>(null);
 
   const categories = useMemo(() => {
-    const present = new Set(services.map((s) => s.category));
-    const ordered = SERVICE_CATEGORIES.filter((c) => present.has(c));
-    const extra = Array.from(present).filter(
-      (c) => !SERVICE_CATEGORIES.includes(c as (typeof SERVICE_CATEGORIES)[number]),
-    );
-    return ['All', ...ordered, ...extra];
-  }, [services]);
+    const active = services.filter((s) => !s.archived);
+    return ['All', ...getOrderedServiceCategories(active, serviceCategories)];
+  }, [services, serviceCategories]);
 
   const filteredServices = useMemo(() => {
     const q = serviceSearch.trim().toLowerCase();
     return services.filter((s) => {
       if (s.archived) return false;
-      const okCat = activeCategory === 'All' || s.category === activeCategory;
-      if (!okCat) return false;
+      if (activeCategory !== 'All' && !matchesServiceCategoryFilter(s, activeCategory)) return false;
       if (!q) return true;
       return `${s.title} ${s.category} ${s.shortSummary}`.toLowerCase().includes(q);
     });
@@ -530,16 +532,7 @@ export function QuotePage({
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5 p-1.5 gd-glass-tabs">
                   {categories.map((cat) => {
-                    const label =
-                      cat === 'Software Development and Technology'
-                        ? 'Software & Tech'
-                        : cat === 'Creative and Brand Design'
-                        ? 'Creative & Brand'
-                        : cat === 'Data and Digital Solutions'
-                        ? 'Data & Digital'
-                        : cat === 'Online Cyber and Government Services'
-                        ? 'Cyber & Gov'
-                        : cat;
+                    const label = cat === 'All' ? 'All' : getShortServiceCategoryLabel(cat);
                     const active = activeCategory === cat;
                     return (
                       <button

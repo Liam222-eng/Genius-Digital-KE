@@ -10,11 +10,17 @@ import type {
   HomepageSectionConfig,
   PageRoute,
   PortfolioItem,
+  ServiceCategoryRecord,
   ServiceItem,
   SiteSettings,
   WebsiteInfoContentRecord,
 } from '../types/models';
-import { SERVICE_CATEGORIES } from '../types/models';
+import {
+  getOrderedServiceCategories,
+  getServiceCategoryRank,
+  getShortServiceCategoryLabel,
+  resolveCanonicalServiceCategory,
+} from '../lib/serviceCategoryOrder';
 import {
   buildHomepageConfigFromSettings,
   CATEGORY_DESCRIPTIONS,
@@ -40,6 +46,7 @@ import type { ShareableService } from '../lib/share';
 interface HomePageProps {
   settings?: SiteSettings | null;
   services: ServiceItem[];
+  serviceCategories?: ServiceCategoryRecord[];
   portfolio: PortfolioItem[];
   blogPosts?: BlogPostRecord[];
   homepageConfig?: HomepageConfigRecord | null;
@@ -76,15 +83,22 @@ function safeRoute(route: string | undefined, fallback: PageRoute): PageRoute {
 }
 
 const SHORT_CATEGORY_TITLES: Record<string, string> = {
+  'Online, Cyber & Government Services': 'Cyber & Gov',
+  'Software & Technology Services': 'Software & Tech',
+  'Creative & Digital Design Services': 'Creative & Design',
+  'Digital Marketing & Business Growth Services': 'Marketing & Growth',
+  'IT Support & Data Services': 'IT & Data',
+  // Legacy keys
   'Software Development and Technology': 'Software & Tech',
-  'Creative and Brand Design': 'Creative & Brand',
-  'Data and Digital Solutions': 'Data & Digital',
-  'Online Cyber and Government Services': 'Cyber Services',
+  'Creative and Brand Design': 'Creative & Design',
+  'Data and Digital Solutions': 'IT & Data',
+  'Online Cyber and Government Services': 'Cyber & Gov',
 };
 
 export function HomePage({
   settings,
   services,
+  serviceCategories = [],
   portfolio,
   blogPosts = [],
   homepageConfig,
@@ -224,8 +238,8 @@ export function HomePage({
               </div>
             </div>
 
-            <div className="mt-10 lg:mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 relative z-20">
-              {SERVICE_CATEGORIES.map((cat, idx) => (
+            <div className="mt-10 lg:mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 relative z-20">
+              {getOrderedServiceCategories([], serviceCategories, { includeEmptyDefaults: true }).map((cat, idx) => (
                 <button
                   key={cat}
                   type="button"
@@ -302,33 +316,44 @@ export function HomePage({
   const publishedPortfolio = portfolio.filter((p) => isPortfolioPubliclyVisible(p));
   const publishedBlogs = blogPosts.filter((b) => b.published);
 
-  // Hero floating cards
+  // Ordered canonical service categories (respects existing Services CMS sortOrder)
+  const orderedHomeCategories = getOrderedServiceCategories(publishedServices, serviceCategories, {
+    includeEmptyDefaults: true,
+  });
+
+  // Hero division cards: respect explicit 4 pinned hero services if configured by admin,
+  // otherwise display the 5 ordered service divisions (Online, Cyber & Government Services first).
   const heroExplicitServices = config.hero.featuredHeroServiceIds
     .map((id) => publishedServices.find((s) => s.id === id))
     .filter((s): s is ServiceItem => Boolean(s));
-  const featuredFromAdmin =
-    heroExplicitServices.length === 4
-      ? heroExplicitServices
-      : publishedServices.filter((s) => s.featuredOnHome).slice(0, 4);
 
   const floatingCards =
-    featuredFromAdmin.length === 4
-      ? featuredFromAdmin.map((svc) => ({
-          key: svc.id,
-          title: SHORT_CATEGORY_TITLES[svc.category] || svc.title,
-          subtitle: svc.title,
-          description: svc.shortSummary,
-          category: svc.category,
-        }))
-      : SERVICE_CATEGORIES.map((cat) => ({
+    heroExplicitServices.length === 4
+      ? [...heroExplicitServices]
+          .sort(
+            (a, b) =>
+              getServiceCategoryRank(a.category, orderedHomeCategories) -
+              getServiceCategoryRank(b.category, orderedHomeCategories),
+          )
+          .map((svc) => {
+            const canonical = resolveCanonicalServiceCategory(svc);
+            return {
+              key: svc.id,
+              title: SHORT_CATEGORY_TITLES[canonical] || getShortServiceCategoryLabel(canonical),
+              subtitle: svc.title,
+              description: svc.shortSummary,
+              category: canonical,
+            };
+          })
+      : orderedHomeCategories.map((cat) => ({
           key: cat,
-          title: SHORT_CATEGORY_TITLES[cat] || cat,
+          title: SHORT_CATEGORY_TITLES[cat] || getShortServiceCategoryLabel(cat),
           subtitle: cat,
           description: CATEGORY_DESCRIPTIONS[cat] || '',
           category: cat,
         }));
 
-  // Ordered featured services preview
+  // Ordered featured services preview (follows orderedHomeCategories order)
   const homeFeaturedServices = (() => {
     const maxCount = Math.max(3, Math.min(12, config.servicesPreview.maxCount || 6));
     const picked: ServiceItem[] = [];
@@ -344,11 +369,18 @@ export function HomePage({
     }
 
     if (picked.length < maxCount) {
-      for (const cat of SERVICE_CATEGORIES) {
+      for (const cat of orderedHomeCategories) {
         if (picked.length >= maxCount) break;
         const match =
-          publishedServices.find((s) => s.category === cat && s.featuredOnHome && !usedIds.has(s.id)) ||
-          publishedServices.find((s) => s.category === cat && !usedIds.has(s.id));
+          publishedServices.find(
+            (s) =>
+              resolveCanonicalServiceCategory(s) === cat &&
+              s.featuredOnHome &&
+              !usedIds.has(s.id),
+          ) ||
+          publishedServices.find(
+            (s) => resolveCanonicalServiceCategory(s) === cat && !usedIds.has(s.id),
+          );
         if (match) {
           picked.push(match);
           usedIds.add(match.id);
@@ -356,9 +388,17 @@ export function HomePage({
       }
     }
 
-    for (const s of publishedServices) {
-      if (picked.length >= maxCount) break;
-      if (!usedIds.has(s.id)) {
+    if (picked.length < maxCount) {
+      const remaining = [...publishedServices]
+        .filter((s) => !usedIds.has(s.id))
+        .sort(
+          (a, b) =>
+            getServiceCategoryRank(resolveCanonicalServiceCategory(a), orderedHomeCategories) -
+              getServiceCategoryRank(resolveCanonicalServiceCategory(b), orderedHomeCategories) ||
+            (a.sortOrder || 0) - (b.sortOrder || 0),
+        );
+      for (const s of remaining) {
+        if (picked.length >= maxCount) break;
         picked.push(s);
         usedIds.add(s.id);
       }
@@ -624,9 +664,13 @@ export function HomePage({
                 </div>
               </div>
 
-              {/* Four Midnight Ocean Service Cards Near Bottom of Hero */}
+              {/* Service Division Cards Near Bottom of Hero (ordered via Services CMS / official 5-category order) */}
               {hero.showHeroCards && (
-                <div className="mt-10 lg:mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 relative z-20">
+                <div
+                  className={`mt-10 lg:mt-10 grid grid-cols-1 sm:grid-cols-2 ${
+                    floatingCards.length === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-5'
+                  } gap-4 relative z-20`}
+                >
                   {floatingCards.map((card, idx) => (
                     <a
                       key={card.key}

@@ -15,10 +15,11 @@ export type PageRoute =
   | 'not-found';
 
 export const SERVICE_CATEGORIES = [
-  'Software Development and Technology',
-  'Creative and Brand Design',
-  'Data and Digital Solutions',
-  'Online Cyber and Government Services',
+  'Online, Cyber & Government Services',
+  'Software & Technology Services',
+  'Creative & Digital Design Services',
+  'Digital Marketing & Business Growth Services',
+  'IT Support & Data Services',
 ] as const;
 export type ServiceCategory = (typeof SERVICE_CATEGORIES)[number];
 
