@@ -184,7 +184,13 @@ service cloud.firestore {
         data.homeSections.keys().hasOnly([
           'showHeroCards', 'showPromoBanner', 'showServices',
           'showPortfolio', 'showProcess', 'showCta'
-        ])
+        ]) &&
+        (!('showHeroCards' in data.homeSections) || data.homeSections.showHeroCards is bool) &&
+        (!('showPromoBanner' in data.homeSections) || data.homeSections.showPromoBanner is bool) &&
+        (!('showServices' in data.homeSections) || data.homeSections.showServices is bool) &&
+        (!('showPortfolio' in data.homeSections) || data.homeSections.showPortfolio is bool) &&
+        (!('showProcess' in data.homeSections) || data.homeSections.showProcess is bool) &&
+        (!('showCta' in data.homeSections) || data.homeSections.showCta is bool)
       );
     }
 
@@ -193,7 +199,14 @@ service cloud.firestore {
         data.navLabels is map &&
         data.navLabels.keys().hasOnly([
           'home', 'about', 'services', 'portfolio', 'pricing', 'blog', 'contact'
-        ])
+        ]) &&
+        isOptionalString(data.navLabels, 'home', 32) &&
+        isOptionalString(data.navLabels, 'about', 32) &&
+        isOptionalString(data.navLabels, 'services', 32) &&
+        isOptionalString(data.navLabels, 'portfolio', 32) &&
+        isOptionalString(data.navLabels, 'pricing', 32) &&
+        isOptionalString(data.navLabels, 'blog', 32) &&
+        isOptionalString(data.navLabels, 'contact', 32)
       );
     }
 
@@ -1374,14 +1387,39 @@ service cloud.firestore {
     match /settings/{settingId} {
       allow get: if isValidId(settingId) && settingId == 'site';
       allow list: if false;
-      allow create: if settingId == 'site' &&
-        canManageSettings() &&
+      allow create: if isValidId(settingId) &&
+        settingId == 'site' &&
+        isVerified() &&
         incoming().updatedAt == request.time &&
-        isValidSiteSettings(incoming());
-      allow update: if settingId == 'site' &&
-        canManageSettings() &&
+        isValidSiteSettings(incoming()) &&
+        canManageSettings();
+      allow update: if isValidId(settingId) &&
+        settingId == 'site' &&
+        isVerified() &&
         incoming().updatedAt == request.time &&
-        isValidSiteSettings(incoming());
+        isValidSiteSettings(incoming()) &&
+        canManageSettings() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'businessName', 'tradingName', 'country', 'operatingInfo',
+          'siteUrl', 'defaultLanguage', 'defaultTimezone', 'siteVisibility',
+          'location', 'email', 'phoneDisplay', 'altPhoneDisplay',
+          'physicalAddress', 'googleMapsUrl', 'workingHours', 'contactPageIntro',
+          'whatsappDisplay', 'whatsappDigits',
+          'tagline', 'aboutOverview', 'missionStatement', 'footerNote', 'currency', 'taxRatePct',
+          'quoteValidityDays', 'quoteTerms', 'documentPrefix', 'tiktokUrl', 'xUrl',
+          'instagramUrl', 'linkedinUrl', 'facebookUrl', 'youtubeUrl', 'otherSocialLinks',
+          'privacyRetentionDays', 'showPricingPublic', 'heroEyebrow', 'heroHeadline',
+          'heroDescription', 'heroPrimaryCta', 'heroPrimaryCtaRoute', 'heroSecondaryCta',
+          'heroSecondaryCtaRoute', 'heroBgImageUrl', 'heroLaptopImageUrl', 'heroPhoneImageUrl',
+          'promoBannerActive', 'promoBannerText', 'promoBannerCtaLabel', 'promoBannerCtaRoute',
+          'servicesSectionHeading', 'servicesSectionDesc', 'portfolioSectionHeading',
+          'portfolioSectionDesc', 'processSectionHeading', 'ctaHeading', 'ctaDescription',
+          'homeSections', 'navLabels', 'metaTitle', 'metaDescription', 'metaKeywords',
+          'ogImageUrl', 'googleSiteVerification', 'googleAnalyticsId', 'robotsIndexing',
+          'enquiryNotificationEmail', 'emailSenderName', 'enquiryNotificationsEnabled',
+          'logoUrl', 'footerLogoUrl', 'faviconUrl', 'defaultTheme', 'brandAccentColor',
+          'maintenanceMode', 'maintenanceMessage', 'updatedAt'
+        ]);
       allow delete: if false;
     }
 
