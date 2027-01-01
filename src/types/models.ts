@@ -896,6 +896,8 @@ export interface PricingPackageRecord {
   updatedAt?: string;
 }
 
+export type BlogPostStatus = 'draft' | 'published' | 'archived';
+
 export interface BlogPostRecord {
   id: string;
   title: string;
@@ -906,6 +908,10 @@ export interface BlogPostRecord {
   featuredImageUrl?: string;
   authorName: string;
   publishedAt: string;
+  readingTimeMinutes?: number;
+  tags?: string[];
+  featured?: boolean;
+  status?: BlogPostStatus;
   seoTitle?: string;
   seoDescription?: string;
   published: boolean;

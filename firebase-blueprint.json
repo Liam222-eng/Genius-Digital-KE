@@ -646,6 +646,10 @@
         "seoTitle": { "type": "string", "maxLength": 120 },
         "seoDescription": { "type": "string", "maxLength": 300 },
         "published": { "type": "boolean" },
+        "readingTimeMinutes": { "type": "number", "minimum": 1, "maximum": 120 },
+        "tags": { "type": "array", "maxItems": 12, "items": { "type": "string", "maxLength": 60 } },
+        "featured": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["draft", "published", "archived"] },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "title", "slug", "category", "excerpt", "content", "authorName", "publishedAt", "published", "updatedAt"]

@@ -935,23 +935,49 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function isValidBlogTagElement(val, idx) {
+      return idx >= val.size() || (val[idx] is string && val[idx].size() >= 1 && val[idx].size() <= 60);
+    }
+
+    function isValidBlogTagList(val) {
+      return val is list &&
+        val.size() <= 12 &&
+        isValidBlogTagElement(val, 0) &&
+        isValidBlogTagElement(val, 1) &&
+        isValidBlogTagElement(val, 2) &&
+        isValidBlogTagElement(val, 3) &&
+        isValidBlogTagElement(val, 4) &&
+        isValidBlogTagElement(val, 5) &&
+        isValidBlogTagElement(val, 6) &&
+        isValidBlogTagElement(val, 7) &&
+        isValidBlogTagElement(val, 8) &&
+        isValidBlogTagElement(val, 9) &&
+        isValidBlogTagElement(val, 10) &&
+        isValidBlogTagElement(val, 11);
+    }
+
     function isValidBlogPost(data) {
       return data.keys().hasAll([
           'id', 'title', 'slug', 'category', 'excerpt', 'content', 'authorName', 'publishedAt', 'published', 'updatedAt'
         ]) &&
         data.keys().hasOnly([
           'id', 'title', 'slug', 'category', 'excerpt', 'content', 'featuredImageUrl',
-          'authorName', 'publishedAt', 'seoTitle', 'seoDescription', 'published', 'updatedAt'
+          'authorName', 'publishedAt', 'readingTimeMinutes', 'tags', 'featured', 'status',
+          'seoTitle', 'seoDescription', 'published', 'updatedAt'
         ]) &&
         isValidId(data.id) &&
         data.title is string && data.title.size() >= 2 && data.title.size() <= 180 &&
         data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 120 && data.slug.matches('^[a-z0-9\\-]+$') &&
-        data.category is string && data.category.size() <= 60 &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
         data.excerpt is string && data.excerpt.size() <= 400 &&
         data.content is string && data.content.size() <= 12000 &&
         isOptionalSafeUrl(data, 'featuredImageUrl', 1000) &&
         data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 100 &&
-        data.publishedAt is string && data.publishedAt.size() <= 32 &&
+        data.publishedAt is string && data.publishedAt.size() >= 4 && data.publishedAt.size() <= 32 &&
+        (!('readingTimeMinutes' in data) || (data.readingTimeMinutes is number && data.readingTimeMinutes >= 1 && data.readingTimeMinutes <= 120)) &&
+        (!('tags' in data) || isValidBlogTagList(data.tags)) &&
+        (!('featured' in data) || data.featured is bool) &&
+        (!('status' in data) || (data.status in ['draft', 'published', 'archived'] && (data.status == 'published') == data.published)) &&
         isOptionalString(data, 'seoTitle', 120) &&
         isOptionalString(data, 'seoDescription', 300) &&
         data.published is bool &&
@@ -1910,7 +1936,8 @@ service cloud.firestore {
         hasAnyModule(['blog', 'starter']) &&
         incoming().diff(existing()).affectedKeys().hasOnly([
           'title', 'slug', 'category', 'excerpt', 'content', 'featuredImageUrl',
-          'authorName', 'publishedAt', 'seoTitle', 'seoDescription', 'published', 'updatedAt'
+          'authorName', 'publishedAt', 'readingTimeMinutes', 'tags', 'featured', 'status',
+          'seoTitle', 'seoDescription', 'published', 'updatedAt'
         ]);
       allow delete: if isValidId(postId) && hasAnyModule(['blog', 'starter']);
     }

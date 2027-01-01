@@ -22,6 +22,7 @@ import {
   MEDIA_FOLDERS,
   SERVICE_CATEGORIES,
   type BlogPostRecord,
+  type BlogPostStatus,
   type MediaAssetRecord,
   type MediaFileCategory,
   type MediaFolder,
@@ -29,6 +30,14 @@ import {
   type ServiceItem,
   type SiteSettings,
 } from '../../types/models';
+import {
+  estimateReadingTimeMinutes,
+  formatBlogDate,
+  INITIAL_BLOG_DRAFT_ARTICLES,
+  OFFICIAL_BLOG_CATEGORY_NAMES,
+  parseArticleBlocks,
+  resolveBlogCategoryMeta,
+} from '../../data/blogEditorial';
 import {
   classifyMediaKind,
   formatFileSize,
@@ -62,13 +71,7 @@ const PUBLIC_ROUTE_OPTIONS = [
 ];
 
 const BLOG_CATEGORIES = [
-  'Web Development',
-  'Brand Design',
-  'Data & Analytics',
-  'Digital Marketing',
-  'Online Services Guide',
-  'Business Growth',
-  'Studio News',
+  ...OFFICIAL_BLOG_CATEGORY_NAMES,
 ];
 
 function slugify(raw: string): string {
@@ -1703,6 +1706,13 @@ export function AdminPricingPanel({
 }
 
 // --- Blog Management Panel ---
+function getEffectiveBlogStatus(post: BlogPostRecord): BlogPostStatus {
+  if (post.status === 'draft' || post.status === 'published' || post.status === 'archived') {
+    return post.status;
+  }
+  return post.published ? 'published' : 'draft';
+}
+
 export function AdminBlogPanel({
   posts,
   mediaAssets,
@@ -1715,22 +1725,55 @@ export function AdminBlogPanel({
   onAssetsChanged: () => Promise<void>;
 }) {
   const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | BlogPostStatus>('all');
   const [editing, setEditing] = useState<BlogPostRecord | null>(null);
+  const [tagsDraft, setTagsDraft] = useState('');
   const [isNew, setIsNew] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [loadingDrafts, setLoadingDrafts] = useState(false);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
   const [pickerOpen, setPickerOpen] = useState(false);
   const [previewPost, setPreviewPost] = useState<BlogPostRecord | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<BlogPostRecord | null>(null);
 
+  const missingDraftArticles = useMemo(() => {
+    const existingSlugs = new Set(posts.map((p) => (p.slug || p.id).trim().toLowerCase()));
+    return INITIAL_BLOG_DRAFT_ARTICLES.filter(
+      (draft) => !existingSlugs.has(draft.slug.toLowerCase()),
+    );
+  }, [posts]);
+
+  const counts = useMemo(() => {
+    let draft = 0;
+    let published = 0;
+    let archived = 0;
+    for (const p of posts) {
+      const s = getEffectiveBlogStatus(p);
+      if (s === 'published') published += 1;
+      else if (s === 'archived') archived += 1;
+      else draft += 1;
+    }
+    return { all: posts.length, draft, published, archived };
+  }, [posts]);
+
   const filtered = posts.filter((p) => {
     const q = search.trim().toLowerCase();
-    return !q || p.title.toLowerCase().includes(q) || p.category.toLowerCase().includes(q);
+    const s = getEffectiveBlogStatus(p);
+    if (statusFilter !== 'all' && s !== statusFilter) return false;
+    return (
+      !q ||
+      p.title.toLowerCase().includes(q) ||
+      p.category.toLowerCase().includes(q) ||
+      (p.tags || []).some((t) => t.toLowerCase().includes(q))
+    );
   });
 
   const openNew = () => {
     setIsNew(true);
+    setErr('');
+    setMsg('');
+    setTagsDraft('');
     setEditing({
       id: `post-${Date.now().toString(36)}`,
       title: '',
@@ -1739,11 +1782,28 @@ export function AdminBlogPanel({
       excerpt: '',
       content: '',
       featuredImageUrl: '',
-      authorName: 'Genius Digital',
+      authorName: 'Genius Digital Team',
       publishedAt: new Date().toISOString().slice(0, 10),
+      readingTimeMinutes: undefined,
+      tags: [],
+      featured: false,
+      status: 'draft',
       seoTitle: '',
       seoDescription: '',
       published: false,
+    });
+  };
+
+  const openEdit = (post: BlogPostRecord) => {
+    const effectiveStatus = getEffectiveBlogStatus(post);
+    setIsNew(false);
+    setErr('');
+    setMsg('');
+    setTagsDraft((post.tags || []).join(', '));
+    setEditing({
+      ...post,
+      status: effectiveStatus,
+      published: effectiveStatus === 'published',
     });
   };
 
@@ -1758,16 +1818,106 @@ export function AdminBlogPanel({
     setErr('');
     setMsg('');
     try {
-      const slug = editing.slug.trim() || slugify(editing.title);
-      await saveBlogPost({ ...editing, slug }, isNew);
+      const slug = slugify(editing.slug.trim() || editing.title);
+      const duplicate = posts.find(
+        (other) => other.slug.trim().toLowerCase() === slug && other.id !== editing.id,
+      );
+      if (duplicate) {
+        setErr(`Slug "${slug}" is already used by "${duplicate.title}". Please choose a unique slug.`);
+        setBusy(false);
+        return;
+      }
+      const status = getEffectiveBlogStatus(editing);
+      const parsedTags = tagsDraft
+        .split(',')
+        .map((t) => t.trim())
+        .filter(Boolean)
+        .slice(0, 12);
+      await saveBlogPost(
+        {
+          ...editing,
+          slug,
+          status,
+          published: status === 'published',
+          tags: parsedTags,
+          readingTimeMinutes:
+            editing.readingTimeMinutes || estimateReadingTimeMinutes(editing.content),
+        },
+        isNew,
+      );
       await onReload();
       setEditing(null);
-      setMsg(isNew ? 'Blog post created.' : 'Blog post updated.');
+      setMsg(
+        isNew
+          ? `Blog article created as ${status}.`
+          : `Blog article updated (${status}).`,
+      );
     } catch (e) {
       setErr(e instanceof Error ? e.message : 'Failed to save blog post.');
     } finally {
       setBusy(false);
     }
+  };
+
+  const handleQuickStatus = async (post: BlogPostRecord, nextStatus: BlogPostStatus) => {
+    setBusy(true);
+    setErr('');
+    setMsg('');
+    try {
+      await saveBlogPost(
+        {
+          ...post,
+          status: nextStatus,
+          published: nextStatus === 'published',
+        },
+        false,
+      );
+      await onReload();
+      setMsg(`Updated "${post.title}" to ${nextStatus}.`);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : 'Failed to update article status.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleLoadInitialDrafts = async () => {
+    if (loadingDrafts || missingDraftArticles.length === 0) return;
+    setLoadingDrafts(true);
+    setErr('');
+    setMsg('');
+    let createdCount = 0;
+    const failed: string[] = [];
+
+    for (const draft of missingDraftArticles) {
+      try {
+        await saveBlogPost(
+          {
+            ...draft,
+            status: 'draft',
+            published: false,
+          },
+          true,
+        );
+        createdCount += 1;
+      } catch (loadErr) {
+        console.error(`Failed to create draft "${draft.title}":`, loadErr);
+        failed.push(draft.title);
+      }
+    }
+
+    await onReload();
+    setLoadingDrafts(false);
+    const skipped = INITIAL_BLOG_DRAFT_ARTICLES.length - missingDraftArticles.length;
+    if (failed.length > 0) {
+      setErr(
+        `Created ${createdCount} draft article(s)${skipped > 0 ? ` (${skipped} already existed)` : ''}. Failed: ${failed.join(', ')}.`,
+      );
+      return;
+    }
+    setMsg(
+      `Loaded ${createdCount} unpublished draft article(s)${skipped > 0 ? ` (${skipped} already existed)` : ''}. Review, attach images from Media Library, and publish each individually.`,
+    );
   };
 
   const handleDelete = async () => {
@@ -1785,88 +1935,221 @@ export function AdminBlogPanel({
     }
   };
 
+  const previewBlocks = useMemo(
+    () => (previewPost ? parseArticleBlocks(previewPost.content || previewPost.excerpt) : []),
+    [previewPost],
+  );
+
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div>
           <h2 className="text-xl font-bold text-[#091929] dark:text-[#F4F7FA]">Blog Management</h2>
-          <p className="text-sm text-[#475569] dark:text-[#AABBC7]">Create, edit, preview, publish, and manage SEO metadata for website articles.</p>
+          <p className="text-sm text-[#475569] dark:text-[#AABBC7]">
+            Create, edit, preview, publish, archive, and manage SEO metadata for Genius Digital articles.
+          </p>
         </div>
-        <button type="button" onClick={openNew} className="inline-flex items-center gap-1.5 px-4 py-2 text-sm gd-btn-primary cursor-pointer shrink-0">
-          <Plus className="w-4 h-4" /> New Article
-        </button>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {missingDraftArticles.length > 0 && (
+            <button
+              type="button"
+              onClick={() => void handleLoadInitialDrafts()}
+              disabled={loadingDrafts || busy}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg border border-[#008975]/40 dark:border-[#00F6C5]/40 bg-[#008975]/10 dark:bg-[#00F6C5]/10 text-[#007564] dark:text-[#00F6C5] hover:bg-[#008975]/20 cursor-pointer disabled:opacity-50"
+            >
+              <FileText className="w-3.5 h-3.5" />
+              {loadingDrafts
+                ? 'Loading Drafts…'
+                : `Load ${missingDraftArticles.length} Draft Articles`}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={openNew}
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-sm gd-btn-primary cursor-pointer shrink-0"
+          >
+            <Plus className="w-4 h-4" /> New Article
+          </button>
+        </div>
       </div>
 
-      {msg && <div className="rounded-lg border border-[#00BFA5]/50 bg-white dark:bg-[#0F2532] px-4 py-2.5 text-sm text-[#008975] dark:text-[#00F6C5]">{msg}</div>}
-      {err && <div className="rounded-lg border border-[#008975]/60 dark:border-[#00F6C5]/60 bg-[#F4F7FA] dark:bg-[#091929] px-4 py-2.5 text-sm text-[#091929] dark:text-[#F4F7FA]">{err}</div>}
+      {msg && (
+        <div
+          role="status"
+          className="rounded-lg border border-[#00BFA5]/50 bg-white dark:bg-[#0F2532] px-4 py-2.5 text-sm text-[#008975] dark:text-[#00F6C5]"
+        >
+          {msg}
+        </div>
+      )}
+      {err && (
+        <div
+          role="alert"
+          className="rounded-lg border border-rose-500/40 bg-rose-50 dark:bg-rose-950/30 px-4 py-2.5 text-sm text-rose-800 dark:text-rose-200"
+        >
+          {err}
+        </div>
+      )}
 
-      <div className="relative max-w-md">
-        <Search className="w-4 h-4 text-[#475569] dark:text-[#AABBC7] absolute left-3 top-1/2 -translate-y-1/2" />
-        <input
-          type="text"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search blog posts…"
-          className="w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] text-[#091929] dark:text-[#F4F7FA]"
-        />
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-1.5 p-1 rounded-xl border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929]">
+          {(['all', 'draft', 'published', 'archived'] as const).map((tab) => (
+            <button
+              key={tab}
+              type="button"
+              onClick={() => setStatusFilter(tab)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize transition-colors cursor-pointer ${
+                statusFilter === tab
+                  ? 'bg-white dark:bg-[#0F2532] text-[#091929] dark:text-[#00F6C5] shadow-sm'
+                  : 'text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA]'
+              }`}
+            >
+              {tab} ({counts[tab]})
+            </button>
+          ))}
+        </div>
+        <div className="relative w-full sm:max-w-xs">
+          <Search className="w-4 h-4 text-[#475569] dark:text-[#AABBC7] absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search title, category, or tag…"
+            className="w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] text-[#091929] dark:text-[#F4F7FA]"
+          />
+        </div>
       </div>
 
       {filtered.length === 0 ? (
-        <div className="rounded-2xl border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] p-10 text-center text-sm text-[#475569] dark:text-[#AABBC7]">
-          No articles yet. Click “New Article” to publish your first blog post.
+        <div className="rounded-2xl border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] p-10 text-center space-y-3">
+          <p className="text-sm text-[#475569] dark:text-[#AABBC7]">
+            {posts.length === 0
+              ? 'No articles yet. Create a new article or load the 15 prepared unpublished drafts.'
+              : 'No articles match your current filter.'}
+          </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filtered.map((post) => (
-            <div key={post.id} className="rounded-2xl border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] overflow-hidden flex flex-col">
-              <div className="aspect-video bg-[#F4F7FA] dark:bg-[#091929] flex items-center justify-center overflow-hidden">
-                <CmsImage
-                  src={post.featuredImageUrl}
-                  alt={post.title}
-                  className="w-full h-full object-cover"
-                  fallback={<ImageIcon className="w-6 h-6 text-[#475569] dark:text-[#AABBC7]/40" />}
-                />
-              </div>
-              <div className="p-4 flex-1 flex flex-col justify-between gap-3">
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between gap-2 text-[11px]">
-                    <span className="text-[#008975] dark:text-[#00F6C5] font-semibold">{post.category}</span>
-                    <span className="text-[#475569] dark:text-[#AABBC7]">{post.published ? 'Published' : 'Draft'}</span>
+          {filtered.map((post) => {
+            const effectiveStatus = getEffectiveBlogStatus(post);
+            const catMeta = resolveBlogCategoryMeta(post.category);
+            const mins = estimateReadingTimeMinutes(post.content, post.readingTimeMinutes);
+            return (
+              <div
+                key={post.id}
+                className="rounded-2xl border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] overflow-hidden flex flex-col"
+              >
+                <div className="aspect-[16/10] bg-[#F4F7FA] dark:bg-[#091929] flex items-center justify-center overflow-hidden">
+                  <CmsImage
+                    src={post.featuredImageUrl || catMeta.image}
+                    alt={post.title}
+                    className="w-full h-full object-cover"
+                    fallback={<ImageIcon className="w-6 h-6 text-[#475569] dark:text-[#AABBC7]/40" />}
+                  />
+                </div>
+                <div className="p-4 flex-1 flex flex-col justify-between gap-3">
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2 text-[11px]">
+                      <span className="text-[#008975] dark:text-[#00F6C5] font-semibold truncate">
+                        {post.category}
+                      </span>
+                      <span className="text-[#475569] dark:text-[#AABBC7] capitalize shrink-0">
+                        {effectiveStatus}
+                        {post.featured ? ' · Featured' : ''}
+                      </span>
+                    </div>
+                    <h3 className="text-sm font-bold text-[#091929] dark:text-[#F4F7FA] line-clamp-2">
+                      {post.title}
+                    </h3>
+                    <p className="text-xs text-[#475569] dark:text-[#AABBC7] line-clamp-2">
+                      {post.excerpt}
+                    </p>
+                    <p className="text-[11px] text-[#475569] dark:text-[#AABBC7] tabular-nums">
+                      {formatBlogDate(post.publishedAt)} · {mins} min read · {post.authorName}
+                    </p>
                   </div>
-                  <h3 className="text-sm font-bold text-[#091929] dark:text-[#F4F7FA] line-clamp-2">{post.title}</h3>
-                  <p className="text-xs text-[#475569] dark:text-[#AABBC7] line-clamp-2">{post.excerpt}</p>
-                  <p className="text-[11px] text-[#475569] dark:text-[#AABBC7]">{post.publishedAt} • {post.authorName}</p>
-                </div>
-                <div className="flex gap-2 pt-2 border-t border-[#DCE5EE] dark:border-[#16404A]">
-                  <button type="button" onClick={() => setPreviewPost(post)} className="px-2.5 py-1.5 rounded-lg border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] hover:text-[#007564] dark:hover:text-[#00F6C5] cursor-pointer" title="Preview">
-                    <Eye className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsNew(false);
-                      setEditing({ ...post });
-                    }}
-                    className="flex-1 py-1.5 text-xs gd-btn-secondary inline-flex items-center justify-center gap-1 cursor-pointer"
-                  >
-                    <Pencil className="w-3.5 h-3.5" /> Edit
-                  </button>
-                  <button type="button" onClick={() => setDeleteTarget(post)} className="px-2.5 py-1.5 rounded-lg border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] hover:text-[#007564] dark:hover:text-[#00F6C5] cursor-pointer" title="Delete">
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+                  <div className="flex flex-wrap gap-1.5 pt-2 border-t border-[#DCE5EE] dark:border-[#16404A]">
+                    <button
+                      type="button"
+                      onClick={() => setPreviewPost(post)}
+                      className="px-2.5 py-1.5 rounded-lg border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] hover:text-[#007564] dark:hover:text-[#00F6C5] cursor-pointer"
+                      title="Preview"
+                      aria-label={`Preview ${post.title}`}
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openEdit(post)}
+                      className="flex-1 py-1.5 text-xs gd-btn-secondary inline-flex items-center justify-center gap-1 cursor-pointer"
+                    >
+                      <Pencil className="w-3.5 h-3.5" /> Edit
+                    </button>
+                    {effectiveStatus !== 'published' ? (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void handleQuickStatus(post, 'published')}
+                        className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border border-[#008975]/40 text-[#007564] dark:text-[#00F6C5] hover:bg-[#008975]/10 cursor-pointer disabled:opacity-50"
+                      >
+                        Publish
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void handleQuickStatus(post, 'draft')}
+                        className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] cursor-pointer disabled:opacity-50"
+                      >
+                        Unpublish
+                      </button>
+                    )}
+                    {effectiveStatus !== 'archived' && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void handleQuickStatus(post, 'archived')}
+                        className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] cursor-pointer disabled:opacity-50"
+                      >
+                        Archive
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setDeleteTarget(post)}
+                      className="px-2.5 py-1.5 rounded-lg border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] hover:text-rose-600 cursor-pointer"
+                      title="Delete"
+                      aria-label={`Delete ${post.title}`}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
       {editing && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" role="dialog" aria-modal="true">
-          <form onSubmit={handleSave} className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] p-6 space-y-4">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
+          role="dialog"
+          aria-modal="true"
+        >
+          <form
+            onSubmit={handleSave}
+            className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl border border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] p-6 space-y-4"
+          >
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-[#091929] dark:text-[#F4F7FA]">{isNew ? 'Create Blog Article' : 'Edit Blog Article'}</h3>
-              <button type="button" onClick={() => setEditing(null)} className="text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] cursor-pointer">
+              <h3 className="text-base font-bold text-[#091929] dark:text-[#F4F7FA]">
+                {isNew ? 'Create Blog Article' : 'Edit Blog Article'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setEditing(null)}
+                className="text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] cursor-pointer"
+                aria-label="Close editor"
+              >
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -1876,6 +2159,7 @@ export function AdminBlogPanel({
                 <input
                   required
                   type="text"
+                  maxLength={180}
                   value={editing.title}
                   onChange={(e) => {
                     const title = e.target.value;
@@ -1885,77 +2169,275 @@ export function AdminBlogPanel({
                 />
               </label>
               <label className="block space-y-1">
-                <span className="text-xs text-[#475569] dark:text-[#AABBC7]">URL Slug</span>
-                <input type="text" value={editing.slug} onChange={(e) => setEditing({ ...editing, slug: slugify(e.target.value) })} className="w-full px-3 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA]" />
+                <span className="text-xs text-[#475569] dark:text-[#AABBC7]">SEO URL Slug</span>
+                <input
+                  type="text"
+                  maxLength={120}
+                  value={editing.slug}
+                  onChange={(e) => setEditing({ ...editing, slug: slugify(e.target.value) })}
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA] font-mono"
+                />
               </label>
               <label className="block space-y-1">
                 <span className="text-xs text-[#475569] dark:text-[#AABBC7]">Category</span>
-                <select value={editing.category} onChange={(e) => setEditing({ ...editing, category: e.target.value })} className="w-full px-3 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA]">
-                  {BLOG_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+                <select
+                  value={editing.category}
+                  onChange={(e) => setEditing({ ...editing, category: e.target.value })}
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA]"
+                >
+                  {BLOG_CATEGORIES.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                  {!BLOG_CATEGORIES.includes(editing.category) && editing.category && (
+                    <option value={editing.category}>{editing.category}</option>
+                  )}
                 </select>
               </label>
               <label className="block space-y-1">
                 <span className="text-xs text-[#475569] dark:text-[#AABBC7]">Author</span>
-                <input type="text" value={editing.authorName} onChange={(e) => setEditing({ ...editing, authorName: e.target.value })} className="w-full px-3 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA]" />
+                <input
+                  type="text"
+                  maxLength={100}
+                  value={editing.authorName}
+                  onChange={(e) => setEditing({ ...editing, authorName: e.target.value })}
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA]"
+                />
               </label>
               <label className="block space-y-1">
                 <span className="text-xs text-[#475569] dark:text-[#AABBC7]">Publication Date</span>
-                <input type="date" value={editing.publishedAt} onChange={(e) => setEditing({ ...editing, publishedAt: e.target.value })} className="w-full px-3 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA]" />
+                <input
+                  type="date"
+                  value={editing.publishedAt}
+                  onChange={(e) => setEditing({ ...editing, publishedAt: e.target.value })}
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA]"
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-xs text-[#475569] dark:text-[#AABBC7]">
+                  Estimated Reading Time (minutes)
+                </span>
+                <input
+                  type="number"
+                  min={1}
+                  max={120}
+                  value={editing.readingTimeMinutes ?? ''}
+                  onChange={(e) =>
+                    setEditing({
+                      ...editing,
+                      readingTimeMinutes: e.target.value ? Number(e.target.value) : undefined,
+                    })
+                  }
+                  placeholder={`Auto (${estimateReadingTimeMinutes(editing.content)} min)`}
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA]"
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-xs text-[#475569] dark:text-[#AABBC7]">Publication Status</span>
+                <select
+                  value={getEffectiveBlogStatus(editing)}
+                  onChange={(e) => {
+                    const nextStatus = e.target.value as BlogPostStatus;
+                    setEditing({
+                      ...editing,
+                      status: nextStatus,
+                      published: nextStatus === 'published',
+                    });
+                  }}
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA]"
+                >
+                  <option value="draft">Draft (Private)</option>
+                  <option value="published">Published (Public)</option>
+                  <option value="archived">Archived (Hidden)</option>
+                </select>
               </label>
               <div className="sm:col-span-2 space-y-1">
-                <span className="text-xs text-[#475569] dark:text-[#AABBC7] block">Featured Image</span>
+                <span className="text-xs text-[#475569] dark:text-[#AABBC7] block">
+                  Featured Image (uses category photography automatically if left blank)
+                </span>
                 <div className="flex gap-2">
-                  <input type="text" value={editing.featuredImageUrl || ''} onChange={(e) => setEditing({ ...editing, featuredImageUrl: e.target.value })} placeholder="/media/... or https://..." className="flex-1 px-3 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA]" />
-                  <button type="button" onClick={() => setPickerOpen(true)} className="px-3 py-2 text-xs gd-btn-secondary cursor-pointer shrink-0">Pick Image</button>
+                  <input
+                    type="text"
+                    value={editing.featuredImageUrl || ''}
+                    onChange={(e) => setEditing({ ...editing, featuredImageUrl: e.target.value })}
+                    placeholder="https://... or select from Media Library"
+                    className="flex-1 px-3 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setPickerOpen(true)}
+                    className="px-3 py-2 text-xs gd-btn-secondary cursor-pointer shrink-0"
+                  >
+                    Media Library
+                  </button>
                 </div>
               </div>
               <label className="block space-y-1 sm:col-span-2">
-                <span className="text-xs text-[#475569] dark:text-[#AABBC7]">Excerpt</span>
-                <textarea rows={2} maxLength={400} value={editing.excerpt} onChange={(e) => setEditing({ ...editing, excerpt: e.target.value })} className="w-full px-3 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA]" />
+                <span className="text-xs text-[#475569] dark:text-[#AABBC7]">Short Excerpt</span>
+                <textarea
+                  rows={2}
+                  maxLength={400}
+                  value={editing.excerpt}
+                  onChange={(e) => setEditing({ ...editing, excerpt: e.target.value })}
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA]"
+                />
               </label>
               <label className="block space-y-1 sm:col-span-2">
-                <span className="text-xs text-[#475569] dark:text-[#AABBC7]">Article Content</span>
-                <textarea rows={7} maxLength={12000} value={editing.content} onChange={(e) => setEditing({ ...editing, content: e.target.value })} className="w-full px-3 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA]" />
+                <span className="text-xs text-[#475569] dark:text-[#AABBC7]">
+                  Full Article Content (use ## Heading, ### Subheading, - Bullet, 1. Numbered list)
+                </span>
+                <textarea
+                  rows={10}
+                  maxLength={12000}
+                  value={editing.content}
+                  onChange={(e) => setEditing({ ...editing, content: e.target.value })}
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA] font-sans leading-relaxed"
+                />
+              </label>
+              <label className="block space-y-1 sm:col-span-2">
+                <span className="text-xs text-[#475569] dark:text-[#AABBC7]">
+                  Tags (comma-separated, up to 12)
+                </span>
+                <input
+                  type="text"
+                  value={tagsDraft}
+                  onChange={(e) => setTagsDraft(e.target.value)}
+                  placeholder="Websites, SEO, Small Business, Kenya"
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA]"
+                />
               </label>
               <label className="block space-y-1">
                 <span className="text-xs text-[#475569] dark:text-[#AABBC7]">SEO Title</span>
-                <input type="text" maxLength={120} value={editing.seoTitle || ''} onChange={(e) => setEditing({ ...editing, seoTitle: e.target.value })} className="w-full px-3 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA]" />
+                <input
+                  type="text"
+                  maxLength={120}
+                  value={editing.seoTitle || ''}
+                  onChange={(e) => setEditing({ ...editing, seoTitle: e.target.value })}
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA]"
+                />
               </label>
               <label className="block space-y-1">
                 <span className="text-xs text-[#475569] dark:text-[#AABBC7]">SEO Description</span>
-                <input type="text" maxLength={300} value={editing.seoDescription || ''} onChange={(e) => setEditing({ ...editing, seoDescription: e.target.value })} className="w-full px-3 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA]" />
+                <input
+                  type="text"
+                  maxLength={300}
+                  value={editing.seoDescription || ''}
+                  onChange={(e) => setEditing({ ...editing, seoDescription: e.target.value })}
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929] text-[#091929] dark:text-[#F4F7FA]"
+                />
               </label>
             </div>
             <label className="inline-flex items-center gap-2 text-xs text-[#091929] dark:text-[#F4F7FA] cursor-pointer">
-              <input type="checkbox" checked={editing.published} onChange={(e) => setEditing({ ...editing, published: e.target.checked })} className="accent-[#00F6C5]" />
-              Publish live on public Blog page
+              <input
+                type="checkbox"
+                checked={Boolean(editing.featured)}
+                onChange={(e) => setEditing({ ...editing, featured: e.target.checked })}
+                className="accent-[#00F6C5]"
+              />
+              Mark as Featured article (prioritized in Popular Posts when published)
             </label>
-            <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={() => setPreviewPost(editing)} className="px-4 py-2 text-sm gd-btn-secondary cursor-pointer">Preview</button>
-              <button type="button" onClick={() => setEditing(null)} className="px-4 py-2 text-sm gd-btn-secondary cursor-pointer">Cancel</button>
-              <button type="submit" disabled={busy} className="px-5 py-2 text-sm gd-btn-primary cursor-pointer disabled:opacity-50">{busy ? 'Saving…' : 'Save Article'}</button>
+            <div className="flex flex-wrap justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setPreviewPost(editing)}
+                className="px-4 py-2 text-sm gd-btn-secondary cursor-pointer"
+              >
+                Preview
+              </button>
+              <button
+                type="button"
+                onClick={() => setEditing(null)}
+                className="px-4 py-2 text-sm gd-btn-secondary cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={busy}
+                className="px-5 py-2 text-sm gd-btn-primary cursor-pointer disabled:opacity-50"
+              >
+                {busy ? 'Saving…' : 'Save Article'}
+              </button>
             </div>
           </form>
         </div>
       )}
 
       {previewPost && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" role="dialog" aria-modal="true">
-          <div className="w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-2xl border border-[#DCE5EE] dark:border-[#16404A] bg-[#F4F7FA] dark:bg-[#091929]">
-            <div className="px-5 py-3.5 border-b border-[#DCE5EE] dark:border-[#16404A] bg-white dark:bg-[#0F2532] flex items-center justify-between">
-              <span className="text-sm font-bold text-[#091929] dark:text-[#F4F7FA]">Article Preview</span>
-              <button type="button" onClick={() => setPreviewPost(null)} className="text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] cursor-pointer"><X className="w-5 h-5" /></button>
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="w-full max-w-3xl max-h-[88vh] overflow-y-auto rounded-2xl border border-[#DCE5EE] bg-white">
+            <div className="px-5 py-3.5 border-b border-[#DCE5EE] bg-[#F4F7FA] flex items-center justify-between">
+              <span className="text-xs font-semibold text-[#091929]">
+                Article Preview · {getEffectiveBlogStatus(previewPost).toUpperCase()}
+              </span>
+              <button
+                type="button"
+                onClick={() => setPreviewPost(null)}
+                className="text-[#475569] hover:text-[#091929] cursor-pointer"
+                aria-label="Close preview"
+              >
+                <X className="w-5 h-5" />
+              </button>
             </div>
-            <div className="p-6 space-y-4">
-              {previewPost.featuredImageUrl && (
-                <div className="aspect-video rounded-xl overflow-hidden border border-[#DCE5EE] dark:border-[#16404A]">
-                  <CmsImage src={previewPost.featuredImageUrl} alt={previewPost.title} className="w-full h-full object-cover" />
-                </div>
-              )}
-              <p className="text-xs font-semibold text-[#008975] dark:text-[#00F6C5]">{previewPost.category} • {previewPost.publishedAt} • {previewPost.authorName}</p>
-              <h3 className="text-2xl font-bold text-[#091929] dark:text-[#F4F7FA]">{previewPost.title || 'Untitled Article'}</h3>
-              <p className="text-sm text-[#475569] dark:text-[#AABBC7] whitespace-pre-line leading-relaxed">{previewPost.content || previewPost.excerpt}</p>
-            </div>
+            <article className="p-6 sm:p-10 space-y-5 max-w-2xl mx-auto">
+              <div className="aspect-[16/9] rounded-xl overflow-hidden border border-[#DCE5EE]">
+                <CmsImage
+                  src={previewPost.featuredImageUrl || resolveBlogCategoryMeta(previewPost.category).image}
+                  alt={previewPost.title || 'Preview image'}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <p className="text-xs font-semibold text-[#008975]">
+                {previewPost.category} · {formatBlogDate(previewPost.publishedAt)} ·{' '}
+                {estimateReadingTimeMinutes(previewPost.content, previewPost.readingTimeMinutes)} min read ·{' '}
+                {previewPost.authorName}
+              </p>
+              <h3 className="font-display text-2xl sm:text-3xl font-bold text-[#091929] leading-tight">
+                {previewPost.title || 'Untitled Article'}
+              </h3>
+              <div className="space-y-4 text-[15px] text-[#334155] leading-[1.75]">
+                {previewBlocks.map((block, idx) => {
+                  if (block.type === 'h2') {
+                    return (
+                      <h4 key={idx} className="font-display text-xl font-bold text-[#091929] pt-3">
+                        {block.text}
+                      </h4>
+                    );
+                  }
+                  if (block.type === 'h3') {
+                    return (
+                      <h5 key={idx} className="font-display text-base font-semibold text-[#091929] pt-2">
+                        {block.text}
+                      </h5>
+                    );
+                  }
+                  if (block.type === 'ul') {
+                    return (
+                      <ul key={idx} className="list-disc pl-5 space-y-1.5">
+                        {block.items.map((item, j) => (
+                          <li key={j}>{item}</li>
+                        ))}
+                      </ul>
+                    );
+                  }
+                  if (block.type === 'ol') {
+                    return (
+                      <ol key={idx} className="list-decimal pl-5 space-y-1.5">
+                        {block.items.map((item, j) => (
+                          <li key={j}>{item}</li>
+                        ))}
+                      </ol>
+                    );
+                  }
+                  return <p key={idx}>{block.text}</p>;
+                })}
+              </div>
+            </article>
           </div>
         </div>
       )}

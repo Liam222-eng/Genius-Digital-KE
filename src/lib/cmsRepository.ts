@@ -359,6 +359,7 @@ export async function fetchPublicCmsData(): Promise<{
 
     blogPosts = blogSnap.docs
       .map((d) => ({ ...(d.data() as BlogPostRecord), id: d.id, updatedAt: tsToIso(d.data().updatedAt) }))
+      .filter((p) => p.published === true && (!p.status || p.status === 'published'))
       .sort((a, b) => (b.publishedAt || '').localeCompare(a.publishedAt || ''));
   } catch (err) {
     console.warn('CMS public data fetch skipped or initializing:', err);
@@ -702,11 +703,34 @@ export async function saveBlogPost(post: BlogPostRecord, isNew: boolean): Promis
         .replace(/^-+|-+$/g, '')
         .slice(0, 120) || post.id;
 
+    const resolvedStatus: 'draft' | 'published' | 'archived' =
+      post.status === 'draft' || post.status === 'published' || post.status === 'archived'
+        ? post.status
+        : post.published
+          ? 'published'
+          : 'draft';
+    const isPublished = resolvedStatus === 'published';
+
+    const cleanTags = Array.isArray(post.tags)
+      ? Array.from(
+          new Set(
+            post.tags
+              .map((t) => (typeof t === 'string' ? t.trim().slice(0, 40) : ''))
+              .filter(Boolean),
+          ),
+        ).slice(0, 12)
+      : undefined;
+
+    const rawMinutes =
+      typeof post.readingTimeMinutes === 'number' && Number.isFinite(post.readingTimeMinutes)
+        ? Math.max(1, Math.min(120, Math.round(post.readingTimeMinutes)))
+        : undefined;
+
     const data = cleanOptional({
       id: post.id,
       title: post.title.trim().slice(0, 180),
       slug: cleanSlug,
-      category: post.category.trim().slice(0, 60) || 'Insights',
+      category: post.category.trim().slice(0, 60) || 'Website & Software Development',
       excerpt: post.excerpt.trim().slice(0, 400),
       content: post.content.trim().slice(0, 12000),
       featuredImageUrl: post.featuredImageUrl?.trim()
@@ -718,11 +742,15 @@ export async function saveBlogPost(post: BlogPostRecord, isNew: boolean): Promis
             return url;
           })()
         : undefined,
-      authorName: post.authorName.trim().slice(0, 100) || 'Genius Digital',
+      authorName: post.authorName.trim().slice(0, 100) || 'Genius Digital Team',
       publishedAt: post.publishedAt.trim().slice(0, 32) || new Date().toISOString().slice(0, 10),
+      readingTimeMinutes: rawMinutes,
+      tags: cleanTags && cleanTags.length > 0 ? cleanTags : undefined,
+      featured: post.featured !== undefined ? Boolean(post.featured) : undefined,
+      status: resolvedStatus,
       seoTitle: post.seoTitle?.trim().slice(0, 120) || undefined,
       seoDescription: post.seoDescription?.trim().slice(0, 300) || undefined,
-      published: Boolean(post.published),
+      published: isPublished,
       updatedAt: serverTimestamp(),
     });
     await setDoc(doc(db, 'blogPosts', post.id), data);
@@ -730,7 +758,7 @@ export async function saveBlogPost(post: BlogPostRecord, isNew: boolean): Promis
       isNew ? 'create_blog_post' : 'update_blog_post',
       'blogPost',
       post.id,
-      `${isNew ? 'Created' : 'Updated'} blog post "${post.title}" (${post.published ? 'Published' : 'Draft'}).`,
+      `${isNew ? 'Created' : 'Updated'} blog post "${post.title}" (${resolvedStatus}).`,
     );
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, `blogPosts/${post.id}`);

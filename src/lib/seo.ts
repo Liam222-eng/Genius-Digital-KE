@@ -14,8 +14,34 @@ export const ORGANIZATION_ID = `${CANONICAL_SITE_ORIGIN}/#organization`;
 export const WEBSITE_ID = `${CANONICAL_SITE_ORIGIN}/#website`;
 export const OFFICIAL_LOGO_URL = `${CANONICAL_SITE_ORIGIN}/assets/aistudio/genius-logo-dark.png`;
 export const DEFAULT_OG_IMAGE_URL = `${CANONICAL_SITE_ORIGIN}/og-image.png`;
+export const BLOG_HERO_OG_IMAGE_URL = `${CANONICAL_SITE_ORIGIN}/og-blog/blog-hero.jpg`;
 export const DEFAULT_OG_IMAGE_ALT =
   'Genius Digital — Digital Solutions, Software Development, IT Support & Creative Design';
+
+export function resolveBlogOgImageUrl(category?: string, featuredImageUrl?: string): string {
+  const custom = (featuredImageUrl || '').trim();
+  if (/^https:\/\//i.test(custom)) return custom;
+  if (custom.startsWith('/') && !custom.startsWith('//')) {
+    return `${CANONICAL_SITE_ORIGIN}${custom}`;
+  }
+  const norm = (category || '').trim().toLowerCase();
+  if (norm.includes('cyber') || norm.includes('security') || norm.includes('backup') || norm.includes('online safety')) {
+    return `${CANONICAL_SITE_ORIGIN}/og-blog/cybersecurity-online-safety.jpg`;
+  }
+  if (norm.includes('design') || norm.includes('brand') || norm.includes('logo')) {
+    return `${CANONICAL_SITE_ORIGIN}/og-blog/graphic-design-branding.jpg`;
+  }
+  if (norm.includes('market') || norm.includes('seo') || norm.includes('growth')) {
+    return `${CANONICAL_SITE_ORIGIN}/og-blog/digital-marketing.jpg`;
+  }
+  if (norm.includes('data') || norm.includes('support') || norm.includes('computer') || norm.includes('it ')) {
+    return `${CANONICAL_SITE_ORIGIN}/og-blog/it-support-data-insights.jpg`;
+  }
+  if (norm.includes('web') || norm.includes('software') || norm.includes('system')) {
+    return `${CANONICAL_SITE_ORIGIN}/og-blog/website-software-development.jpg`;
+  }
+  return BLOG_HERO_OG_IMAGE_URL;
+}
 
 export interface RouteSeoMeta {
   title: string;
@@ -413,16 +439,24 @@ export function buildRouteJsonLd(params: {
   const graph: Record<string, unknown>[] = [];
 
   if (route === 'blog' && activePost) {
+    const mins =
+      typeof activePost.readingTimeMinutes === 'number' && activePost.readingTimeMinutes >= 1
+        ? Math.round(activePost.readingTimeMinutes)
+        : activePost.content
+          ? Math.max(1, Math.round(activePost.content.trim().split(/\s+/).filter(Boolean).length / 200))
+          : null;
     graph.push({
       '@type': 'BlogPosting',
       headline: activePost.title,
       description: activePost.seoDescription || activePost.excerpt,
       url: canonicalUrl,
       mainEntityOfPage: canonicalUrl,
-      ...(activePost.featuredImageUrl && /^https:\/\//i.test(activePost.featuredImageUrl)
-        ? { image: activePost.featuredImageUrl }
-        : { image: DEFAULT_OG_IMAGE_URL }),
+      ...(activePost.category ? { articleSection: activePost.category } : {}),
+      ...(activePost.tags && activePost.tags.length > 0 ? { keywords: activePost.tags.join(', ') } : {}),
+      ...(mins ? { timeRequired: `PT${mins}M` } : {}),
+      image: resolveBlogOgImageUrl(activePost.category, activePost.featuredImageUrl),
       ...(activePost.publishedAt ? { datePublished: activePost.publishedAt } : {}),
+      ...(activePost.updatedAt ? { dateModified: activePost.updatedAt.slice(0, 10) } : {}),
       author: {
         '@type': 'Organization',
         '@id': ORGANIZATION_ID,

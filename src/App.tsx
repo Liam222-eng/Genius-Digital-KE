@@ -30,9 +30,11 @@ import { buildRoutePath, resolveLocation } from './lib/routing';
 import { resolveOfficialPublicEmail } from './lib/format';
 import { buildServiceSocialMetadata } from './lib/share';
 import {
+  BLOG_HERO_OG_IMAGE_URL,
   buildRouteJsonLd,
   buildSiteJsonLd,
   DEFAULT_OG_IMAGE_URL,
+  resolveBlogOgImageUrl,
   resolveRouteSeoMeta,
 } from './lib/seo';
 import type {
@@ -830,9 +832,11 @@ export default function App() {
     upsertMeta('name', 'twitter:image:alt', finalAlt);
 
     const postImage =
-      activePost?.featuredImageUrl && /^https:\/\//i.test(activePost.featuredImageUrl)
-        ? activePost.featuredImageUrl
-        : undefined;
+      route === 'blog' && activePost
+        ? resolveBlogOgImageUrl(activePost.category, activePost.featuredImageUrl)
+        : route === 'blog'
+          ? BLOG_HERO_OG_IMAGE_URL
+          : undefined;
     const effectiveOgImage =
       serviceSocial?.ogImageUrl ||
       postImage ||
