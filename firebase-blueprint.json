@@ -1031,7 +1031,7 @@
       "properties": {
         "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "versionNumber": { "type": "number" },
-        "status": { "type": "string", "enum": ["draft", "published", "restored"] },
+        "status": { "type": "string", "enum": ["draft", "published", "restored", "unpublished"] },
         "actorUid": { "type": "string", "maxLength": 128 },
         "actorEmail": { "type": "string", "maxLength": 160 },
         "changedSections": { "type": "array" },

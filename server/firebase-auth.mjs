@@ -35,6 +35,30 @@ export const PERMANENT_OWNER_EMAILS = new Set([
   'geniusdigitalke1@gmail.com',
 ]);
 
+export const ALL_ADMIN_MODULE_KEYS = [
+  'overview',
+  'starter',
+  'homepage',
+  'services',
+  'media',
+  'portfolio',
+  'pricing',
+  'blog',
+  'websiteInfo',
+  'customers',
+  'enquiries',
+  'quotes',
+  'projects',
+  'links',
+  'invoices',
+  'payments',
+  'cyberServices',
+  'files',
+  'messages',
+  'analytics',
+  'settings',
+];
+
 let jwksCache = { keysByKid: new Map(), expiresAt: 0 };
 
 function base64UrlToBuffer(str) {
@@ -175,7 +199,7 @@ export async function resolveAdminAccessFromToken(
       role: 'owner',
       uid: decodedUser.uid,
       email: decodedUser.email,
-      permissions: [],
+      permissions: [...ALL_ADMIN_MODULE_KEYS],
     };
   }
 
@@ -220,16 +244,23 @@ export async function resolveAdminAccessFromToken(
     }
 
     const isSuper = role === 'super_admin' || role === 'owner';
+    const effectivePermissions = isSuper ? [...ALL_ADMIN_MODULE_KEYS] : permissions;
+    const moduleAllowed =
+      isSuper ||
+      !requiredModules ||
+      requiredModules.length === 0 ||
+      requiredModules.some((key) => effectivePermissions.includes(key));
 
     return {
-      allowed: true,
+      allowed: moduleAllowed,
       isAdmin: true,
       isOwner: false,
       isSuperAdmin: isSuper,
       role: isSuper ? 'super_admin' : role || 'admin',
       uid: decodedUser.uid,
       email: decodedUser.email,
-      permissions,
+      permissions: effectivePermissions,
+      reason: moduleAllowed ? undefined : 'Your role does not have permission for this module.',
     };
   } catch {
     return {

@@ -44,6 +44,7 @@ import {
   publishHomepageDraft,
   restoreHomepageRevision,
   saveHomepageDraft,
+  unpublishHomepage,
 } from '../../lib/homepageRepository';
 import { formatFirestoreErrorMessage } from '../../lib/firebase';
 import { CmsImage } from '../CmsImage';
@@ -126,7 +127,7 @@ function formatDateTime(iso?: string): string {
   return d.toLocaleString('en-KE', { dateStyle: 'medium', timeStyle: 'short' });
 }
 
-function StatusBadge({ status }: { status: HomepageSectionStatus | 'draft' | 'published' | 'restored' }) {
+function StatusBadge({ status }: { status: HomepageSectionStatus | 'draft' | 'published' | 'restored' | 'unpublished' }) {
   const styles: Record<string, string> = {
     published: 'bg-[#008975]/15 dark:bg-[#00F6C5]/15 text-[#008975] dark:text-[#00F6C5] border-[#008975]/35 dark:border-[#00F6C5]/35',
     draft: 'bg-amber-400/15 text-amber-800 dark:text-amber-200 border-amber-400/35',
@@ -228,6 +229,7 @@ export function AdminHomepageCmsModule({
   const [activeTab, setActiveTab] = useState<EditorTab>('sections');
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
+  const [unpublishing, setUnpublishing] = useState(false);
   const [restoringId, setRestoringId] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
@@ -238,6 +240,7 @@ export function AdminHomepageCmsModule({
   const [compareOpen, setCompareOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [restoreConfirm, setRestoreConfirm] = useState<HomepageRevisionRecord | null>(null);
+  const [unpublishConfirmOpen, setUnpublishConfirmOpen] = useState(false);
   const [pickerTarget, setPickerTarget] = useState<PickerTarget | null>(null);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
 
@@ -326,12 +329,53 @@ export function AdminHomepageCmsModule({
         revisionNote.trim() || 'Published homepage live',
       );
       setRevisionNote('');
-      setNotice(`Homepage v${res.versionNumber} published live and synced with Website Settings.`);
+      if (res.settingsSynced) {
+        setNotice(`Homepage v${res.versionNumber} published live and synced with Website Settings.`);
+      } else {
+        setNotice(`Homepage v${res.versionNumber} published live.`);
+        setError(
+          res.settingsSyncWarning ||
+            'Live homepage was published, but Website Settings sync did not complete.',
+        );
+      }
       await Promise.all([loadState(), onReload()]);
     } catch (err) {
       setError(formatFirestoreErrorMessage(err, 'Failed to publish homepage.'));
     } finally {
       setPublishing(false);
+    }
+  };
+
+  const handleConfirmUnpublish = async () => {
+    if (!published) {
+      setUnpublishConfirmOpen(false);
+      return;
+    }
+    setUnpublishing(true);
+    setError('');
+    setNotice('');
+    try {
+      const res = await unpublishHomepage(
+        published,
+        settings,
+        revisionNote.trim() || 'Unpublished live homepage',
+      );
+      setRevisionNote('');
+      setUnpublishConfirmOpen(false);
+      if (res.settingsSynced) {
+        setNotice('Live homepage unpublished. Your draft and version history were preserved safely.');
+      } else {
+        setNotice('Live homepage unpublished. Your draft and version history were preserved safely.');
+        setError(
+          res.settingsSyncWarning ||
+            'Live homepage was unpublished, but Website Settings section flags could not be updated.',
+        );
+      }
+      await Promise.all([loadState(), onReload()]);
+    } catch (err) {
+      setError(formatFirestoreErrorMessage(err, 'Failed to unpublish live homepage.'));
+    } finally {
+      setUnpublishing(false);
     }
   };
 
@@ -480,16 +524,27 @@ export function AdminHomepageCmsModule({
             </button>
             <button
               type="button"
-              disabled={saving || publishing}
+              disabled={saving || publishing || unpublishing}
               onClick={handleSaveDraft}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg border border-[#008975]/40 dark:border-[#00F6C5]/40 bg-[#008975]/10 dark:bg-[#00F6C5]/10 text-[#008975] dark:text-[#00F6C5] hover:bg-[#00F6C5]/20 disabled:opacity-50 cursor-pointer"
             >
               {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
               Save Draft
             </button>
+            {published && (
+              <button
+                type="button"
+                disabled={saving || publishing || unpublishing}
+                onClick={() => setUnpublishConfirmOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg border border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-200 hover:bg-amber-500/20 disabled:opacity-50 cursor-pointer"
+              >
+                {unpublishing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <EyeOff className="w-3.5 h-3.5" />}
+                Unpublish Live
+              </button>
+            )}
             <button
               type="button"
-              disabled={saving || publishing}
+              disabled={saving || publishing || unpublishing}
               onClick={handlePublish}
               className="inline-flex items-center gap-1.5 px-4 py-2 text-xs gd-btn-primary disabled:opacity-50 cursor-pointer"
             >
@@ -2825,6 +2880,39 @@ export function AdminHomepageCmsModule({
               >
                 {restoringId && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                 Restore to Draft
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Unpublish Confirmation Modal */}
+      {unpublishConfirmOpen && published && (
+        <div className="fixed inset-0 z-[60] bg-black/80 flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-[#0F2532] border border-[#DCE5EE] dark:border-[#16404A] rounded-2xl max-w-md w-full p-6 space-y-4">
+            <h3 className="text-base font-semibold text-[#091929] dark:text-[#F4F7FA]">
+              Unpublish Live Homepage (v{published.versionNumber})?
+            </h3>
+            <p className="text-xs text-[#475569] dark:text-[#AABBC7] leading-relaxed">
+              This removes the live published configuration from the public homepage immediately. A snapshot of v{published.versionNumber} is saved in Version History, and your private draft remains intact so you can keep editing or republish at any time.
+            </p>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                disabled={unpublishing}
+                onClick={() => setUnpublishConfirmOpen(false)}
+                className="px-3.5 py-2 text-xs rounded-lg border border-[#DCE5EE] dark:border-[#16404A] text-[#475569] dark:text-[#AABBC7] hover:text-[#091929] dark:hover:text-[#F4F7FA] cursor-pointer disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={unpublishing}
+                onClick={handleConfirmUnpublish}
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg border border-amber-500/50 bg-amber-500 text-[#091929] hover:bg-amber-400 disabled:opacity-50 cursor-pointer"
+              >
+                {unpublishing && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                Unpublish Live
               </button>
             </div>
           </div>

@@ -682,9 +682,14 @@ export function evaluateAdminModuleAccess(params: {
   moduleKey: string;
 }): boolean {
   if (!params.emailVerified) return false;
+  if (!ALL_ADMIN_MODULE_KEYS.includes(params.moduleKey)) return false;
   if (params.isOwnerEmail) return true;
   if (!params.member || params.member.active === false) return false;
-  return ALL_ADMIN_MODULE_KEYS.includes(params.moduleKey);
+  if (isSuperAdminRole(params.member.role)) return true;
+  const assigned = Array.isArray(params.member.permissions)
+    ? params.member.permissions.filter((p): p is string => typeof p === 'string')
+    : [];
+  return assigned.includes(params.moduleKey);
 }
 
 export function resolveMemberAccessSummary(
@@ -722,22 +727,22 @@ export const ADMIN_ROLE_OPTIONS: ReadonlyArray<{
   {
     value: 'admin',
     label: 'Administrator',
-    description: 'Full website and business module editing access (cannot manage admin accounts, roles, or critical security settings).',
+    description: 'Broad operational access to assigned modules (administrator accounts, roles, and security controls are reserved for the Permanent Owner).',
   },
   {
     value: 'content_manager',
     label: 'Content Manager',
-    description: 'Full website and business module editing access (cannot manage admin accounts, roles, or critical security settings).',
+    description: 'Manages website pages, Homepage CMS, services, media library, portfolio, pricing packages, blog, and website info according to assigned modules.',
   },
   {
     value: 'editor',
     label: 'Editor',
-    description: 'Full website and business module editing access (cannot manage admin accounts, roles, or critical security settings).',
+    description: 'Creates and updates assigned content modules such as Homepage CMS, media library, portfolio, and blog.',
   },
   {
     value: 'staff',
     label: 'Staff',
-    description: 'Full website and business module editing access (cannot manage admin accounts, roles, or critical security settings).',
+    description: 'Restricted day-to-day access limited strictly to assigned operational modules.',
   },
   {
     value: 'owner',
@@ -758,10 +763,20 @@ export const ADMIN_ROLE_LABELS: Record<AdminRole, string> = {
 export const ADMIN_DEFAULT_PERMISSIONS_BY_ROLE: Record<AdminRole, string[]> = {
   super_admin: ALL_ADMIN_MODULE_KEYS,
   owner: ALL_ADMIN_MODULE_KEYS,
-  admin: ALL_ADMIN_MODULE_KEYS,
-  content_manager: ALL_ADMIN_MODULE_KEYS,
-  editor: ALL_ADMIN_MODULE_KEYS,
-  staff: ALL_ADMIN_MODULE_KEYS,
+  admin: ALL_ADMIN_MODULE_KEYS.filter((key) => key !== 'settings'),
+  content_manager: [
+    'overview',
+    'starter',
+    'homepage',
+    'services',
+    'media',
+    'portfolio',
+    'pricing',
+    'blog',
+    'websiteInfo',
+  ],
+  editor: ['overview', 'homepage', 'media', 'portfolio', 'blog'],
+  staff: ['overview', 'enquiries', 'quotes', 'projects', 'files', 'messages'],
 };
 
 export interface AdminMemberRecord {
@@ -1443,7 +1458,7 @@ export interface HomepageConfigRecord {
 export interface HomepageRevisionRecord {
   id: string;
   versionNumber: number;
-  status: 'draft' | 'published' | 'restored';
+  status: 'draft' | 'published' | 'restored' | 'unpublished';
   actorUid: string;
   actorEmail: string;
   changedSections: string[];

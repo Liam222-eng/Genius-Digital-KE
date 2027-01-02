@@ -65,15 +65,39 @@ service cloud.firestore {
     }
 
     function hasAnyModule(moduleKeys) {
-      return isAdmin() && moduleKeys is list;
+      return isPermanentOwner() || isSuperAdmin() || (
+        hasActiveAdminRecord() &&
+        moduleKeys is list &&
+        'permissions' in get(adminDocPath()).data &&
+        get(adminDocPath()).data.permissions is list &&
+        get(adminDocPath()).data.permissions.hasAny(moduleKeys)
+      );
     }
 
     function canManageSettings() {
-      return isAdmin();
+      return isPermanentOwner() || hasAnyModule(['settings']);
+    }
+
+    function canSyncHomepageSettings(changedKeys) {
+      return hasAnyModule(['homepage', 'starter']) &&
+        changedKeys.hasOnly([
+          'heroEyebrow', 'heroHeadline', 'heroDescription',
+          'heroPrimaryCta', 'heroPrimaryCtaRoute',
+          'heroSecondaryCta', 'heroSecondaryCtaRoute',
+          'heroBgImageUrl', 'heroLaptopImageUrl', 'heroPhoneImageUrl',
+          'promoBannerActive', 'promoBannerText', 'promoBannerCtaLabel', 'promoBannerCtaRoute',
+          'servicesSectionHeading', 'servicesSectionDesc',
+          'portfolioSectionHeading', 'portfolioSectionDesc',
+          'processSectionHeading', 'ctaHeading', 'ctaDescription',
+          'metaTitle', 'metaDescription', 'homeSections', 'updatedAt'
+        ]);
     }
 
     function canBrowseMediaLibrary() {
-      return isAdmin();
+      return hasAnyModule([
+        'media', 'starter', 'homepage', 'services', 'portfolio',
+        'pricing', 'blog', 'websiteInfo', 'cyberServices', 'settings'
+      ]);
     }
 
     // =========================================================================
@@ -1077,7 +1101,7 @@ service cloud.firestore {
         ]) &&
         isValidId(data.id) &&
         data.versionNumber is number && data.versionNumber >= 1 && data.versionNumber <= 100000 &&
-        data.status in ['draft', 'published', 'restored'] &&
+        data.status in ['draft', 'published', 'restored', 'unpublished'] &&
         data.actorUid is string && data.actorUid.size() >= 1 && data.actorUid.size() <= 128 &&
         data.actorEmail is string && data.actorEmail.size() <= 160 &&
         isValidStringList(data.changedSections, 20) &&
@@ -1418,13 +1442,13 @@ service cloud.firestore {
         isVerified() &&
         incoming().updatedAt == request.time &&
         isValidSiteSettings(incoming()) &&
-        canManageSettings();
+        (canManageSettings() || hasAnyModule(['homepage', 'starter']));
       allow update: if isValidId(settingId) &&
         settingId == 'site' &&
         isVerified() &&
         incoming().updatedAt == request.time &&
         isValidSiteSettings(incoming()) &&
-        canManageSettings() &&
+        (canManageSettings() || canSyncHomepageSettings(incoming().diff(existing()).affectedKeys())) &&
         incoming().diff(existing()).affectedKeys().hasOnly([
           'businessName', 'tradingName', 'country', 'operatingInfo',
           'siteUrl', 'defaultLanguage', 'defaultTimezone', 'siteVisibility',
@@ -1777,8 +1801,8 @@ service cloud.firestore {
 
     // --- Audit Logs (Append-only; never editable or deletable) ---
     match /auditLogs/{logId} {
-      allow get: if isValidId(logId) && isAdmin();
-      allow list: if isAdmin();
+      allow get: if isValidId(logId) && hasAnyModule(['settings']);
+      allow list: if hasAnyModule(['settings']);
       allow create: if isValidId(logId) &&
         isVerified() &&
         isValidAuditLog(incoming()) &&
@@ -1962,7 +1986,7 @@ service cloud.firestore {
           'testimonials', 'statistics', 'blogPreview', 'cta', 'seo',
           'updatedByUid', 'updatedByEmail', 'updatedAt'
         ]);
-      allow delete: if false;
+      allow delete: if configId == 'published' && hasAnyModule(['homepage', 'starter']);
     }
 
     match /homepageRevisions/{revId} {

@@ -1,5 +1,6 @@
 import { doc, getDoc, Timestamp } from 'firebase/firestore';
 import {
+  ALL_ADMIN_MODULE_KEYS,
   isSuperAdminRole,
   type AdminMemberRecord,
 } from '../types/models';
@@ -148,13 +149,16 @@ export function buildAdminReadAccess(params: {
   const isSuperAdmin =
     isOwner || (hasActiveAdminRecord && isSuperAdminRole(params.member?.role));
   const isAdmin = isOwner || hasActiveAdminRecord;
-  const permissions =
-    hasActiveAdminRecord && Array.isArray(params.member?.permissions)
+  const permissions = isSuperAdmin
+    ? [...ALL_ADMIN_MODULE_KEYS]
+    : hasActiveAdminRecord && Array.isArray(params.member?.permissions)
       ? params.member.permissions.filter((p): p is string => typeof p === 'string')
       : [];
 
-  const hasAnyModule = (_moduleKeys: readonly string[]): boolean => {
-    return isAdmin;
+  const hasAnyModule = (moduleKeys: readonly string[]): boolean => {
+    if (!isAdmin) return false;
+    if (isSuperAdmin) return true;
+    return moduleKeys.some((key) => permissions.includes(key));
   };
 
   return {
@@ -168,21 +172,21 @@ export function buildAdminReadAccess(params: {
     permissions,
     hasAnyModule,
     canReadAdminCatalog: isAdmin,
-    canReadSettings: isAdmin,
-    canReadQuotes: isAdmin,
-    canReadEnquiries: isAdmin,
-    canReadCyberRequests: isAdmin,
-    canReadChatHandoffs: isAdmin,
-    canReadAuditLogs: isAdmin,
+    canReadSettings: hasAnyModule(['settings', 'homepage', 'starter']),
+    canReadQuotes: hasAnyModule(ADMIN_READ_MODULES.quotes),
+    canReadEnquiries: hasAnyModule(ADMIN_READ_MODULES.enquiries),
+    canReadCyberRequests: hasAnyModule(ADMIN_READ_MODULES.cyberRequests),
+    canReadChatHandoffs: hasAnyModule(ADMIN_READ_MODULES.chatHandoffs),
+    canReadAuditLogs: hasAnyModule(['settings']),
     canListAdmins: isOwner,
-    canReadAnalytics: isAdmin,
-    canReadMediaAssets: isAdmin,
-    canReadClients: isAdmin,
-    canReadProjects: isAdmin,
-    canReadInvoices: isAdmin,
-    canReadPayments: isAdmin,
-    canReadFiles: isAdmin,
-    canReadMessages: isAdmin,
+    canReadAnalytics: hasAnyModule(ADMIN_READ_MODULES.analyticsEvents),
+    canReadMediaAssets: hasAnyModule(ADMIN_READ_MODULES.mediaAssets),
+    canReadClients: hasAnyModule(ADMIN_READ_MODULES.clients),
+    canReadProjects: hasAnyModule(ADMIN_READ_MODULES.projects),
+    canReadInvoices: hasAnyModule(ADMIN_READ_MODULES.invoices),
+    canReadPayments: hasAnyModule(ADMIN_READ_MODULES.payments),
+    canReadFiles: hasAnyModule(ADMIN_READ_MODULES.files),
+    canReadMessages: hasAnyModule(ADMIN_READ_MODULES.messages),
   };
 }
 

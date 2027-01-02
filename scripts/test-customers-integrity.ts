@@ -321,7 +321,7 @@ async function main() {
         member: { active: true, role: 'staff', permissions: ['projects', 'quotes'] },
         moduleKey: 'customers',
       }),
-      true,
+      false,
     );
     assert.equal(
       evaluateAdminModuleAccess({
@@ -330,7 +330,7 @@ async function main() {
         member: { active: true, role: 'editor', permissions: ['blog'] },
         moduleKey: 'settings',
       }),
-      true,
+      false,
     );
     assert.equal(
       evaluateAdminModuleAccess({
@@ -352,6 +352,7 @@ async function main() {
     assert.equal(ownerAccess.canListAdmins, true);
     assert.equal(ownerAccess.canReadSettings, true);
     assert.equal(ownerAccess.canReadClients, true);
+    assert.equal(ownerAccess.canReadAuditLogs, true);
 
     const staffAdmin = buildAdminReadAccess({
       uid: 'p1',
@@ -368,8 +369,8 @@ async function main() {
       },
     });
     assert.equal(staffAdmin.canReadClients, true);
-    assert.equal(staffAdmin.canReadSettings, true);
-    assert.equal(staffAdmin.canReadAuditLogs, true);
+    assert.equal(staffAdmin.canReadSettings, false);
+    assert.equal(staffAdmin.canReadAuditLogs, false);
     assert.equal(staffAdmin.canListAdmins, false);
 
     const blogEditor = buildAdminReadAccess({
@@ -386,8 +387,9 @@ async function main() {
         permissions: ['blog'],
       },
     });
-    assert.equal(blogEditor.canReadClients, true);
-    assert.equal(blogEditor.canReadSettings, true);
+    assert.equal(blogEditor.canReadClients, false);
+    assert.equal(blogEditor.canReadSettings, false);
+    assert.equal(blogEditor.canReadAuditLogs, false);
     assert.equal(blogEditor.canListAdmins, false);
 
     const inactiveAdmin = buildAdminReadAccess({

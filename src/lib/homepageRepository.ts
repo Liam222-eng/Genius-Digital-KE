@@ -1,5 +1,6 @@
 import {
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -25,9 +26,40 @@ import {
   HOMEPAGE_SECTION_STATUSES,
   HOMEPAGE_SECTION_TYPES,
 } from '../types/models';
-import { auth, db, handleFirestoreError, OperationType } from './firebase';
+import { auth, db, formatFirestoreErrorMessage, handleFirestoreError, OperationType } from './firebase';
 import { isValidSafeUrl } from './format';
 import { logAudit, saveSiteSettings } from './repository';
+
+/**
+ * Exact subset of settings/site keys synchronized by Homepage CMS publish/unpublish.
+ * Must stay strictly synchronized with canSyncHomepageSettings() in /firestore.rules.
+ */
+export const HOMEPAGE_SYNCED_SETTINGS_KEYS: readonly (keyof SiteSettings)[] = [
+  'heroEyebrow',
+  'heroHeadline',
+  'heroDescription',
+  'heroPrimaryCta',
+  'heroPrimaryCtaRoute',
+  'heroSecondaryCta',
+  'heroSecondaryCtaRoute',
+  'heroBgImageUrl',
+  'heroLaptopImageUrl',
+  'heroPhoneImageUrl',
+  'promoBannerActive',
+  'promoBannerText',
+  'promoBannerCtaLabel',
+  'promoBannerCtaRoute',
+  'servicesSectionHeading',
+  'servicesSectionDesc',
+  'portfolioSectionHeading',
+  'portfolioSectionDesc',
+  'processSectionHeading',
+  'ctaHeading',
+  'ctaDescription',
+  'metaTitle',
+  'metaDescription',
+  'homeSections',
+];
 
 export const ALLOWED_HOMEPAGE_ROUTES: ReadonlyArray<{ value: PageRoute; label: string }> = [
   { value: 'portfolio', label: 'Portfolio' },
@@ -520,11 +552,27 @@ export function diffHomepageSections(
   return changed;
 }
 
-function getActorInfo(): { uid: string; email: string } {
+async function ensureVerifiedHomepageActor(): Promise<{ uid: string; email: string }> {
   const user = auth.currentUser;
+  if (!user) {
+    throw new Error('You must be signed in with a verified administrator Google account to modify the Homepage CMS.');
+  }
+  try {
+    const tokenResult = await user.getIdTokenResult(true);
+    if (tokenResult.claims.email_verified !== true) {
+      throw new Error(
+        'Your Google sign-in token does not include a verified email claim. Sign out, sign back in with your verified Google account, and try again.',
+      );
+    }
+  } catch (err) {
+    if (err instanceof Error && err.message.includes('verified email claim')) {
+      throw err;
+    }
+    // Transient refresh failure: let Firestore evaluate and return the authoritative error.
+  }
   return {
-    uid: user?.uid || 'admin',
-    email: user?.email || '',
+    uid: user.uid,
+    email: user.email || '',
   };
 }
 
@@ -543,7 +591,9 @@ export async function fetchPublishedHomepageConfig(): Promise<HomepageConfigReco
   try {
     const snap = await getDoc(doc(db, 'homepageConfigs', 'published'));
     if (!snap.exists()) return null;
-    return normalizeHomepageConfig(snap.data() as Partial<HomepageConfigRecord>);
+    const raw = snap.data() as Partial<HomepageConfigRecord>;
+    if (raw.status !== 'published') return null;
+    return normalizeHomepageConfig(raw);
   } catch (err) {
     console.warn('Published homepage config fetch skipped or initializing:', err);
     return null;
@@ -581,13 +631,14 @@ export async function fetchAdminHomepageState(fallbackSettings: SiteSettings): P
 
     const revisions: HomepageRevisionRecord[] = revSnap.docs.map((d) => {
       const data = d.data() as Record<string, unknown>;
+      const status =
+        data.status === 'published' || data.status === 'restored' || data.status === 'unpublished'
+          ? data.status
+          : 'draft';
       return {
         id: d.id,
         versionNumber: Number(data.versionNumber) || 1,
-        status: (data.status === 'published' || data.status === 'restored' ? data.status : 'draft') as
-          | 'draft'
-          | 'published'
-          | 'restored',
+        status,
         actorUid: typeof data.actorUid === 'string' ? data.actorUid : '',
         actorEmail: typeof data.actorEmail === 'string' ? data.actorEmail : '',
         changedSections: Array.isArray(data.changedSections)
@@ -615,27 +666,35 @@ export async function saveHomepageDraft(
   changedSections: string[],
   note = 'Saved homepage draft',
 ): Promise<{ versionNumber: number; revisionId: string }> {
-  const actor = getActorInfo();
+  const actor = await ensureVerifiedHomepageActor();
   const nextVersion = Math.max(1, (config.versionNumber || 1) + 1);
   const payload = sanitizeForFirestore(config, 'draft', nextVersion, actor.uid, actor.email);
   const revId = generateRevisionId('draft', nextVersion);
 
-  await setDoc(doc(db, 'homepageConfigs', 'draft'), {
-    ...payload,
-    updatedAt: serverTimestamp(),
-  });
+  try {
+    await setDoc(doc(db, 'homepageConfigs', 'draft'), {
+      ...payload,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    return handleFirestoreError(err, OperationType.WRITE, 'homepageConfigs/draft');
+  }
 
-  await setDoc(doc(db, 'homepageRevisions', revId), {
-    id: revId,
-    versionNumber: nextVersion,
-    status: 'draft',
-    actorUid: actor.uid,
-    actorEmail: actor.email,
-    changedSections: changedSections.slice(0, 20),
-    note: clampStr(note, 300, 'Saved homepage draft'),
-    snapshot: payload,
-    createdAt: serverTimestamp(),
-  });
+  try {
+    await setDoc(doc(db, 'homepageRevisions', revId), {
+      id: revId,
+      versionNumber: nextVersion,
+      status: 'draft',
+      actorUid: actor.uid,
+      actorEmail: actor.email,
+      changedSections: changedSections.slice(0, 20),
+      note: clampStr(note, 300, 'Saved homepage draft'),
+      snapshot: payload,
+      createdAt: serverTimestamp(),
+    });
+  } catch (err) {
+    return handleFirestoreError(err, OperationType.CREATE, `homepageRevisions/${revId}`);
+  }
 
   try {
     await logAudit(
@@ -656,8 +715,13 @@ export async function publishHomepageDraft(
   currentSettings: SiteSettings,
   changedSections: string[],
   note = 'Published homepage live',
-): Promise<{ versionNumber: number; revisionId: string }> {
-  const actor = getActorInfo();
+): Promise<{
+  versionNumber: number;
+  revisionId: string;
+  settingsSynced: boolean;
+  settingsSyncWarning?: string;
+}> {
+  const actor = await ensureVerifiedHomepageActor();
   const nextVersion = Math.max(1, (config.versionNumber || 1) + 1);
 
   // Promote any enabled 'draft' sections to 'published' cleanly when publishing live
@@ -682,67 +746,94 @@ export async function publishHomepageDraft(
   };
   const revId = generateRevisionId('published', nextVersion);
 
-  await setDoc(doc(db, 'homepageConfigs', 'published'), {
-    ...publishedPayload,
-    updatedAt: serverTimestamp(),
-  });
+  try {
+    await setDoc(doc(db, 'homepageConfigs', 'published'), {
+      ...publishedPayload,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    return handleFirestoreError(err, OperationType.WRITE, 'homepageConfigs/published');
+  }
 
-  await setDoc(doc(db, 'homepageConfigs', 'draft'), {
-    ...draftPayload,
-    updatedAt: serverTimestamp(),
-  });
+  try {
+    await setDoc(doc(db, 'homepageConfigs', 'draft'), {
+      ...draftPayload,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    return handleFirestoreError(err, OperationType.WRITE, 'homepageConfigs/draft');
+  }
 
-  await setDoc(doc(db, 'homepageRevisions', revId), {
-    id: revId,
-    versionNumber: nextVersion,
-    status: 'published',
-    actorUid: actor.uid,
-    actorEmail: actor.email,
-    changedSections: changedSections.slice(0, 20),
-    note: clampStr(note, 300, 'Published homepage live'),
-    snapshot: publishedPayload,
-    createdAt: serverTimestamp(),
-  });
+  try {
+    await setDoc(doc(db, 'homepageRevisions', revId), {
+      id: revId,
+      versionNumber: nextVersion,
+      status: 'published',
+      actorUid: actor.uid,
+      actorEmail: actor.email,
+      changedSections: changedSections.slice(0, 20),
+      note: clampStr(note, 300, 'Published homepage live'),
+      snapshot: publishedPayload,
+      createdAt: serverTimestamp(),
+    });
+  } catch (err) {
+    return handleFirestoreError(err, OperationType.CREATE, `homepageRevisions/${revId}`);
+  }
 
-  // Keep shared site settings synchronized with published homepage copy (single source of truth)
+  // Keep shared site settings synchronized with published homepage copy (scoped to homepage keys)
   const isSectionLive = (type: HomepageSectionType) =>
     promotedConfig.sections.some((s) => s.type === type && s.enabled && s.status === 'published');
 
-  await saveSiteSettings({
-    ...currentSettings,
-    heroEyebrow: promotedConfig.hero.eyebrow,
-    heroHeadline: promotedConfig.hero.headline,
-    heroDescription: promotedConfig.hero.description,
-    heroPrimaryCta: promotedConfig.hero.primaryCtaText,
-    heroPrimaryCtaRoute: promotedConfig.hero.primaryCtaRoute,
-    heroSecondaryCta: promotedConfig.hero.secondaryCtaText,
-    heroSecondaryCtaRoute: promotedConfig.hero.secondaryCtaRoute,
-    heroBgImageUrl: promotedConfig.hero.bgImageUrl,
-    heroLaptopImageUrl: promotedConfig.hero.laptopImageUrl,
-    heroPhoneImageUrl: promotedConfig.hero.phoneImageUrl,
-    promoBannerActive: isSectionLive('promo_banner') && Boolean(promotedConfig.promoBanner.text),
-    promoBannerText: promotedConfig.promoBanner.text,
-    promoBannerCtaLabel: promotedConfig.promoBanner.ctaLabel,
-    promoBannerCtaRoute: promotedConfig.promoBanner.ctaRoute,
-    servicesSectionHeading: promotedConfig.servicesPreview.heading,
-    servicesSectionDesc: promotedConfig.servicesPreview.description,
-    portfolioSectionHeading: promotedConfig.portfolioPreview.heading,
-    portfolioSectionDesc: promotedConfig.portfolioPreview.description,
-    processSectionHeading: promotedConfig.process.heading,
-    ctaHeading: promotedConfig.cta.heading,
-    ctaDescription: promotedConfig.cta.description,
-    metaTitle: promotedConfig.seo.seoTitle || currentSettings.metaTitle,
-    metaDescription: promotedConfig.seo.metaDescription || currentSettings.metaDescription,
-    homeSections: {
-      ...DEFAULT_HOME_SECTIONS,
-      showHeroCards: promotedConfig.hero.showHeroCards,
-      showPromoBanner: isSectionLive('promo_banner'),
-      showServices: isSectionLive('services'),
-      showPortfolio: isSectionLive('portfolio'),
-      showProcess: isSectionLive('process'),
-      showCta: isSectionLive('cta'),
-    },
-  });
+  let settingsSynced = true;
+  let settingsSyncWarning: string | undefined;
+  try {
+    await saveSiteSettings(
+      {
+        ...currentSettings,
+        heroEyebrow: promotedConfig.hero.eyebrow,
+        heroHeadline: promotedConfig.hero.headline,
+        heroDescription: promotedConfig.hero.description,
+        heroPrimaryCta: promotedConfig.hero.primaryCtaText,
+        heroPrimaryCtaRoute: promotedConfig.hero.primaryCtaRoute,
+        heroSecondaryCta: promotedConfig.hero.secondaryCtaText,
+        heroSecondaryCtaRoute: promotedConfig.hero.secondaryCtaRoute,
+        heroBgImageUrl: promotedConfig.hero.bgImageUrl,
+        heroLaptopImageUrl: promotedConfig.hero.laptopImageUrl,
+        heroPhoneImageUrl: promotedConfig.hero.phoneImageUrl,
+        promoBannerActive: isSectionLive('promo_banner') && Boolean(promotedConfig.promoBanner.text),
+        promoBannerText: promotedConfig.promoBanner.text,
+        promoBannerCtaLabel: promotedConfig.promoBanner.ctaLabel,
+        promoBannerCtaRoute: promotedConfig.promoBanner.ctaRoute,
+        servicesSectionHeading: promotedConfig.servicesPreview.heading,
+        servicesSectionDesc: promotedConfig.servicesPreview.description,
+        portfolioSectionHeading: promotedConfig.portfolioPreview.heading,
+        portfolioSectionDesc: promotedConfig.portfolioPreview.description,
+        processSectionHeading: promotedConfig.process.heading,
+        ctaHeading: promotedConfig.cta.heading,
+        ctaDescription: promotedConfig.cta.description,
+        metaTitle: promotedConfig.seo.seoTitle || currentSettings.metaTitle,
+        metaDescription: promotedConfig.seo.metaDescription || currentSettings.metaDescription,
+        homeSections: {
+          ...DEFAULT_HOME_SECTIONS,
+          showHeroCards: promotedConfig.hero.showHeroCards,
+          showPromoBanner: isSectionLive('promo_banner'),
+          showServices: isSectionLive('services'),
+          showPortfolio: isSectionLive('portfolio'),
+          showProcess: isSectionLive('process'),
+          showCta: isSectionLive('cta'),
+        },
+      },
+      'Homepage CMS publish sync',
+      { changedKeys: [...HOMEPAGE_SYNCED_SETTINGS_KEYS] },
+    );
+  } catch (syncErr) {
+    settingsSynced = false;
+    settingsSyncWarning = formatFirestoreErrorMessage(
+      syncErr,
+      'Published homepage saved, but Website Settings sync failed.',
+    );
+    console.warn('Homepage published, but settings/site sync failed:', syncErr);
+  }
 
   try {
     await logAudit(
@@ -755,13 +846,104 @@ export async function publishHomepageDraft(
     console.warn('Homepage published, but audit log entry could not be written:', auditErr);
   }
 
-  return { versionNumber: nextVersion, revisionId: revId };
+  return { versionNumber: nextVersion, revisionId: revId, settingsSynced, settingsSyncWarning };
+}
+
+/**
+ * Unpublishes the live homepage by archiving its snapshot to homepageRevisions,
+ * removing homepageConfigs/published (so zero unpublished content is served publicly),
+ * and disabling synced homepage section flags in settings/site while keeping
+ * homepageConfigs/draft intact for continued editing.
+ */
+export async function unpublishHomepage(
+  publishedConfig: HomepageConfigRecord,
+  currentSettings: SiteSettings,
+  note = 'Unpublished live homepage',
+): Promise<{
+  versionNumber: number;
+  revisionId: string;
+  settingsSynced: boolean;
+  settingsSyncWarning?: string;
+}> {
+  const actor = await ensureVerifiedHomepageActor();
+  const nextVersion = Math.max(1, (publishedConfig.versionNumber || 1) + 1);
+  const snapshotPayload = sanitizeForFirestore(
+    publishedConfig,
+    'published',
+    publishedConfig.versionNumber || 1,
+    actor.uid,
+    actor.email,
+  );
+  const revId = generateRevisionId('unpublished', nextVersion);
+
+  try {
+    await setDoc(doc(db, 'homepageRevisions', revId), {
+      id: revId,
+      versionNumber: nextVersion,
+      status: 'unpublished',
+      actorUid: actor.uid,
+      actorEmail: actor.email,
+      changedSections: ['Unpublished Live Homepage'],
+      note: clampStr(note, 300, 'Unpublished live homepage'),
+      snapshot: snapshotPayload,
+      createdAt: serverTimestamp(),
+    });
+  } catch (err) {
+    return handleFirestoreError(err, OperationType.CREATE, `homepageRevisions/${revId}`);
+  }
+
+  try {
+    await deleteDoc(doc(db, 'homepageConfigs', 'published'));
+  } catch (err) {
+    return handleFirestoreError(err, OperationType.DELETE, 'homepageConfigs/published');
+  }
+
+  let settingsSynced = true;
+  let settingsSyncWarning: string | undefined;
+  try {
+    await saveSiteSettings(
+      {
+        ...currentSettings,
+        promoBannerActive: false,
+        homeSections: {
+          showHeroCards: false,
+          showPromoBanner: false,
+          showServices: false,
+          showPortfolio: false,
+          showProcess: false,
+          showCta: false,
+        },
+      },
+      'Homepage CMS unpublish sync',
+      { changedKeys: ['promoBannerActive', 'homeSections'] },
+    );
+  } catch (syncErr) {
+    settingsSynced = false;
+    settingsSyncWarning = formatFirestoreErrorMessage(
+      syncErr,
+      'Live homepage unpublished, but Website Settings section flags could not be updated.',
+    );
+    console.warn('Homepage unpublished, but settings/site sync failed:', syncErr);
+  }
+
+  try {
+    await logAudit(
+      'unpublish_homepage',
+      'homepageConfigs',
+      'published',
+      `Unpublished live homepage (archived snapshot v${publishedConfig.versionNumber || 1}). Draft preserved.`,
+    );
+  } catch (auditErr) {
+    console.warn('Homepage unpublished, but audit log entry could not be written:', auditErr);
+  }
+
+  return { versionNumber: nextVersion, revisionId: revId, settingsSynced, settingsSyncWarning };
 }
 
 export async function restoreHomepageRevision(
   revision: HomepageRevisionRecord,
 ): Promise<{ versionNumber: number; revisionId: string; restoredConfig: HomepageConfigRecord }> {
-  const actor = getActorInfo();
+  const actor = await ensureVerifiedHomepageActor();
   const nextVersion = Math.max(1, (revision.versionNumber || 1) + 1);
   const restoredPayload = sanitizeForFirestore(
     revision.snapshot,
@@ -772,22 +954,30 @@ export async function restoreHomepageRevision(
   );
   const revId = generateRevisionId('restored', nextVersion);
 
-  await setDoc(doc(db, 'homepageConfigs', 'draft'), {
-    ...restoredPayload,
-    updatedAt: serverTimestamp(),
-  });
+  try {
+    await setDoc(doc(db, 'homepageConfigs', 'draft'), {
+      ...restoredPayload,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    return handleFirestoreError(err, OperationType.WRITE, 'homepageConfigs/draft');
+  }
 
-  await setDoc(doc(db, 'homepageRevisions', revId), {
-    id: revId,
-    versionNumber: nextVersion,
-    status: 'restored',
-    actorUid: actor.uid,
-    actorEmail: actor.email,
-    changedSections: [`Restored from v${revision.versionNumber}`],
-    note: `Restored v${revision.versionNumber} (${revision.status}) into draft without overwriting history.`,
-    snapshot: restoredPayload,
-    createdAt: serverTimestamp(),
-  });
+  try {
+    await setDoc(doc(db, 'homepageRevisions', revId), {
+      id: revId,
+      versionNumber: nextVersion,
+      status: 'restored',
+      actorUid: actor.uid,
+      actorEmail: actor.email,
+      changedSections: [`Restored from v${revision.versionNumber}`],
+      note: `Restored v${revision.versionNumber} (${revision.status}) into draft without overwriting history.`,
+      snapshot: restoredPayload,
+      createdAt: serverTimestamp(),
+    });
+  } catch (err) {
+    return handleFirestoreError(err, OperationType.CREATE, `homepageRevisions/${revId}`);
+  }
 
   try {
     await logAudit(

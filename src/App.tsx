@@ -419,11 +419,18 @@ export default function App() {
         doc(db, 'homepageConfigs', 'published'),
         (snap) => {
           if (snap.exists()) {
-            const nextHome = normalizeHomepageConfig(snap.data() as Partial<HomepageConfigRecord>);
-            setHomepageConfig(nextHome);
-            writePublicCache({ homepageConfig: nextHome });
+            const raw = snap.data() as Partial<HomepageConfigRecord>;
+            if (raw.status === 'published') {
+              const nextHome = normalizeHomepageConfig(raw);
+              setHomepageConfig(nextHome);
+              writePublicCache({ homepageConfig: nextHome });
+            } else if (!snap.metadata.fromCache) {
+              setHomepageConfig(null);
+              writePublicCache({ homepageConfig: null });
+            }
           } else if (!snap.metadata.fromCache) {
             setHomepageConfig(null);
+            writePublicCache({ homepageConfig: null });
           }
         },
         () => {

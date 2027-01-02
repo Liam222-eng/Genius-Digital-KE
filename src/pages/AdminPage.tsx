@@ -3124,16 +3124,25 @@ export function AdminPage({
                 />
               )}
 
-              {tab === 'homepage' && settings && (
-                <AdminHomepageCmsModule
-                  settings={settings}
-                  mediaAssets={mediaAssets}
-                  services={services}
-                  portfolio={portfolio}
-                  blogPosts={blogPosts}
-                  onReload={handleReloadAll}
-                  onAssetsChanged={refreshMediaAssets}
-                />
+              {tab === 'homepage' && canAccessModule('homepage') && (
+                settings ? (
+                  <AdminHomepageCmsModule
+                    settings={settings}
+                    mediaAssets={mediaAssets}
+                    services={services}
+                    portfolio={portfolio}
+                    blogPosts={blogPosts}
+                    onReload={handleReloadAll}
+                    onAssetsChanged={refreshMediaAssets}
+                  />
+                ) : (
+                  <div role="alert" className="gd-admin-card border-amber-400/60 dark:border-amber-500/40 rounded-2xl p-6 text-sm text-[#091929] dark:text-[#F4F7FA] space-y-2">
+                    <h2 className="text-lg font-semibold text-amber-800 dark:text-amber-200">Homepage CMS unavailable</h2>
+                    <p className="text-xs text-[#475569] dark:text-[#AABBC7]">
+                      Website settings could not be loaded. Refresh the dashboard to retry loading Homepage CMS.
+                    </p>
+                  </div>
+                )
               )}
 
               {tab === 'media' && (
