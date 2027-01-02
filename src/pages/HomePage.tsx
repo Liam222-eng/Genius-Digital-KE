@@ -515,7 +515,7 @@ export function HomePage({
         return (
           <section
             key={sec.id}
-            className="relative overflow-hidden gd-ambient-hero border-b border-[#DCE5EE]"
+            className="relative overflow-hidden gd-dark-surface bg-[#091929] border-b border-[#16404A]"
           >
             <div className="gd-liquid-sheen-layer" aria-hidden="true" />
             {hero.bgImageUrl && isValidSafeUrl(hero.bgImageUrl) && (
@@ -539,27 +539,25 @@ export function HomePage({
 
             <NetworkBackground
               variant="hero"
-              opacity={Math.max(0.75, Math.min(1, heroAnim.networkOpacity ?? 0.95))}
+              opacity={Math.max(0.3, Math.min(0.55, heroAnim.networkOpacity ?? 0.42))}
             />
 
-            <div className="relative z-10 max-w-7xl mx-auto px-5 sm:px-8 pt-10 pb-12 lg:pt-16 lg:pb-14">
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            <div className="relative z-10 max-w-7xl mx-auto px-5 sm:px-8 pt-14 pb-14 lg:pt-24 lg:pb-20">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-9 lg:gap-12 items-center">
                 {/* Left Copy Column */}
-                <div className="lg:col-span-5 flex flex-col justify-center relative z-20 space-y-6 gd-hero-fade">
+                <div className="lg:col-span-6 flex flex-col justify-center relative z-20 space-y-6 gd-hero-fade">
                   {hero.eyebrow && (
                     <p className="gd-eyebrow">{hero.eyebrow}</p>
                   )}
 
                   <h1
-                    className="font-display text-[#091929] font-bold tracking-[-0.032em] leading-[1.06]"
-                    style={{ fontSize: 'clamp(2.05rem, 3.6vw, 3.2rem)' }}
+                    className="font-display text-white font-bold tracking-[-0.045em] leading-[1.08] max-w-[620px]"
+                    style={{ fontSize: 'clamp(2.5rem, 5vw, 4rem)' }}
                   >
-                    Genius Digital –{' '}
-                    <span className="gd-mint-text-glow">Digital Solutions</span>, Software
-                    Development, IT Support &amp; Creative Design
+                    {hero.headline || 'We turn ideas into powerful digital solutions.'}
                   </h1>
 
-                  <p className="text-base sm:text-[17.5px] text-[#334155] font-normal leading-[1.68] max-w-[34rem]">
+                  <p className="text-base sm:text-[17.5px] text-[#AABBC7] font-normal leading-[1.7] max-w-[34rem]">
                     {hero.description &&
                     !hero.description.includes('online business services that help individuals')
                       ? hero.description
@@ -605,12 +603,12 @@ export function HomePage({
                   </div>
 
                   {hero.locationNote && (
-                    <p className="text-[13px] text-[#475569] tracking-[-0.005em]">{hero.locationNote}</p>
+                    <p className="text-[13px] text-[#AABBC7] tracking-[-0.005em]">{hero.locationNote}</p>
                   )}
                 </div>
 
                 {/* Right Published Hero Visual (Single source of truth: Admin Portal) */}
-                <div className="lg:col-span-7 flex items-center justify-center relative z-10 gd-hero-fade">
+                <div className="lg:col-span-6 flex items-center justify-center relative z-10 gd-hero-fade">
                   {(() => {
                     const desktopHeroImg =
                       (hero.laptopImageUrl && isValidSafeUrl(hero.laptopImageUrl) ? hero.laptopImageUrl : '') ||
@@ -622,7 +620,7 @@ export function HomePage({
                       desktopHeroImg;
                     const hasHeroVisual = Boolean(desktopHeroImg || mobileHeroImg);
                     return (
-                      <figure className="w-full overflow-hidden rounded-2xl border border-[#091929]/10 bg-[#091929] shadow-[0_24px_56px_-22px_rgba(9,25,41,0.28)] ring-1 ring-[#091929]/5 aspect-[1672/941]">
+                      <figure className="relative w-full max-w-[650px] overflow-hidden rounded-[28px] border border-[#00F6C5]/15 bg-[#0F2532]/55 shadow-[0_30px_80px_-30px_rgba(0,246,197,0.18)] aspect-[5/4]">
                         {hasHeroVisual ? (
                           <>
                             {desktopHeroImg && (
@@ -706,10 +704,10 @@ export function HomePage({
               )}
 
               {/* Subtle Animated Scroll Indicator */}
-              <div className="mt-10 flex items-center justify-center gap-4 text-xs font-medium tracking-wide text-[#475569]">
-                <span className="h-px w-16 sm:w-28 bg-[#091929]/10" aria-hidden="true" />
+              <div className="mt-10 flex items-center justify-center gap-4 text-xs font-medium tracking-wide text-[#AABBC7]">
+                <span className="h-px w-16 sm:w-28 bg-white/15" aria-hidden="true" />
                 <div className="inline-flex items-center gap-2.5 whitespace-nowrap">
-                  <span className="w-5 h-8 rounded-full border border-[#091929]/22 flex items-start justify-center pt-1.5 bg-white/85 backdrop-blur-sm shadow-sm">
+                  <span className="w-5 h-8 rounded-full border border-white/25 flex items-start justify-center pt-1.5 bg-white/5 backdrop-blur-sm">
                     <span className="w-1 h-1.5 rounded-full bg-[#00BFA5] gd-scroll-cue-dot" />
                   </span>
                   <span>Scroll to explore</span>
