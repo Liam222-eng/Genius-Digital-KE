@@ -5,18 +5,18 @@ import { OFFICIAL_FACEBOOK_URL, resolvePublicContactEmails } from './format';
 
 export const BRAND_NAME = 'Genius Digital';
 export const OFFICIAL_BUSINESS_DESCRIPTION =
-  'Genius Digital is a digital solutions and technology company providing website design and development, software development, IT support, UI/UX design, graphic design, branding, digital marketing, data analysis, business systems, and cybersecurity services. We help individuals, startups, businesses, churches and organizations build their digital presence, improve operations and solve technology challenges.';
+  'Genius Digital is a Kenya-based digital solutions and technology company providing software development, website design and development, IT support, cybersecurity, graphic design, branding, UI/UX design, digital marketing, data analysis and business technology solutions.';
 export const HOME_SEO_TITLE =
   'Genius Digital | Digital Solutions, Software Development, IT Support & Creative Design';
 export const HOME_SEO_DESCRIPTION =
-  'Genius Digital provides website design and development, software development, IT support, UI/UX design, graphic design, branding, digital marketing, data analysis and cybersecurity services.';
+  'Genius Digital is a Kenya-based digital solutions and technology company offering software, websites, IT support, design, branding, data, and cybersecurity.';
 export const ORGANIZATION_ID = `${CANONICAL_SITE_ORIGIN}/#organization`;
 export const WEBSITE_ID = `${CANONICAL_SITE_ORIGIN}/#website`;
 export const OFFICIAL_LOGO_URL = `${CANONICAL_SITE_ORIGIN}/assets/aistudio/genius-logo-dark.png`;
 export const DEFAULT_OG_IMAGE_URL = `${CANONICAL_SITE_ORIGIN}/og-image.png`;
 export const BLOG_HERO_OG_IMAGE_URL = `${CANONICAL_SITE_ORIGIN}/og-blog/blog-hero.jpg`;
 export const DEFAULT_OG_IMAGE_ALT =
-  'Genius Digital — Digital Solutions, Software Development, IT Support & Creative Design';
+  'Genius Digital — Kenya-based digital solutions and technology company';
 
 export function resolveBlogOgImageUrl(category?: string, featuredImageUrl?: string): string {
   const custom = (featuredImageUrl || '').trim();
@@ -89,10 +89,10 @@ const STATIC_ROUTE_SEO: Record<
   'cyber-services': {
     title: 'Online Cyber & Independent Government Application Assistance | Genius Digital',
     description:
-      'Independent administrative and online government application assistance in Kenya through Genius Digital, alongside our core software development, web design, IT support, creative design, and cybersecurity services. Genius Digital is not an official government service provider.',
+      'Independent assistance with online government applications and administrative processes in Kenya from Genius Digital, alongside software, web, IT support, design, and cybersecurity services. Genius Digital is not a government agency and does not guarantee approvals.',
     ogTitle: 'Online Cyber & Application Assistance | Genius Digital',
     ogDescription:
-      'Independent guided assistance with online government applications and administrative portal tasks in Kenya from Genius Digital.',
+      'Independent assistance with online government applications and administrative processes in Kenya from Genius Digital.',
     ogType: 'website',
     imageAlt: 'Genius Digital independent online cyber and government application assistance',
     breadcrumbName: 'Cyber Services',
@@ -336,6 +336,11 @@ export function buildSiteJsonLd(settings?: SiteSettings | null): Record<string, 
     description: OFFICIAL_BUSINESS_DESCRIPTION,
     telephone,
     email: primaryEmail,
+    address: {
+      '@type': 'PostalAddress',
+      addressLocality: 'Nairobi',
+      addressCountry: 'KE',
+    },
     areaServed: {
       '@type': 'Country',
       name: 'Kenya',
@@ -351,14 +356,14 @@ export function buildSiteJsonLd(settings?: SiteSettings | null): Record<string, 
             '@type': 'Service',
             name: 'Website Design and Development',
             description:
-              'Responsive websites, web maintenance and support, front-end development, and back-end development.',
+              'Responsive websites, website maintenance and technical support, front-end development, and back-end development.',
           },
         },
         {
           '@type': 'Offer',
           itemOffered: {
             '@type': 'Service',
-            name: 'Full-stack Software Development and Business Systems',
+            name: 'Software Development and Business Systems',
             description:
               'Custom software development, business systems and digital solutions, API integration, and database design.',
           },
@@ -369,7 +374,7 @@ export function buildSiteJsonLd(settings?: SiteSettings | null): Record<string, 
             '@type': 'Service',
             name: 'IT Support and Cybersecurity Services',
             description:
-              'IT support, technical assistance, website maintenance and support, and cybersecurity services.',
+              'IT support and technology solutions, technical assistance, website maintenance, and cybersecurity services.',
           },
         },
         {
@@ -395,7 +400,7 @@ export function buildSiteJsonLd(settings?: SiteSettings | null): Record<string, 
             '@type': 'Service',
             name: 'Independent Online Government Application Assistance',
             description:
-              'Independent administrative assistance with online government applications in Kenya. Genius Digital is not an official government service provider.',
+              'Independent assistance with online government applications and administrative processes in Kenya. Genius Digital is not a government agency and does not guarantee approvals.',
           },
         },
       ],

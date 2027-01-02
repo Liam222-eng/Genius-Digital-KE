@@ -734,9 +734,16 @@ export function HomePage({
                     {config.about.heading}
                   </h2>
                   <p className="text-sm sm:text-base text-[#CBD5E1] leading-relaxed whitespace-pre-line">
-                    {config.about.description ||
-                      (websiteInfo?.status === 'published' ? websiteInfo.companyProfile.shortIntro?.trim() : '') ||
-                      (!homepageConfig ? settings?.aboutOverview : '')}
+                    {(() => {
+                      const rawDesc =
+                        config.about.description ||
+                        (websiteInfo?.status === 'published' ? websiteInfo.companyProfile.shortIntro?.trim() : '') ||
+                        (!homepageConfig ? settings?.aboutOverview : '') ||
+                        '';
+                      return rawDesc && !rawDesc.includes('creative and digital solutions studio')
+                        ? rawDesc
+                        : OFFICIAL_BUSINESS_DESCRIPTION;
+                    })()}
                   </p>
                   {(config.about.supportingContent ||
                     (websiteInfo?.status === 'published' && websiteInfo.companyProfile.mission?.trim())) && (
@@ -794,7 +801,7 @@ export function HomePage({
                     {config.servicesPreview.eyebrow || 'Service Divisions'}
                   </p>
                   <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[#091929]">
-                    {config.servicesPreview.heading || 'Four core divisions built for real progress'}
+                    {config.servicesPreview.heading || 'Five core divisions built for real progress'}
                   </h2>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -826,11 +833,13 @@ export function HomePage({
                     {config.servicesPreview.eyebrow || 'Service Divisions'}
                   </p>
                   <h2 className="font-display text-3xl sm:text-[2.5rem] font-bold tracking-[-0.028em] leading-[1.1] text-[#091929]">
-                    {config.servicesPreview.heading || 'Four core divisions built for real progress'}
+                    {config.servicesPreview.heading || 'Five core divisions built for real progress'}
                   </h2>
                   <p className="text-[15px] text-[#475569] mt-3 leading-relaxed">
-                    {config.servicesPreview.description ||
-                      `Explore ${publishedServices.length} structured services across software engineering, brand design, data & digital growth, and online cyber assistance.`}
+                    {config.servicesPreview.description &&
+                    !config.servicesPreview.description.includes('Four focused divisions')
+                      ? config.servicesPreview.description
+                      : `Explore ${publishedServices.length} structured services across online and government assistance, software engineering, creative design, digital marketing, IT support, and data analysis.`}
                   </p>
                 </div>
                 <a
@@ -1394,8 +1403,8 @@ export function HomePage({
               Online Assistance &amp; Direct Contact
             </h3>
             <p className="text-sm text-[#AABBC7] leading-relaxed">
-              Independent assistance with online government applications (not an official government
-              service provider).{' '}
+              Independent assistance with online government applications and administrative
+              processes (not a government agency and no guaranteed approvals).{' '}
               <a
                 href={buildRoutePath('cyber-services')}
                 onClick={(e) => {

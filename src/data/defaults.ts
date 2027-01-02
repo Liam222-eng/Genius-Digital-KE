@@ -77,7 +77,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   tagline:
     'Digital solutions and technology company providing website design and development, software development, IT support, UI/UX design, graphic design, branding, digital marketing, data analysis, business systems, and cybersecurity services.',
   aboutOverview:
-    'Genius Digital is a digital solutions and technology company providing website design and development, software development, IT support, UI/UX design, graphic design, branding, digital marketing, data analysis, business systems, and cybersecurity services. We help individuals, startups, businesses, churches and organizations build their digital presence, improve operations and solve technology challenges.',
+    'Genius Digital is a Kenya-based digital solutions and technology company providing software development, website design and development, IT support, cybersecurity, graphic design, branding, UI/UX design, digital marketing, data analysis and business technology solutions.',
   missionStatement:
     'To help individuals, startups, businesses, churches and organizations build their digital presence, improve operations and solve technology challenges through dependable software, IT support, creative design, and practical digital solutions.',
   currency: 'KES',
@@ -94,13 +94,13 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   heroEyebrow: 'DIGITAL SOLUTIONS · TECHNOLOGY · CREATIVE DESIGN',
   heroHeadline: 'Digital Solutions, Software Development, IT Support & Creative Design.',
   heroDescription:
-    'Genius Digital is a digital solutions and technology company providing website design and development, software development, IT support, UI/UX design, graphic design, branding, digital marketing, data analysis, business systems, and cybersecurity services. We help individuals, startups, businesses, churches and organizations build their digital presence, improve operations and solve technology challenges.',
+    'Genius Digital is a Kenya-based digital solutions and technology company providing software development, website design and development, IT support, cybersecurity, graphic design, branding, UI/UX design, digital marketing, data analysis and business technology solutions.',
   heroPrimaryCta: 'Explore Our Work',
   heroPrimaryCtaRoute: 'portfolio',
   heroSecondaryCta: 'Get a Quote',
   heroSecondaryCtaRoute: 'quote',
   footerNote:
-    'Genius Digital — Website design & development, software development, IT support, UI/UX design, graphic design, branding, digital marketing, data analysis, business systems, cybersecurity services, and independent online government application assistance.',
+    'Genius Digital — Software development, website design & development, IT support, cybersecurity, UI/UX & graphic design, branding, digital marketing, data analysis, business systems, and independent online government application assistance (not a government agency).',
   servicesSectionHeading: 'Capabilities & Services',
   servicesSectionDesc:
     'Five focused divisions built to help individuals, startups, businesses, churches, and organizations handle online processes, build their digital presence, improve operations, and solve technology challenges.',
@@ -114,7 +114,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   metaTitle:
     'Genius Digital | Digital Solutions, Software Development, IT Support & Creative Design',
   metaDescription:
-    'Genius Digital provides website design and development, software development, IT support, UI/UX design, graphic design, branding, digital marketing, data analysis and cybersecurity services.',
+    'Genius Digital is a Kenya-based digital solutions and technology company offering software, websites, IT support, design, branding, data, and cybersecurity.',
 };
 
 const CAT_TECH = 'Software & Technology Services';
@@ -1539,10 +1539,10 @@ export function buildHomepageConfigFromSettings(
     },
     servicesPreview: {
       eyebrow: 'Service Divisions',
-      heading: settings.servicesSectionHeading || 'Four core divisions built for real progress',
+      heading: settings.servicesSectionHeading || 'Five core divisions built for real progress',
       description:
         settings.servicesSectionDesc ||
-        'Explore structured services across software engineering, brand design, data & digital growth, and online cyber assistance.',
+        'Explore structured services across online and government assistance, software engineering, creative design, digital marketing, IT support, and data analysis.',
       featuredServiceIds: [],
       maxCount: 6,
     },
@@ -1576,7 +1576,7 @@ export function buildHomepageConfigFromSettings(
         },
         {
           id: 'why-multi-discipline',
-          title: 'Integrated Digital Studio',
+          title: 'Integrated Technology Team',
           description: 'Coordinate software, design, data reporting, and online administrative assistance under one roof.',
           imageUrl: '',
           order: 2,
@@ -1635,8 +1635,8 @@ export function buildHomepageConfigFromSettings(
     },
     blogPreview: {
       eyebrow: 'Insights & Guides',
-      heading: 'Practical articles from our studio',
-      description: 'Read published guides on website planning, brand design, data clarity, and digital operations.',
+      heading: 'Practical guides and technology insights',
+      description: 'Read published guides on website planning, software systems, brand design, data clarity, and digital operations.',
       featuredBlogIds: [],
       maxCount: 3,
     },
@@ -1657,14 +1657,14 @@ export function buildHomepageConfigFromSettings(
         'Genius Digital | Digital Solutions, Software Development, IT Support & Creative Design',
       metaDescription:
         settings.metaDescription ||
-        'Genius Digital provides website design and development, software development, IT support, UI/UX design, graphic design, branding, digital marketing, data analysis and cybersecurity services.',
+        'Genius Digital is a Kenya-based digital solutions and technology company offering software, websites, IT support, design, branding, data, and cybersecurity.',
       canonicalUrl: 'https://www.geniusdigital.co.ke/',
       ogTitle:
         settings.metaTitle ||
         'Genius Digital | Digital Solutions, Software Development, IT Support & Creative Design',
       ogDescription:
         settings.metaDescription ||
-        'Genius Digital provides website design and development, software development, IT support, UI/UX design, graphic design, branding, digital marketing, data analysis and cybersecurity services.',
+        'Genius Digital is a Kenya-based digital solutions and technology company offering software, websites, IT support, design, branding, data, and cybersecurity.',
       ogImageUrl: 'https://www.geniusdigital.co.ke/og-image.png',
       twitterImageUrl: 'https://www.geniusdigital.co.ke/og-image.png',
     },

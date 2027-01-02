@@ -859,9 +859,13 @@ export default function App() {
       !customFavicon ||
       customFavicon === '/favicon.png' ||
       customFavicon === '/favicon.ico' ||
+      customFavicon === '/favicon-48x48.png' ||
+      customFavicon === '/favicon-96x96.png' ||
+      customFavicon === '/favicon-192x192.png' ||
       customFavicon.includes('GENIUS_FAVICON_c3a108c1.png');
+    const existingOverride = document.getElementById('gd-custom-favicon') as HTMLLinkElement | null;
     if (!isDefaultFavicon && (/^https:\/\//i.test(customFavicon) || customFavicon.startsWith('/'))) {
-      let overrideLink = document.getElementById('gd-custom-favicon') as HTMLLinkElement | null;
+      let overrideLink = existingOverride;
       if (!overrideLink) {
         overrideLink = document.createElement('link');
         overrideLink.id = 'gd-custom-favicon';
@@ -869,6 +873,8 @@ export default function App() {
         document.head.appendChild(overrideLink);
       }
       overrideLink.href = customFavicon;
+    } else if (existingOverride) {
+      existingOverride.remove();
     }
 
     // Keep global Organization + WebSite JSON-LD synced with verified live settings

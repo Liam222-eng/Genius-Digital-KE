@@ -1,6 +1,6 @@
 {
   "name": "Genius Digital",
-  "description": "Official website, quotation builder, portfolio showcase, AI assistant, and admin portal for Genius Digital — a creative and digital solutions studio in Nairobi, Kenya.",
+  "description": "Official website, quotation builder, portfolio showcase, AI assistant, and admin portal for Genius Digital — a Kenya-based digital solutions and technology company.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
