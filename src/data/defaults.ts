@@ -1503,15 +1503,15 @@ export function buildHomepageConfigFromSettings(
       ctaRoute: settings.promoBannerCtaRoute || 'quote',
     },
     hero: {
-      eyebrow: settings.heroEyebrow || 'CREATIVE · STRATEGIC · IMPACTFUL',
-      headline: settings.heroHeadline || 'Digital Solutions. Creative Thinking. Business Growth.',
+      eyebrow: settings.heroEyebrow || 'YOUR DIGITAL SOLUTIONS PARTNER',
+      headline: settings.heroHeadline || 'We turn ideas into powerful digital solutions.',
       description:
         settings.heroDescription ||
-        'We build powerful digital experiences, develop innovative software, create compelling visual identities and provide reliable online business services that help individuals and organisations move forward.',
-      primaryCtaText: settings.heroPrimaryCta || 'Explore Our Work',
-      primaryCtaRoute: settings.heroPrimaryCtaRoute || 'portfolio',
-      secondaryCtaText: settings.heroSecondaryCta || 'Get a Quote',
-      secondaryCtaRoute: settings.heroSecondaryCtaRoute || 'quote',
+        'From technology and software to creative design and digital business solutions, Genius Digital helps individuals and organisations move forward with confidence.',
+      primaryCtaText: settings.heroPrimaryCta || 'Get a Quote',
+      primaryCtaRoute: settings.heroPrimaryCtaRoute || 'quote',
+      secondaryCtaText: settings.heroSecondaryCta || 'Explore Services',
+      secondaryCtaRoute: settings.heroSecondaryCtaRoute || 'services',
       bgImageUrl: settings.heroBgImageUrl || '',
       mobileBgImageUrl: '',
       laptopImageUrl: settings.heroLaptopImageUrl || '',
