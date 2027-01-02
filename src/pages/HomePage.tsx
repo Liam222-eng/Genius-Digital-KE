@@ -554,7 +554,7 @@ export function HomePage({
                     className="font-display text-white font-bold tracking-[-0.045em] leading-[1.08] max-w-[620px]"
                     style={{ fontSize: 'clamp(2.5rem, 5vw, 4rem)' }}
                   >
-                    We turn ideas into <span className="text-[#00F6C5]">powerful digital solutions.</span>
+                    {hero.headline || 'We turn ideas into powerful digital solutions.'}
                   </h1>
 
                   <p className="text-base sm:text-[17.5px] text-[#AABBC7] font-normal leading-[1.7] max-w-[34rem]">
